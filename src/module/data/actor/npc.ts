@@ -1151,6 +1151,11 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
      * @returns {number} The target number for the skill test.
      */
     getSkillTarget(skillName: string): number {
+        // A Custom Stat Override (the skill's own, else the combat block's Dodge or Parry)
+        // is the target outright, whatever the characteristic behind the skill.
+        const override = this.#customSkillOverride(skillName);
+        if (override !== null) return override;
+
         const skill = this.trainedSkills[skillName];
         const char = this.getCharacteristic(this.skillRowCharacteristic(skillName));
         if (char === null) return 0;
@@ -1167,12 +1172,14 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
             // half characteristic for career-based systems (#423).
             target = untrainedSkillBase(char.total, usesAptitudes);
         }
+        return target;
+    }
 
-        // Apply custom override if enabled
-        // A Custom Stat Override: the skill's own, else the combat block's Dodge or Parry.
-        if (!this.customStats.enabled) return target;
+    /** A skill's Custom Stat Override: its own, else the combat block's Dodge or Parry; null when none is set or the overrides are off. */
+    #customSkillOverride(skillName: string): number | null {
+        if (!this.customStats.enabled) return null;
         const combat = skillName === 'dodge' || skillName === 'parry' ? this.customStats.combat[skillName] : null;
-        return this.#customOverride(this.customStats.skills[skillName]) ?? this.#customOverride(combat) ?? target;
+        return this.#customOverride(this.customStats.skills[skillName]) ?? this.#customOverride(combat);
     }
 
     /**
