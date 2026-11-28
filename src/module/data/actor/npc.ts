@@ -1169,10 +1169,10 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
         }
 
         // Apply custom override if enabled
-        const override = this.customStats.enabled ? this.customStats.skills[skillName] : undefined;
-        if (override != null) return override;
-
-        return target;
+        // A Custom Stat Override: the skill's own, else the combat block's Dodge or Parry.
+        if (!this.customStats.enabled) return target;
+        const combat = skillName === 'dodge' || skillName === 'parry' ? this.customStats.combat[skillName] : null;
+        return this.#customOverride(this.customStats.skills[skillName]) ?? this.#customOverride(combat) ?? target;
     }
 
     /**
@@ -1507,6 +1507,9 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
         this._prepareArmour();
         this._prepareMovement();
         this._prepareInitiative();
+        // A Custom Stat Override of Wounds replaces the authored maximum.
+        const customWounds = this.#customOverride(this.customStats.wounds);
+        if (customWounds !== null) this.wounds.max = customWounds;
         this._prepareAdvancement();
 
         // Auto-enable horde mode if NPC type is horde or swarm
@@ -1611,7 +1614,7 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
      * @protected
      */
     _prepareCharacteristics(): void {
-        for (const [, char] of Object.entries(this.characteristics)) {
+        for (const [key, char] of Object.entries(this.characteristics)) {
             // total = base + modifier + (advance × 5 − damage); bonus = unnatural-adjusted
             // tens digit. The advance term (#503) lets a printed stat block be stored split
             // as `base + advance × 5`; it is 0 on an unsplit legacy NPC, so totals are
@@ -1619,7 +1622,13 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
             // keeps a split-authored NPC's printed totals correct with the setting off.
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- parser mismatch: tsconfig.test.json (noUncheckedIndexedAccess off) reports these guards as unnecessary; tsc under tsconfig.json requires them for a characteristic read off the schema map
             const extra = (char.advance ?? 0) * CHARACTERISTIC_STEP - (char.damage ?? 0);
-            const { total, bonus } = computeCharacteristicTotals(char.base, char.modifier, char.unnatural, extra);
+            // A Custom Stat Override replaces the total outright, and its bonus follows it,
+            // so movement, initiative and every roll read the override.
+            const custom = this.#customOverride(this.customStats.characteristics[key]);
+            const { total, bonus } =
+                custom === null
+                    ? computeCharacteristicTotals(char.base, char.modifier, char.unnatural, extra)
+                    : computeCharacteristicTotals(custom, 0, char.unnatural, 0);
             char.total = total;
             char.bonus = bonus;
             // Base-vs-effective split (#415): NPCs have no bonus-only channel, so
@@ -1640,8 +1649,17 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
         // Active Effect's change, it lands on the prepared data only (every prepare
         // starts from the stored source after a reset), so the printed line itself
         // is never overwritten.
+        // A Custom Stat Override of the Half Move stands in for a printed line: Full, Charge
+        // and Run follow it at 2×, 3× and 6×, and the scene's gravity still applies.
+        const customHalf = this.#customOverride(this.customStats.movement);
+        const printed =
+            customHalf !== null
+                ? { half: customHalf, full: customHalf * 2, charge: customHalf * 3, run: customHalf * 6 }
+                : this.movementManual
+                ? this.movement
+                : null;
         const { half, full, charge, run } = environmentNpcMovementRates(
-            { agilityBonus: this.characteristics.agility.effectiveBonus, size: this.size, printed: this.movementManual ? this.movement : null },
+            { agilityBonus: this.characteristics.agility.effectiveBonus, size: this.size, printed },
             env,
             line,
         );
@@ -1664,6 +1682,17 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
         // Low/high gravity shifts an Agility-based Initiative where the line says so (#604).
         const { env, line } = actorEnvironmentContext(this.parent as Parameters<typeof actorEnvironmentContext>[0]);
         this.initiative.bonus = this.initiative.characteristic === 'agility' ? environmentAgilityBonus(bonus, env, line, 'initiative') : bonus;
+        const custom = this.#customOverride(this.customStats.combat.initiative);
+        if (custom !== null) this.initiative.bonus = custom;
+    }
+
+    /**
+     * A Custom Stat Override's value when the overrides are on and the field is set,
+     * else null: an emptied sheet input, or the whole block switched off, is no override.
+     */
+    #customOverride(value: number | null | undefined): number | null {
+        if (!this.customStats.enabled || value == null) return null;
+        return value;
     }
 
     /* -------------------------------------------- */
