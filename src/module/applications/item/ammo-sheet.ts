@@ -4,6 +4,7 @@
 
 import type AmmunitionData from '../../data/item/ammunition.ts';
 import type { WH40KItemDocument } from '../../types/global.d.ts';
+import type { OwnedEditGate } from '../../wh40k-rpg-settings.ts';
 import SetFieldActionsMixin from '../api/set-field-actions-mixin.ts';
 import BaseItemSheet from './base-item-sheet.ts';
 import { AMMUNITION_EXTRA_LAYOUT } from './schema-sheet-layouts.ts';
@@ -24,6 +25,9 @@ const TAB_LABEL_DETAILS = 'WH40K.Tabs.Details';
 export default class AmmoSheet extends SetFieldActionsMixin(BaseItemSheet<AmmoItem>) {
     /** Stored fields the template lacks, edited through the shared schema rows (#732). */
     static override SCHEMA_LAYOUT = AMMUNITION_EXTRA_LAYOUT;
+
+    /** A character's own ammunition is edited only with Freeform Item Editing on (#571). */
+    static override OWNED_EDIT_GATE: OwnedEditGate = 'freeformItems';
 
     /** @override */
     static override DEFAULT_OPTIONS = {

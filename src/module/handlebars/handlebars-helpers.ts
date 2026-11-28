@@ -344,6 +344,13 @@ export function registerHandlebarsHelpers(hbs: HelperHost = Handlebars, language
     hbs.registerHelper('isFreeformCreation', (): boolean => WH40KSettings.isFreeformCreation());
 
     /**
+     * Whether the In-Game Record Creation setting is on: each record list heading then
+     * shows a "+" that creates a blank custom record of its type.
+     *   {{#if (isInGameRecordCreation)}}…{{/if}}
+     */
+    hbs.registerHelper('isInGameRecordCreation', (): boolean => WH40KSettings.isInGameRecordCreation());
+
+    /**
      * Returns true when the world-level "freeform characters" setting is enabled
      * (#571) — the direct-edit bypass of the sanctioned paths (origin-path
      * creator / advancement for characters, compendium import for everything

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { expect } from 'storybook/test';
-import { initializeStoryHandlebars } from '../../../../stories/template-support';
+import { initializeStoryHandlebars, setStoryRecordCreation } from '../../../../stories/template-support';
 import { renderSheet, clickAction } from '../../../../stories/test-helpers';
 import templateSrc from './panel.hbs?raw';
 
@@ -19,6 +19,9 @@ interface Args {
     headerActionTitle?: string;
     headerActionTone?: 'info' | 'gold';
     body?: string;
+    createType?: string;
+    createLabel?: string;
+    editable?: boolean;
 }
 
 const renderWithBody = (args: Args): HTMLElement => {
@@ -93,6 +96,67 @@ export const FullList: Story = {
                 <div class="tw-px-2 tw-py-1 tw-bg-[var(--wh40k-panel-bg)] tw-rounded">Carapace Armour</div>
             </div>
         `,
+    },
+};
+
+/**
+ * In-Game Record Creation: with the setting on and the sheet editable, the header shows a
+ * "+" that creates a blank record of the panel's type through itemCreate. Off, or on a
+ * read-only sheet, there is no "+".
+ */
+export const CreateCustomRecord: Story = {
+    args: { label: 'Talents', icon: 'fa-star', createType: 'talent', editable: true },
+    render: (args) => {
+        setStoryRecordCreation(true);
+        const root = renderWithBody(args);
+        setStoryRecordCreation(false);
+        return root;
+    },
+    play: async ({ canvasElement }) => {
+        const plus = canvasElement.querySelector<HTMLElement>('[data-create-custom="talent"]');
+        await expect(plus).toBeTruthy();
+        await expect(plus?.dataset['action']).toBe('itemCreate');
+        await expect(plus?.dataset['type']).toBe('talent');
+        await expect(plus?.getAttribute('aria-label')).toBeTruthy();
+        clickAction(canvasElement, 'itemCreate');
+    },
+};
+
+/** A mixed list names several types; its "+" carries them all and its own tooltip. */
+export const CreateCustomMixedList: Story = {
+    args: { label: 'Equipment', icon: 'fa-boxes', createType: 'weapon,armour,gear', createLabel: 'Create a custom item of equipment', editable: true },
+    render: (args) => {
+        setStoryRecordCreation(true);
+        const root = renderWithBody(args);
+        setStoryRecordCreation(false);
+        return root;
+    },
+    play: async ({ canvasElement }) => {
+        const plus = canvasElement.querySelector<HTMLElement>('[data-action="itemCreate"]');
+        await expect(plus?.dataset['type']).toBe('weapon,armour,gear');
+        await expect(plus?.getAttribute('aria-label')).toBe('Create a custom item of equipment');
+    },
+};
+
+/** The setting off (the default): no "+", whatever the panel lists. */
+export const CreateCustomOff: Story = {
+    args: { label: 'Talents', icon: 'fa-star', createType: 'talent', editable: true },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector('[data-create-custom]')).toBeNull();
+    },
+};
+
+/** A read-only sheet: no "+" even with the setting on. */
+export const CreateCustomReadOnly: Story = {
+    args: { label: 'Talents', icon: 'fa-star', createType: 'talent', editable: false },
+    render: (args) => {
+        setStoryRecordCreation(true);
+        const root = renderWithBody(args);
+        setStoryRecordCreation(false);
+        return root;
+    },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector('[data-create-custom]')).toBeNull();
     },
 };
 

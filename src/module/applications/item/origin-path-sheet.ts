@@ -6,7 +6,7 @@
 import { originSheetLine, originSheetLineContext } from '../../rules/origin-step-options.ts';
 import { originStepLabel } from '../../rules/origin-steps.ts';
 import { getCharacteristicDisplayInfo, getTrainingLabel, getChoiceTypeLabel } from '../../utils/origin-ui-labels.ts';
-import { WH40KSettings } from '../../wh40k-rpg-settings.ts';
+import type { OwnedEditGate } from '../../wh40k-rpg-settings.ts';
 import BaseItemSheet from './base-item-sheet.ts';
 import { ORIGIN_PATH_EXTRA_LAYOUT } from './schema-sheet-layouts.ts';
 
@@ -53,15 +53,9 @@ export default class OriginPathSheet extends BaseItemSheet {
      * Editing an origin-path step **owned by a character** is a direct-edit
      * bypass of the sanctioned path (the origin-path creator), so it requires the
      * "Freeform Characters" world setting (#571). Authoring a world / compendium
-     * origin path is unaffected. See {@link freeformOwnedGate}.
+     * origin path is unaffected.
      */
-    override get canEdit(): boolean {
-        return super.canEdit && WH40KSettings.freeformOwnedGate(this.isOwnedByActor);
-    }
-
-    override get inEditMode(): boolean {
-        return super.inEditMode && WH40KSettings.freeformOwnedGate(this.isOwnedByActor);
-    }
+    static override OWNED_EDIT_GATE: OwnedEditGate = 'freeformCharacters';
 
     /** @override */
     static override DEFAULT_OPTIONS = {

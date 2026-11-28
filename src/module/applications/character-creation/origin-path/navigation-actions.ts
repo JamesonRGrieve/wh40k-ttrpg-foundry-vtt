@@ -8,6 +8,7 @@
 import type { WH40KItem } from '../../../documents/item.ts';
 import { GrantsManager } from '../../../managers/grants-manager.ts';
 import { OriginChartLayout } from '../../../utils/origin-chart-layout.ts';
+import { WH40KSettings } from '../../../wh40k-rpg-settings.ts';
 import ConfirmationDialog from '../../dialogs/confirmation-dialog.ts';
 import type { NormalizedOrigin } from '../normalized-origin.ts';
 import OriginDetailDialog from '../origin-detail-dialog.ts';
@@ -612,6 +613,31 @@ export async function editChoice(this: OriginPathBuilder, _event: Event, target:
 /**
  * Go to lineage selection
  */
+/**
+ * In-Game Record Creation: make a blank custom origin for the step on screen, in this
+ * builder's line, open it to fill in, and list it (world origins show in the builder
+ * with their own marker). For working around a missing or broken origin.
+ */
+export async function createCustomOrigin(this: OriginPathBuilder, _event: Event, _target: HTMLElement): Promise<void> {
+    if (!WH40KSettings.isInGameRecordCreation()) return;
+    if (!game.user.can('ITEM_CREATE')) {
+        ui.notifications.warn(game.i18n.localize('WH40K.OriginPath.CreateCustomNotAllowed'));
+        return;
+    }
+    const step = this.currentStep;
+    const type = game.i18n.localize('TYPES.Item.originPath');
+    await CONFIG.Item.documentClass.create(
+        {
+            name: game.i18n.format('WH40K.Item.NewItemName', { type }),
+            type: 'originPath',
+            system: { step: step.step, stepIndex: step.stepIndex, gameSystem: this.gameSystem },
+        },
+        { renderSheet: true },
+    );
+    await this._loadOrigins();
+    await this.render();
+}
+
 export function goToLineage(this: OriginPathBuilder, _event: Event, _target: HTMLElement): void {
     if (this.guidedMode && !this._coreStepsDone()) {
         ui.notifications.warn(game.i18n.localize('WH40K.OriginPath.CompleteAllSteps'));

@@ -33,7 +33,7 @@ import type { WH40KItemDocument } from '../../types/global.d.ts';
 import { firstSystemId } from '../../utils/chat-system-id.ts';
 import { lineCategoryPack } from '../../utils/line-packs.ts';
 import { parseQualityLevel } from '../../utils/quality-id.ts';
-import { WH40KSettings } from '../../wh40k-rpg-settings.ts';
+import { type OwnedEditGate, WH40KSettings } from '../../wh40k-rpg-settings.ts';
 import SetFieldActionsMixin from '../api/set-field-actions-mixin.ts';
 import { prepareQualityTooltipData } from '../components/wh40k-tooltip.ts';
 import ClipBuilderDialog from '../dialogs/clip-builder-dialog.ts';
@@ -115,17 +115,11 @@ export default class WeaponSheet extends SetFieldActionsMixin(ContainerItemSheet
 
     /**
      * Editing a weapon **owned by a character** is a direct-edit bypass of the
-     * sanctioned path (compendium import), so it requires the "Freeform
-     * Characters" world setting (#571). Authoring a world / compendium weapon is
-     * unaffected. See {@link freeformOwnedGate}.
+     * sanctioned path (compendium import), so it requires the "Freeform Item
+     * Editing" world setting (#571). Authoring a world / compendium weapon is
+     * unaffected.
      */
-    override get canEdit(): boolean {
-        return super.canEdit && WH40KSettings.freeformOwnedGate(this.isOwnedByActor);
-    }
-
-    override get inEditMode(): boolean {
-        return super.inEditMode && WH40KSettings.freeformOwnedGate(this.isOwnedByActor);
-    }
+    static override OWNED_EDIT_GATE: OwnedEditGate = 'freeformItems';
 
     /** Show Details, section collapse and opening a quality or modification stay usable on a locked weapon (#629). */
     static override VIEW_ONLY_ACTIONS: readonly string[] = ['toggleBody', 'toggleSection', 'openQuality', 'viewModification'];

@@ -7,7 +7,7 @@ import { WH40K } from '../../config.ts';
 import type { WH40KItemDocument } from '../../types/global.d.ts';
 import { isValidImagePath } from '../../utils/image-path.ts';
 import { getMaterializedItemSource, remapSubmitDataToVariantPaths } from '../../utils/item-variant-utils.ts';
-import { WH40KSettings } from '../../wh40k-rpg-settings.ts';
+import { type OwnedEditGate, WH40KSettings } from '../../wh40k-rpg-settings.ts';
 import ApplicationV2Mixin, { setupNumberInputAutoSelect } from '../api/application-v2-mixin.ts';
 import * as EffectActions from '../api/effect-actions.ts';
 import type { EffectsOwner } from '../api/effect-actions.ts';
@@ -187,11 +187,23 @@ export default class BaseItemSheet<TItem extends WH40KItemDocument = WH40KItemDo
     }
 
     /**
+     * The world setting that lets a character edit its own copy of this item type
+     * (#571): Freeform Character Editing for content, Freeform Item Editing for
+     * equipment, none for the rest. A world or compendium copy is never gated by it.
+     */
+    static OWNED_EDIT_GATE: OwnedEditGate = 'none';
+
+    /** Whether this item may be edited under its owned-edit gate (always, unless an actor owns it). */
+    get #ownedEditAllowed(): boolean {
+        return WH40KSettings.freeformOwnedGate(this.isOwnedByActor, (this.constructor as typeof BaseItemSheet).OWNED_EDIT_GATE);
+    }
+
+    /**
      * Whether the sheet should show edit controls.
      */
     get canEdit(): boolean {
         if (this.isCompendiumItem) return false;
-        return this.isEditable;
+        return this.isEditable && this.#ownedEditAllowed;
     }
 
     /**
@@ -203,7 +215,7 @@ export default class BaseItemSheet<TItem extends WH40KItemDocument = WH40KItemDo
         // For actor-owned items, use toggle state
         // For world items, always allow editing if editable
         if (!this.isOwnedByActor) return this.isEditable;
-        return this.#editMode && this.isEditable;
+        return this.#editMode && this.isEditable && this.#ownedEditAllowed;
     }
 
     /* -------------------------------------------- */

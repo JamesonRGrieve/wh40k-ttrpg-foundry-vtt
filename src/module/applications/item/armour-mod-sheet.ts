@@ -6,6 +6,7 @@ import type ArmourModificationData from '../../data/item/armour-modification.ts'
 import { ARMOUR_MOD_CATEGORIES, ARMOUR_MOD_CATEGORY_LABELS, ARMOUR_MOD_LOCATIONS } from '../../rules/armour-modifications.ts';
 import { hitLocationLabel } from '../../rules/hit-locations.ts';
 import type { WH40KItemDocument } from '../../types/global.d.ts';
+import type { OwnedEditGate } from '../../wh40k-rpg-settings.ts';
 import SetFieldActionsMixin from '../api/set-field-actions-mixin.ts';
 import ContainerItemSheet from './container-item-sheet.ts';
 import { PHYSICAL_ONLY_LAYOUT } from './schema-sheet-layouts.ts';
@@ -33,6 +34,9 @@ interface ArmourModSystem {
 export default class ArmourModSheet extends SetFieldActionsMixin(ContainerItemSheet<ArmourModItem>) {
     /** Stored fields the template lacks, edited through the shared schema rows (#732). */
     static override SCHEMA_LAYOUT = PHYSICAL_ONLY_LAYOUT;
+
+    /** A character's own armour modification is edited only with Freeform Item Editing on (#571). */
+    static override OWNED_EDIT_GATE: OwnedEditGate = 'freeformItems';
 
     /** @override */
     static override DEFAULT_OPTIONS = {

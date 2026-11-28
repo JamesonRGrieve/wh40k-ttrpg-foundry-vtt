@@ -109,10 +109,10 @@
  <h2 class="tw-m-0 tw-font-[var(--wh40k-font-header)] tw-text-[1.3rem] tw-text-[color:var(--wh40k-gold)]"><i class="fa-solid fa-dice-d20"></i> {{localize "WH40K.CharacteristicSetup.Title"}}</h2>
  <p class="tw-mt-[var(--wh40k-space-xs)] tw-mb-0 tw-text-[0.85rem] tw-text-[color:var(--wh40k-text-muted)]">{{localize "WH40K.CharacteristicSetup.Instructions"}}</p>
  {{else if currentStep.isLineage}}
- <h2 class="tw-m-0 tw-font-[var(--wh40k-font-header)] tw-text-[1.3rem] tw-text-[color:var(--wh40k-gold)]">{{optionalStepLabel}} <span class="tw-text-[0.65rem] tw-font-normal tw-py-[2px] tw-px-[6px] tw-bg-[rgba(156,39,176,0.2)] tw-border tw-border-[rgba(156,39,176,0.4)] tw-rounded-[var(--wh40k-radius-sm)] tw-text-[#ce93d8] tw-uppercase tw-tracking-[0.5px] tw-align-middle tw-ml-[var(--wh40k-space-sm)]">{{localize "WH40K.OriginPath.Optional"}}</span></h2>
+ <h2 class="tw-m-0 tw-flex tw-items-center tw-gap-2 tw-font-[var(--wh40k-font-header)] tw-text-[1.3rem] tw-text-[color:var(--wh40k-gold)]">{{optionalStepLabel}}{{> systems/wh40k-rpg/templates/character-creation/partials/create-custom-origin.hbs stepLabel=optionalStepLabel}} <span class="tw-text-[0.65rem] tw-font-normal tw-py-[2px] tw-px-[6px] tw-bg-[rgba(156,39,176,0.2)] tw-border tw-border-[rgba(156,39,176,0.4)] tw-rounded-[var(--wh40k-radius-sm)] tw-text-[#ce93d8] tw-uppercase tw-tracking-[0.5px] tw-align-middle tw-ml-[var(--wh40k-space-sm)]">{{localize "WH40K.OriginPath.Optional"}}</span></h2>
  <p class="tw-mt-[var(--wh40k-space-xs)] tw-mb-0 tw-text-[0.85rem] tw-text-[color:var(--wh40k-text-muted)]">{{optionalStepDesc}}</p>
  {{else}}
- <h2 class="tw-m-0 tw-font-[var(--wh40k-font-header)] tw-text-[1.3rem] tw-text-[color:var(--wh40k-gold)]">{{localize "WH40K.OriginPath.Step"}} {{add currentStep.index 1}}: {{currentStep.label}}</h2>
+ <h2 class="tw-m-0 tw-flex tw-items-center tw-gap-2 tw-font-[var(--wh40k-font-header)] tw-text-[1.3rem] tw-text-[color:var(--wh40k-gold)]">{{localize "WH40K.OriginPath.Step"}} {{add currentStep.index 1}}: {{currentStep.label}}{{> systems/wh40k-rpg/templates/character-creation/partials/create-custom-origin.hbs stepLabel=currentStep.label}}</h2>
  <p class="tw-mt-[var(--wh40k-space-xs)] tw-mb-0 tw-text-[0.85rem] tw-text-[color:var(--wh40k-text-muted)]">{{currentStep.description}}</p>
  {{/if}}
  </div>

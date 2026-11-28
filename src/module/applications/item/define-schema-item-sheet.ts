@@ -7,6 +7,7 @@
  * text). Arrays render one row per entry with add / remove controls. The
  * description and Active Effects tabs are the shared panels every item sheet uses.
  */
+import type { OwnedEditGate } from '../../wh40k-rpg-settings.ts';
 import type BaseItemSheet from './base-item-sheet.ts';
 import defineSimpleItemSheet from './define-simple-item-sheet.ts';
 import { removeEntryAction, updateSystemPath } from './reference-list-item-sheet.ts';
@@ -31,7 +32,7 @@ async function addEntry(this: BaseItemSheet, _event: Event, target: HTMLElement)
 }
 
 /** Build the registered sheet class for one item type's layout. */
-export default function defineSchemaItemSheet(layout: SchemaSheetLayout, className: string): typeof BaseItemSheet {
+export default function defineSchemaItemSheet(layout: SchemaSheetLayout, className: string, ownedEditGate: OwnedEditGate = 'none'): typeof BaseItemSheet {
     return defineSimpleItemSheet({
         className,
         classes: ['wh40k-rpg', 'sheet', 'item', 'wh40k-schema-sheet'],
@@ -46,5 +47,6 @@ export default function defineSchemaItemSheet(layout: SchemaSheetLayout, classNa
         defaultTab: 'details',
         actions: { addEntry, removeEntry: removeEntryAction },
         schemaLayout: layout,
+        ownedEditGate,
     });
 }

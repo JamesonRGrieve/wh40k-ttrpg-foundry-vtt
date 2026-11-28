@@ -4,6 +4,7 @@
 
 import type GearData from '../../data/item/gear.ts';
 import type { WH40KItemDocument } from '../../types/global.d.ts';
+import type { OwnedEditGate } from '../../wh40k-rpg-settings.ts';
 import BaseItemSheet from './base-item-sheet.ts';
 import { GEAR_EXTRA_LAYOUT } from './schema-sheet-layouts.ts';
 
@@ -23,6 +24,9 @@ const TAB_LABEL_EFFECTS = 'WH40K.Tabs.Effects';
 export default class GearSheet extends BaseItemSheet<GearItem> {
     /** Stored fields the template lacks, edited through the shared schema rows (#732). */
     static override SCHEMA_LAYOUT = GEAR_EXTRA_LAYOUT;
+
+    /** A character's own gear is edited only with Freeform Item Editing on (#571). */
+    static override OWNED_EDIT_GATE: OwnedEditGate = 'freeformItems';
 
     /** @override */
     static override DEFAULT_OPTIONS = {

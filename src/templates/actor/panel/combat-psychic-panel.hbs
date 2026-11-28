@@ -21,7 +21,7 @@
 --}}
 <div class="wh40k-panel tw-flex-1 tw-min-h-0" data-drop-zone="general" data-accepts="psychicPower">
     <div class="wh40k-panel-header tw-order-[-1] tw-shrink-0 tw-flex tw-items-center">
-        {{> systems/wh40k-rpg/templates/actor/partial/panel-header.hbs label=(localize "WH40K.Combat.PsychicPowers") icon="fa-brain"}}
+        {{> systems/wh40k-rpg/templates/actor/partial/panel-header.hbs label=(localize "WH40K.Combat.PsychicPowers") icon="fa-brain" createType="psychicPower"}}
         {{#if psyRating}}
         <span class="tw-ml-auto tw-shrink-0 tw-flex tw-items-center tw-gap-1 tw-px-2 tw-py-0.5 tw-rounded-full tw-text-[0.65rem] tw-font-bold tw-uppercase tw-tracking-wide tw-bg-[rgb(from_var(--wh40k-accent-info)_r_g_b_/_0.12)] tw-text-[color:var(--wh40k-accent-info)] tw-border tw-border-solid tw-border-[rgb(from_var(--wh40k-accent-info)_r_g_b_/_0.3)]"
               title="{{localize "WH40K.Combat.PsyRating"}}">

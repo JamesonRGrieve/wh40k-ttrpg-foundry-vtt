@@ -245,6 +245,7 @@ export const STORY_OVERRIDES = [
     'isExpanded',
     'isFreeformCreation',
     'isFreeformCharacters',
+    'isInGameRecordCreation',
     'getBioOptions',
     'skillIcon',
     'specialQualities',
@@ -254,11 +255,20 @@ export const STORY_OVERRIDES = [
     'uuid-expand',
 ] as const;
 
+/** The In-Game Record Creation setting as stories see it: off unless a story turns it on. */
+let storyRecordCreation = false;
+
+/** Turn the In-Game Record Creation "+" on or off for the stories that render next. */
+export function setStoryRecordCreation(on: boolean): void {
+    storyRecordCreation = on;
+}
+
 function registerStoryOverrides(): void {
     HandlebarsLib.registerHelper('dhlog', () => '');
     HandlebarsLib.registerHelper('isExpanded', () => false);
     HandlebarsLib.registerHelper('isFreeformCreation', () => false);
     HandlebarsLib.registerHelper('isFreeformCharacters', () => false);
+    HandlebarsLib.registerHelper('isInGameRecordCreation', () => storyRecordCreation);
     HandlebarsLib.registerHelper('getBioOptions', () => []);
     // Production's own fallback icon, which ships with Foundry.
     HandlebarsLib.registerHelper('skillIcon', () => 'icons/svg/target.svg');

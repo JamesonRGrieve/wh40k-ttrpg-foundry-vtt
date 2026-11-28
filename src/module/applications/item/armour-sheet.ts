@@ -14,6 +14,7 @@ import {
 } from '../../rules/armour-modifications.ts';
 import type { WH40KItemDocument } from '../../types/global.d.ts';
 import type { I18nKey } from '../../types/i18n-keys';
+import type { OwnedEditGate } from '../../wh40k-rpg-settings.ts';
 import SetFieldActionsMixin from '../api/set-field-actions-mixin.ts';
 import ContainerItemSheet from './container-item-sheet.ts';
 import { ARMOUR_EXTRA_LAYOUT } from './schema-sheet-layouts.ts';
@@ -41,6 +42,9 @@ const INSTALL_REFUSED: Record<Exclude<InstallVerdict, 'ok'>, I18nKey> = {
 export default class ArmourSheet extends SetFieldActionsMixin(ContainerItemSheet<ArmourItem>) {
     /** Stored fields the template lacks, edited through the shared schema rows (#732). */
     static override SCHEMA_LAYOUT = ARMOUR_EXTRA_LAYOUT;
+
+    /** A character's own armour is edited only with Freeform Item Editing on (#571). */
+    static override OWNED_EDIT_GATE: OwnedEditGate = 'freeformItems';
 
     /** @override */
     static override DEFAULT_OPTIONS = {

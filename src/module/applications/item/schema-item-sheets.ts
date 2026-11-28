@@ -14,7 +14,7 @@ import {
     VEHICLE_UPGRADE_LAYOUT,
 } from './schema-sheet-layouts.ts';
 
-export const BackpackSheet = defineSchemaItemSheet(BACKPACK_LAYOUT, 'BackpackSheet');
+export const BackpackSheet = defineSchemaItemSheet(BACKPACK_LAYOUT, 'BackpackSheet', 'freeformItems');
 export const NavigatorPowerSheet = defineSchemaItemSheet(NAVIGATOR_POWER_LAYOUT, 'NavigatorPowerSheet');
 export const OathSheet = defineSchemaItemSheet(OATH_LAYOUT, 'OathSheet');
 export const OrderSheet = defineSchemaItemSheet(ORDER_LAYOUT, 'OrderSheet');

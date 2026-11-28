@@ -736,6 +736,16 @@ recordDimension('dh1-career.flow', covered['dh1-career.flow'], DH1_CAREER_FLOWS)
 const NPC_SKILL_IMPORT_FLOWS = ['advance-bracket-dropped', 'characteristic-tag-read', 'sheet-shows-clean-names', 'run-on-line-splits', 'nested-row-lifted'];
 recordDimension('npc-skill-import.flow', covered['npc-skill-import.flow'], NPC_SKILL_IMPORT_FLOWS);
 
+// In-Game Record Creation's "+" and Freeform Item Editing's gate, tests/e2e/in-game-record-creation.spec.ts.
+// Keep in sync with RECORD_CREATION_FLOWS there.
+const RECORD_CREATION_FLOWS = ['plus-hidden-when-off', 'talent-created', 'equipment-asks-type', 'builder-custom-origin', 'owned-equipment-gated'];
+recordDimension('record-creation.flow', covered['record-creation.flow'], RECORD_CREATION_FLOWS);
+
+// An NPC's Custom Stat Overrides take effect, tests/e2e/npc-custom-stats.spec.ts.
+// Keep in sync with NPC_CUSTOM_STATS_FLOWS there.
+const NPC_CUSTOM_STATS_FLOWS = ['overrides-applied', 'overrides-off-restores'];
+recordDimension('npc-custom-stats.flow', covered['npc-custom-stats.flow'], NPC_CUSTOM_STATS_FLOWS);
+
 // Every ringed token draws its ring on the bust's edge, tests/e2e/ring-subject-scale.spec.ts.
 // Keep in sync with RING_SUBJECT_SCALE_FLOWS there.
 const RING_SUBJECT_SCALE_FLOWS = ['actor-created-at-bust-scale', 'token-created-at-bust-scale', 'ring-switched-on-at-bust-scale', 'chosen-scale-kept'];

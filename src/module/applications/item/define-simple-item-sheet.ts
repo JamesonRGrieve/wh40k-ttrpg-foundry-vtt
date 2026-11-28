@@ -17,6 +17,7 @@
  * via `Object.defineProperty` on the emitted class.
  */
 
+import type { OwnedEditGate } from '../../wh40k-rpg-settings.ts';
 import BaseItemSheet from './base-item-sheet.ts';
 import type { SchemaSheetLayout } from './schema-sheet-layout.ts';
 
@@ -85,6 +86,8 @@ export interface DefineSimpleItemSheetOptions<TBase extends BaseItemSheetCtor = 
     prepareContext?: (sheet: BaseItemSheet, context: Record<string, unknown>) => void | Promise<void>;
     /** Stored fields the sheet edits through the shared schema rows; see `BaseItemSheet.SCHEMA_LAYOUT`. */
     schemaLayout?: SchemaSheetLayout;
+    /** The setting that lets a character edit its own copy; see `BaseItemSheet.OWNED_EDIT_GATE`. Defaults to the base class's. */
+    ownedEditGate?: OwnedEditGate;
     /** Optional async hook called after the base class's `_onRender`. */
     // eslint-disable-next-line no-restricted-syntax -- boundary: template context and render options are free-form Foundry payloads
     onRender?: (sheet: BaseItemSheet, context: Record<string, unknown>, options: Record<string, unknown>) => void | Promise<void>;
@@ -134,6 +137,8 @@ export default function defineSimpleItemSheet<TBase extends BaseItemSheetCtor = 
         static override TABS = tabs;
 
         static override SCHEMA_LAYOUT = opts.schemaLayout ?? null;
+
+        static override OWNED_EDIT_GATE: OwnedEditGate = opts.ownedEditGate ?? Base.OWNED_EDIT_GATE;
 
         override tabGroups: Record<string, string> = hasTabs ? { primary: opts.defaultTab as string } : {};
 

@@ -183,6 +183,7 @@ export default class OriginPathBuilder extends HandlebarsApplicationMixin(Applic
             rollStat: RollActions.rollStat,
             manualStat: RollActions.manualStat,
             goToLineage: NavigationActions.goToLineage,
+            createCustomOrigin: NavigationActions.createCustomOrigin,
             skipLineage: NavigationActions.skipLineage,
             goToCharacteristics: NavigationActions.goToCharacteristics,
             rollCharacteristicsBank: RollActions.rollCharacteristicsBank,

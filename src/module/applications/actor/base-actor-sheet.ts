@@ -2325,7 +2325,13 @@ export default class BaseActorSheet extends BaseActorSheetBase {
      * @param {HTMLElement} target  Button that was clicked.
      */
     static async #itemCreate(this: BaseActorSheet, _event: Event, target: HTMLElement): Promise<void> {
-        const itemType = target.dataset['type'] ?? 'gear';
+        // A mixed list's "+" names several types, comma-separated: ask which one.
+        const types = (target.dataset['type'] ?? 'gear')
+            .split(',')
+            .map((type) => type.trim())
+            .filter((type) => type !== '');
+        const itemType = types.length > 1 ? await BaseActorSheet.#chooseItemType(types) : types[0] ?? 'gear';
+        if (itemType === null) return;
         // eslint-disable-next-line no-restricted-syntax -- boundary: createEmbeddedDocuments expects opaque Record shape; typed via Parameters cast below.
         const data: Record<string, unknown> = {
             name: game.i18n.format('WH40K.Item.NewItemName', { type: game.i18n.localize(`TYPES.Item.${itemType}`) }),
@@ -2348,6 +2354,24 @@ export default class BaseActorSheet extends BaseActorSheetBase {
         await this.actor.createEmbeddedDocuments('Item', [data] as unknown as Parameters<typeof this.actor.createEmbeddedDocuments<'Item'>>[1], {
             renderSheet: true,
         });
+    }
+
+    /** Ask which of `types` to create; null when the dialog is dismissed. */
+    static async #chooseItemType(types: readonly string[]): Promise<string | null> {
+        const options = types.map((type) => `<option value="${type}">${game.i18n.localize(`TYPES.Item.${type}`)}</option>`).join('');
+        const chosen = await foundry.applications.api.DialogV2.prompt({
+            window: { title: game.i18n.localize('WH40K.Item.CreateCustomChooseType') },
+            content: `<div class="form-group"><select name="itemType">${options}</select></div>`,
+            ok: {
+                label: game.i18n.localize('WH40K.Item.CreateCustomChooseType'),
+                callback: (_event: Event, button: HTMLButtonElement): string => {
+                    const select = button.form?.elements.namedItem('itemType');
+                    return select instanceof HTMLSelectElement ? select.value : '';
+                },
+            },
+            rejectClose: false,
+        });
+        return typeof chosen === 'string' && types.includes(chosen) ? chosen : null;
     }
 
     /* -------------------------------------------- */

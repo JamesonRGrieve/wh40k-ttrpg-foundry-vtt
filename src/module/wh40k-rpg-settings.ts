@@ -256,6 +256,18 @@ const SETTINGS_TABLE = {
         requiresReload: false,
         default: false,
     }),
+    // Gates editing a character's own copy of an equipment item (weapons, armour,
+    // gear, ammunition, cybernetics and other gear), as freeformCharacters does for
+    // content. World and compendium copies are always editable.
+    freeformItems: booleanSetting({
+        key: 'freeform-items',
+        name: 'WH40K.SETTINGS.FreeformItems.Name',
+        hint: 'WH40K.SETTINGS.FreeformItems.Hint',
+        scope: 'world',
+        config: true,
+        requiresReload: false,
+        default: false,
+    }),
     // Gates the "Drop to Add" dropzone on the Talents and Traits panels
     // (#396). When disabled (default) those panels hide the dropzone so
     // talents/traits go through the structured advancement/XP flow rather
@@ -264,6 +276,18 @@ const SETTINGS_TABLE = {
         key: 'freeform-creation',
         name: 'WH40K.SETTINGS.FreeformCreation.Name',
         hint: 'WH40K.SETTINGS.FreeformCreation.Hint',
+        scope: 'world',
+        config: true,
+        requiresReload: false,
+        default: false,
+    }),
+    // Shows a "+" beside every record list's heading (talents, traits, equipment,
+    // powers, the origin builder's steps…) that creates a blank custom record of
+    // that type, so a GM or player can work around missing or broken content.
+    inGameRecordCreation: booleanSetting({
+        key: 'in-game-record-creation',
+        name: 'WH40K.SETTINGS.InGameRecordCreation.Name',
+        hint: 'WH40K.SETTINGS.InGameRecordCreation.Hint',
         scope: 'world',
         config: true,
         requiresReload: false,
@@ -615,6 +639,16 @@ declare module 'fvtt-types/configuration' {
 
 const T = SETTINGS_TABLE;
 
+/** Which world setting lets a character edit its own copy of an item type (#571). */
+export type OwnedEditGate = 'none' | 'freeformCharacters' | 'freeformItems';
+
+/** Each owned-edit gate's test. */
+const OWNED_EDIT_GATES: Readonly<Record<OwnedEditGate, () => boolean>> = {
+    none: () => true,
+    freeformCharacters: () => readSetting(T.freeformCharacters),
+    freeformItems: () => readSetting(T.freeformItems),
+};
+
 // biome-ignore lint/complexity/noStaticOnlyClass: stable API surface with static SETTINGS constants and many callers
 export class WH40KSettings {
     /** Every system setting, in registration order (#712). */
@@ -901,17 +935,31 @@ export class WH40KSettings {
         return readSetting(T.freeformCreation);
     }
 
+    /** When true, every record list's heading shows a "+" that creates a blank custom
+     *  record of that type. Defaults to false. Safe before registration. */
+    static isInGameRecordCreation(): boolean {
+        return readSetting(T.inGameRecordCreation);
+    }
+
+    /** When true, a character's own copy of an equipment item (weapons, armour, gear,
+     *  ammunition, cybernetics and other gear) can be edited directly. Defaults to
+     *  false. Safe before registration. */
+    static isFreeformItemsEnabled(): boolean {
+        return readSetting(T.freeformItems);
+    }
+
     /**
      * Freeform-bypass gate for an item that is **owned by an actor** (#571).
-     * Editing a character's own copy of content (a weapon, an origin-path step)
-     * is a direct-edit bypass of the sanctioned path (compendium import /
-     * origin-path creator), so it is only permitted when {@link
-     * isFreeformCharactersEnabled} is on. A world / compendium copy (authoring,
-     * `isOwnedByActor === false`) is always allowed. Combine with a sheet's base
-     * `canEdit` / `inEditMode` via `&&`.
+     * Editing a character's own copy of an item is a direct-edit bypass of the
+     * sanctioned path (compendium import / origin-path creator), so it is only
+     * permitted when the setting named by `gate` is on: Freeform Character Editing
+     * for content and origin paths, Freeform Item Editing for equipment, or none.
+     * A world / compendium copy (authoring, `isOwnedByActor === false`) is always
+     * allowed.
      */
-    static freeformOwnedGate(isOwnedByActor: boolean): boolean {
-        return !isOwnedByActor || WH40KSettings.isFreeformCharactersEnabled();
+    static freeformOwnedGate(isOwnedByActor: boolean, gate: OwnedEditGate = 'freeformCharacters'): boolean {
+        if (!isOwnedByActor) return true;
+        return OWNED_EDIT_GATES[gate]();
     }
 
     /** When true, the Build Clip action lets players compose an ordered mixed

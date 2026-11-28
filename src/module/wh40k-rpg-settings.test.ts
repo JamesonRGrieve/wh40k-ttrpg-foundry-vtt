@@ -781,6 +781,8 @@ describe('WH40KSettings — system-parameter value spaces (parameterized)', () =
         ['isAutoApplyDamageEnabled', () => WH40KSettings.isAutoApplyDamageEnabled()],
         ['isMultipleFateBurnAllowed', () => WH40KSettings.isMultipleFateBurnAllowed()],
         ['isFreeformCharactersEnabled', () => WH40KSettings.isFreeformCharactersEnabled()],
+        ['isFreeformItemsEnabled', () => WH40KSettings.isFreeformItemsEnabled()],
+        ['isInGameRecordCreation', () => WH40KSettings.isInGameRecordCreation()],
         ['isFreeformCreation', () => WH40KSettings.isFreeformCreation()],
     ];
     describe.each(defaultOffBooleans)('%s — default-off (=== true)', (_name, read) => {
@@ -814,6 +816,25 @@ describe('WH40KSettings — system-parameter value spaces (parameterized)', () =
         });
         it('locks an owned copy pre-registration (no game)', () => {
             expect(WH40KSettings.freeformOwnedGate(true)).toBe(false);
+        });
+
+        // Each gate reads its own setting: equipment (Freeform Item Editing) and content
+        // (Freeform Character Editing) open independently; 'none' never gates.
+        function stubSettings(values: Record<string, boolean>): void {
+            vi.stubGlobal('game', { settings: { get: (_scope: string, key: string): StoredSettingValue => values[key] ?? false } });
+        }
+        it('gates owned equipment on freeform-items, not freeform-characters', () => {
+            stubSettings({ 'freeform-items': true, 'freeform-characters': false });
+            expect(WH40KSettings.freeformOwnedGate(true, 'freeformItems')).toBe(true);
+            expect(WH40KSettings.freeformOwnedGate(true, 'freeformCharacters')).toBe(false);
+            stubSettings({ 'freeform-items': false, 'freeform-characters': true });
+            expect(WH40KSettings.freeformOwnedGate(true, 'freeformItems')).toBe(false);
+            expect(WH40KSettings.freeformOwnedGate(true, 'freeformCharacters')).toBe(true);
+        });
+        it("never gates an item type whose gate is 'none', and never a world copy", () => {
+            stubSettings({});
+            expect(WH40KSettings.freeformOwnedGate(true, 'none')).toBe(true);
+            expect(WH40KSettings.freeformOwnedGate(false, 'freeformItems')).toBe(true);
         });
     });
 

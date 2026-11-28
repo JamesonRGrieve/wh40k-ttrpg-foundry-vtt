@@ -8,6 +8,7 @@ import { FORCE_FIELD_EXTRA_LAYOUT } from './schema-sheet-layouts.ts';
 /** Sheet for force field items. */
 const ForceFieldSheet = defineSimpleItemSheet({
     className: 'ForceFieldSheet',
+    ownedEditGate: 'freeformItems',
     schemaLayout: FORCE_FIELD_EXTRA_LAYOUT,
     classes: ['wh40k-rpg', 'sheet', 'item', 'force-field'],
     template: 'systems/wh40k-rpg/templates/item/item-force-field-sheet.hbs',

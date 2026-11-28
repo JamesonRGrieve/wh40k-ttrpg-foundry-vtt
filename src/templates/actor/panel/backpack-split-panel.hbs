@@ -5,7 +5,7 @@
     {{!-- Panel Header with Encumbrance Bar --}}
     <div class="wh40k-panel-header">
         <div class="tw-flex tw-items-center tw-gap-3">
-            {{> systems/wh40k-rpg/templates/actor/partial/panel-header.hbs label=(localize "WH40K.Tabs.Equipment") icon="fa-boxes"}}
+            {{> systems/wh40k-rpg/templates/actor/partial/panel-header.hbs label=(localize "WH40K.Tabs.Equipment") icon="fa-boxes" createType="weapon,armour,gear,ammunition,cybernetic,forceField,consumable,drug,tool" createLabel=(localize "WH40K.Item.CreateCustomEquipment")}}
         </div>
         {{!-- Only an actor that tracks encumbrance gets the bar: the sheet says so (#545). --}}
         {{#if tracksEncumbrance}}
