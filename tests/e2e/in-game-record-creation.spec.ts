@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { recordCoverage } from './lib/coverage-tracker';
 import { joinOrSkip } from './lib/join';
 import { snap } from './lib/screenshot';
@@ -28,7 +29,7 @@ interface SettingsWindow {
     game: { settings: { get: (scope: string, key: string) => boolean; set: (scope: string, key: string, value: boolean) => Promise<boolean> } };
 }
 
-async function setSetting(page: import('@playwright/test').Page, key: string, value: boolean): Promise<void> {
+async function setSetting(page: Page, key: string, value: boolean): Promise<void> {
     await page.evaluate(
         async ({ k, v }) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
@@ -40,7 +41,7 @@ async function setSetting(page: import('@playwright/test').Page, key: string, va
 }
 
 /** The actor's item names of `type`. */
-async function itemsOfType(page: import('@playwright/test').Page, actorId: string, type: string): Promise<string[]> {
+async function itemsOfType(page: Page, actorId: string, type: string): Promise<string[]> {
     return page.evaluate(
         ({ id, t }) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types

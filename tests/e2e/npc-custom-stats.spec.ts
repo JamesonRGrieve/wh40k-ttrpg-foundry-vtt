@@ -69,11 +69,11 @@ test.describe.serial('NPC Custom Stat Overrides (Tier B)', () => {
                 'system.customStats.wounds': 25,
                 'system.customStats.movement': 7,
             });
-            const on = snapshot();
+            const withOverrides = snapshot();
             await actor.update({ 'system.customStats.enabled': false });
-            const off = snapshot();
+            const withoutOverrides = snapshot();
             await actor.delete();
-            return { on, off };
+            return { on: withOverrides, off: withoutOverrides };
         });
         const results: Array<{ name: FlowName; ok: boolean; detail: string }> = [];
         if (read === null) throw new Error('the NPC was not created');
