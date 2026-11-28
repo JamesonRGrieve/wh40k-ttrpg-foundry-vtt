@@ -137,9 +137,14 @@ export class DH1eSystemConfig extends CareerBasedSystemConfig {
         border: 'gold-raw-d15',
     } as const;
 
-    /** DH1 uses the halving fatigue model (errata: TB+WPB threshold, 2× death) — #114. */
+    /**
+     * DH1 uses the flat fatigue model (#114): a character takes Fatigue levels up to
+     * their Toughness Bonus (the core's Fatigue rules, unchanged by the errata), is at
+     * −10 to all tests while fatigued, and loses one level per hour of rest, all of
+     * them after 8 consecutive hours. It had the DH2 halving model (TB + WPB).
+     */
     override getFatigueModel(): FatigueModelDef {
-        return FATIGUE_MODES.halving;
+        return { ...FATIGUE_MODES.flat, fullRecoveryHours: 8 };
     }
 
     /** DH1 Dispositions are the seven-step ladder; a success gains one step plus one per degree (DH1 rules) — #73. */

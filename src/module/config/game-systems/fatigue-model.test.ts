@@ -11,7 +11,7 @@ import { SystemConfigRegistry } from './index';
  */
 describe('per-system fatigue model (#114)', () => {
     const EXPECTED: Record<string, FatigueModel> = {
-        dh1: 'halving',
+        dh1: 'flat',
         dh2: 'halving',
         rt: 'flat',
         dw: 'flat',
@@ -37,6 +37,14 @@ describe('per-system fatigue model (#114)', () => {
             expect(['tb', 'tb+wpb', 'none']).toContain(def.threshold);
             expect(def.fullRecoveryHours).toBeGreaterThan(0);
         }
+    });
+
+    it('DH1 tops out at Toughness Bonus with a flat −10 and no fatigue-death (playtest report: F > TB is unconscious)', () => {
+        const dh1 = SystemConfigRegistry.get('dh1').getFatigueModel();
+        expect(dh1.threshold).toBe('tb');
+        expect(dh1.flatPenalty).toBe(-10);
+        expect(dh1.deathAtDoubleThreshold).toBe(false);
+        expect(dh1.fullRecoveryHours).toBe(8);
     });
 
     it('RT recovers over 8 hours; DW recovers in 1 and wakes dropping one level', () => {

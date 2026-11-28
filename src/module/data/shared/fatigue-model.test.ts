@@ -6,9 +6,9 @@ import { fatigueModelForLine } from './fatigue-model.ts';
 describe('fatigueModelForLine', () => {
     afterEach(() => vi.unstubAllGlobals());
 
-    it('gives each line its RAW model: halving for DH1 / DH2, flat for RT / DW / BC / OW, the condition for IM', () => {
-        expect(['dh1', 'dh2'].map((line) => fatigueModelForLine(line).model)).toEqual(['halving', 'halving']);
-        expect(['rt', 'dw', 'bc', 'ow'].map((line) => fatigueModelForLine(line).model)).toEqual(['flat', 'flat', 'flat', 'flat']);
+    it('gives each line its RAW model: halving for DH2, flat for DH1 / RT / DW / BC / OW, the condition for IM', () => {
+        expect(fatigueModelForLine('dh2').model).toBe('halving');
+        expect(['dh1', 'rt', 'dw', 'bc', 'ow'].map((line) => fatigueModelForLine(line).model)).toEqual(['flat', 'flat', 'flat', 'flat', 'flat']);
         expect(fatigueModelForLine('im').model).toBe('condition');
     });
 
