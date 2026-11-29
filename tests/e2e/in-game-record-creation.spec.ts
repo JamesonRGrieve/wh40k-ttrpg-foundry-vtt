@@ -64,14 +64,14 @@ test.describe.serial('In-Game Record Creation and Freeform Item Editing (Tier B)
         try {
             // --- Off (the default): no "+" anywhere on the sheet -----------------------------
             await setSetting(page, 'in-game-record-creation', false);
-            const offSheet = await openProbeSheet(page, actorId, { tab: 'talents' });
+            const offSheet = await openProbeSheet(page, actorId, { tab: 'skills' });
             if (offSheet === null) throw new Error('the character sheet did not open');
             const offCount = await page.locator(`#${offSheet.appId} [data-create-custom]`).count();
             results.push({ name: 'plus-hidden-when-off', ok: offCount === 0, detail: `${offCount} "+" buttons with the setting off` });
 
             // --- On: the Talents "+" creates a talent and opens it ----------------------------
             await setSetting(page, 'in-game-record-creation', true);
-            const sheet = await openProbeSheet(page, actorId, { tab: 'talents' });
+            const sheet = await openProbeSheet(page, actorId, { tab: 'skills' });
             if (sheet === null) throw new Error('the character sheet did not reopen');
             const talentPlus = page.locator(`#${sheet.appId} [data-create-custom="talent"]`).first();
             await talentPlus.scrollIntoViewIfNeeded();
