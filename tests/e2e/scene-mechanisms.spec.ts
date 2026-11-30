@@ -230,7 +230,7 @@ async function clickDoor(page: Page, wallId: string): Promise<{ controlClass: st
             notifications.info = info;
         };
         try {
-            control._onMouseDown({ button: 0, stopPropagation: () => undefined });
+            control._onMouseDown({ button: 0, nativeEvent: { button: 0 }, stopPropagation: () => undefined });
             await new Promise((resolve) => {
                 setTimeout(resolve, 300);
             });
