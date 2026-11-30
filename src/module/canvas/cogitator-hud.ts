@@ -28,7 +28,8 @@ export function onCogitatorTokenHUD(app: CogitatorTokenHUDLike, html: HTMLElemen
     if (terminals.length === 0) return;
     const root = hudRoot(html);
     if (root === null) return;
-    const column = root.querySelector('.col.right') ?? root;
+    // The left column, where the vehicle-interior control sits: the right one ends in the palettes.
+    const column = root.querySelector('.col.left') ?? root;
     for (const terminal of terminals) {
         const button = document.createElement('button');
         button.type = 'button';

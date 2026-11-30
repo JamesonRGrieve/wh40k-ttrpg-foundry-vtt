@@ -436,12 +436,19 @@ test.describe.serial('scene mechanisms (Tier B)', () => {
                 if (document.getElementById('hud') === null) await g.canvas.hud.render({ force: true });
                 await g.canvas.hud.token.bind(token);
                 await globalThis.wh40kE2E.pollUntil(() => document.querySelector('#token-hud [data-action="useCogitator"]') !== null, 8000);
-                return [...document.querySelectorAll<HTMLElement>('#token-hud [data-action="useCogitator"]')].map((b) => b.title);
+                // Only a button a user can see and click counts: it has a size and is the top element at its centre.
+                return [...document.querySelectorAll<HTMLElement>('#token-hud [data-action="useCogitator"]')]
+                    .filter((b) => {
+                        const box = b.getBoundingClientRect();
+                        const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+                        return box.width > 0 && box.height > 0 && top?.closest('[data-action="useCogitator"]') === b;
+                    })
+                    .map((b) => b.title);
             }, tokenId);
             pass('cogitator-hud-button', hud.length === 1 && hud[0] === 'Use Ossuary Cogitator', `buttons ${JSON.stringify(hud)}`);
             if (hud.length > 0) {
                 // The HUD frames the token, so its centre is the canvas: capture the token and terminal's area instead.
-                const clip = await canvasClip(page, [TESTER_CENTRE, TERMINAL_CENTRE], 150);
+                const clip = await canvasClip(page, [TESTER_CENTRE, TERMINAL_CENTRE], 250);
                 await snap(page, 'mechanism-cogitator-hud', clip === null ? { selector: '#board' } : { clip });
             }
             await page.evaluate(() => {
