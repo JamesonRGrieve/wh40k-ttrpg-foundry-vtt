@@ -7,6 +7,11 @@ vi.mock('../utils/system-socket.ts', () => ({
     emitSystemSocket: (payload: object) => emitted.push(payload),
     onSystemSocket: () => undefined,
 }));
+// The roll classes need Foundry's application classes at import; these tests make no roll.
+vi.mock('../rolls/mechanism-test-action-data.ts', () => ({
+    MECHANISM_TEST_BUCKET: 'mechanism',
+    MechanismTestActionData: class {},
+}));
 
 const {
     applyCogitatorCommand,
