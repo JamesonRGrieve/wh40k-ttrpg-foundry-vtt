@@ -71,6 +71,7 @@ import { registerAreaRegions, registerAreaRegionSocket } from './canvas/area-reg
 import { registerAuspexScanSocket } from './canvas/auspex-scan-canvas.ts';
 import { onRenderWallConfig } from './canvas/auspex-wall-config.ts';
 import { onCogitatorTokenHUD } from './canvas/cogitator-hud.ts';
+import { registerExplorationMovement } from './canvas/exploration-movement-canvas.ts';
 import { registerLeaveMelee } from './canvas/leave-melee-canvas.ts';
 import TokenRulerWH40K from './canvas/ruler.ts';
 import { registerMechanismDoorControl, registerMechanismSocket } from './canvas/scene-mechanisms-canvas.ts';
@@ -408,6 +409,10 @@ export class HooksManager {
         // Per-scene gravity / weather / vacuum, its widget and its scene-control button (#604).
         // After the WH40K control group is registered, so the button joins it.
         registerSceneEnvironment();
+
+        // Exploration rounds: metered movement outside combat, with the GM's switch and round tick.
+        // After the WH40K control group is registered, so its tools join it.
+        registerExplorationMovement();
 
         // Areas as V14 Regions (#758): timed areas expire with their combat's rounds; the
         // quick-template button joins the WH40K control group.

@@ -7141,6 +7141,14 @@
             "ModifiedBy": "Modified by {quality}",
             "MeltaNote": "Melta: Double Penetration"
         },
+        "Exploration": {
+            "Toggle": "Exploration rounds",
+            "Tick": "Tick exploration round",
+            "RoundStarted": "Exploration round {round}: every character may move up to its Full Move.",
+            "Ended": "Exploration rounds are off: movement is free.",
+            "Refused": "{name} has {remaining} m left this exploration round; that move needs {requested} m. Wait for the next round.",
+            "Remaining": "Round {round}: {remaining} / {allowance} m left"
+        },
         "Mechanism": {
             "Door": "Door",
             "EffectTitle": "Mechanism",

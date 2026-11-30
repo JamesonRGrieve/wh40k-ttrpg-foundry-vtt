@@ -959,6 +959,23 @@ const MECHANISM_FLOWS = [
 ];
 recordDimension('mechanism.flow', covered['mechanism.flow'], MECHANISM_FLOWS);
 
+// Exploration rounds (metered movement outside combat), tests/e2e/exploration-rounds.spec.ts.
+// Keep in sync with EXPLORATION_FLOWS there.
+const EXPLORATION_FLOWS = [
+    'toolbar-switch-on',
+    'tick-tool-shown',
+    'hud-shows-remaining',
+    'move-within-allowance',
+    'spend-recorded',
+    'move-past-refused',
+    'tick-refills',
+    'gm-move-exempt',
+    'teleport-exempt',
+    'combat-suspends',
+    'switch-off-frees',
+];
+recordDimension('exploration.flow', covered['exploration.flow'], EXPLORATION_FLOWS);
+
 // Range on a feet grid, retargeting and Fate re-rolls (#233, #761, #762, #764),
 // tests/e2e/range-feet-and-retarget.spec.ts. Keep in sync with RANGE_RETARGET_FLOWS there.
 const RANGE_RETARGET_FLOWS = [
