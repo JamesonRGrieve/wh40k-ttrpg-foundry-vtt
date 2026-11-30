@@ -36,13 +36,13 @@ import {
 import { emitSystemSocket, onSystemSocket, type SystemSocketMessage } from '../utils/system-socket.ts';
 
 /** The flag naming an object for a cogitator entry. */
-export const MECHANISM_TAG_FLAG = 'tag';
+const MECHANISM_TAG_FLAG = 'tag';
 /** The flag holding a door's mechanism. */
-export const DOOR_MECHANISM_FLAG = 'door';
+const DOOR_MECHANISM_FLAG = 'door';
 /** The flag holding a cogitator's mechanism. */
-export const COGITATOR_MECHANISM_FLAG = 'cogitator';
+const COGITATOR_MECHANISM_FLAG = 'cogitator';
 /** The flag a cogitator Tile gets once its seal is passed; the authored lock stays as written. */
-export const COGITATOR_UNSEALED_FLAG = 'cogitatorUnsealed';
+const COGITATOR_UNSEALED_FLAG = 'cogitatorUnsealed';
 
 /* -------------------------------------------- */
 /*  Scene surface                               */
@@ -103,7 +103,7 @@ function systemFlag(doc: FlaggedDoc, key: string): FlagValue {
 }
 
 /** The door mechanism a wall carries, or null. */
-export function doorMechanismOf(wall: FlaggedDoc): DoorMechanism | null {
+function doorMechanismOf(wall: FlaggedDoc): DoorMechanism | null {
     return parseDoorMechanism(systemFlag(wall, DOOR_MECHANISM_FLAG));
 }
 
@@ -177,7 +177,7 @@ async function setDoors(scene: MechanismScene, tag: string, state: DoorState): P
 }
 
 /** Apply one cogitator entry that acts on the scene. */
-export async function applySceneEntry(scene: MechanismScene, entry: CogitatorSceneEntry): Promise<void> {
+async function applySceneEntry(scene: MechanismScene, entry: CogitatorSceneEntry): Promise<void> {
     if (entry.action === 'door') {
         await setDoors(scene, entry.target, entry.state);
         return;
@@ -280,7 +280,7 @@ export function registerMechanismSocket(): void {
 /* -------------------------------------------- */
 
 /** A method as a player reads it: "Tech-Use -10: unlock". */
-export function methodLabel(method: MechanismMethod): string {
+function methodLabel(method: MechanismMethod): string {
     const tested = method.test === 'skill' ? skillLabel(method.key) : characteristicLabel(method.key);
     return t('WH40K.Mechanism.MethodLabel', { test: formatTestLabel(tested, method.modifier), result: t(`WH40K.Mechanism.Result.${method.result}`) });
 }
@@ -320,7 +320,7 @@ function mechanismTester(): MechanismTester | null {
  * Roll a method's test for the user's character, titled after the mechanism, with the
  * method's modifier as a sourced row; `onPass` acts on a pass.
  */
-export function attemptMethod(method: MechanismMethod, source: string, onPass: () => Promise<void>, passText: string): boolean {
+function attemptMethod(method: MechanismMethod, source: string, onPass: () => Promise<void>, passText: string): boolean {
     const tester = mechanismTester();
     if (tester === null) {
         ui.notifications.warn(t('WH40K.Mechanism.NoTester'));

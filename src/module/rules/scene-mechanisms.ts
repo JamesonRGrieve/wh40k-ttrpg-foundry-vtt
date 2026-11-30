@@ -23,20 +23,20 @@
  */
 
 /** What holds a door shut. A sealed door offers no test: only a cogitator or the GM opens it. */
-export const MECHANISM_LOCKS = ['locked', 'jammed', 'sealed'] as const;
+const MECHANISM_LOCKS =['locked', 'jammed', 'sealed'] as const;
 export type MechanismLock = (typeof MECHANISM_LOCKS)[number];
 
 /** A door's state of repair, shown to the player who tries it. */
-export const DOOR_CONDITIONS = ['intact', 'worn', 'damaged', 'ruined'] as const;
-export type DoorCondition = (typeof DOOR_CONDITIONS)[number];
+const DOOR_CONDITIONS = ['intact', 'worn', 'damaged', 'ruined'] as const;
+type DoorCondition = (typeof DOOR_CONDITIONS)[number];
 
 /** What a passed test does: unlock (the door then opens normally) or force it open. */
-export const MECHANISM_RESULTS = ['unlock', 'open'] as const;
+const MECHANISM_RESULTS =['unlock', 'open'] as const;
 export type MechanismResult = (typeof MECHANISM_RESULTS)[number];
 
 /** Whether a method tests a skill or a characteristic. */
-export const MECHANISM_TESTS = ['skill', 'characteristic'] as const;
-export type MechanismTest = (typeof MECHANISM_TESTS)[number];
+const MECHANISM_TESTS = ['skill', 'characteristic'] as const;
+type MechanismTest = (typeof MECHANISM_TESTS)[number];
 
 /** The largest difficulty modifier either way (the difficulty table runs +60 to -60). */
 export const MECHANISM_MODIFIER_LIMIT = 60;
@@ -58,11 +58,11 @@ export interface DoorMechanism {
 }
 
 /** A door state, symbolic. */
-export const DOOR_STATES = ['open', 'closed', 'locked'] as const;
+const DOOR_STATES =['open', 'closed', 'locked'] as const;
 export type DoorState = (typeof DOOR_STATES)[number];
 
 /** The states a light or region entry may set. */
-export const SWITCH_STATES = ['on', 'off', 'toggle'] as const;
+const SWITCH_STATES =['on', 'off', 'toggle'] as const;
 export type SwitchState = (typeof SWITCH_STATES)[number];
 
 /** A cogitator menu entry that acts on tagged scene objects. */
@@ -89,7 +89,7 @@ export interface CogitatorMechanism {
 }
 
 /** The reach a cogitator flag without one gets: the next square. */
-export const DEFAULT_COGITATOR_REACH = 1;
+const DEFAULT_COGITATOR_REACH = 1;
 
 /**
  * A value read from a flag: whatever JSON the map author wrote, or nothing. Validation is

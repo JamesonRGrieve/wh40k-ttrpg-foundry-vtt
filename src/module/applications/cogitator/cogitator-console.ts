@@ -31,10 +31,10 @@ import ApplicationV2Mixin from '../api/application-v2-mixin.ts';
 import { CogitatorTerminal } from './cogitator-terminal.ts';
 
 /** The kind of row an entry shows as. */
-export type ConsoleEntryKind = 'menu' | 'records' | 'command';
+type ConsoleEntryKind = 'menu' | 'records' | 'command';
 
 /** One menu row as the template consumes it. */
-export interface ConsoleEntryView {
+interface ConsoleEntryView {
     readonly index: number;
     readonly label: string;
     readonly kind: ConsoleEntryKind;
@@ -44,7 +44,7 @@ export interface ConsoleEntryView {
 const LOG_LINES = 6;
 
 /** The rows a menu level shows. */
-export function consoleEntries(entries: readonly CogitatorEntry[]): ConsoleEntryView[] {
+function consoleEntries(entries: readonly CogitatorEntry[]): ConsoleEntryView[] {
     return entries.map((entry, index) => ({
         index,
         label: entry.label,
