@@ -142,3 +142,16 @@ export function magazineFromLegacy(loadedAmmo: LegacyLoadedAmmo | undefined | nu
         },
     ];
 }
+
+/**
+ * The rounds a standard reload loads, and what the chosen ammunition item keeps.
+ *
+ * Rounds already in the clip with no ammunition type recorded (a weapon loaded before
+ * magazines were tracked) are not thrown away: they go back onto the chosen item first,
+ * then the clip is filled from it, so a reload never loses a round.
+ */
+export function reloadFill(input: { clipMax: number; ammoQuantity: number; unrecordedRounds: number }): { load: number; remaining: number } {
+    const pool = Math.max(0, input.ammoQuantity) + Math.max(0, input.unrecordedRounds);
+    const load = Math.min(Math.max(0, input.clipMax), pool);
+    return { load, remaining: pool - load };
+}

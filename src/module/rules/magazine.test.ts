@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { consumeRounds, frontSegment, type MagazineSegment, magazineFromLegacy, magazineTotal, refundRounds } from './magazine.ts';
+import { consumeRounds, frontSegment, type MagazineSegment, magazineFromLegacy, magazineTotal, refundRounds, reloadFill } from './magazine.ts';
 
 function seg(over: Partial<MagazineSegment> = {}): MagazineSegment {
     return {
@@ -157,5 +157,25 @@ describe('magazine helpers', () => {
                 ),
             ).toEqual([]);
         });
+    });
+});
+
+describe('reloadFill', () => {
+    it('fills the clip from the chosen ammunition and leaves the rest on the item', () => {
+        expect(reloadFill({ clipMax: 30, ammoQuantity: 90, unrecordedRounds: 0 })).toEqual({ load: 30, remaining: 60 });
+    });
+
+    it('loads what there is when the item holds less than a clip', () => {
+        expect(reloadFill({ clipMax: 30, ammoQuantity: 12, unrecordedRounds: 0 })).toEqual({ load: 12, remaining: 0 });
+    });
+
+    it('keeps rounds already in the clip with no ammunition recorded', () => {
+        // An autogun at 3/30 loaded before magazines were tracked, reloaded from 30 rounds: none are lost.
+        expect(reloadFill({ clipMax: 30, ammoQuantity: 30, unrecordedRounds: 3 })).toEqual({ load: 30, remaining: 3 });
+        expect(reloadFill({ clipMax: 30, ammoQuantity: 10, unrecordedRounds: 3 })).toEqual({ load: 13, remaining: 0 });
+    });
+
+    it('treats negative inputs as none', () => {
+        expect(reloadFill({ clipMax: -1, ammoQuantity: -5, unrecordedRounds: -2 })).toEqual({ load: 0, remaining: 0 });
     });
 });

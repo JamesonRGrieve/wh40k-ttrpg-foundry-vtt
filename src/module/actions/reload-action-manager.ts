@@ -13,7 +13,7 @@ import type { WH40KBaseActor } from '../documents/base-actor.ts';
 import type { WH40KItem } from '../documents/item.ts';
 import { emitChatFromTemplate } from '../rolls/roll-helpers.ts';
 import { isActorInActiveCombat } from '../rules/combat-state.ts';
-import type { MagazineSegment } from '../rules/magazine.ts';
+import { type MagazineSegment, reloadFill } from '../rules/magazine.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
 
 interface AmmunitionDataWithQuantity extends AmmunitionData {
@@ -193,6 +193,9 @@ export class ReloadActionManager {
         // --- Inventory-aware reload ---
         const previousValue = system.clip.value;
         const currentLoadedAmmo = system.loadedAmmo;
+        // Rounds in the clip with no ammunition recorded (loaded before magazines were tracked):
+        // they cannot go back to an item of their own, so they join the chosen ammunition below.
+        const unrecordedRounds = system.hasLoadedAmmo ? 0 : previousValue;
 
         if (actor !== null && !untrackedReload) {
             // Step 1: Return remaining rounds to inventory
@@ -241,11 +244,10 @@ export class ReloadActionManager {
             const ammoSystem = this.getAmmoSystem(selectedAmmo);
             const clipMod = ammoSystem.clipModifier;
             const newEffectiveMax = Math.max(1, system.clip.max + clipMod);
-            const ammoQuantity = ammoSystem.quantity ?? 0;
-            const roundsToLoad = Math.min(newEffectiveMax, ammoQuantity);
+            const { load: roundsToLoad, remaining } = reloadFill({ clipMax: newEffectiveMax, ammoQuantity: ammoSystem.quantity ?? 0, unrecordedRounds });
 
             // Deduct rounds from inventory
-            await selectedAmmo.update({ 'system.quantity': ammoQuantity - roundsToLoad });
+            await selectedAmmo.update({ 'system.quantity': remaining });
 
             // Update the weapon's magazine (#ammo-system): a standard reload loads a
             // single segment of the chosen ammo type (the whole clip is that type).
