@@ -413,10 +413,16 @@ test.describe.serial('scene mechanisms (Tier B)', () => {
             const hud = await page.evaluate(async (id) => {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
                 const g = globalThis as unknown as {
-                    canvas: { tokens: { get: (i: string) => object | undefined }; hud: { token: { bind: (t: object) => Promise<object> } } };
+                    canvas: {
+                        tokens: { get: (i: string) => object | undefined };
+                        hud: { render: (o: object) => Promise<object>; token: { bind: (t: object) => Promise<object> } };
+                    };
                 };
                 const token = g.canvas.tokens.get(id);
                 if (token === undefined) return [];
+                // The HUD container is a frameless window on <body>; a capture that closes the
+                // floating windows closes it too, and the token HUD then has nowhere to mount.
+                if (document.getElementById('hud') === null) await g.canvas.hud.render({ force: true });
                 await g.canvas.hud.token.bind(token);
                 await globalThis.wh40kE2E.pollUntil(() => document.querySelector('#token-hud [data-action="useCogitator"]') !== null, 8000);
                 return [...document.querySelectorAll<HTMLElement>('#token-hud [data-action="useCogitator"]')].map((b) => b.title);
