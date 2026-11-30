@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { consumeRounds, frontSegment, type MagazineSegment, magazineFromLegacy, magazineTotal, refundRounds, reloadFill } from './magazine.ts';
+import { consumeRounds, frontSegment, type MagazineSegment, magazineFromLegacy, magazineTotal, refundRounds, reloadFill, ammoStock } from './magazine.ts';
 
 function seg(over: Partial<MagazineSegment> = {}): MagazineSegment {
     return {
@@ -177,5 +177,23 @@ describe('reloadFill', () => {
 
     it('treats negative inputs as none', () => {
         expect(reloadFill({ clipMax: -1, ammoQuantity: -5, unrecordedRounds: -2 })).toEqual({ load: 0, remaining: 0 });
+    });
+});
+
+describe('ammoStock', () => {
+    it('counts rounds in whole magazines of the one clip size', () => {
+        expect(ammoStock(30, [30])).toEqual({ rounds: 30, magazines: 1, loose: 0 });
+        expect(ammoStock(75, [30, 30])).toEqual({ rounds: 75, magazines: 2, loose: 15 });
+        expect(ammoStock(12, [30])).toEqual({ rounds: 12, magazines: 0, loose: 12 });
+    });
+
+    it('gives only rounds with no weapon or several clip sizes', () => {
+        expect(ammoStock(30, [])).toEqual({ rounds: 30, magazines: null, loose: 0 });
+        expect(ammoStock(48, [30, 18])).toEqual({ rounds: 48, magazines: null, loose: 0 });
+        expect(ammoStock(30, [0, -1, 2.5])).toEqual({ rounds: 30, magazines: null, loose: 0 });
+    });
+
+    it('never counts below zero', () => {
+        expect(ammoStock(-3, [30])).toEqual({ rounds: 0, magazines: 0, loose: 0 });
     });
 });

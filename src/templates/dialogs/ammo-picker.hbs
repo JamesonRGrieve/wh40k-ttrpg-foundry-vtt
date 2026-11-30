@@ -15,7 +15,7 @@
                     {{#if ammo.isCurrentlyLoaded}}<span class="tw-px-1.5 tw-py-0.5 tw-rounded-sm tw-bg-[var(--wh40k-color-accent,var(--wh40k-color-gold))] tw-text-[#0a0a0f] tw-text-[0.7rem] tw-font-bold tw-uppercase tw-tracking-[0.05em]">{{localize "WH40K.Dialog.AmmoPicker.Loaded"}}</span>{{/if}}
                 </span>
                 <span class="tw-flex tw-items-center tw-gap-2 tw-text-xs tw-text-[var(--color-text-light-6,#aaa)] {{#if ammo.isCurrentlyLoaded}}tw-text-[var(--wh40k-color-accent,var(--wh40k-color-gold))]{{/if}}">
-                    <span>{{localize "WH40K.Dialog.AmmoPicker.Rounds" count=ammo.quantity}}</span>
+                    <span>{{ammo.stock}}</span>
                     {{#if ammo.modifierSummary}}<span class="tw-italic">{{ammo.modifierSummary}}</span>{{/if}}
                 </span>
             </div>

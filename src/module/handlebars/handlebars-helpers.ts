@@ -10,6 +10,7 @@ import { capitalize, formatSigned } from '../utils/format.ts';
 import { buildQualityLabel, parseQualityLevel } from '../utils/quality-id.ts';
 import { uuidNameCache } from '../utils/uuid-name-cache.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
+import { ammoStockLabel, type StockItem } from './ammo-stock.ts';
 import { chatActionButtonClass } from './chat-action-button.ts';
 import { hasDisplayedModifiersHelper, hasNonZeroHelper, hasTextHelper, hasValueHelper } from './content-presence.ts';
 import { corruptionDegree, corruptionDegreeClass, type DegreeScore, insanityDegree, insanityDegreeClass, thresholdLadder } from './degree-ladders.ts';
@@ -191,6 +192,9 @@ export function registerHandlebarsHelpers(hbs: HelperHost = Handlebars, language
     hbs.registerHelper('pluralKey', (base: TplValue, count: TplValue): string =>
         pluralKey(typeof base === 'string' ? base : '', typeof count === 'number' ? count : Number(count), language.lang()),
     );
+
+    /** An ammunition item's stock as rounds and whole magazines: "30 rounds (1 magazine)"; '' for other items. */
+    hbs.registerHelper('ammoStock', (item: TplValue): string => (typeof item === 'object' && item !== null ? ammoStockLabel(item as StockItem, language) : ''));
 
     /** The shared item table's grid columns, from its header list (#662). */
     hbs.registerHelper('itemTableColumns', (headers: TplValue, addAction: TplValue): string => itemTableColumnsHelper(headers, addAction));

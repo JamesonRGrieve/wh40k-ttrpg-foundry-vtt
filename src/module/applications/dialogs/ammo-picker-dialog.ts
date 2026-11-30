@@ -12,6 +12,8 @@
  */
 
 import type { WH40KItem } from '../../documents/item.ts';
+import { ammoStockText } from '../../handlebars/ammo-stock.ts';
+import { ammoStock } from '../../rules/magazine.ts';
 import DialogResolution from './dialog-resolution.ts';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -32,6 +34,8 @@ interface AmmoPickerContext extends Record<string, unknown> {
         name: string;
         img: string;
         quantity: number;
+        /** The rounds, and the whole clips of this weapon they make: "30 rounds (1 magazine)". */
+        stock: string;
         isCurrentlyLoaded: boolean;
         modifierSummary: string;
     }>;
@@ -126,6 +130,10 @@ export default class AmmoPickerDialog extends HandlebarsApplicationMixin(Applica
                 name: item.name,
                 img: item.img ?? '',
                 quantity: item.system.quantity as number,
+                stock: ammoStockText(ammoStock(item.system.quantity as number, [this.#config.clipMax]), {
+                    localize: (key) => game.i18n.localize(key),
+                    lang: () => game.i18n.lang,
+                }),
                 isCurrentlyLoaded: item.uuid === this.#config.currentAmmoUuid,
                 modifierSummary: modParts.length !== 0 ? modParts.join(', ') : '',
             };

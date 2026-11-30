@@ -66,6 +66,9 @@
                                     <button type="button" class="tw-bg-transparent tw-border-none tw-cursor-pointer tw-text-[color:var(--color-text-primary)] tw-text-left tw-p-0 tw-max-w-[120px] tw-truncate tw-block hover:tw-text-gold" data-action="itemEdit" data-item-id="{{item.id}}" title="{{item.name}}">
                                         {{item.name}}
                                     </button>
+                                    {{#if (ammoStock item)}}
+                                    <span class="tw-block tw-text-[0.65rem] tw-text-[color:var(--wh40k-text-muted)]">{{ammoStock item}}</span>
+                                    {{/if}}
                                 </td>
                                 <td class="tw-p-1 tw-align-middle tw-text-[color:var(--wh40k-text-muted)] tw-capitalize">
                                     <span>{{item.type}}</span>
@@ -158,6 +161,9 @@
                                     <button type="button" class="tw-bg-transparent tw-border-none tw-cursor-pointer tw-text-[color:var(--color-text-primary)] tw-text-left tw-p-0 tw-max-w-[120px] tw-truncate tw-block hover:tw-text-gold" data-action="itemEdit" data-item-id="{{item.id}}" title="{{item.name}}">
                                         {{item.name}}
                                     </button>
+                                    {{#if (ammoStock item)}}
+                                    <span class="tw-block tw-text-[0.65rem] tw-text-[color:var(--wh40k-text-muted)]">{{ammoStock item}}</span>
+                                    {{/if}}
                                 </td>
                                 <td class="tw-p-1 tw-align-middle tw-text-[color:var(--wh40k-text-muted)] tw-capitalize">
                                     <span>{{item.type}}</span>

@@ -155,3 +155,25 @@ export function reloadFill(input: { clipMax: number; ammoQuantity: number; unrec
     const load = Math.min(Math.max(0, input.clipMax), pool);
     return { load, remaining: pool - load };
 }
+
+/** An ammunition stock in rounds, and in whole magazines when one magazine size fits it. */
+export interface AmmoStock {
+    readonly rounds: number;
+    /** Whole magazines, or null when no single magazine size applies (no weapon, or weapons with different clips). */
+    readonly magazines: number | null;
+    /** Rounds left over after the whole magazines. */
+    readonly loose: number;
+}
+
+/**
+ * Count an ammunition item's rounds in magazines of the clip size its owner's weapons
+ * take. With no compatible weapon, or several clip sizes, there is no one magazine to
+ * count in, so only the rounds are given.
+ */
+export function ammoStock(rounds: number, clipSizes: readonly number[]): AmmoStock {
+    const total = Math.max(0, Math.floor(rounds));
+    const sizes = new Set(clipSizes.filter((size) => Number.isInteger(size) && size > 0));
+    const [size] = sizes;
+    if (sizes.size !== 1 || size === undefined) return { rounds: total, magazines: null, loose: 0 };
+    return { rounds: total, magazines: Math.floor(total / size), loose: total % size };
+}

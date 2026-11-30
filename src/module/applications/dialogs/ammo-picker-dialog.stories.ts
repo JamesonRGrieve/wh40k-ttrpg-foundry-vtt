@@ -8,6 +8,7 @@ interface AmmoEntry {
     name: string;
     img: string;
     quantity: number;
+    stock: string;
     isCurrentlyLoaded: boolean;
     modifierSummary?: string;
 }
@@ -30,6 +31,7 @@ const meta = {
                 name: 'Bolt Rounds (Standard)',
                 img: 'icons/svg/bullet.svg',
                 quantity: 48,
+                stock: '48 rounds (2 magazines)',
                 isCurrentlyLoaded: true,
             },
             {
@@ -37,6 +39,7 @@ const meta = {
                 name: 'Hellfire Rounds',
                 img: 'icons/svg/fire-bullet.svg',
                 quantity: 12,
+                stock: '12 rounds',
                 isCurrentlyLoaded: false,
                 modifierSummary: '+3 Dmg, +2 Pen',
             },
@@ -59,6 +62,7 @@ export const SingleAmmo: Story = {
                 name: 'Las Pack',
                 img: 'icons/svg/battery.svg',
                 quantity: 6,
+                stock: '6 rounds',
                 isCurrentlyLoaded: false,
             },
         ],
@@ -70,6 +74,8 @@ export const SelectFlow: Story = {
         const storyCanvas = within(canvasElement);
         await expect(storyCanvas.getByText('Bolt Rounds (Standard)')).toBeTruthy();
         await expect(storyCanvas.getByText('loaded')).toBeTruthy();
+        // The quantity reads as rounds with the whole clips they make, never as a bare count of magazines.
+        await expect(storyCanvas.getByText('48 rounds (2 magazines)')).toBeTruthy();
         clickAction(canvasElement, 'selectAmmo');
         clickAction(canvasElement, 'cancel');
     },

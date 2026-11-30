@@ -692,6 +692,12 @@
         "Yes": "Yes",
         "No": "No",
         "Ammunition": {
+            "Stock": {
+                "Rounds": { "One": "1 round", "Other": "{count} rounds" },
+                "Magazines": { "One": "1 magazine", "Other": "{count} magazines" },
+                "WithMagazines": "{rounds} ({magazines})",
+                "WithLoose": "{rounds} ({magazines} + {loose})"
+            },
             "TypeLabel": "Ammunition",
             "ModifiersBadge": "Modifiers",
             "HasModifiers": "Has Stat Modifiers",
