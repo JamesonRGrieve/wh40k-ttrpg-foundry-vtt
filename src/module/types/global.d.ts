@@ -9,6 +9,7 @@
  * lint rules at the file level here. New non-boundary code MUST NOT live in this file.
  */
 
+import type { CogitatorConsole } from '../applications/cogitator/cogitator-console.ts';
 import type { CogitatorTerminal, CogitatorTerminalOptions } from '../applications/cogitator/cogitator-terminal.ts';
 import type { RTCompendiumBrowser } from '../applications/compendium-browser.ts';
 import type { WH40KSystemConfig } from '../config.ts';
@@ -480,6 +481,7 @@ export interface WH40KGameSystem {
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry ApplicationV2 render-options bag (`game.wh40k.openCompendiumBrowser`)
     openCompendiumBrowser: (options?: Record<string, unknown>) => Promise<RTCompendiumBrowser>;
     openCogitator: (options?: CogitatorTerminalOptions) => Promise<CogitatorTerminal>;
+    openCogitatorConsole: (sceneId: string, tileId: string) => Promise<CogitatorConsole>;
     OriginPathBuilder: WH40KPublishedExport;
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry ApplicationV2 render-options bag + heterogeneous result (`game.wh40k.openOriginPathBuilder`)
     openOriginPathBuilder: (actor: WH40KBaseActor, options?: Record<string, unknown>) => Promise<unknown>;

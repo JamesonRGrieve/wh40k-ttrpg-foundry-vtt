@@ -7141,6 +7141,45 @@
             "ModifiedBy": "Modified by {quality}",
             "MeltaNote": "Melta: Double Penetration"
         },
+        "Mechanism": {
+            "Door": "Door",
+            "EffectTitle": "Mechanism",
+            "Failed": "The mechanism does not give.",
+            "DoorUnlocked": "The lock gives: the door can be opened.",
+            "DoorForced": "The door is forced open.",
+            "DoorHint": "The door is {condition} and {lock}. How do you try it?",
+            "DoorSealed": "The door is {condition} and sealed. Nothing you carry will open it.",
+            "CogitatorHint": "The terminal is {lock}. How do you try it?",
+            "CogitatorSealed": "The terminal is sealed. Nothing you carry will open it.",
+            "CogitatorUnsealed": "The terminal accepts you.",
+            "ConsoleSealed": "++ Terminal {lock} — access denied ++",
+            "BreakSeal": "Try the seal",
+            "Back": "Back",
+            "EmptyMenu": "No functions on this terminal.",
+            "CommandSent": "{label}: command sent",
+            "UseCogitator": "Use Cogitator",
+            "UseNamedCogitator": "Use {title}",
+            "TestLabel": "{source}: {method}",
+            "MethodLabel": "{test} ({result})",
+            "Difficulty": "Mechanism difficulty",
+            "NoGM": "No GM is connected to carry out the mechanism.",
+            "NoTester": "Select your token, or have a character assigned, to try this.",
+            "Result": {
+                "unlock": "unlock",
+                "open": "force open"
+            },
+            "Lock": {
+                "locked": "locked",
+                "jammed": "jammed",
+                "sealed": "sealed"
+            },
+            "Condition": {
+                "intact": "intact",
+                "worn": "worn",
+                "damaged": "damaged",
+                "ruined": "ruined"
+            }
+        },
         "Auspex": {
             "ChatTitle": "Auspex Contacts",
             "ScanLine": {

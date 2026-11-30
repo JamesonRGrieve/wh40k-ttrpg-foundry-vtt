@@ -940,6 +940,25 @@ const AUSPEX_FLOWS = [
 ];
 recordDimension('auspex.flow', covered['auspex.flow'], AUSPEX_FLOWS);
 
+// Scene mechanisms (locked doors, cogitator consoles), tests/e2e/scene-mechanisms.spec.ts.
+// Keep in sync with MECHANISM_FLOWS there.
+const MECHANISM_FLOWS = [
+    'door-control-installed',
+    'door-offers-methods',
+    'door-pass-unlocks',
+    'door-card-shows-difficulty',
+    'door-fail-holds',
+    'door-pass-forces-open',
+    'sealed-door-refuses',
+    'cogitator-hud-button',
+    'cogitator-sealed-until-passed',
+    'cogitator-command-opens-door',
+    'cogitator-submenu-light',
+    'cogitator-submenu-region',
+    'cogitator-records-open-terminal',
+];
+recordDimension('mechanism.flow', covered['mechanism.flow'], MECHANISM_FLOWS);
+
 // Range on a feet grid, retargeting and Fate re-rolls (#233, #761, #762, #764),
 // tests/e2e/range-feet-and-retarget.spec.ts. Keep in sync with RANGE_RETARGET_FLOWS there.
 const RANGE_RETARGET_FLOWS = [

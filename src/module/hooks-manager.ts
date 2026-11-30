@@ -41,6 +41,7 @@ import {
 } from './applications/actor/game-system-sheets.ts';
 import LootActorSheet from './applications/actor/loot-sheet.ts';
 import * as characterCreation from './applications/character-creation/_module.ts';
+import { CogitatorConsole } from './applications/cogitator/cogitator-console.ts';
 import { CogitatorTerminal, type CogitatorTerminalOptions } from './applications/cogitator/cogitator-terminal.ts';
 import { registerCombatTrackerEconomy } from './applications/combat/combat-tracker-economy.ts';
 import { RTCompendiumBrowser } from './applications/compendium-browser.ts';
@@ -67,6 +68,8 @@ import { prepareUnifiedRoll } from './applications/prompts/unified-roll-dialog.t
 import { openWarpTravelDialog } from './applications/prompts/warp-travel-dialog.ts';
 import { registerAreaRegionBehavior } from './canvas/apply-condition-behavior.ts';
 import { registerAreaRegions, registerAreaRegionSocket } from './canvas/area-regions.ts';
+import { onCogitatorTokenHUD } from './canvas/cogitator-hud.ts';
+import { registerMechanismDoorControl, registerMechanismSocket } from './canvas/scene-mechanisms-canvas.ts';
 import { registerAuspexScanSocket } from './canvas/auspex-scan-canvas.ts';
 import { onRenderWallConfig } from './canvas/auspex-wall-config.ts';
 import { registerLeaveMelee } from './canvas/leave-melee-canvas.ts';
@@ -229,6 +232,8 @@ export class HooksManager {
         hooksOn('renderWallConfig', (app: Parameters<typeof onRenderWallConfig>[0], html: HTMLElement) => onRenderWallConfig(app, html));
         hooksOn('getActorDirectoryEntryContext', (_html: JQuery, options: DirectoryContextOption[]) => HooksManager.getActorDirectoryEntryContext(options));
         hooksOn('renderTokenHUD', (app: LootTokenHUDLike, html: HTMLElement | JQuery) => HooksManager.onLootTokenHUD(app, html));
+        // A token within reach of a cogitator terminal gets "Use Cogitator" (scene mechanisms).
+        hooksOn('renderTokenHUD', (app: Parameters<typeof onCogitatorTokenHUD>[0], html: HTMLElement | JQuery) => onCogitatorTokenHUD(app, html));
         // Loot piles are dropped in place — non-GM players can't drag them around.
         hooksOn('preUpdateToken', (doc: LootMoveTokenLike, change: { x?: number; y?: number }) => HooksManager.onPreUpdateToken(doc, change));
         // Runtime token art: a non-square token in rounded-rect ring mode (#587)
@@ -1012,6 +1017,9 @@ export class HooksManager {
             openDamage: prepareDamageRoll,
         });
 
+        // A left-click on a locked door with a mechanism offers its tests (scene mechanisms).
+        registerMechanismDoorControl();
+
         const consolePrefix = 'WH40K RPG | ';
         game.wh40k = {
             debug: false,
@@ -1059,6 +1067,8 @@ export class HooksManager {
             openCompendiumBrowser: async (options: Record<string, unknown> = {}) => Promise.resolve(RTCompendiumBrowser.open(options)),
             // Cogitator terminal — browse a curated set of record Items as cross-linked, permission-gated pages
             openCogitator: async (options: CogitatorTerminalOptions = {}) => Promise.resolve(CogitatorTerminal.open(options)),
+            // Cogitator console — a terminal tile's programmed menu (scene mechanisms)
+            openCogitatorConsole: async (sceneId: string, tileId: string) => Promise.resolve(CogitatorConsole.open(sceneId, tileId)),
             // Character creation
             OriginPathBuilder: characterCreation.OriginPathBuilder,
             openOriginPathBuilder: async (actor: WH40KBaseActor, options: Record<string, unknown> = {}) =>
@@ -1436,6 +1446,8 @@ export class HooksManager {
         registerGMProxy();
         registerAttackCueSocket();
         registerAreaRegionSocket();
+        // Door passes and cogitator commands a player asks the GM to make.
+        registerMechanismSocket();
         registerAuspexScanSocket();
         // Leaving melee pauses the move for the foes' free attacks (#770).
         registerLeaveMelee();

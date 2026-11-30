@@ -1194,6 +1194,35 @@ export class WH40KBaseActor extends Actor {
     }
 
     /**
+     * A characteristic test made for a specific purpose: titled after it, carrying its
+     * own sourced modifiers and routed through an action subclass that acts on the
+     * result (a door forced open). The skill-side counterpart is `rollSkill`'s options.
+     * @param characteristicName  The characteristic key (`strength`).
+     * @param options  The card title, the sourced modifier rows and the acting subclass.
+     */
+    rollCharacteristicTest(
+        characteristicName: string,
+        options: { label: string; instance: SimpleSkillData; sourcedModifiers: { bucket: string; components: readonly SourcedModifierComponent[] } },
+    ): void {
+        const characteristic = this.characteristics[characteristicName];
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- noUncheckedIndexedAccess: characteristics[key] may be undefined at runtime
+        if (characteristic === undefined) {
+            ui.notifications.warn(game.i18n.format('WH40K.Notify.Npc.UnknownCharacteristic', { characteristic: characteristicName }));
+            return;
+        }
+        openRollPrompt(
+            this._buildSimpleSkillRoll({
+                key: characteristicName,
+                type: 'characteristic',
+                label: options.label,
+                target: characteristic.total,
+                instance: options.instance,
+                sourcedModifiers: options.sourcedModifiers,
+            }),
+        );
+    }
+
+    /**
      * Roll a Fear (X) resist test for this actor (the observer). Routes through the
      * unified roll pipeline (`type='Characteristic'`, `rollKey='willpower'`,
      * `situationalKey='willpower'`) so conditional Willpower talents/traits —

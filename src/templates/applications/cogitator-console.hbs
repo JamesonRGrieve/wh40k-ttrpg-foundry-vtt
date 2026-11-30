@@ -1,0 +1,53 @@
+{{!--
+  Cogitator console: a terminal stamp's programmed menu. Rendered by CogitatorConsole
+  (ApplicationV2). A sealed terminal offers only its seal; an open one lists the menu
+  at the current level (a submenu, a record set, or a command that acts on the scene)
+  and logs what it sent. Context: title, sealed, lockLabel, entries[], canGoBack, log[].
+--}}
+<div class="tw-flex tw-flex-col tw-h-full tw-bg-[#0a0f0a] tw-text-[#8fdc7a] tw-font-mono tw-text-sm">
+
+    {{> systems/wh40k-rpg/templates/applications/cogitator-header.hbs title=title}}
+
+    <section data-wh40k-hook="cog-console" class="tw-flex-1 tw-min-h-0 tw-overflow-y-auto tw-p-3 tw-flex tw-flex-col tw-gap-2">
+        {{#if sealed}}
+        <div class="tw-border tw-border-[#5a2a2a] tw-bg-[#2a1010]/25 tw-text-[#d98a8a] tw-p-4 tw-uppercase tw-tracking-widest tw-text-center">
+            {{localize "WH40K.Mechanism.ConsoleSealed" lock=lockLabel}}
+        </div>
+        <button type="button" data-action="breakSeal"
+            class="tw-self-center tw-px-3 tw-py-1 tw-bg-transparent tw-border tw-border-[#1e3b1e] tw-text-[#8fdc7a] tw-uppercase tw-tracking-widest tw-cursor-pointer hover:tw-bg-[#123312]/25 hover:tw-text-[#c6ffb0]">
+            {{localize "WH40K.Mechanism.BreakSeal"}}
+        </button>
+        {{else}}
+        {{#if canGoBack}}
+        <button type="button" data-action="back"
+            class="tw-self-start tw-px-2 tw-py-1 tw-bg-transparent tw-border-0 tw-text-[#4e7a4e] tw-uppercase tw-tracking-widest tw-text-xs tw-cursor-pointer hover:tw-text-[#c6ffb0]">
+            &lt; {{localize "WH40K.Mechanism.Back"}}
+        </button>
+        {{/if}}
+        {{#if entries.length}}
+        <ul class="tw-list-none tw-m-0 tw-p-0 tw-flex tw-flex-col tw-gap-0.5">
+            {{#each entries}}
+            <li>
+                <button type="button" data-action="runEntry" data-index="{{this.index}}" data-kind="{{this.kind}}"
+                    class="tw-block tw-w-full tw-text-left tw-px-2 tw-py-1 tw-bg-transparent tw-border-0 tw-cursor-pointer tw-truncate tw-text-[#8fdc7a] hover:tw-bg-[#123312]/25 hover:tw-text-[#c6ffb0]">
+                    <span aria-hidden="true">{{#if (eq this.kind "menu")}}&#9656;{{else}}&gt;{{/if}}</span> {{this.label}}
+                </button>
+            </li>
+            {{/each}}
+        </ul>
+        {{else}}
+        <p class="tw-text-[#5a6b5a] tw-italic">{{localize "WH40K.Mechanism.EmptyMenu"}}</p>
+        {{/if}}
+        {{/if}}
+
+        {{#if log.length}}
+        <ol data-wh40k-hook="cog-log" class="tw-list-none tw-m-0 tw-mt-auto tw-p-2 tw-border-t tw-border-[#1e3b1e] tw-text-xs tw-text-[#4e7a4e]">
+            {{#each log}}
+            <li>++ {{this}}</li>
+            {{/each}}
+        </ol>
+        {{/if}}
+    </section>
+
+    {{> systems/wh40k-rpg/templates/applications/cogitator-footer.hbs}}
+</div>

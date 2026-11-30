@@ -113,11 +113,79 @@ game.wh40k.openCogitator({ folderId: game.folders.getName('Medicae Archive').id,
 | `title` | Window title. |
 | `hideRestricted` | Omit unreadable records from the list. |
 
+## Locked doors and cogitator consoles
+
+A door can be held by a lock that a character must beat with a test, and a terminal on the map can run a programmed menu that opens doors, switches lights and wakes regions. Both are set with flags on the scene's objects, written by a map importer or with a macro.
+
+### Tags
+
+A cogitator names the objects it acts on by a tag. Give each such wall, light or region `flags.wh40k-rpg.tag`, for example `crypt-gate`. Several objects can share a tag; a command acts on all of them.
+
+### Doors
+
+Lock the door wall, then give it `flags.wh40k-rpg.door`:
+
+```json
+{
+  "condition": "damaged",
+  "lock": "jammed",
+  "methods": [
+    { "test": "skill", "key": "techUse", "modifier": -10, "result": "unlock" },
+    { "test": "characteristic", "key": "strength", "modifier": -20, "result": "open" }
+  ]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `condition` | `intact`, `worn`, `damaged` or `ruined`, shown to the player. |
+| `lock` | `locked`, `jammed` or `sealed`. A sealed door offers no test: only a cogitator or the GM opens it. |
+| `methods[].test` | `skill` or `characteristic`. |
+| `methods[].key` | The skill key (`techUse`, `security`, `athletics`) or characteristic key (`strength`). |
+| `methods[].modifier` | The difficulty modifier, +60 to -60. It shows on the roll card as its own row. |
+| `methods[].result` | `unlock` (the door can then be opened as usual) or `open` (the door is forced open). |
+
+Clicking the locked door offers its methods to the clicking user's selected token, or their character. A passed test unlocks or opens it. A failed test changes nothing. A door with no flag behaves as Foundry has it.
+
+### Cogitator consoles
+
+Give a tile (the terminal) `flags.wh40k-rpg.cogitator`:
+
+```json
+{
+  "title": "Ossuary Cogitator",
+  "reach": 1,
+  "lock": "locked",
+  "methods": [{ "test": "skill", "key": "techUse", "modifier": -20, "result": "unlock" }],
+  "menu": [
+    { "label": "Open crypt gate", "action": "door", "target": "crypt-gate", "state": "open" },
+    { "label": "Burial records", "action": "records", "records": ["Item.abc123"] },
+    { "label": "Maintenance", "action": "menu", "menu": [
+      { "label": "Lumen strips", "action": "light", "target": "crypt-lights", "state": "toggle" },
+      { "label": "Wake the sentries", "action": "region", "target": "tomb-wake", "state": "on" }
+    ] }
+  ]
+}
+```
+
+A token within `reach` squares of the tile gets **Use Cogitator** on its token HUD. If the terminal has a `lock`, the console offers only its seal until a test passes. After that it stays open for everyone.
+
+| Action | Fields | Effect |
+| --- | --- | --- |
+| `door` | `target`, `state`: `open`, `closed` or `locked` | Sets every door with that tag. |
+| `light` | `target`, `state`: `on`, `off` or `toggle` | Shows or hides every light with that tag. |
+| `region` | `target`, `state`: `on`, `off` or `toggle` | Enables or disables the behaviours of every region with that tag. |
+| `records` | `records`: item UUIDs | Opens those records in a Cogitator Terminal. |
+| `menu` | `menu`: entries | Opens a submenu. |
+
+Players cannot change walls, lights or regions, so their passes and commands are carried out by the connected GM. Nothing happens if no GM is connected.
+
 ## Macro launchers
 
 ```js
 game.wh40k.openCompendiumBrowser();
 game.wh40k.openCogitator({ folderId: '...' });
+game.wh40k.openCogitatorConsole(canvas.scene.id, '<tile id>');
 game.wh40k.openEncounterBuilder();
 game.wh40k.showRollTableDialog();
 game.wh40k.prompts.openFearTestDialog();
