@@ -414,15 +414,16 @@ export function attemptCogitatorSeal(sceneId: string, tileId: string, cogitator:
 export function registerMechanismDoorControl(): void {
     const Base = CONFIG.Canvas.doorControlClass;
     class MechanismDoorControl extends Base {
-        protected override _onMouseDown(event: PIXI.FederatedEvent<PointerEvent>): false | void | Promise<WallDocument.Implementation> {
+        /** The pointer listener ignores the handler's result, so this override returns nothing. */
+        protected override _onMouseDown(event: PIXI.FederatedEvent<PointerEvent>): void {
             const wall = this.wall.document;
             // The left button, read off the pointer event (the federated wrapper's type does not carry it).
             // eslint-disable-next-line no-restricted-syntax -- boundary: WallDocument is Foundry's document; the mechanisms read the MechanismWall slice of it
             if (event.nativeEvent.button === 0 && wall.parent !== null && onMechanismDoorClick(wall as unknown as MechanismWall, wall.parent.id ?? '')) {
                 event.stopPropagation();
-                return false;
+                return;
             }
-            return super._onMouseDown(event);
+            void super._onMouseDown(event);
         }
     }
     Object.defineProperty(MechanismDoorControl, 'name', { value: 'MechanismDoorControl' });
