@@ -381,6 +381,13 @@ test.describe.serial('scene mechanisms (Tier B)', () => {
                 `card ${unlock.card.slice(0, 400)}`,
             );
             if (unlock.cardId !== null) await snap(page, 'mechanism-door-unlock-card', { selector: await popOutChatMessage(page, unlock.cardId) });
+            // The popped-out card would sit over the token HUD and the console captured later.
+            await page.evaluate(async () => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                const g = globalThis as unknown as { foundry: { applications: { instances: Map<string, { id: string; close: () => Promise<object> }> } } };
+                const popouts = [...g.foundry.applications.instances.values()].filter((app) => app.id.includes('chat-popout'));
+                await Promise.all(popouts.map(async (app) => app.close().catch(() => undefined)));
+            });
 
             await setWall(page, scene.sceneId, fixture.gateId, DS.LOCKED);
             await clickDoor(page, fixture.gateId);
