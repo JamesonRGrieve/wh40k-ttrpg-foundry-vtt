@@ -416,8 +416,8 @@ export function registerMechanismDoorControl(): void {
     class MechanismDoorControl extends Base {
         protected override _onMouseDown(event: PIXI.FederatedEvent<PointerEvent>): false | void | Promise<WallDocument.Implementation> {
             const wall = this.wall.document;
-            // eslint-disable-next-line no-restricted-syntax -- boundary: WallDocument is Foundry's document; the mechanisms read the MechanismWall slice of it
             // The left button, read off the pointer event (the federated wrapper's type does not carry it).
+            // eslint-disable-next-line no-restricted-syntax -- boundary: WallDocument is Foundry's document; the mechanisms read the MechanismWall slice of it
             if (event.nativeEvent.button === 0 && wall.parent !== null && onMechanismDoorClick(wall as unknown as MechanismWall, wall.parent.id ?? '')) {
                 event.stopPropagation();
                 return false;
