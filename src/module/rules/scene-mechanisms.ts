@@ -23,7 +23,7 @@
  */
 
 /** What holds a door shut. A sealed door offers no test: only a cogitator or the GM opens it. */
-const MECHANISM_LOCKS =['locked', 'jammed', 'sealed'] as const;
+const MECHANISM_LOCKS = ['locked', 'jammed', 'sealed'] as const;
 export type MechanismLock = (typeof MECHANISM_LOCKS)[number];
 
 /** A door's state of repair, shown to the player who tries it. */
@@ -31,7 +31,7 @@ const DOOR_CONDITIONS = ['intact', 'worn', 'damaged', 'ruined'] as const;
 type DoorCondition = (typeof DOOR_CONDITIONS)[number];
 
 /** What a passed test does: unlock (the door then opens normally) or force it open. */
-const MECHANISM_RESULTS =['unlock', 'open'] as const;
+const MECHANISM_RESULTS = ['unlock', 'open'] as const;
 export type MechanismResult = (typeof MECHANISM_RESULTS)[number];
 
 /** Whether a method tests a skill or a characteristic. */
@@ -58,11 +58,11 @@ export interface DoorMechanism {
 }
 
 /** A door state, symbolic. */
-const DOOR_STATES =['open', 'closed', 'locked'] as const;
+const DOOR_STATES = ['open', 'closed', 'locked'] as const;
 export type DoorState = (typeof DOOR_STATES)[number];
 
 /** The states a light or region entry may set. */
-const SWITCH_STATES =['on', 'off', 'toggle'] as const;
+const SWITCH_STATES = ['on', 'off', 'toggle'] as const;
 export type SwitchState = (typeof SWITCH_STATES)[number];
 
 /** A cogitator menu entry that acts on tagged scene objects. */
