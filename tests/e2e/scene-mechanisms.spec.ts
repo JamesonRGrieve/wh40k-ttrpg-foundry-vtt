@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { type HarnessScene, installAttackHarness } from './lib/attack-harness';
+import { canvasClip } from './lib/canvas-capture';
 import { popOutChatMessage } from './lib/chat-capture';
 import { recordCoverage } from './lib/coverage-tracker';
 import { joinOrSkip } from './lib/join';
@@ -45,6 +46,9 @@ const MECHANISM_FLOWS = [
 type FlowName = (typeof MECHANISM_FLOWS)[number];
 
 const DS = { CLOSED: 0, OPEN: 1, LOCKED: 2 };
+/** The tester's token and the terminal tile, by their centres on the canvas. */
+const TESTER_CENTRE = { x: 550, y: 550 };
+const TERMINAL_CENTRE = { x: 650, y: 550 };
 
 const TOKENS = [
     {
@@ -435,7 +439,11 @@ test.describe.serial('scene mechanisms (Tier B)', () => {
                 return [...document.querySelectorAll<HTMLElement>('#token-hud [data-action="useCogitator"]')].map((b) => b.title);
             }, tokenId);
             pass('cogitator-hud-button', hud.length === 1 && hud[0] === 'Use Ossuary Cogitator', `buttons ${JSON.stringify(hud)}`);
-            if (hud.length > 0) await snap(page, 'mechanism-cogitator-hud', { selector: '#token-hud' });
+            if (hud.length > 0) {
+                // The HUD frames the token, so its centre is the canvas: capture the token and terminal's area instead.
+                const clip = await canvasClip(page, [TESTER_CENTRE, TERMINAL_CENTRE], 150);
+                await snap(page, 'mechanism-cogitator-hud', clip === null ? { selector: '#board' } : { clip });
+            }
             await page.evaluate(() => {
                 document.querySelector<HTMLElement>('#token-hud [data-action="useCogitator"]')?.click();
             });
