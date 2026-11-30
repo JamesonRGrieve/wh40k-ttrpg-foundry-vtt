@@ -76,7 +76,8 @@ async function placeFixture(page: Page, sceneId: string): Promise<Fixture> {
         }
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
         const g = globalThis as unknown as {
-            game: { scenes: { get: (i: string) => { createEmbeddedDocuments: (t: string, d: object[]) => Promise<Created[]> } | undefined } };
+            // A refused create comes back short, so each created slot may be missing.
+            game: { scenes: { get: (i: string) => { createEmbeddedDocuments: (t: string, d: object[]) => Promise<Array<Created | undefined>> } | undefined } };
             Item: { create: (d: object) => Promise<Created> };
         };
         const scene = g.game.scenes.get(id);
@@ -145,7 +146,8 @@ async function placeFixture(page: Page, sceneId: string): Promise<Fixture> {
                 flags: { 'wh40k-rpg': { tag: 'wake' } },
             },
         ]);
-        if (gate === undefined || vault === undefined || tile === undefined || light === undefined || region === undefined) throw new Error('fixture not placed');
+        if (gate === undefined || vault === undefined || tile === undefined || light === undefined || region === undefined)
+            throw new Error('fixture not placed');
         return { gateId: gate.id, vaultId: vault.id, tileId: tile.id, lightId: light.id, regionId: region.id, recordId: record.id };
     }, sceneId);
 }
@@ -171,7 +173,11 @@ async function sceneState(page: Page, sceneId: string, fixture: Fixture): Promis
                                   walls: { get: (w: string) => { ds: number } | undefined };
                                   lights: { get: (l: string) => { hidden: boolean } | undefined };
                                   regions: { get: (r: string) => { behaviors: { contents: Array<{ disabled: boolean }> } } | undefined };
-                                  tiles: { get: (t: string) => { getFlag: (s: string, k: string) => unknown } | undefined };
+                                  tiles: {
+                                      get: (
+                                          t: string,
+                                      ) => { getFlag: (s: string, k: string) => boolean | string | number | object | null | undefined } | undefined;
+                                  };
                               }
                             | undefined;
                     };
@@ -204,7 +210,7 @@ async function clickDoor(page: Page, wallId: string): Promise<{ controlClass: st
     return page.evaluate(async (id) => {
         interface DoorControlLike {
             constructor: { name: string };
-            _onMouseDown: (event: object) => unknown;
+            _onMouseDown: (event: object) => boolean | object | undefined;
         }
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
         const g = globalThis as unknown as {
@@ -220,13 +226,16 @@ async function clickDoor(page: Page, wallId: string): Promise<{ controlClass: st
             notices.push(m);
             info.call(notifications, m);
         };
+        const restoreInfo = (): void => {
+            notifications.info = info;
+        };
         try {
             control._onMouseDown({ button: 0, stopPropagation: () => undefined });
             await new Promise((resolve) => {
                 setTimeout(resolve, 300);
             });
         } finally {
-            notifications.info = info;
+            restoreInfo();
         }
         return { controlClass: control.constructor.name, notices };
     }, wallId);
@@ -302,7 +311,9 @@ async function setWall(page: Page, sceneId: string, wallId: string, ds: number):
     await page.evaluate(
         async ({ id, wall, state }) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
-            const g = globalThis as unknown as { game: { scenes: { get: (i: string) => { updateEmbeddedDocuments: (t: string, u: object[]) => Promise<unknown> } | undefined } } };
+            const g = globalThis as unknown as {
+                game: { scenes: { get: (i: string) => { updateEmbeddedDocuments: (t: string, u: object[]) => Promise<object[]> } | undefined } };
+            };
             await g.game.scenes.get(id)?.updateEmbeddedDocuments('Wall', [{ _id: wall, ds: state }]);
         },
         { id: sceneId, wall: wallId, state: ds },
@@ -352,15 +363,23 @@ test.describe.serial('scene mechanisms (Tier B)', () => {
             const choices = await pickerChoices(page);
             pass(
                 'door-offers-methods',
-                choices.length === 2 && choices[0]?.includes('Tech-Use') === true && choices[1]?.includes('Strength') === true,
+                choices.length === 2 && choices[0].includes('Tech-Use') && choices[1].includes('Strength'),
                 `choices ${JSON.stringify(choices)}`,
             );
             if (choices.length > 0) await snap(page, 'mechanism-door-methods', { selector: '.application.dialog', keepWindow: 'dialog' });
             await pickChoice(page, 0);
             const unlock = await rollNextDialog(page, 5);
             const afterUnlock = await waitForState(page, scene.sceneId, fixture, (s) => s.gate === DS.CLOSED);
-            pass('door-pass-unlocks', unlock.opened && afterUnlock.gate === DS.CLOSED, `opened ${String(unlock.opened)}; gate ${afterUnlock.gate}; card ${unlock.card.slice(0, 300)}`);
-            pass('door-card-shows-difficulty', unlock.card.includes('Mechanism difficulty') && unlock.card.includes('The lock gives'), `card ${unlock.card.slice(0, 400)}`);
+            pass(
+                'door-pass-unlocks',
+                unlock.opened && afterUnlock.gate === DS.CLOSED,
+                `opened ${String(unlock.opened)}; gate ${afterUnlock.gate}; card ${unlock.card.slice(0, 300)}`,
+            );
+            pass(
+                'door-card-shows-difficulty',
+                unlock.card.includes('Mechanism difficulty') && unlock.card.includes('The lock gives'),
+                `card ${unlock.card.slice(0, 400)}`,
+            );
             if (unlock.cardId !== null) await snap(page, 'mechanism-door-unlock-card', { selector: await popOutChatMessage(page, unlock.cardId) });
 
             await setWall(page, scene.sceneId, fixture.gateId, DS.LOCKED);
@@ -393,7 +412,9 @@ test.describe.serial('scene mechanisms (Tier B)', () => {
             // --- The cogitator -------------------------------------------------------------
             const hud = await page.evaluate(async (id) => {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
-                const g = globalThis as unknown as { canvas: { tokens: { get: (i: string) => object | undefined }; hud: { token: { bind: (t: object) => Promise<unknown> } } } };
+                const g = globalThis as unknown as {
+                    canvas: { tokens: { get: (i: string) => object | undefined }; hud: { token: { bind: (t: object) => Promise<object> } } };
+                };
                 const token = g.canvas.tokens.get(id);
                 if (token === undefined) return [];
                 await g.canvas.hud.token.bind(token);
@@ -408,7 +429,8 @@ test.describe.serial('scene mechanisms (Tier B)', () => {
             await page.waitForTimeout(400);
 
             const sealedView = await consoleView(page);
-            if (sealedView.open) await snap(page, 'mechanism-cogitator-sealed', { selector: '[id^="wh40k-cogitator-console-"]', keepWindow: 'wh40k-cogitator-console' });
+            if (sealedView.open)
+                await snap(page, 'mechanism-cogitator-sealed', { selector: '[id^="wh40k-cogitator-console-"]', keepWindow: 'wh40k-cogitator-console' });
             await clickConsole(page, '[data-action="breakSeal"]');
             const seal = await rollNextDialog(page, 5);
             const afterSeal = await waitForState(page, scene.sceneId, fixture, (s) => s.unsealed);
@@ -417,9 +439,12 @@ test.describe.serial('scene mechanisms (Tier B)', () => {
             pass(
                 'cogitator-sealed-until-passed',
                 sealedView.open && sealedView.sealed && sealedView.rows.length === 0 && seal.opened && afterSeal.unsealed && openView.rows.length === 3,
-                `sealed view ${JSON.stringify(sealedView)}; seal opened ${String(seal.opened)}; unsealed ${String(afterSeal.unsealed)}; open view ${JSON.stringify(openView)}`,
+                `sealed view ${JSON.stringify(sealedView)}; seal opened ${String(seal.opened)}; unsealed ${String(
+                    afterSeal.unsealed,
+                )}; open view ${JSON.stringify(openView)}`,
             );
-            if (openView.open) await snap(page, 'mechanism-cogitator-menu', { selector: '[id^="wh40k-cogitator-console-"]', keepWindow: 'wh40k-cogitator-console' });
+            if (openView.open)
+                await snap(page, 'mechanism-cogitator-menu', { selector: '[id^="wh40k-cogitator-console-"]', keepWindow: 'wh40k-cogitator-console' });
 
             await clickConsole(page, '[data-action="runEntry"][data-index="0"]');
             const afterGate = await waitForState(page, scene.sceneId, fixture, (s) => s.vault === DS.OPEN);
@@ -429,12 +454,21 @@ test.describe.serial('scene mechanisms (Tier B)', () => {
             const submenu = await consoleView(page);
             await clickConsole(page, '[data-action="runEntry"][data-index="0"]');
             const afterLight = await waitForState(page, scene.sceneId, fixture, (s) => s.lightHidden);
-            pass('cogitator-submenu-light', submenu.back && submenu.rows.length === 2 && afterLight.lightHidden, `submenu ${JSON.stringify(submenu)}; light hidden ${String(afterLight.lightHidden)}`);
+            pass(
+                'cogitator-submenu-light',
+                submenu.back && submenu.rows.length === 2 && afterLight.lightHidden,
+                `submenu ${JSON.stringify(submenu)}; light hidden ${String(afterLight.lightHidden)}`,
+            );
             await clickConsole(page, '[data-action="runEntry"][data-index="1"]');
             const afterRegion = await waitForState(page, scene.sceneId, fixture, (s) => s.behaviourDisabled.length > 0 && s.behaviourDisabled.every((d) => !d));
-            pass('cogitator-submenu-region', afterRegion.behaviourDisabled.length === 1 && afterRegion.behaviourDisabled[0] === false, `behaviours ${JSON.stringify(afterRegion.behaviourDisabled)}`);
+            pass(
+                'cogitator-submenu-region',
+                afterRegion.behaviourDisabled.length === 1 && !afterRegion.behaviourDisabled[0],
+                `behaviours ${JSON.stringify(afterRegion.behaviourDisabled)}`,
+            );
             const logged = await consoleView(page);
-            if (logged.open) await snap(page, 'mechanism-cogitator-submenu-log', { selector: '[id^="wh40k-cogitator-console-"]', keepWindow: 'wh40k-cogitator-console' });
+            if (logged.open)
+                await snap(page, 'mechanism-cogitator-submenu-log', { selector: '[id^="wh40k-cogitator-console-"]', keepWindow: 'wh40k-cogitator-console' });
 
             await clickConsole(page, '[data-action="back"]');
             await clickConsole(page, '[data-action="runEntry"][data-index="1"]');
@@ -442,14 +476,19 @@ test.describe.serial('scene mechanisms (Tier B)', () => {
                 await globalThis.wh40kE2E.pollUntil(() => document.querySelector('#wh40k-cogitator-terminal') !== null, 8000);
                 return document.querySelector('#wh40k-cogitator-terminal')?.textContent.replace(/\s+/g, ' ') ?? '';
             });
-            pass('cogitator-records-open-terminal', terminal.includes('Interment Ledger') && terminal.includes('Burial records'), `terminal ${terminal.slice(0, 300)}`);
-            if (terminal !== '') await snap(page, 'mechanism-cogitator-records', { selector: '#wh40k-cogitator-terminal', keepWindow: 'wh40k-cogitator-terminal' });
+            pass(
+                'cogitator-records-open-terminal',
+                terminal.includes('Interment Ledger') && terminal.includes('Burial records'),
+                `terminal ${terminal.slice(0, 300)}`,
+            );
+            if (terminal !== '')
+                await snap(page, 'mechanism-cogitator-records', { selector: '#wh40k-cogitator-terminal', keepWindow: 'wh40k-cogitator-terminal' });
         } finally {
             await page.evaluate(async (id) => {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
                 const g = globalThis as unknown as {
-                    game: { items: { get: (i: string) => { delete: () => Promise<unknown> } | undefined } };
-                    foundry: { applications: { instances: Map<string, { id: string; close: () => Promise<unknown> }> } };
+                    game: { items: { get: (i: string) => { delete: () => Promise<object> } | undefined } };
+                    foundry: { applications: { instances: Map<string, { id: string; close: () => Promise<object> }> } };
                 };
                 for (const app of g.foundry.applications.instances.values()) {
                     // eslint-disable-next-line no-await-in-loop -- sequential: close each window this spec opened

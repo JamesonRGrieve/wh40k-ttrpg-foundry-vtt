@@ -91,82 +91,107 @@ export interface CogitatorMechanism {
 /** The reach a cogitator flag without one gets: the next square. */
 export const DEFAULT_COGITATOR_REACH = 1;
 
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+/**
+ * A value read from a flag: whatever JSON the map author wrote, or nothing. Validation is
+ * hand-written (as in `scene-lighting.ts`): each reader narrows to the shape it accepts.
+ */
+export type FlagValue = string | number | boolean | null | undefined | object;
+
+/** A field of a flag object, or undefined when it is absent. */
+function field(source: object, key: string): FlagValue {
+    return key in source ? (source as { readonly [field: string]: FlagValue })[key] : undefined;
+}
+
+/** A list field of a flag object; an absent or non-list field is empty. */
+function listField(source: object, key: string): readonly FlagValue[] {
+    const value = field(source, key);
+    return Array.isArray(value) ? (value as readonly FlagValue[]) : [];
+}
+
+function isFlagObject(value: FlagValue): value is object {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function oneOf<T extends string>(values: readonly T[], value: unknown): T | null {
+function oneOf<T extends string>(values: readonly T[], value: FlagValue): T | null {
     return typeof value === 'string' && (values as readonly string[]).includes(value) ? (value as T) : null;
 }
 
-function nonEmptyString(value: unknown): string | null {
+function nonEmptyString(value: FlagValue): string | null {
     return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
 }
 
-/** A method from its flag, or null when it names no test, key or result. The modifier is clamped. */
-export function parseMechanismMethod(raw: unknown): MechanismMethod | null {
-    if (!isRecord(raw)) return null;
-    const test = oneOf(MECHANISM_TESTS, raw['test']);
-    const key = nonEmptyString(raw['key']);
-    const result = oneOf(MECHANISM_RESULTS, raw['result']);
-    if (test === null || key === null || result === null) return null;
-    const rawModifier = Number(raw['modifier'] ?? 0);
-    const modifier = Number.isFinite(rawModifier) ? Math.max(-MECHANISM_MODIFIER_LIMIT, Math.min(MECHANISM_MODIFIER_LIMIT, Math.round(rawModifier))) : 0;
-    return { test, key, modifier, result };
+/** A number field, or `fallback` when absent; null when present but not a finite number. */
+function numberField(source: object, key: string, fallback: number): number | null {
+    const value = field(source, key);
+    if (value === undefined) return fallback;
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-function parseMethods(raw: unknown): MechanismMethod[] {
-    if (!Array.isArray(raw)) return [];
-    return raw.map(parseMechanismMethod).filter((method): method is MechanismMethod => method !== null);
+/** A method from its flag, or null when it names no test, key or result, or a non-numeric modifier. The modifier is clamped. */
+export function parseMechanismMethod(raw: FlagValue): MechanismMethod | null {
+    if (!isFlagObject(raw)) return null;
+    const testKind = oneOf(MECHANISM_TESTS, field(raw, 'test'));
+    const key = nonEmptyString(field(raw, 'key'));
+    const result = oneOf(MECHANISM_RESULTS, field(raw, 'result'));
+    const modifier = numberField(raw, 'modifier', 0);
+    if (testKind === null || key === null || result === null || modifier === null) return null;
+    return { test: testKind, key, modifier: Math.max(-MECHANISM_MODIFIER_LIMIT, Math.min(MECHANISM_MODIFIER_LIMIT, Math.round(modifier))), result };
+}
+
+function parseMethods(source: object): MechanismMethod[] {
+    return listField(source, 'methods')
+        .map(parseMechanismMethod)
+        .filter((method): method is MechanismMethod => method !== null);
 }
 
 /** A door's mechanism from its flag, or null when the flag is absent or names no lock. */
-export function parseDoorMechanism(raw: unknown): DoorMechanism | null {
-    if (!isRecord(raw)) return null;
-    const lock = oneOf(MECHANISM_LOCKS, raw['lock']);
+export function parseDoorMechanism(raw: FlagValue): DoorMechanism | null {
+    if (!isFlagObject(raw)) return null;
+    const lock = oneOf(MECHANISM_LOCKS, field(raw, 'lock'));
     if (lock === null) return null;
-    return { condition: oneOf(DOOR_CONDITIONS, raw['condition']) ?? 'intact', lock, methods: parseMethods(raw['methods']) };
+    return { condition: oneOf(DOOR_CONDITIONS, field(raw, 'condition')) ?? 'intact', lock, methods: parseMethods(raw) };
 }
 
 /** One menu entry from its flag, or null when it is malformed. A submenu keeps its valid entries. */
-export function parseCogitatorEntry(raw: unknown): CogitatorEntry | null {
-    if (!isRecord(raw)) return null;
-    const label = nonEmptyString(raw['label']);
+export function parseCogitatorEntry(raw: FlagValue): CogitatorEntry | null {
+    if (!isFlagObject(raw)) return null;
+    const label = nonEmptyString(field(raw, 'label'));
     if (label === null) return null;
-    const action = raw['action'];
+    const action = field(raw, 'action');
     if (action === 'records') {
-        const records = Array.isArray(raw['records']) ? raw['records'].filter((uuid): uuid is string => typeof uuid === 'string' && uuid !== '') : [];
+        const records = listField(raw, 'records').filter((uuid): uuid is string => typeof uuid === 'string' && uuid !== '');
         return { label, action, records };
     }
-    if (action === 'menu') return { label, action, menu: parseMenu(raw['menu']) };
-    const target = nonEmptyString(raw['target']);
+    if (action === 'menu') return { label, action, menu: parseMenu(raw) };
+    const target = nonEmptyString(field(raw, 'target'));
     if (target === null) return null;
     if (action === 'door') {
-        const state = oneOf(DOOR_STATES, raw['state']);
+        const state = oneOf(DOOR_STATES, field(raw, 'state'));
         return state === null ? null : { label, action, target, state };
     }
     if (action === 'light' || action === 'region') {
-        const state = oneOf(SWITCH_STATES, raw['state']) ?? 'toggle';
+        const state = oneOf(SWITCH_STATES, field(raw, 'state')) ?? 'toggle';
         return { label, action, target, state };
     }
     return null;
 }
 
-function parseMenu(raw: unknown): CogitatorEntry[] {
-    if (!Array.isArray(raw)) return [];
-    return raw.map(parseCogitatorEntry).filter((entry): entry is CogitatorEntry => entry !== null);
+function parseMenu(source: object): CogitatorEntry[] {
+    return listField(source, 'menu')
+        .map(parseCogitatorEntry)
+        .filter((entry): entry is CogitatorEntry => entry !== null);
 }
 
 /** A cogitator's mechanism from its flag, or null when the flag is absent. */
-export function parseCogitatorMechanism(raw: unknown): CogitatorMechanism | null {
-    if (!isRecord(raw)) return null;
-    const rawReach = Number(raw['reach'] ?? DEFAULT_COGITATOR_REACH);
+export function parseCogitatorMechanism(raw: FlagValue): CogitatorMechanism | null {
+    if (!isFlagObject(raw)) return null;
+    const reach = numberField(raw, 'reach', DEFAULT_COGITATOR_REACH);
     return {
-        title: nonEmptyString(raw['title']) ?? '',
-        reach: Number.isFinite(rawReach) && rawReach >= 0 ? rawReach : DEFAULT_COGITATOR_REACH,
-        lock: oneOf(MECHANISM_LOCKS, raw['lock']),
-        methods: parseMethods(raw['methods']),
-        menu: parseMenu(raw['menu']),
+        title: nonEmptyString(field(raw, 'title')) ?? '',
+        reach: reach !== null && reach >= 0 ? reach : DEFAULT_COGITATOR_REACH,
+        lock: oneOf(MECHANISM_LOCKS, field(raw, 'lock')),
+        methods: parseMethods(raw),
+        menu: parseMenu(raw),
     };
 }
 
@@ -185,8 +210,8 @@ export function entryAt(menu: readonly CogitatorEntry[], path: readonly number[]
     let level = menu;
     let entry: CogitatorEntry | null = null;
     for (const index of path) {
-        const next = level[index];
-        if (next === undefined) return null;
+        const next = level.at(index);
+        if (next === undefined || index < 0) return null;
         entry = next;
         level = next.action === 'menu' ? next.menu : [];
     }

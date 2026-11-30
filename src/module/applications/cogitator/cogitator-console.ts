@@ -14,7 +14,14 @@
  * (`canvas/cogitator-hud.ts`), or `game.wh40k.openCogitatorConsole(sceneId, tileId)`.
  */
 
-import { attemptCogitatorSeal, cogitatorMechanismOf, cogitatorSealed, lockLabel, type MechanismTile, requestMechanism } from '../../canvas/scene-mechanisms-canvas.ts';
+import {
+    attemptCogitatorSeal,
+    cogitatorMechanismOf,
+    cogitatorSealed,
+    lockLabel,
+    type MechanismTile,
+    requestMechanism,
+} from '../../canvas/scene-mechanisms-canvas.ts';
 import { t } from '../../i18n/t.ts';
 import { type CogitatorEntry, type CogitatorMechanism, menuAt } from '../../rules/scene-mechanisms.ts';
 import { hooksOn } from '../../utils/hooks-on.ts';
@@ -113,7 +120,7 @@ export class CogitatorConsole extends ApplicationV2Mixin(applicationV2Base()) {
         const context = await super._prepareContext(options);
         const found = this.#mechanism();
         const sealed = found !== null && cogitatorSealed(found.tile, found.cogitator);
-        const level = found === null ? [] : (menuAt(found.cogitator.menu, this.#path) ?? []);
+        const level = found === null ? [] : menuAt(found.cogitator.menu, this.#path) ?? [];
         return {
             ...context,
             title: this.title,
@@ -131,9 +138,11 @@ export class CogitatorConsole extends ApplicationV2Mixin(applicationV2Base()) {
         // Surface the active game line so `<id>:tw-*` accent variants fire on the console.
         this.element.dataset['wh40kSystem'] = WH40KSettings.getPrimaryGameSystem();
         // An edit to the tile (unsealed by another player, a GM's change) re-renders the console.
-        this.#tileHook ??= hooksOn('updateTile', (tile: { id: string | null }) => {
-            if (tile.id === this.#tileId && this.rendered) void this.render();
-        });
+        if (this.#tileHook === null) {
+            this.#tileHook = hooksOn('updateTile', (tile: { id: string | null }) => {
+                if (tile.id === this.#tileId && this.rendered) void this.render();
+            });
+        }
     }
 
     /** @override */

@@ -68,12 +68,12 @@ import { prepareUnifiedRoll } from './applications/prompts/unified-roll-dialog.t
 import { openWarpTravelDialog } from './applications/prompts/warp-travel-dialog.ts';
 import { registerAreaRegionBehavior } from './canvas/apply-condition-behavior.ts';
 import { registerAreaRegions, registerAreaRegionSocket } from './canvas/area-regions.ts';
-import { onCogitatorTokenHUD } from './canvas/cogitator-hud.ts';
-import { registerMechanismDoorControl, registerMechanismSocket } from './canvas/scene-mechanisms-canvas.ts';
 import { registerAuspexScanSocket } from './canvas/auspex-scan-canvas.ts';
 import { onRenderWallConfig } from './canvas/auspex-wall-config.ts';
+import { onCogitatorTokenHUD } from './canvas/cogitator-hud.ts';
 import { registerLeaveMelee } from './canvas/leave-melee-canvas.ts';
 import TokenRulerWH40K from './canvas/ruler.ts';
+import { registerMechanismDoorControl, registerMechanismSocket } from './canvas/scene-mechanisms-canvas.ts';
 import { registerStackedTokenPicker } from './canvas/stacked-token-picker-hook.ts';
 import { refreshAllStatusVisuals, registerStatusVisuals } from './canvas/status-visual-layer.ts';
 import { onRefreshToken, onTokenArtActorUpdate, onTokenArtTokenUpdate } from './canvas/token-mask.ts';

@@ -9,11 +9,11 @@
  * menu holds), so a request can never do more than the map author wired.
  */
 import { SYSTEM_ID } from '../constants.ts';
-import { characteristicLabel } from '../helpers/characteristic-labels.ts';
 import { formatTestLabel, skillLabel } from '../data/shared/skill-definitions.ts';
+import { characteristicLabel } from '../helpers/characteristic-labels.ts';
 import { t } from '../i18n/t.ts';
-import { MECHANISM_TEST_BUCKET, MechanismTestActionData } from '../rolls/mechanism-test-action-data.ts';
 import type { SkillRollOptions } from '../rolls/action-data.ts';
+import { MECHANISM_TEST_BUCKET, MechanismTestActionData } from '../rolls/mechanism-test-action-data.ts';
 import { promptItemChoice } from '../rolls/skill-use-picker.ts';
 import {
     behaviourDisabledAfter,
@@ -23,6 +23,7 @@ import {
     type DoorState,
     doorStateAfterPass,
     entryAt,
+    type FlagValue,
     lightHiddenAfter,
     type MechanismLock,
     type MechanismMethod,
@@ -70,7 +71,7 @@ interface MechanismBehaviour {
 
 interface MechanismRegion extends FlaggedDoc {
     readonly behaviors: Iterable<MechanismBehaviour>;
-    updateEmbeddedDocuments: (name: 'RegionBehavior', updates: object[]) => Promise<unknown>;
+    updateEmbeddedDocuments: (name: 'RegionBehavior', updates: object[]) => Promise<readonly object[] | undefined>;
 }
 
 /** A tile, as a cogitator terminal. */
@@ -92,12 +93,13 @@ export interface MechanismScene {
     readonly lights: DocCollection<MechanismLight>;
     readonly regions: DocCollection<MechanismRegion>;
     readonly tiles: DocCollection<MechanismTile>;
-    updateEmbeddedDocuments: (name: 'Wall' | 'AmbientLight' | 'Tile', updates: object[]) => Promise<unknown>;
+    updateEmbeddedDocuments: (name: 'Wall' | 'AmbientLight' | 'Tile', updates: object[]) => Promise<readonly object[] | undefined>;
 }
 
-function systemFlag(doc: FlaggedDoc, key: string): unknown {
-    // eslint-disable-next-line no-restricted-syntax -- boundary: foundry.utils.getProperty returns unknown; the rules module parses the flag
-    return foundry.utils.getProperty(doc.flags, `${SYSTEM_ID}.${key}`) as unknown;
+/** A system flag's value, as the map author wrote it; the rules module parses it. */
+function systemFlag(doc: FlaggedDoc, key: string): FlagValue {
+    // eslint-disable-next-line no-restricted-syntax -- boundary: foundry.utils.getProperty returns unknown; a flag holds JSON, which FlagValue covers
+    return foundry.utils.getProperty(doc.flags, `${SYSTEM_ID}.${key}`) as FlagValue;
 }
 
 /** The door mechanism a wall carries, or null. */
@@ -186,7 +188,10 @@ export async function applySceneEntry(scene: MechanismScene, entry: CogitatorSce
         return;
     }
     for (const region of tagged(scene.regions, entry.target)) {
-        const updates = Array.from(region.behaviors).map((behaviour) => ({ _id: behaviour.id, disabled: behaviourDisabledAfter(entry.state, behaviour.disabled) }));
+        const updates = Array.from(region.behaviors).map((behaviour) => ({
+            _id: behaviour.id,
+            disabled: behaviourDisabledAfter(entry.state, behaviour.disabled),
+        }));
         // eslint-disable-next-line no-await-in-loop -- sequential: one update per region
         if (updates.length > 0) await region.updateEmbeddedDocuments('RegionBehavior', updates);
     }
@@ -195,9 +200,9 @@ export async function applySceneEntry(scene: MechanismScene, entry: CogitatorSce
 /** A player's pass on a door's method: open or unlock it, if the door offers that method. */
 export async function applyDoorPass(scene: MechanismScene, wallId: string, methodIndex: number): Promise<boolean> {
     const wall = scene.walls.get(wallId);
-    if (wall === undefined || wall.ds !== CONST.WALL_DOOR_STATES.LOCKED) return false;
+    if (wall?.ds !== CONST.WALL_DOOR_STATES.LOCKED) return false;
     const door = doorMechanismOf(wall);
-    const method = door === null ? undefined : offeredMethods(door.lock, door.methods)[methodIndex];
+    const method = door === null ? undefined : offeredMethods(door.lock, door.methods).at(methodIndex);
     if (method === undefined) return false;
     await scene.updateEmbeddedDocuments('Wall', [{ _id: wall.id, ds: doorStateValue(doorStateAfterPass(method.result)) }]);
     return true;
@@ -207,7 +212,7 @@ export async function applyDoorPass(scene: MechanismScene, wallId: string, metho
 export async function applyCogitatorPass(scene: MechanismScene, tileId: string, methodIndex: number): Promise<boolean> {
     const tile = scene.tiles.get(tileId);
     const cogitator = tile === undefined ? null : cogitatorMechanismOf(tile);
-    if (tile === undefined || cogitator === null || offeredMethods(cogitator.lock, cogitator.methods)[methodIndex] === undefined) return false;
+    if (tile === undefined || cogitator === null || offeredMethods(cogitator.lock, cogitator.methods).at(methodIndex) === undefined) return false;
     await scene.updateEmbeddedDocuments('Tile', [{ _id: tile.id, [`flags.${SYSTEM_ID}.${COGITATOR_UNSEALED_FLAG}`]: true }]);
     return true;
 }
@@ -287,26 +292,27 @@ export function lockLabel(lock: MechanismLock): string {
 
 /** An actor that can make a mechanism's test. */
 interface MechanismTester {
-    rollSkill: (skill: string, speciality: undefined, options: SkillRollOptions) => unknown;
+    rollSkill: (skill: string, speciality: undefined, options: SkillRollOptions) => void;
     rollCharacteristicTest: (
         characteristic: string,
         options: { label: string; instance: MechanismTestActionData; sourcedModifiers: NonNullable<SkillRollOptions['sourcedModifiers']> },
     ) => void;
 }
 
-function isMechanismTester(actor: unknown): actor is MechanismTester {
+/** Whether an actor has both test entry points (a character or an NPC; a vehicle has no skills). */
+function isMechanismTester(actor: object | null): actor is MechanismTester {
     return (
-        typeof actor === 'object' &&
         actor !== null &&
-        typeof (actor as Partial<MechanismTester>).rollSkill === 'function' &&
-        typeof (actor as Partial<MechanismTester>).rollCharacteristicTest === 'function'
+        'rollSkill' in actor &&
+        typeof actor.rollSkill === 'function' &&
+        'rollCharacteristicTest' in actor &&
+        typeof actor.rollCharacteristicTest === 'function'
     );
 }
 
 /** Who tries a mechanism: the user's controlled token's actor, else their character. */
 function mechanismTester(): MechanismTester | null {
-    const controlled = canvas.tokens?.controlled.at(0)?.actor ?? null;
-    const actor: unknown = controlled ?? game.user.character;
+    const actor: object | null = canvas.tokens?.controlled.at(0)?.actor ?? game.user.character;
     return isMechanismTester(actor) ? actor : null;
 }
 
@@ -338,12 +344,12 @@ async function chooseAndAttempt(
     hint: string,
     attempt: (method: MechanismMethod, index: number) => void,
 ): Promise<void> {
-    const choices = methods.map((method, index) => ({ id: String(index), name: methodLabel(method) }));
+    const choices = methods.map((offered, position) => ({ id: String(position), name: methodLabel(offered) }));
     const picked = await promptItemChoice(choices, title, hint);
     if (picked === null) return;
-    const index = Number(picked.id);
-    const method = methods[index];
-    if (method !== undefined) attempt(method, index);
+    const pickedIndex = Number(picked.id);
+    const pickedMethod = methods.at(pickedIndex);
+    if (pickedMethod !== undefined) attempt(pickedMethod, pickedIndex);
 }
 
 /**

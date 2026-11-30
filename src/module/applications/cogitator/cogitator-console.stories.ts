@@ -49,7 +49,7 @@ export const RootMenu: Story = {
         const rows = canvasElement.querySelectorAll<HTMLButtonElement>('button[data-action="runEntry"]');
         void expect(rows.length).toBe(3);
         void expect([...rows].map((row) => row.dataset['kind'])).toEqual(['command', 'records', 'menu']);
-        void expect(rows[2]?.dataset['index']).toBe('2');
+        void expect(rows[2].dataset['index']).toBe('2');
         // No way back from the root, and no seal to break.
         void expect(canvasElement.querySelector('[data-action="back"]')).toBeNull();
         void expect(canvasElement.querySelector('[data-action="breakSeal"]')).toBeNull();

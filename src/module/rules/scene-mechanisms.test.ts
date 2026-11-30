@@ -25,10 +25,10 @@ describe('parseMechanismMethod', () => {
         });
     });
 
-    it('defaults a missing modifier to 0 and clamps one past the table', () => {
+    it('defaults a missing modifier to 0, clamps one past the table and rejects a non-numeric one', () => {
         expect(parseMechanismMethod({ test: 'characteristic', key: 'strength', result: 'open' })?.modifier).toBe(0);
         expect(parseMechanismMethod({ test: 'characteristic', key: 'strength', modifier: -90, result: 'open' })?.modifier).toBe(-MECHANISM_MODIFIER_LIMIT);
-        expect(parseMechanismMethod({ test: 'characteristic', key: 'strength', modifier: 'x', result: 'open' })?.modifier).toBe(0);
+        expect(parseMechanismMethod({ test: 'characteristic', key: 'strength', modifier: 'x', result: 'open' })).toBeNull();
     });
 
     it('rejects a method without a known test, a key or a known result', () => {
@@ -81,7 +81,11 @@ describe('parseCogitatorEntry', () => {
     });
 
     it('keeps the valid entries of a submenu', () => {
-        const entry = parseCogitatorEntry({ label: 'Sub', action: 'menu', menu: [{ label: 'A', action: 'door', target: 't', state: 'locked' }, { label: '' }] });
+        const entry = parseCogitatorEntry({
+            label: 'Sub',
+            action: 'menu',
+            menu: [{ label: 'A', action: 'door', target: 't', state: 'locked' }, { label: '' }],
+        });
         expect(entry).toMatchObject({ action: 'menu', menu: [{ label: 'A' }] });
     });
 
@@ -134,12 +138,13 @@ describe('doorStateAfterPass', () => {
 });
 
 describe('entryAt / menuAt', () => {
-    const menu = parseCogitatorMechanism({
-        menu: [
-            { label: 'Gate', action: 'door', target: 'g', state: 'open' },
-            { label: 'Maintenance', action: 'menu', menu: [{ label: 'Lumens', action: 'light', target: 'l', state: 'off' }] },
-        ],
-    })?.menu ?? [];
+    const menu =
+        parseCogitatorMechanism({
+            menu: [
+                { label: 'Gate', action: 'door', target: 'g', state: 'open' },
+                { label: 'Maintenance', action: 'menu', menu: [{ label: 'Lumens', action: 'light', target: 'l', state: 'off' }] },
+            ],
+        })?.menu ?? [];
 
     it('follows a path into a submenu', () => {
         expect(entryAt(menu, [1, 0])).toMatchObject({ label: 'Lumens' });
