@@ -55,6 +55,8 @@ export interface LootableActor {
     name?: string | null;
     type: string;
     items: Iterable<LootableItem>;
+    /** The token a synthetic (unlinked) actor belongs to; null for a world actor. */
+    token?: LootableToken | null;
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry `actor.statuses` is a Set of status ids
     statuses?: ReadonlySet<string>;
     /* eslint-disable-next-line no-restricted-syntax -- boundary: `Document#getFlag` is typed by Foundry as returning unknown; the `=== true` comparison at the call site is the narrowing */
@@ -68,6 +70,24 @@ export interface LootableToken {
     x: number;
     y: number;
     parent?: { id?: string | null } | null;
+}
+
+/** A token on the canvas, as the pile-position lookup reads it. */
+export interface PlacedLootToken {
+    readonly actor?: { readonly id?: string | null } | null;
+    readonly document: LootableToken;
+}
+
+/**
+ * The token a dead actor's pile is placed at. An unlinked token's actor is the
+ * token's own synthetic actor, which knows its token; copies of one NPC share the
+ * world actor's id, so matching by id alone could put the pile at another copy's
+ * body. Only a linked actor (one actor, its tokens) falls back to the id match.
+ */
+export function lootPileToken(actor: Pick<LootableActor, 'id' | 'token'>, placed: Iterable<PlacedLootToken>): LootableToken | null {
+    if (actor.token != null) return actor.token;
+    for (const token of placed) if (token.actor?.id === actor.id) return token.document;
+    return null;
 }
 
 /**

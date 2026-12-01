@@ -123,7 +123,7 @@ import {
 } from './rules/compendium-token-actors.ts';
 import { captureCoreDeadStatus, loadConditionCatalog, registerConditionStatusEffects } from './rules/condition-registry.ts';
 import { WH40K } from './rules/config.ts';
-import { convertDeadActorToPile } from './rules/death-loot.ts';
+import { convertDeadActorToPile, lootPileToken } from './rules/death-loot.ts';
 import { registerGMProxy } from './rules/gm-proxy.ts';
 import { clearTurnMoveMode, type MoveModeToken } from './rules/movement-budget.ts';
 import { registerMovementEnforcement } from './rules/movement-enforcement.ts';
@@ -487,7 +487,8 @@ export class HooksManager {
             if (actor === null || typeof actor !== 'object' || !('items' in actor)) return;
             // eslint-disable-next-line no-restricted-syntax -- boundary: ActiveEffect#parent is a Document union; narrowed structurally above to the LootableActor surface
             const lootable = actor as Parameters<typeof convertDeadActorToPile>[0];
-            const token = canvas.tokens?.placeables.find((t) => t.actor?.id === lootable.id)?.document ?? null;
+            // The dying token itself for an unlinked NPC (its synthetic actor knows it), never another copy's body.
+            const token = lootPileToken(lootable, canvas.tokens?.placeables ?? []);
             const enabled = WH40KSettings.isDeathLootPilesEnabled();
             void convertDeadActorToPile(lootable, token, enabled);
         };

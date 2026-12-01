@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type LootableItem, selectLootableItems } from './death-loot.ts';
+import { type LootableItem, lootPileToken, selectLootableItems } from './death-loot.ts';
 
 const item = (name: string, type: string, system: LootableItem['system'] = {}): LootableItem => ({ name, type, system });
 
@@ -31,5 +31,24 @@ describe('selectLootableItems (#477)', () => {
             item('Carapace Chestplate', 'armour'),
         ];
         expect(selectLootableItems(items).map((i) => i.name)).toEqual(['Chainsword', 'Carapace Chestplate']);
+    });
+});
+
+describe('lootPileToken', () => {
+    const body = (x: number): { x: number; y: number } => ({ x, y: 0 });
+    const placed = [
+        { actor: { id: 'cultist' }, document: body(100) },
+        { actor: { id: 'cultist' }, document: body(200) },
+        { actor: { id: 'captain' }, document: body(300) },
+    ];
+
+    it("places an unlinked NPC's pile at its own token, not the first copy on the map", () => {
+        const dying = body(200);
+        expect(lootPileToken({ id: 'cultist', token: dying }, placed)).toBe(dying);
+    });
+
+    it("finds a linked actor's token by its id", () => {
+        expect(lootPileToken({ id: 'captain', token: null }, placed)).toEqual(body(300));
+        expect(lootPileToken({ id: 'nobody' }, placed)).toBeNull();
     });
 });
