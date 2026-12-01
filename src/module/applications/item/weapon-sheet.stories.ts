@@ -141,7 +141,7 @@ export const NoDamageDash: Story = {
         overrides: { fullDamageFormula: '—' },
     },
     play: async ({ canvasElement }) => {
-        const tile = canvasElement.querySelector('[data-action="rollDamage"] span.tw-font-display, .tw-font-display.tw-text-\\[1\\.4rem\\]');
+        const tile = canvasElement.querySelector('[data-weapon-damage]');
         await expect(tile?.textContent.trim()).toBe('—');
         await expect(canvasElement.textContent).not.toContain('1d10+5');
     },
@@ -222,7 +222,7 @@ export const PenetrationLabelFits: Story = {
 /** A weapon whose damage comes in range bands (#608) shows each band's penetration, not 0 (#614). */
 export const RangeBandPenetration: Story = {
     args: {
-        overrides: { fullDamageFormula: '1d10+9 E / 3d10+9 E / 6d10+12 E', penetrationLabel: '2/8/14' },
+        overrides: { fullDamageFormula: '1d10+9 E / 3d10+9 E / 6d10+12 E', damageHasBands: true, penetrationLabel: '2/8/14' },
     },
     play: async ({ canvasElement }) => {
         const { value, tile } = penetrationTile(canvasElement);
@@ -280,7 +280,7 @@ const MIN_SHEET_WIDTH_PX = 400;
  */
 export const RangeBandDamageAtMinWidth: Story = {
     args: {
-        overrides: { fullDamageFormula: '1d10+9 E / 3d10+9 E / 6d10+12 E', penetrationLabel: '2/8/14' },
+        overrides: { fullDamageFormula: '1d10+9 E / 3d10+9 E / 6d10+12 E', damageHasBands: true, penetrationLabel: '2/8/14' },
     },
     render: (args: Args) => {
         const el = renderSheet(templateSrc, mockWeaponSheetContext(args.overrides));

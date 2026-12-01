@@ -114,8 +114,9 @@
         </div>
         {{/if}}
 
-        {{!-- Damage Card (clickable to roll if owned); the big lead tile only when there is no Attack tile --}}
-        <div class="tw-relative tw-flex tw-flex-col tw-items-center tw-justify-center tw-p-[10px_8px] tw-rounded-[var(--wh40k-radius-lg)] tw-border-2 tw-overflow-hidden tw-transition-all tw-aspect-square tw-min-h-[60px] {{#unless isOwnedByActor}}[grid-column:span_2] [grid-row:span_2]{{/unless}} tw-border-[rgba(182,62,46,0.4)] tw-bg-[linear-gradient(145deg,rgba(182,62,46,0.15),rgba(12,16,24,0.7))] {{#if isOwnedByActor}}tw-cursor-pointer{{/if}}"
+        {{!-- Damage Card (clickable to roll if owned); the big lead tile only when there is no Attack tile,
+             and two columns wide beside Attack when it lists range bands, so the bands fit. --}}
+        <div class="tw-relative tw-flex tw-flex-col tw-items-center tw-justify-center tw-p-[10px_8px] tw-rounded-[var(--wh40k-radius-lg)] tw-border-2 tw-overflow-hidden tw-transition-all tw-min-h-[60px] {{#if isOwnedByActor}}{{#if damageHasBands}}[grid-column:span_2] tw-aspect-auto{{else}}tw-aspect-square{{/if}}{{else}}tw-aspect-square [grid-column:span_2] [grid-row:span_2]{{/if}} tw-border-[rgba(182,62,46,0.4)] tw-bg-[linear-gradient(145deg,rgba(182,62,46,0.15),rgba(12,16,24,0.7))] {{#if isOwnedByActor}}tw-cursor-pointer{{/if}}"
              {{#if isOwnedByActor}}data-action="rollDamage"{{/if}}
              data-tooltip="{{#if isOwnedByActor}}{{localize 'WH40K.ItemSheet.Weapon.ClickToRollDamage'}}{{else}}{{localize 'WH40K.Weapon.Damage'}}{{/if}}">
           <div class="tw-relative tw-z-[2] tw-text-[2rem] tw-mb-2 tw-transition-transform">
@@ -124,7 +125,7 @@
           {{!-- The value wraps inside the tile (a range-band list breaks at its " / "
                 separators) rather than running past the tile's edge (#614). --}}
           <div class="tw-relative tw-z-[2] tw-flex tw-flex-col tw-items-center tw-gap-[2px] tw-max-w-full tw-min-w-0 tw-text-center">
-            <span class="tw-font-display tw-text-[1.4rem] tw-font-bold tw-text-[color:var(--wh40k-red-bright)] tw-leading-[1.1] tw-break-words" data-weapon-damage>{{fullDamageFormula}}</span>
+            <span class="tw-font-display {{#if (and isOwnedByActor damageHasBands)}}tw-text-[1.1rem]{{else}}tw-text-[1.4rem]{{/if}} tw-font-bold tw-text-[color:var(--wh40k-red-bright)] tw-leading-[1.1] tw-break-words" data-weapon-damage>{{fullDamageFormula}}</span>
             <span class="tw-text-[0.7rem] tw-font-bold tw-uppercase tw-tracking-[0.08em] tw-text-[rgba(202,210,222,0.6)]">{{localize "WH40K.Weapon.Damage"}}</span>
           </div>
           <div class="tw-absolute tw-inset-0 tw-rounded-[inherit] tw-opacity-0 tw-transition-opacity tw-pointer-events-none tw-z-0"></div>

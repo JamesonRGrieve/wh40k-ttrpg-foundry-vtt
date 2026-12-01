@@ -274,7 +274,10 @@ export default class WeaponSheet extends SetFieldActionsMixin(ContainerItemSheet
         context.effectiveToHit = system.effectiveToHit;
         context.effectiveWeight = system.effectiveWeight;
         // A weapon that deals no damage (#601) shows the book's dash, not a blank.
-        context['fullDamageFormula'] = system.dealsDamage ? system.fullDamageFormula : system.damageLabel;
+        const fullDamageFormula = system.dealsDamage ? system.fullDamageFormula : system.damageLabel;
+        context['fullDamageFormula'] = fullDamageFormula;
+        // A range-band list ("1d10+9 E / 3d10+9 E / …") needs a wide tile once Attack leads.
+        context['damageHasBands'] = fullDamageFormula.includes(' / ');
 
         // Prepare modifications data for display
         context['modificationsData'] = system.modifications.map((mod, index) => ({
