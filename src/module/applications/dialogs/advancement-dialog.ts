@@ -38,6 +38,16 @@ import { assertWithinBudget, authorizeXPSpend, canAfford, getAvailableXP } from 
 import type { ApplicationV2Ctor, DialogV2Like } from '../api/application-types.ts';
 import ConfirmationDialog from './confirmation-dialog.ts';
 
+/** A document whose sheet the advancement dialog opens (a compendium talent, power or elite advance). */
+interface SheetDocument {
+    readonly sheet?: { readonly render: (options: { force: boolean }) => Promise<object> } | null;
+}
+
+/** Open a document's sheet. */
+function openSheet(doc: object): void {
+    void (doc as SheetDocument).sheet?.render({ force: true });
+}
+
 const { ApplicationV2, HandlebarsApplicationMixin } =
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry global `foundry.applications` has no shipped type for the v2 api namespace
     (foundry.applications as unknown as { api: { ApplicationV2: ApplicationV2Ctor; HandlebarsApplicationMixin: <T extends ApplicationV2Ctor>(base: T) => T } })
@@ -2133,7 +2143,7 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
         if (uuid !== undefined && uuid !== '') {
             const doc = await fromUuid(uuid);
             if (doc !== null) {
-                void (doc as { sheet?: { render: (options: { force: boolean }) => Promise<object> } | null }).sheet?.render({ force: true });
+                openSheet(doc);
                 return;
             }
         }
@@ -2154,7 +2164,7 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
 
             if (match) {
                 const doc = await pack.getDocument(match._id);
-                void doc?.sheet?.render({ force: true });
+                if (doc != null) openSheet(doc);
                 return;
             }
         }

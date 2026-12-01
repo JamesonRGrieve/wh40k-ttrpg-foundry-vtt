@@ -1160,7 +1160,7 @@ export class BasicActionManager {
         const canvasTarget = game.user.targets.values().next().value?.actor ?? null;
         const cardTarget = actionData.rollData.targetActor ?? canvasTarget;
         // Group the hits by the creature each lands on, in order (an area hit names its own).
-        const byTarget = new Map<string, { actor: WH40KBaseActorDocument; hits: Hit[] }>();
+        const byTarget = new Map<string | null, { actor: WH40KBaseActorDocument; hits: Hit[] }>();
         for (const hit of hits) {
             // eslint-disable-next-line no-await-in-loop -- sequential: each hit's creature is resolved in turn
             const actor = hit.targetUuid === '' ? cardTarget : await this.#actorFromUuid(hit.targetUuid);

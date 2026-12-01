@@ -240,14 +240,6 @@
             "Statblock": {
                 "Title": "Imperium Maledictum Statblock",
                 "Resolve": "Resolve",
-                "BurstApplied": { "One": "{count} hit applied", "Other": "{count} hits applied" },
-                "BurstRowDamage": "{damage} wounds",
-                "BurstRowCritical": "{critical} critical",
-                "BurstTotal": "Total",
-                "ApplyAllHits": "Apply all hits",
-                "ApplyAllHitsTip": "Apply every hit to its target in order, each against its own location's armour, and post one result card per target.",
-                "AllHitsAlreadyApplied": "These hits have already been applied.",
-                "CoverOverrun": "The hit got through its cover ({ap} AP): that cover loses 1 AP.",
                 "CriticalWounds": "Critical Wounds",
                 "Speed": "Speed",
                 "Encounter": "Encounter",
@@ -6365,7 +6357,15 @@
                     "Fatigue": "Fatigue"
                 },
                 "CriticalWounds": "Critical Wounds",
-                "CriticalDamage": "Critical Damage: {value}"
+                "CriticalDamage": "Critical Damage: {value}",
+                "BurstApplied": { "One": "{count} hit applied", "Other": "{count} hits applied" },
+                "BurstRowDamage": "{damage} wounds",
+                "BurstRowCritical": "{critical} critical",
+                "BurstTotal": "Total",
+                "ApplyAllHits": "Apply all hits",
+                "ApplyAllHitsTip": "Apply every hit to its target in order, each against its own location's armour, and post one result card per target.",
+                "AllHitsAlreadyApplied": "These hits have already been applied.",
+                "CoverOverrun": "The hit got through its cover ({ap} AP): that cover loses 1 AP."
             },
             "Condition": {
                 "Removal": "Removal"

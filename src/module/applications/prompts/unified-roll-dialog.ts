@@ -2736,8 +2736,8 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             const placeable = c.tokenId === null ? undefined : canvas.tokens?.get(c.tokenId);
             return placeable?.visible === true;
         };
-        const nameFor = (c: { hidden: boolean; name: string | null }): string | null =>
-            c.hidden && !game.user.isGM ? game.i18n.localize('WH40K.Combat.HiddenCombatant') : c.name;
+        const nameFor = (c: { hidden: boolean; name: string | null | undefined }): string | null =>
+            c.hidden && !game.user.isGM ? game.i18n.localize('WH40K.Combat.HiddenCombatant') : c.name ?? null;
         const combatants = Array.from(combat.combatants).map((c) => ({
             id: c.id,
             name: nameFor(c),

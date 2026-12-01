@@ -1245,7 +1245,12 @@ export default class CreatureTemplate extends CommonTemplate {
         if (Array.isArray(mods.other)) {
             for (const mod of mods.other) {
                 if (mod.key === 'movement' && typeof mod.value === 'number') {
-                    this.modifierSources.movement.push({ ...source, value: mod.value, label: mod.label, mode: mod.mode });
+                    this.modifierSources.movement.push({
+                        ...source,
+                        value: mod.value,
+                        label: mod.label,
+                        ...(mod.mode === undefined ? {} : { mode: mod.mode }),
+                    });
                 }
             }
         }

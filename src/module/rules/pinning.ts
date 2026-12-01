@@ -85,7 +85,7 @@ export function overwatchPinningModifier(action: string): number | null {
 
 /** One creature a suppressing or overwatch attack calls on to test Pinning. */
 export interface PinningCall {
-    readonly uuid: string;
+    readonly uuid: string | null;
     readonly name: string;
     readonly modifier: number;
 }
