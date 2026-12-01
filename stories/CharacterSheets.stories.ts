@@ -5,6 +5,7 @@ import type { GameSystemId } from '../src/module/config/game-systems/types';
 import npcTabSrc from '../src/templates/actor/npc/tab-npc.hbs?raw';
 import headerSrc from '../src/templates/actor/player/header-dh.hbs?raw';
 import biographyTabSrc from '../src/templates/actor/player/tab-biography.hbs?raw';
+import overviewTabSrc from '../src/templates/actor/player/tab-overview.hbs?raw';
 import tabsSrc from '../src/templates/actor/player/tabs.hbs?raw';
 import { renderTemplate as renderTpl, type MockItem } from './mocks';
 import { mockNpcSheetContext, mockPlayerSheetContext, type SheetContextLike } from './mocks/sheet-contexts';
@@ -15,6 +16,7 @@ initializeStoryHandlebars();
 const headerTemplate = Hbs.compile(headerSrc);
 const tabsTemplate = Hbs.compile(tabsSrc);
 const biographyTemplate = Hbs.compile(biographyTabSrc);
+const overviewTemplate = Hbs.compile(overviewTabSrc);
 const npcTemplate = Hbs.compile(npcTabSrc);
 
 /** Story args alias the canonical sheet-context shape. */
@@ -98,6 +100,25 @@ export const DarkHeresy2Biography: Story = {
         // A journal entry shows its description's plain text, read from the item's
         // `description.value` as the live sheet's items carry it.
         await expect(queries.getByText('Details from the latest investigation.')).toBeVisible();
+    },
+};
+
+/**
+ * The overview's XP buttons (Add XP, Party XP, Advance) size to their labels and wrap
+ * as whole buttons onto a second line when the column is narrow; a label never breaks
+ * across lines inside a squeezed button.
+ */
+export const DarkHeresy2OverviewXpButtons: Story = {
+    args: { ...buildPlayerArgs('dh2'), isGM: true },
+    render: (args) => renderCharacterSheet(args, overviewTemplate),
+    play: async ({ canvasElement }) => {
+        const buttons = [...canvasElement.querySelectorAll<HTMLElement>('[data-xp-actions] button')];
+        await expect(buttons.map((button) => button.dataset['action'])).toEqual(['customXP', 'awardPartyXP', 'openAdvancement']);
+        const styles = buttons.map((button) => {
+            const style = getComputedStyle(button);
+            return `${style.flexGrow}/${style.whiteSpace}`;
+        });
+        await expect(styles).toEqual(['0/nowrap', '0/nowrap', '0/nowrap']);
     },
 };
 
