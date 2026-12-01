@@ -84,7 +84,7 @@ export const RANGED_ATTACK_MODES: AttackModeOption[] = [
         actionName: 'Standard Attack',
         actionCost: 'Half',
         icon: 'fas fa-crosshairs',
-        tooltip: 'Single shot. +0 to BS. Jam on 96+.',
+        tooltip: 'Single shot. Jam on 96+.',
         default: true,
     },
     {
@@ -144,7 +144,7 @@ export const MELEE_ATTACK_MODES: AttackModeOption[] = [
         actionName: 'Standard Attack',
         actionCost: 'Half',
         icon: 'fas fa-sword',
-        tooltip: 'Basic melee strike. +0 to WS.',
+        tooltip: 'Basic melee strike.',
         default: true,
     },
     {

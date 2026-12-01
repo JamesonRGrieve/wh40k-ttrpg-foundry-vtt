@@ -114,6 +114,9 @@ export class BCSystemConfig extends AptitudeBasedSystemConfig {
      * full-auto rate — #607.
      */
     readonly burstRules: BurstCapRules = { burstCap: 'extra', suppressingCap: 'total', stormCap: 'double-rof' };
+    /** Standard Attack (#383 reversed): BC Core: "testing Weapon Skill with a +10 bonus … Ballistic Skill with a +10 bonus". */
+    override readonly standardAttackModifier = 10;
+
     /**
      * BC, Combat Actions: Semi-Auto Burst (Type: Half Action) "with a +0
      * bonus"; Full Auto Burst (Type: Half Action) "with a −10 bonus to his

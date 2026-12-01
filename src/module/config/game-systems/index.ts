@@ -208,6 +208,12 @@ export function burstActionCostFor(line: string | undefined, mode: BurstMode): B
     return burstActionRuleFor(line, mode)?.actionCost ?? null;
 }
 
+/** A Standard Attack's printed to-hit modifier in a line; an unresolved line reads DH2's. */
+export function standardAttackModifierFor(line: string | undefined): number {
+    const config = SystemConfigRegistry.getOrNull(line ?? DEFAULT_BURST_LINE) ?? SystemConfigRegistry.getOrNull(DEFAULT_BURST_LINE);
+    return config?.standardAttackModifier ?? 0;
+}
+
 /** A line's printed rule for one burst, DH2's for an unresolved line, null where the line prints no bursts. */
 function burstActionRuleFor(line: string | undefined, mode: BurstMode): BurstActionRule | null {
     const config = SystemConfigRegistry.getOrNull(line ?? DEFAULT_BURST_LINE) ?? SystemConfigRegistry.getOrNull(DEFAULT_BURST_LINE);

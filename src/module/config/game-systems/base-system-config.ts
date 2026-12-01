@@ -285,6 +285,13 @@ export abstract class BaseSystemConfig {
     abstract readonly burstActions: BurstActionRules | null;
 
     /**
+     * The line's printed to-hit modifier for a Standard Attack: Ordinary (+10) in
+     * DH2, Black Crusade and Only War; a plain test (+0) in DH1, Rogue Trader and
+     * Deathwatch.
+     */
+    readonly standardAttackModifier: number = 0;
+
+    /**
      * The line's printed evasion rule for multi-hit attacks (#414): which attacks
      * a degree of success on a Dodge / Parry thins out, and whether Storm makes
      * it two hits a degree. `null` for a line whose evasion is modelled only as

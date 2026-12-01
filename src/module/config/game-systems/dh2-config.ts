@@ -141,6 +141,9 @@ export class DH2eSystemConfig extends AptitudeBasedSystemConfig {
      * and Suppressing Fire), and Storm's at the plain rate of fire — #607.
      */
     readonly burstRules: BurstCapRules = { burstCap: 'total', suppressingCap: 'total', stormCap: 'rof' };
+    /** Standard Attack (#383 reversed): DH2 Core: "an Ordinary (+10) Weapon Skill test … Ordinary (+10) Ballistic Skill test". */
+    override readonly standardAttackModifier = 10;
+
     /**
      * DH2: Semi-Auto Burst (Type: Half Action) is "a Challenging (+0)
      * Ballistic Skill test"; Full Auto Burst (Type: Half Action) is made "with a

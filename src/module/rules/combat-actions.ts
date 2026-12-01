@@ -1,4 +1,4 @@
-import { burstActionCostFor, burstAttackModifierFor } from '../config/game-systems/index.ts';
+import { burstActionCostFor, burstAttackModifierFor, standardAttackModifierFor } from '../config/game-systems/index.ts';
 import type { WeaponRollData } from '../rolls/roll-data.ts';
 import { type BurstActionCost, burstAttackModeForAction, type BurstMode } from './auto-fire.ts';
 import { hasGrenadeRider, type RiderWeaponSystem, riderTakesWeaponRoll } from './grenade-rider.ts';
@@ -36,11 +36,15 @@ export type CombatActionModifierInput = Pick<
 export function combatActionAttackModifier(actionName: string, line: string | undefined): number {
     const burst = burstAttackModeForAction(actionName);
     if (burst !== null) return burstAttackModifierFor(line, burst);
+    if (actionName === STANDARD_ATTACK_ACTION) return standardAttackModifierFor(line);
     return allCombatActions(line).find((action) => action.name === actionName)?.attack?.modifier ?? 0;
 }
 
 /** The canonical action name whose penalties {@link resolveTwoWeaponPenalties} owns. */
 const TWO_WEAPON_ACTION = 'Two-Weapon Fighting';
+
+/** The Standard Attack action's canonical name; its modifier is printed per line. */
+const STANDARD_ATTACK_ACTION = 'Standard Attack';
 
 /** The Charge action's canonical name. */
 const CHARGE_ACTION = 'Charge';
@@ -279,7 +283,7 @@ export function allCombatActions(line?: string): CombatAction[] {
             name: 'Standard Attack',
             type: ['Half'],
             subtype: ['Attack', 'Melee', 'Ranged'],
-            description: 'A single melee or ranged attack. Ranged rolls of 96+ jam.',
+            description: 'A single melee or ranged attack (+10 in DH2, BC and OW). Ranged rolls of 96+ jam.',
             attack: {
                 modifier: 0,
             },

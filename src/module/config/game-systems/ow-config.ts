@@ -169,6 +169,9 @@ export class OWSystemConfig extends AptitudeBasedSystemConfig {
      * rate of fire — #607.
      */
     readonly burstRules: BurstCapRules = { burstCap: 'extra', suppressingCap: 'total', stormCap: 'rof' };
+    /** Standard Attack (#383 reversed): OW Core: "an Ordinary (+10) Weapon Skill Test … Ordinary (+10) Ballistic Skill Test". */
+    override readonly standardAttackModifier = 10;
+
     /**
      * OW: Semi-Auto Burst (Type: Half Action) is "a Challenging (+0)
      * Ballistic Skill Test"; Full Auto Burst (Type: Half Action) is made

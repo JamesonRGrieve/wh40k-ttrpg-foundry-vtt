@@ -103,18 +103,19 @@ function shownRanged(key: string, line: string | undefined): { modifier: number;
 }
 
 describe('ranged Rate-of-Fire to-hit modifiers (#231, #607)', () => {
-    // Standard Attack has no inherent to-hit bonus (#383). DH2 "a Challenging
-    // (+0) Ballistic Skill test" / "with a −10 penalty"; DH1
-    // "+10" / "+20", and DW and RT print the same.
+    // Standard Attack is printed per line: DH2 / OW "an Ordinary (+10) … test", BC
+    // "with a +10 bonus"; DH1, DW and RT a plain test (+0). Bursts: DH2 "a Challenging
+    // (+0) Ballistic Skill test" / "with a −10 penalty"; DH1 "+10" / "+20", and DW and
+    // RT print the same.
     it.each([
-        ['dh2', 0, -10],
-        ['bc', 0, -10],
-        ['ow', 0, -10],
-        ['dh1', 10, 20],
-        ['dw', 10, 20],
-        ['rt', 10, 20],
-    ] as const)('%s: single shot +0, semi-auto %i, full-auto %i', (line, semi, full) => {
-        expect(shownRanged('standard', line)?.modifier).toBe(0);
+        ['dh2', 10, 0, -10],
+        ['bc', 10, 0, -10],
+        ['ow', 10, 0, -10],
+        ['dh1', 0, 10, 20],
+        ['dw', 0, 10, 20],
+        ['rt', 0, 10, 20],
+    ] as const)('%s: single shot %i, semi-auto %i, full-auto %i', (line, standard, semi, full) => {
+        expect(shownRanged('standard', line)?.modifier).toBe(standard);
         expect(shownRanged('semiAuto', line)?.modifier).toBe(semi);
         expect(shownRanged('fullAuto', line)?.modifier).toBe(full);
     });
@@ -147,12 +148,13 @@ describe('ranged Rate-of-Fire to-hit modifiers (#231, #607)', () => {
     });
 
     it('an unresolved line shows DH2, the family default', () => {
+        expect(shownRanged('standard', undefined)?.modifier).toBe(10);
         expect(shownRanged('semiAuto', undefined)?.modifier).toBe(0);
         expect(shownRanged('fullAuto', undefined)?.modifier).toBe(-10);
     });
 
     it('burst tooltips print no fixed bonus, which differs per line', () => {
-        expect(shownRanged('standard', 'dh2')?.tooltip).toContain('+0 to BS');
+        expect(shownRanged('standard', 'dh2')?.tooltip).not.toMatch(/[+-]\d+/);
         expect(shownRanged('semiAuto', 'dh1')?.tooltip).not.toMatch(/[+-]\d+ BS/);
         expect(shownRanged('fullAuto', 'dh1')?.tooltip).not.toMatch(/[+-]\d+ BS/);
     });
