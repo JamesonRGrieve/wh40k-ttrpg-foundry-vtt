@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { type HarnessScene, installAttackHarness, leanWeapon } from './lib/attack-harness';
+import { popOutChatMessage } from './lib/chat-capture';
 import { recordCoverage } from './lib/coverage-tracker';
 import { joinOrSkip } from './lib/join';
 import { compendiumUuid } from './lib/pack-lookup';
@@ -87,6 +88,11 @@ async function evasionPrompt(page: Page, since: readonly string[]): Promise<stri
     }, since);
 }
 
+/** Capture one chat message, popped out of the sidebar so nothing covers it. */
+async function snapMessage(page: Page, label: string, messageId: string): Promise<void> {
+    await snap(page, label, { selector: await popOutChatMessage(page, messageId) });
+}
+
 /** Click the confirmation dialog's Confirm (Undo asks first). */
 async function confirmDialog(page: Page): Promise<void> {
     await page.evaluate(async () => {
@@ -142,7 +148,7 @@ test.describe.serial('burst damage, Apply all hits and Undo (Tier B)', () => {
                 `prompt ${String(promptId)}; bases ${JSON.stringify(bases)}`,
             );
             if (promptId !== null) {
-                await snap(page, 'combat-evasion-prompt', { selector: `#sidebar .chat-log .message[data-message-id="${promptId}"]` });
+                await snapMessage(page, 'combat-evasion-prompt', promptId);
                 await page.evaluate(async (a) => globalThis.wh40kAttack.clickInMessage(a), {
                     messageId: promptId,
                     buttonSelector: '.roll-control__take-hit',
@@ -177,7 +183,7 @@ test.describe.serial('burst damage, Apply all hits and Undo (Tier B)', () => {
                 return globalThis.wh40kE2E.pollUntil(() => document.querySelector(`${sel} [data-embedded-damage]`) !== null, 15000);
             }, burstCardId);
             pass('burst-damage-on-attack-card', rolled, `no embedded damage on ${burstCardId}`);
-            if (rolled) await snap(page, 'combat-burst-card', { selector: `#sidebar .chat-log .message[data-message-id="${burstCardId}"]` });
+            if (rolled) await snapMessage(page, 'combat-burst-card', burstCardId);
 
             // --- Apply all hits ---------------------------------------------------------------
             const applied = rolled
@@ -197,7 +203,7 @@ test.describe.serial('burst damage, Apply all hits and Undo (Tier B)', () => {
                 `cards ${applied.length}; ${result?.text.slice(0, 300) ?? 'none'}`,
             );
             pass('apply-all-hits-wounds', after < before, `wounds ${before} -> ${after}`);
-            if (resultId !== null) await snap(page, 'combat-apply-all-result', { selector: `#sidebar .chat-log .message[data-message-id="${resultId}"]` });
+            if (resultId !== null) await snapMessage(page, 'combat-apply-all-result', resultId);
 
             // --- Undo -------------------------------------------------------------------------
             if (resultId !== null) {
@@ -214,7 +220,7 @@ test.describe.serial('burst damage, Apply all hits and Undo (Tier B)', () => {
                 restored === before && undone?.undone === true,
                 `wounds ${after} -> ${restored} (was ${before}); undone ${String(undone?.undone)}`,
             );
-            if (resultId !== null) await snap(page, 'combat-undo-undone', { selector: `#sidebar .chat-log .message[data-message-id="${resultId}"]` });
+            if (resultId !== null) await snapMessage(page, 'combat-undo-undone', resultId);
         } finally {
             await page.evaluate(async () => globalThis.wh40kAttack.teardown());
         }

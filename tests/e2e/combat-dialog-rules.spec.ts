@@ -64,8 +64,27 @@ interface DialogView {
     targetOptions: string[];
 }
 
-/** Open the attack dialog for `weaponName` at `target`, read it, and close it without rolling. */
-async function readDialog(page: Page, firer: string, target: string | null, weaponName: string): Promise<DialogView> {
+/**
+ * Open the attack dialog for `weaponName` at `target`, read it, capture it as `shot`
+ * when given, and close it without rolling.
+ */
+async function readDialog(page: Page, firer: string, target: string | null, weaponName: string, shot: string | null = null): Promise<DialogView> {
+    const view = await openAndRead(page, firer, target, weaponName);
+    if (shot !== null) await snap(page, shot);
+    await page.evaluate(async () => {
+        const dialogs = (await import(/* @vite-ignore */ '/systems/wh40k-rpg/module/applications/prompts/unified-roll-dialog.js')) as {
+            default: new () => object;
+        };
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+        const g = globalThis as unknown as { foundry: { applications: { instances: Map<string, { close: () => Promise<void> }> } } };
+        const open = [...g.foundry.applications.instances.values()].filter((app) => app instanceof dialogs.default);
+        await Promise.all(open.map(async (app) => app.close()));
+    });
+    return view;
+}
+
+/** Open the attack dialog and read it, leaving it open. */
+async function openAndRead(page: Page, firer: string, target: string | null, weaponName: string): Promise<DialogView> {
     return page.evaluate(
         async ({ firerId, targetId, weapon }) => {
             const root = '/systems/wh40k-rpg/module';
@@ -107,7 +126,6 @@ async function readDialog(page: Page, firer: string, target: string | null, weap
                     .map((o) => o.textContent.trim())
                     .filter((text) => text !== ''),
             };
-            await dialog.close();
             return view;
         },
         { firerId: firer, targetId: target, weapon: weaponName },
@@ -224,9 +242,8 @@ test.describe.serial('combat rules in the attack dialog (Tier B)', () => {
 
             // --- Half Aim after a Half Action --------------------------------------------------
             await act(page, { kind: 'spendHalf', actorId: shooterActor, tokenId: shooter });
-            const aimed = await readDialog(page, shooter, brawler, 'Lasgun');
+            const aimed = await readDialog(page, shooter, brawler, 'Lasgun', 'combat-dialog-half-aim-spent');
             pass('half-aim-greys-after-half-action', aimed.halfAimDisabled, 'Half Aim stayed open after a Half Action');
-            await snap(page, 'combat-dialog-rules', { fullPage: false });
         } finally {
             await act(page, { kind: 'endCombat' }).catch(() => 'ignored');
             await page.evaluate(async () => globalThis.wh40kAttack.teardown());

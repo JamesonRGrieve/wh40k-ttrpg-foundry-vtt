@@ -255,7 +255,18 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             const round = on.state?.round ?? 0;
             const tick = await toolShown(page, 'explorationTick');
             pass('tick-tool-shown', tick, 'no tick tool in the WH40K group');
-            if (clicked) await snap(page, 'exploration-toolbar', { selector: '#scene-controls' });
+            if (clicked) {
+                const menus = await page.evaluate(() => {
+                    const boxes = ['#scene-controls-layers', '#scene-controls-tools']
+                        .map((id) => document.querySelector(id)?.getBoundingClientRect())
+                        .filter((box): box is DOMRect => box !== undefined && box.width > 0);
+                    if (boxes.length === 0) return null;
+                    const x = Math.min(...boxes.map((b) => b.left));
+                    const y = Math.min(...boxes.map((b) => b.top));
+                    return { x, y, width: Math.max(...boxes.map((b) => b.right)) - x, height: Math.max(...boxes.map((b) => b.bottom)) - y };
+                });
+                if (menus !== null) await snap(page, 'exploration-toolbar', { clip: menus });
+            }
 
             const fresh = await hudReadout(page, tokenId);
             pass('hud-shows-remaining', fresh?.includes(`${full} / ${full} m`) === true, `readout ${JSON.stringify(fresh)}; full move ${full}`);
