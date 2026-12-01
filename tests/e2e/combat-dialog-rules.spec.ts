@@ -17,8 +17,8 @@ import { scaledMs } from './lib/timing';
  *   creature is dead it is out of the fight and the penalty goes.
  * - Outside combat the Target list offers the scene's tokens (no map click needed).
  *
- * Grid: 100 px = 1 m. The shooter stands at (300, 500); the target 4 m east, with the
- * shooter's ally on the square beside it.
+ * Grid: 100 px = 1 m. The shooter stands at (300, 500); the target (hostile) 4 m east, with a
+ * friendly ally on the square beside it, so the two are engaged in melee.
  *
  * Each flow records under `combat-dialog.flow`. Keys MUST match COMBAT_DIALOG_FLOWS in
  * scripts/e2e-coverage.mjs.
@@ -52,8 +52,8 @@ const TOKENS = [
             leanWeapon('Chainsword', CHAINSWORD, 0),
         ],
     },
-    { key: 'target', name: 'Dialog Target', type: 'dh2-npc', x: 700, y: 500 },
-    { key: 'ally', name: 'Dialog Ally', type: 'dh2-character', x: 800, y: 500 },
+    { key: 'target', name: 'Dialog Target', type: 'dh2-npc', x: 700, y: 500, disposition: -1 },
+    { key: 'ally', name: 'Dialog Ally', type: 'dh2-character', x: 800, y: 500, disposition: 1 },
     { key: 'brawler', name: 'Dialog Brawler', type: 'dh2-npc', x: 400, y: 500 },
 ];
 
