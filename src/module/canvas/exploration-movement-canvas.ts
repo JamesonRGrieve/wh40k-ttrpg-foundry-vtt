@@ -317,7 +317,18 @@ function refreshHud(tokenId: string | null): void {
 }
 
 /** Render options that re-prepare the scene controls, so the exploration tools follow the scene's state. */
-const RESET_CONTROLS = { force: false, reset: true };
+const RESET_CONTROLS = { reset: true };
+
+/** The scene controls, as the exploration tools re-render them. */
+interface ResettableControls {
+    render: (options: typeof RESET_CONTROLS) => Promise<object>;
+}
+
+/** Re-prepare the scene controls so the exploration tools follow the scene's state. */
+function resetControls(): void {
+    const controls: ResettableControls = ui.controls;
+    void controls.render(RESET_CONTROLS);
+}
 
 /* -------------------------------------------- */
 /*  Registration                                */
@@ -339,11 +350,11 @@ export function registerExplorationMovement(): void {
         if (scene.id === viewedScene()?.id) {
             const state = explorationStateOf(scene);
             ui.notifications.info(state.active ? t('WH40K.Exploration.RoundStarted', { round: String(state.round) }) : t('WH40K.Exploration.Ended'));
-            void ui.controls.render(RESET_CONTROLS);
+            resetControls();
             refreshHud(null);
         }
     });
     hooksOn('canvasReady', () => {
-        void ui.controls.render(RESET_CONTROLS);
+        resetControls();
     });
 }

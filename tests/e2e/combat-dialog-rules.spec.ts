@@ -89,16 +89,16 @@ async function readDialog(page: Page, firer: string, target: string | null, weap
             const targetToken = targetId === null ? null : g.canvas.tokens.get(targetId) ?? null;
             const item = firerToken?.actor?.items.contents.find((i) => i.name === weapon);
             if (firerToken === undefined || item === undefined) return { situationals: [], halfAimDisabled: false, targetOptions: ['no firer or weapon'] };
-            const find = (): DialogLike | null => {
+            const findDialog = (): DialogLike | null => {
                 for (const app of g.foundry.applications.instances.values()) {
                     if (app instanceof dialogModule.default && (app as DialogLike).actionData?.rollData?.weapon?.id === item.id) return app as DialogLike;
                 }
                 return null;
             };
             targeted.DHTargetedActionManager.performWeaponAttack(firerToken, targetToken, item);
-            await globalThis.wh40kE2E.pollUntil(() => find()?.rendered === true, 15000);
+            await globalThis.wh40kE2E.pollUntil(() => findDialog()?.rendered === true, 15000);
             await globalThis.wh40kE2E.settle(500);
-            const dialog = find();
+            const dialog = findDialog();
             if (dialog === null) return { situationals: [], halfAimDisabled: false, targetOptions: ['no dialog'] };
             const view = {
                 situationals: [...(dialog._activeCombatSituationals ?? [])],
@@ -128,9 +128,7 @@ async function act(page: Page, step: { kind: string; actorId?: string; tokenId?:
             game: { combats: { contents: Array<{ delete: () => Promise<object> }> } };
             canvas: {
                 tokens: {
-                    get: (
-                        id: string,
-                    ) =>
+                    get: (id: string) =>
                         | {
                               document: { setFlag: (s: string, k: string, v: boolean) => Promise<object> };
                               actor: { toggleStatusEffect: (id: string, o: object) => Promise<object> } | null;
