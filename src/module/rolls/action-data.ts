@@ -1,6 +1,6 @@
 import { ATTACKER_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter, WEAPON_UNDO_PATHS } from '../actions/card-undo.ts';
 import ConfirmationDialog from '../applications/dialogs/confirmation-dialog.ts';
-import { activeTokenOf, placeAreaTemplate, placeSmokeCloud } from '../canvas/area-template-canvas.ts';
+import { activeTokenOf, placeAreaTemplate, placeSmokeCloud, tokensInAreaTemplate } from '../canvas/area-template-canvas.ts';
 import { comradeRulesFor } from '../config/game-systems/index.ts';
 import type { GameSystemId } from '../config/game-systems/types.ts';
 import { SYSTEM_ID } from '../constants.ts';
@@ -10,12 +10,11 @@ import type { WH40KBaseActor } from '../documents/base-actor.ts';
 import { pluralKey } from '../i18n/plural.ts';
 import { t } from '../i18n/t.ts';
 import { stanceForActor, writeStanceForActor } from '../rules/action-economy.ts';
-import type { I18nKey } from '../types/i18n-keys';
-import { feintMakesUnevadable, stanceAfterAction } from '../rules/combat-stance.ts';
 import { refundAmmo, useAmmo } from '../rules/ammo.ts';
 import { type AreaTargetResult, type AreaTemplateSpec, type SmokeCloudSpec, smokeCloudRadius } from '../rules/area-template.ts';
 import { hitsForDegrees, isBurstAction } from '../rules/auto-fire.ts';
 import { isChargeAction } from '../rules/combat-actions.ts';
+import { feintMakesUnevadable, stanceAfterAction } from '../rules/combat-stance.ts';
 import { autoFailingConditions, helplessAutoHitConditions, rolledCharacteristic } from '../rules/condition-mechanics.ts';
 import { activeConditionMechanics } from '../rules/condition-registry.ts';
 import { DISPOSITION_MODIFIER_BUCKET, dispositionModifierComponents, socialDispositionShift } from '../rules/disposition.ts';
@@ -39,6 +38,7 @@ import {
     withoutOneHitOn,
 } from '../rules/ow-comrade.ts';
 import { resolvePhenomenaTrigger } from '../rules/phenomena-modifier.ts';
+import { overwatchPinningModifier, suppressionArc } from '../rules/pinning.ts';
 import { type CastRecipient, castEffectsFor, type PowerEffectSource } from '../rules/psychic-cast-effects.ts';
 import type { RerollOption } from '../rules/reroll.ts';
 import { isSancticDiscipline } from '../rules/sanctic-daemonology.ts';
@@ -81,6 +81,7 @@ import { attackTriggersRecharge } from '../rules/weapon-recharge.ts';
 import { DAY_SECONDS } from '../rules/world-time.ts';
 import { XENOS_REPAIR_INSIGHT_FLAG, type XenosRepairInsight } from '../rules/xenos-equipment.ts';
 import type { WH40KBaseActorDocument, WH40KCorruptionInsanity } from '../types/global.d.ts';
+import type { I18nKey } from '../types/i18n-keys';
 import { firstSystemId } from '../utils/chat-system-id.ts';
 import { formatSigned } from '../utils/format.ts';
 import { RollTableUtils } from '../utils/roll-table-utils.ts';
@@ -905,6 +906,46 @@ export class ActionData {
         if (smoke !== null) await this.#placeSmoke(smoke, firer, target, scatter);
     }
 
+    /**
+     * The Pinning tests the attack calls for: Suppressing Fire lays its arc out from
+     * the firer to the weapon's range and lists everyone caught in it (-10 semi-auto,
+     * -20 full-auto); an Overwatch shot's target tests at +0. The card gives each one
+     * a button its owner or the GM rolls from.
+     */
+    async #preparePinning(): Promise<void> {
+        const rollData = this.rollData;
+        if (!(rollData instanceof WeaponRollData)) return;
+        rollData.pinningTests = [];
+        const overwatch = overwatchPinningModifier(rollData.action);
+        // eslint-disable-next-line no-restricted-syntax -- boundary: targetActor is the Foundry Actor; its uuid and name are read for the card's Pinning call
+        const targetActor = rollData.targetActor as { uuid?: string; name?: string } | null;
+        if (overwatch !== null && targetActor?.uuid !== undefined) {
+            rollData.pinningTests = [{ uuid: targetActor.uuid, name: targetActor.name ?? '', modifier: overwatch }];
+            return;
+        }
+        const arc = suppressionArc(rollData.action);
+        if (arc === null || rollData.maxRange <= 0) return;
+        const firer = activeTokenOf(rollData.sourceActor);
+        if (firer === null) return;
+        const spec: AreaTemplateSpec = {
+            qualityId: 'suppressing',
+            level: null,
+            shape: 'cone',
+            angle: arc.angle,
+            distance: rollData.maxRange,
+            anchor: 'firer',
+            resolution: 'hit',
+            avoid: null,
+            hitLocation: '',
+        };
+        const ref = await placeAreaTemplate(spec, firer, activeTokenOf(rollData.targetActor), null);
+        if (ref === null) return;
+        const caught = tokensInAreaTemplate(ref, new Set([firer.id])) ?? [];
+        rollData.pinningTests = caught.flatMap((token) =>
+            token.actor === null ? [] : [{ uuid: token.actor.uuid, name: token.name, modifier: arc.pinningModifier }],
+        );
+    }
+
     /** Roll where a missed impact area lands, and say so on the card. */
     async #rollScatter(): Promise<ScatterVector> {
         const metres = await new Roll(SCATTER_DISTANCE_FORMULA).evaluate();
@@ -1167,6 +1208,8 @@ export class ActionData {
             }
 
             await this.prepareAreaAttack();
+
+            await this.#preparePinning();
         }
 
         this.openEvasion();

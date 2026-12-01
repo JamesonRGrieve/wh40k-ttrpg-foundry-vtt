@@ -2819,6 +2819,9 @@
             "TestLabel": "Fear ({rating}) Test"
         },
         "Pinning": {
+            "CardHeading": "Pinning tests",
+            "CardButton": "{name}: Pinning test ({modifier})",
+            "NotYours": "Only that creature's owner or the GM can roll its Pinning test.",
             "TestLabel": "Pinning Test",
             "EscapeLabel": "Escape Pinning",
             "Pinned": "Pinned",

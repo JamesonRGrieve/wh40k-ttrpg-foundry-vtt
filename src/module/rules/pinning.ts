@@ -59,3 +59,33 @@ export function resolveEscapePinningTest(input: EscapePinningInput): { target: n
     const target = wp + (favourable ? ESCAPE_PINNING_FAVOURABLE_BONUS : 0);
     return { target: Math.max(0, target), favourableBonus: favourable };
 }
+
+/** The arc and Pinning modifier a Suppressing Fire action prints. */
+export interface SuppressionArc {
+    /** Arc width in degrees. */
+    readonly angle: number;
+    /** Modifier on the Pinning test of everyone in the arc. */
+    readonly pinningModifier: number;
+}
+
+/**
+ * Suppressing Fire's arc and Pinning test by action: semi-auto 30° and a Difficult
+ * (-10) test, full-auto 45° and a Hard (-20) test. Null for any other action.
+ */
+export function suppressionArc(action: string): SuppressionArc | null {
+    if (action === 'Suppressing Fire - Semi') return { angle: 30, pinningModifier: -10 };
+    if (action === 'Suppressing Fire - Full') return { angle: 45, pinningModifier: -20 };
+    return null;
+}
+
+/** The Pinning test an Overwatch shot's target takes: Challenging (+0). Null for any other action. */
+export function overwatchPinningModifier(action: string): number | null {
+    return action === 'Overwatch' ? 0 : null;
+}
+
+/** One creature a suppressing or overwatch attack calls on to test Pinning. */
+export interface PinningCall {
+    readonly uuid: string;
+    readonly name: string;
+    readonly modifier: number;
+}

@@ -52,6 +52,20 @@
                     {{> systems/wh40k-rpg/templates/chat/partial/area-attack-summary.hbs summary=areaStatement}}
                 {{/if}}
 
+                {{!-- Pinning: Suppressing Fire's arc or an Overwatch shot's target tests Pinning;
+                      each owner (or the GM) rolls from its button. --}}
+                {{#if pinningTests.length}}
+                    <div class="tw-flex tw-flex-col tw-gap-1 tw-mt-1" data-pinning-tests>
+                        <span class="tw-text-[0.75rem] tw-font-semibold tw-uppercase tw-tracking-wide tw-text-[var(--wh40k-card-muted)]">{{localize "WH40K.Pinning.CardHeading"}}</span>
+                        {{#each pinningTests}}
+                            <button type="button" class="roll-control__pinning-test {{chatActionButton 'gold' 'sm'}}" data-actor-uuid="{{uuid}}" data-modifier="{{modifier}}">
+                                <i class="fas fa-person-falling-burst tw-text-[0.75rem]" aria-hidden="true"></i>
+                                <span>{{localize "WH40K.Pinning.CardButton" name=name modifier=(signedNumber modifier)}}</span>
+                            </button>
+                        {{/each}}
+                    </div>
+                {{/if}}
+
                 {{#unless ignoreModifiers}}
                     {{> systems/wh40k-rpg/templates/chat/partial/modifier-breakdown.hbs baseTarget=baseTarget baseLabel=baseLabel activeModifiers=activeModifiers modifierSources=modifierSources modifiedTarget=modifiedTarget modifierCapFired=modifierCapFired rawModifierTotal=rawModifierTotal modifierTotal=modifierTotal}}
 

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ESCAPE_PINNING_FAVOURABLE_BONUS, PINNED_ACTION_RESTRICTION, PINNED_BS_PENALTY, resolveEscapePinningTest, resolvePinningTest } from './pinning';
+import {
+    ESCAPE_PINNING_FAVOURABLE_BONUS,
+    overwatchPinningModifier,
+    PINNED_ACTION_RESTRICTION,
+    PINNED_BS_PENALTY,
+    resolveEscapePinningTest,
+    resolvePinningTest,
+    suppressionArc,
+} from './pinning';
 
 describe('resolvePinningTest (#111)', () => {
     it('target = WP (Challenging +0) by default', () => {
@@ -44,5 +52,18 @@ describe('Pinned condition constants (#111)', () => {
     });
     it('escape favourable bonus is +30', () => {
         expect(ESCAPE_PINNING_FAVOURABLE_BONUS).toBe(30);
+    });
+});
+
+describe('suppressionArc and overwatchPinningModifier', () => {
+    it('semi-auto suppression: 30 degrees, Difficult (-10); full-auto: 45 degrees, Hard (-20)', () => {
+        expect(suppressionArc('Suppressing Fire - Semi')).toEqual({ angle: 30, pinningModifier: -10 });
+        expect(suppressionArc('Suppressing Fire - Full')).toEqual({ angle: 45, pinningModifier: -20 });
+        expect(suppressionArc('Standard Attack')).toBeNull();
+    });
+
+    it("an Overwatch shot's target tests at +0", () => {
+        expect(overwatchPinningModifier('Overwatch')).toBe(0);
+        expect(overwatchPinningModifier('Full Auto Burst')).toBeNull();
     });
 });

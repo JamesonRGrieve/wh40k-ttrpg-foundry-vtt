@@ -60,6 +60,7 @@ import { formatSigned } from '../utils/format.ts';
 import { prepareModifierTooltipData } from '../utils/modifier-tooltip.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
 import { renderCardUndo, type UndoMessage } from './card-undo-actions.ts';
+import { rollPinningFromCard } from './pinning-actions.ts';
 import { onClickOnce } from './click-once.ts';
 import { damageControlReroll, disableSpentDamageControl } from './damage-control.ts';
 import { grapplePushFromCard } from './grapple-controls.ts';
@@ -170,6 +171,10 @@ export class BasicActionManager {
             });
             html.querySelectorAll('.roll-control__resolve-rider').forEach((el) => {
                 onClickOnce(el, (ev: Event) => this._resolveRider(ev));
+            });
+            // Pinning (Suppressing Fire, Overwatch): the creature's owner or the GM rolls its test.
+            html.querySelectorAll<HTMLButtonElement>('.roll-control__pinning-test').forEach((el) => {
+                onClickOnce(el, async () => rollPinningFromCard(el));
             });
             // Card undo: the Undo button on a damage or attack card, or its undone mark.
             // eslint-disable-next-line no-restricted-syntax -- boundary: ChatMessage is read through the UndoMessage slice (isAuthor, flags, setFlag)

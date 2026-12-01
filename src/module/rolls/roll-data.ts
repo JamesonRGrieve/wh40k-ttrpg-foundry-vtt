@@ -1,6 +1,7 @@
 import type { AreaTemplateRef } from '../canvas/area-template-canvas.ts';
 import type { WH40KBaseActor } from '../documents/base-actor.ts';
 import type { WH40KItem } from '../documents/item.ts';
+import type { PinningCall } from '../rules/pinning.ts';
 import { aimModifiers } from '../rules/aim.ts';
 import { calculateAmmoAttackBonuses, calculateAmmoInformation } from '../rules/ammo.ts';
 import {
@@ -805,6 +806,8 @@ export class WeaponRollData extends RollData {
     areaStatement: string = '';
     /** The creatures caught in the template once it is resolved. */
     areaResults: AreaTargetResult[] = [];
+    /** The creatures this attack calls on to test Pinning (Suppressing Fire's arc, an Overwatch shot's target). */
+    pinningTests: PinningCall[] = [];
     isLasWeapon: boolean = false;
     lasMode: string = 'Standard';
     /**
