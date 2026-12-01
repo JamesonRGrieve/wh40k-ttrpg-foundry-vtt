@@ -39,8 +39,7 @@ export function leaveGmNotes(api: GmNotesApi | null): void {
 }
 
 function moduleRegistry(): ModuleRegistry {
-    // eslint-disable-next-line no-restricted-syntax -- boundary: game.modules is Foundry's module Collection; the tool reads one module's active flag and api
-    return game.modules as unknown as ModuleRegistry;
+    return game.modules;
 }
 
 /** Register the GM-notes tool and its exit hook. */

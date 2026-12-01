@@ -20,10 +20,10 @@ import {
     EMPTY_ACTIONS_SPENT,
     spendAction,
 } from './action-budget.ts';
+import { type CombatStance, NO_STANCE, parseStance } from './combat-stance.ts';
 import { onTurnEnd, onTurnStart, type TurnCombatant } from './combat-turn-hooks.ts';
 import { type ActionLimit, resolveActionLimit } from './condition-mechanics.ts';
 import { activeConditionMechanics, type ConditionBearer } from './condition-registry.ts';
-import { type CombatStance, NO_STANCE, parseStance } from './combat-stance.ts';
 import { DECLARED_MOVE_FLAG } from './move-declaration.ts';
 import type { FlagValue } from './scene-mechanisms.ts';
 

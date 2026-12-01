@@ -17,13 +17,13 @@ export interface AmmoStockLanguage {
 /** A weapon the owner carries, as the clip-size lookup reads it. */
 interface StockWeapon {
     readonly type: string;
-    readonly system: { readonly type?: string; readonly usesAmmo?: boolean; readonly clip?: { readonly max?: number } };
+    readonly system: { readonly type: string; readonly usesAmmo?: boolean; readonly clip?: { readonly max?: number } };
 }
 
 /** An item the label may be asked about; only ammunition gets one. */
 export interface StockItem {
     readonly type: string;
-    readonly system: { readonly quantity?: number | null; readonly weaponTypes?: Iterable<string> };
+    readonly system: { readonly quantity?: number | null; readonly weaponTypes: Iterable<string> };
     readonly actor?: { readonly items: Iterable<StockWeapon> } | null;
 }
 
@@ -34,11 +34,11 @@ function fill(text: string, params: Readonly<Record<string, string | number>>): 
 
 /** The clip sizes of the owner's weapons this ammunition fits (no weapon types listed fits every weapon). */
 export function compatibleClipSizes(item: StockItem): number[] {
-    const types = new Set(item.system.weaponTypes ?? []);
+    const types = new Set(item.system.weaponTypes);
     const sizes: number[] = [];
     for (const weapon of item.actor?.items ?? []) {
         if (weapon.type !== 'weapon' || weapon.system.usesAmmo !== true) continue;
-        if (types.size > 0 && !types.has(weapon.system.type ?? '')) continue;
+        if (types.size > 0 && !types.has(weapon.system.type)) continue;
         const max = weapon.system.clip?.max;
         if (typeof max === 'number') sizes.push(max);
     }
@@ -58,5 +58,6 @@ export function ammoStockText(stock: AmmoStock, language: AmmoStockLanguage): st
 /** The stock label of an ammunition item; empty for any other item. */
 export function ammoStockLabel(item: StockItem, language: AmmoStockLanguage): string {
     if (item.type !== 'ammunition') return '';
-    return ammoStockText(ammoStock(item.system.quantity ?? 0, compatibleClipSizes(item)), language);
+    const quantity = item.system.quantity;
+    return ammoStockText(ammoStock(typeof quantity === 'number' ? quantity : 0, compatibleClipSizes(item)), language);
 }

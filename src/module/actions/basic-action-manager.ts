@@ -60,15 +60,15 @@ import { firstSystemId } from '../utils/chat-system-id.ts';
 import { formatSigned } from '../utils/format.ts';
 import { prepareModifierTooltipData } from '../utils/modifier-tooltip.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
-import { DAMAGE_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter } from './card-undo.ts';
 import { renderCardUndo, type UndoMessage } from './card-undo-actions.ts';
-import { rollPinningFromCard } from './pinning-actions.ts';
+import { DAMAGE_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter } from './card-undo.ts';
 import { onClickOnce } from './click-once.ts';
 import { damageControlReroll, disableSpentDamageControl } from './damage-control.ts';
 import { grapplePushFromCard } from './grapple-controls.ts';
 import { applyGrappleWritesFromMessage, postGrappleStart } from './grapple-relay.ts';
 import { type RiderSource, type RiderToken, resolveRiderAgainst, riderSourceOf } from './grenade-rider-actions.ts';
 import { applyComradeHitFromMessage, COMRADE_HIT_FLAG } from './ow-comrade-actions.ts';
+import { rollPinningFromCard } from './pinning-actions.ts';
 import { DHTargetedActionManager } from './targeted-action-manager.ts';
 
 type CanvasToken = foundry.canvas.placeables.Token;
@@ -126,25 +126,25 @@ export class BasicActionManager {
                 });
             });
             html.querySelectorAll('.roll-control__refund').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._refundResources(ev));
+                onClickOnce(el, async (ev: Event) => this._refundResources(ev));
             });
             html.querySelectorAll('.roll-control__variant-reroll').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._variantReroll(ev));
+                onClickOnce(el, async (ev: Event) => this._variantReroll(ev));
             });
             html.querySelectorAll('.roll-control__fate-add-dos').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._fateAddDoS(ev));
+                onClickOnce(el, async (ev: Event) => this._fateAddDoS(ev));
             });
             html.querySelectorAll('.roll-control__assign-damage').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._assignDamage(ev));
+                onClickOnce(el, async (ev: Event) => this._assignDamage(ev));
             });
             html.querySelectorAll('.roll-control__assign-all').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._assignAllHits(ev));
+                onClickOnce(el, async (ev: Event) => this._assignAllHits(ev));
             });
             html.querySelectorAll('.roll-control__roll-damage').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._rollDamage(ev));
+                onClickOnce(el, async (ev: Event) => this._rollDamage(ev));
             });
             html.querySelectorAll('.roll-control__begin-grapple').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._beginGrapple(ev));
+                onClickOnce(el, async (ev: Event) => this._beginGrapple(ev));
             });
             // A won Push Opponent (#665): the GM confirms the direction and moves the tokens.
             html.querySelectorAll<HTMLButtonElement>('.roll-control__grapple-push').forEach((el) => {
@@ -154,28 +154,28 @@ export class BasicActionManager {
                 });
             });
             html.querySelectorAll('.roll-control__apply-damage').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._applyDamage(ev));
+                onClickOnce(el, async (ev: Event) => this._applyDamage(ev));
             });
             html.querySelectorAll('.roll-control__replace-damage-die').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._replaceDamageDieWithDoS(ev));
+                onClickOnce(el, async (ev: Event) => this._replaceDamageDieWithDoS(ev));
             });
             html.querySelectorAll('.roll-control__assassins-strike').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._assassinsStrike(ev));
+                onClickOnce(el, async (ev: Event) => this._assassinsStrike(ev));
             });
             html.querySelectorAll('.roll-control__horde-break-test').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._hordeBreakTest(ev));
+                onClickOnce(el, async (ev: Event) => this._hordeBreakTest(ev));
             });
             html.querySelectorAll<HTMLButtonElement>('.roll-control__counter-attack').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._counterAttack(ev));
+                onClickOnce(el, async (ev: Event) => this._counterAttack(ev));
             });
             // Evasion prompt (#414): the defender's owners / the GM answer the attack.
             const prompt = readEvasionPrompt(messageSystemFlag(message, EVASION_PROMPT_FLAG));
             if (prompt !== null) this.#wireEvasionPrompt(html, prompt);
             html.querySelectorAll('.roll-control__resolve-area').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._resolveArea(ev));
+                onClickOnce(el, async (ev: Event) => this._resolveArea(ev));
             });
             html.querySelectorAll('.roll-control__resolve-rider').forEach((el) => {
-                onClickOnce(el, (ev: Event) => this._resolveRider(ev));
+                onClickOnce(el, async (ev: Event) => this._resolveRider(ev));
             });
             // Pinning (Suppressing Fire, Overwatch): the creature's owner or the GM rolls its test.
             html.querySelectorAll<HTMLButtonElement>('.roll-control__pinning-test').forEach((el) => {
@@ -212,7 +212,7 @@ export class BasicActionManager {
             });
         });
         html.querySelectorAll<HTMLButtonElement>('.roll-control__take-hit').forEach((el) => {
-            onClickOnce(el, (ev: Event) => this._takeHit(ev, prompt));
+            onClickOnce(el, async (ev: Event) => this._takeHit(ev, prompt));
         });
     }
 
@@ -581,7 +581,8 @@ export class BasicActionManager {
         // A burst (semi-auto, full-auto, suppressing) rolls its damage onto its own attack card.
         // An Only War Comrade hit is relayed on a new card's creation, so a burst that has one keeps the separate card.
         if (isBurstAction(actionData.rollData.action) && actionData.messageId !== null && !relayComradeHit) {
-            actionData.embeddedDamage = await foundry.applications.handlebars.renderTemplate(template, { ...templateData, comradeHit });
+            const embeddedDamage = await foundry.applications.handlebars.renderTemplate(template, { ...templateData, comradeHit });
+            Object.assign(actionData, { embeddedDamage });
             await rerenderActionDataInChat(actionData);
             return;
         }
@@ -1156,8 +1157,8 @@ export class BasicActionManager {
         }
         const hits = actionData.damageData?.hits ?? [];
         // An attack made with no target lands on whoever is targeted on the canvas now.
-        const canvasTarget = (game.user.targets.values().next().value as CanvasToken | undefined)?.actor ?? null;
-        const cardTarget = actionData.rollData.targetActor ?? (canvasTarget as WH40KBaseActorDocument | null);
+        const canvasTarget = game.user.targets.values().next().value?.actor ?? null;
+        const cardTarget = actionData.rollData.targetActor ?? canvasTarget;
         // Group the hits by the creature each lands on, in order (an area hit names its own).
         const byTarget = new Map<string, { actor: WH40KBaseActorDocument; hits: Hit[] }>();
         for (const hit of hits) {
@@ -1165,7 +1166,7 @@ export class BasicActionManager {
             const actor = hit.targetUuid === '' ? cardTarget : await this.#actorFromUuid(hit.targetUuid);
             if (actor == null) continue;
             const key = actor.uuid;
-            const entry = byTarget.get(key) ?? { actor: actor as WH40KBaseActorDocument, hits: [] };
+            const entry = byTarget.get(key) ?? { actor, hits: [] };
             entry.hits.push(hit);
             byTarget.set(key, entry);
         }

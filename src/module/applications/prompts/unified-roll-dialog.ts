@@ -31,7 +31,6 @@ import { buildModifierComponents, type RollData, type RollModifierComponent, Wea
 import { degreesResultFormula, getDegreeForMode, isD100Success, printedDegrees, resolveDegreesMethod, sendActionDataToChat } from '../../rolls/roll-helpers.ts';
 import { isRollKeepMode, keepModeOptions, type RollKeepMode } from '../../rolls/roll-keep.ts';
 import { actionBudgetForActor, reactedSinceLastTurn, stanceForActor } from '../../rules/action-economy.ts';
-import { type CombatStance, NO_STANCE } from '../../rules/combat-stance.ts';
 import { ASSIST_BONUS_PER_ALLY, DEFAULT_ASSISTANT_CAP, getAssistanceBonus } from '../../rules/assistance.ts';
 import {
     AIM_OPTIONS,
@@ -52,6 +51,7 @@ import { selectableQualityIds, toggleQualityChoice } from '../../rules/attack-sp
 import { isBurstAction } from '../../rules/auto-fire.ts';
 import { chargeContactPosition, chargeReach } from '../../rules/charge.ts';
 import { getClimbingModifier, type ClimbingSurface } from '../../rules/climbing.ts';
+import { type CombatStance, NO_STANCE } from '../../rules/combat-stance.ts';
 import {
     engaged,
     engagedFoes,
@@ -1602,7 +1602,8 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
     #targetStance(): CombatStance {
         const actorId = (this.rollData.targetActor as { id?: string | null } | null | undefined)?.id ?? null;
         if (actorId === null) return NO_STANCE;
-        return stanceForActor(actorId, this._targetTokenId ?? this.#activeTokenPair().targetToken?.id ?? null);
+        const tokenId = this._targetTokenId !== null ? this._targetTokenId : this.#activeTokenPair().targetToken?.id ?? null;
+        return stanceForActor(actorId, tokenId);
     }
 
     /** Half Actions the attacker has left this turn, or null outside combat (no budget to read). */
@@ -2541,9 +2542,10 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             return;
         }
         // A row is a combatant, or (no combat running) a scene token.
+        const combatant = game.combat?.combatants.get(combatantId);
         const picked = combatantId.startsWith(UnifiedRollDialog.#TOKEN_ROW)
             ? canvas.tokens?.get(combatantId.slice(UnifiedRollDialog.#TOKEN_ROW.length)) ?? null
-            : game.combat?.combatants.get(combatantId)?.token?.object ?? null;
+            : combatant?.token?.object ?? null;
         if (picked === null) return;
         rd.targetActor = picked.actor ?? null;
         this._targetTokenId = picked.id;
@@ -2555,7 +2557,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         // #401: reticle the chosen defender on the canvas so the player sees who
         // they're attacking; keeps game.user.targets in sync with the dropdown.
         UnifiedRollDialog.#highlightCanvasTarget(targetToken);
-        if (actor != null && targetToken != null) {
+        if (actor != null) {
             type ActorToken = foundry.canvas.placeables.Token;
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry Actor exposes loose token accessors not yet in typings.
             const actorWithTokens = actor as unknown as { token?: ActorToken | null; getActiveTokens: () => ActorToken[] };

@@ -172,8 +172,8 @@ export interface AmmoStock {
  */
 export function ammoStock(rounds: number, clipSizes: readonly number[]): AmmoStock {
     const total = Math.max(0, Math.floor(rounds));
-    const sizes = new Set(clipSizes.filter((size) => Number.isInteger(size) && size > 0));
-    const [size] = sizes;
-    if (sizes.size !== 1 || size === undefined) return { rounds: total, magazines: null, loose: 0 };
+    const sizes = [...new Set(clipSizes.filter((clip) => Number.isInteger(clip) && clip > 0))];
+    const size = sizes.at(0);
+    if (sizes.length !== 1 || size === undefined) return { rounds: total, magazines: null, loose: 0 };
     return { rounds: total, magazines: Math.floor(total / size), loose: total % size };
 }

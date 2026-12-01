@@ -4,16 +4,15 @@
  * Split out of `character-sheet.ts` (#716): `this`-typed handlers the sheet binds in
  * `DEFAULT_OPTIONS.actions`; ApplicationV2 calls each with the sheet as `this`.
  */
-import { brace, type BraceToken } from '../../../canvas/brace.ts';
 import { DHTargetedActionManager } from '../../../actions/targeted-action-manager.ts';
+import { brace, type BraceToken } from '../../../canvas/brace.ts';
 import { SYSTEM_ID } from '../../../constants.ts';
 import { AssignDamageData, type ActorLike } from '../../../rolls/assign-damage-data.ts';
 import { Hit } from '../../../rolls/damage-data.ts';
 import type { ActionKind } from '../../../rules/action-budget.ts';
 import { markDisengaged, resetActionsForActor, spendActionForActor, stanceForActor, writeStanceForActor } from '../../../rules/action-economy.ts';
-import { stanceAfterAction } from '../../../rules/combat-stance.ts';
-
 import { configuredActionType } from '../../../rules/combat-actions.ts';
+import { stanceAfterAction } from '../../../rules/combat-stance.ts';
 import { MOVE_MODE_FLAG } from '../../../rules/movement-budget.ts';
 import { firstSystemId } from '../../../utils/chat-system-id.ts';
 import { formatSigned } from '../../../utils/format.ts';
@@ -25,6 +24,25 @@ const STANCE_ACTIONS: ReadonlyMap<string, string> = new Map([
     ['defensiveStance', 'Defensive Stance'],
     ['guardedAttack', 'Guarded Action'],
 ]);
+
+/**
+ * What a performed sheet action promises until the actor's next turn: Brace Heavy
+ * Weapon braces the token (until it moves); Defensive Stance and Guarded Action set the
+ * combatant's stance.
+ */
+async function recordActionPromise(sheet: CharacterSheet, key: string): Promise<void> {
+    const actor = sheet.actor;
+    if (key === 'braceHeavy') {
+        const token = actor.getActiveTokens().at(0)?.document;
+        // eslint-disable-next-line no-restricted-syntax -- boundary: a TokenDocument read through the BraceToken slice (getFlag/setFlag/unsetFlag)
+        if (token !== undefined) await brace(token as unknown as BraceToken);
+    }
+    const stanceAction = STANCE_ACTIONS.get(key);
+    if (stanceAction !== undefined && actor.id !== null) {
+        const tokenId = actor.token?.id ?? null;
+        await writeStanceForActor(actor.id, tokenId, stanceAfterAction(stanceForActor(actor.id, tokenId), stanceAction));
+    }
+}
 
 /**
  * Handle weapon attack action.
@@ -324,18 +342,7 @@ export async function vocalizeCombatAction(this: CharacterSheet, event: Event, t
         }
         // Disengage (#770): this turn's move out of melee gives no free attacks.
         if (actionConfig.breaksEngagement === true && actorId !== null) markDisengaged(actorId, this.actor.token?.id ?? null);
-        // Brace Heavy Weapon: braced until the token moves.
-        if (actionConfig.key === 'braceHeavy') {
-            const token = this.actor.getActiveTokens()[0]?.document;
-            // eslint-disable-next-line no-restricted-syntax -- boundary: a TokenDocument read through the BraceToken slice (getFlag/setFlag/unsetFlag)
-            if (token !== undefined) await brace(token as unknown as BraceToken);
-        }
-        // Defensive Stance / Guarded Action promise their effects until the actor's next turn.
-        const stanceAction = STANCE_ACTIONS.get(actionConfig.key);
-        if (stanceAction !== undefined && actorId !== null) {
-            const tokenId = this.actor.token?.id ?? null;
-            await writeStanceForActor(actorId, tokenId, stanceAfterAction(stanceForActor(actorId, tokenId), stanceAction));
-        }
+        await recordActionPromise(this, actionConfig.key);
         return;
     }
 

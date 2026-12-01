@@ -105,7 +105,7 @@ const localSpend = new Map<string, ExplorationSpend>();
 function spendOf(token: ExplorationToken, round: number): ExplorationSpend | null {
     const stored = parseExplorationSpend(systemFlag(token, SPENT_FLAG));
     const local = token.id === null ? undefined : localSpend.get(token.id);
-    if (local === undefined || local.round !== round) return stored;
+    if (local?.round !== round) return stored;
     return spentInRound(stored, round) >= local.metres ? stored : local;
 }
 
@@ -138,11 +138,11 @@ function endsInTeleport(movement: ExplorationMovement): boolean {
  */
 function isLevelChange(token: ExplorationToken, movement: ExplorationMovement): boolean {
     if ((movement.origin.level ?? null) !== (movement.destination.level ?? null)) return true;
-    const test = token.testInsideRegion;
-    if (test === undefined) return false;
+    const inside = token.testInsideRegion;
+    if (inside === undefined) return false;
     for (const region of token.regions ?? []) {
         const stair = Array.from(region.behaviors).some((behaviour) => behaviour.type === 'changeLevel' && !behaviour.disabled);
-        if (stair && test.call(token, region, movement.origin) && test.call(token, region, movement.destination)) return true;
+        if (stair && inside.call(token, region, movement.origin) && inside.call(token, region, movement.destination)) return true;
     }
     return false;
 }
@@ -336,11 +336,11 @@ export function registerExplorationMovement(): void {
         if (scene.id === viewedScene()?.id) {
             const state = explorationStateOf(scene);
             ui.notifications.info(state.active ? t('WH40K.Exploration.RoundStarted', { round: String(state.round) }) : t('WH40K.Exploration.Ended'));
-            void ui.controls?.render({ reset: true });
+            void ui.controls.render({ reset: true });
             refreshHud(null);
         }
     });
     hooksOn('canvasReady', () => {
-        void ui.controls?.render({ reset: true });
+        void ui.controls.render({ reset: true });
     });
 }

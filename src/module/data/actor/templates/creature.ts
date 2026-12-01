@@ -182,7 +182,7 @@ interface ItemModifiersBlock {
     skills?: Record<string, number>;
     combat?: Record<string, number>;
     resources?: { wounds?: number; fate?: number };
-    other?: Array<{ key?: string; value?: number; label?: string }>;
+    other?: Array<{ key?: string; value?: number; label?: string; mode?: string }>;
     /**
      * Craftsmanship-gated bonuses (Direction #7): a flat characteristic/skill test
      * bonus applied only when the OWNING item's own craftsmanship tier meets

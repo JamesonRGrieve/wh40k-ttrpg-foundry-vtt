@@ -47,7 +47,7 @@ describe('compatibleClipSizes', () => {
 
     it('fits every weapon when no type is listed, and none without an owner', () => {
         expect(compatibleClipSizes(ammo(30, [], [weapon('las', 30), weapon('solidProjectile', 18)]))).toEqual([30, 18]);
-        expect(compatibleClipSizes({ type: 'ammunition', system: { quantity: 30 } })).toEqual([]);
+        expect(compatibleClipSizes({ type: 'ammunition', system: { quantity: 30, weaponTypes: [] } })).toEqual([]);
     });
 });
 
@@ -57,6 +57,6 @@ describe('ammoStockLabel', () => {
     });
 
     it('is empty for any item but ammunition', () => {
-        expect(ammoStockLabel({ type: 'gear', system: { quantity: 3 } }, english)).toBe('');
+        expect(ammoStockLabel({ type: 'gear', system: { quantity: 3, weaponTypes: [] } }, english)).toBe('');
     });
 });

@@ -24,6 +24,9 @@ export type CombatActionModifierInput = Pick<
     'actions' | 'action' | 'isCalledShot' | 'calledShotLocation' | 'modifiers' | 'expandedBuckets' | 'sourceActor' | 'weapon' | 'twoWeaponPlan' | 'gameSystemId'
 >;
 
+/** The Standard Attack action's canonical name; its modifier is printed per line. */
+const STANDARD_ATTACK_ACTION = 'Standard Attack';
+
 /**
  * The to-hit modifier a combat action applies in a line — the one source both the
  * roll and the attack-mode cards read (#231, #607). A burst prints its modifier
@@ -42,9 +45,6 @@ export function combatActionAttackModifier(actionName: string, line: string | un
 
 /** The canonical action name whose penalties {@link resolveTwoWeaponPenalties} owns. */
 const TWO_WEAPON_ACTION = 'Two-Weapon Fighting';
-
-/** The Standard Attack action's canonical name; its modifier is printed per line. */
-const STANDARD_ATTACK_ACTION = 'Standard Attack';
 
 /** The Charge action's canonical name. */
 const CHARGE_ACTION = 'Charge';

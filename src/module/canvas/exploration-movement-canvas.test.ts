@@ -90,7 +90,7 @@ interface GameStub {
 
 let gameStub: GameStub;
 const warned: string[] = [];
-const self = { isSelf: true };
+const mover = { isSelf: true };
 
 beforeEach(() => {
     warned.length = 0;
@@ -180,9 +180,9 @@ describe('onMoveToken', () => {
         const token = makeToken(makeScene({ active: true, round: 3 }), { spent: { round: 3, metres: 1 } });
         expect(onPreMoveToken(token, move(2))).toBe(true);
         expect(token.spends).toEqual([]);
-        onMoveToken(token, self);
+        onMoveToken(token, mover);
         expect(token.spends).toEqual([{ round: 3, metres: 3 }]);
-        onMoveToken(token, self);
+        onMoveToken(token, mover);
         expect(token.spends).toHaveLength(1);
     });
 
@@ -196,7 +196,7 @@ describe('onMoveToken', () => {
     it('records nothing for another user’s move or an unmetered one', () => {
         const token = makeToken(makeScene({ active: true, round: 1 }));
         expect(onPreMoveToken(token, move(2, { action: 'blink' }))).toBe(true);
-        onMoveToken(token, self);
+        onMoveToken(token, mover);
         expect(onPreMoveToken(token, move(2))).toBe(true);
         onMoveToken(token, { isSelf: false });
         expect(token.spends).toEqual([]);

@@ -2133,7 +2133,7 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
         if (uuid !== undefined && uuid !== '') {
             const doc = await fromUuid(uuid);
             if (doc !== null) {
-                void (doc as { sheet?: { render: (options: { force: boolean }) => unknown } | null }).sheet?.render({ force: true });
+                void (doc as { sheet?: { render: (options: { force: boolean }) => Promise<object> } | null }).sheet?.render({ force: true });
                 return;
             }
         }

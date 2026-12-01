@@ -79,9 +79,10 @@ export const RangedBurst: Story = {
         await expect(canvasElement.querySelector('[data-parry-blocked]')?.textContent).toContain('only a melee attack can be Parried');
         await expect(canvasElement.querySelector('[data-evasion-prompt]')?.getAttribute('data-evasion-prompt')).toBe('atk-burst');
         // Each button is as wide as its label and the row wraps, never an even split that wraps labels.
-        for (const button of canvasElement.querySelectorAll<HTMLElement>('.roll-control__evade, .roll-control__take-hit')) {
-            await expect(getComputedStyle(button).flexBasis).toBe('auto');
-        }
+        const bases = [...canvasElement.querySelectorAll<HTMLElement>('.roll-control__evade, .roll-control__take-hit')].map(
+            (button) => getComputedStyle(button).flexBasis,
+        );
+        await expect(bases).toEqual(['auto', 'auto', 'auto']);
         // A Reaction spends a carried Full Aim; the prompt says so before the player picks.
         await expect(canvasElement.querySelector('[data-aim-warning]')?.textContent).toContain('Full Aim');
         await expect(canvasElement.textContent).toContain('Lucius Varn');

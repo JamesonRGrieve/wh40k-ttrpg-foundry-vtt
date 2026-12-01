@@ -1,7 +1,6 @@
 import type { AreaTemplateRef } from '../canvas/area-template-canvas.ts';
 import type { WH40KBaseActor } from '../documents/base-actor.ts';
 import type { WH40KItem } from '../documents/item.ts';
-import type { PinningCall } from '../rules/pinning.ts';
 import { aimModifiers } from '../rules/aim.ts';
 import { calculateAmmoAttackBonuses, calculateAmmoInformation } from '../rules/ammo.ts';
 import {
@@ -31,6 +30,7 @@ import {
 import { canAttemptGrapple } from '../rules/grapple.ts';
 import type { AllocationStrategy, AllocationTarget } from '../rules/hit-allocation.ts';
 import { COMRADE_ORDER_BUCKET, sumComradeOrderComponents } from '../rules/ow-orders.ts';
+import type { PinningCall } from '../rules/pinning.ts';
 import { calculatePsychicPowerRange, calculateWeaponRange } from '../rules/range.ts';
 import { actorEnvironmentContext, collectEnvironmentAttackModifiers, ENVIRONMENT_BUCKET, sumEnvironmentComponents } from '../rules/scene-environment.ts';
 import { AIM_STATE, collectActorStates, collectTargetTags, rangeBandOf, type TargetTagSource } from '../rules/situation-tags.ts';

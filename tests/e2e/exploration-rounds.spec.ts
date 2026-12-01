@@ -177,7 +177,7 @@ async function moveWalker(
                 await globalThis.wh40kE2E.settle(300);
             } finally {
                 if (player) delete (g.game.user as { isGM?: boolean }).isGM;
-                notifications.warn = warn;
+                Object.assign(notifications, { warn });
             }
             return { moved: Math.abs(doc.x - from) / grid, warnings };
         },
@@ -258,7 +258,7 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             if (clicked) await snap(page, 'exploration-toolbar', { selector: '#scene-controls' });
 
             const fresh = await hudReadout(page, tokenId);
-            pass('hud-shows-remaining', fresh !== null && fresh.includes(`${full} / ${full} m`), `readout ${JSON.stringify(fresh)}; full move ${full}`);
+            pass('hud-shows-remaining', fresh?.includes(`${full} / ${full} m`) === true, `readout ${JSON.stringify(fresh)}; full move ${full}`);
             if (fresh !== null) {
                 const clip = await canvasClip(page, [{ x: START.x + GRID / 2, y: START.y + GRID / 2 }], 250);
                 await snap(page, 'exploration-hud-fresh', clip === null ? { selector: '#board' } : { clip });
