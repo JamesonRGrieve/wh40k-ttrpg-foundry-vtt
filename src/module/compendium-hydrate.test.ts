@@ -464,6 +464,13 @@ describe('instance state is never deferred to canonical', () => {
         expect(buildHydratedSystem(canonical, persisted, defaults)).toEqual({ class: 'pistol', clip: { max: 12, value: 0, magazine: [] } });
     });
 
+    it('a stored null XP cost takes the printed cost; a stored number, 0 included, keeps its own', () => {
+        const canonical = { cost: 400, prCost: 4 };
+        expect(buildHydratedSystem(canonical, { cost: null, prCost: 1 }, defaults)).toMatchObject({ cost: 400 });
+        expect(buildHydratedSystem(canonical, { cost: 0 }, defaults)).toMatchObject({ cost: 0 });
+        expect(buildHydratedSystem(canonical, { cost: 250 }, defaults)).toMatchObject({ cost: 250 });
+    });
+
     it('keeps runtime state at its default even where the canonical differs', () => {
         const canonical = { jammed: true, state: { equipped: true, identified: false }, uses: { value: 3, max: 3 }, quantity: 5 };
         const persisted = { jammed: false, state: { equipped: false, identified: true }, uses: { value: null, max: null }, quantity: 1 };

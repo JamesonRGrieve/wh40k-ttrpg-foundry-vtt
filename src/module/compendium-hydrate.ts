@@ -113,6 +113,12 @@ function deepMerge(base: Record<string, unknown>, overlay: Record<string, unknow
         // An optional field the item never stored is declared `undefined` on its
         // sealed source (SystemDataModel.shimData), which is "absent", not a value.
         if (value === undefined) continue;
+        // A stored null XP `cost` was never authored (a psychic power bought before its
+        // compendium entry printed one), so it must not blank the printed cost: the power
+        // was charged the prCost fallback instead of its price. A stored number, 0 included
+        // (a free grant), still wins. Only `cost`: elsewhere a stored null is real state
+        // (an emptied `uses.value`).
+        if (key === 'cost' && value === null && current !== undefined && current !== null) continue;
         // A lean embed's source is cleaned through its schema, so every field it
         // never stored holds the schema INITIAL — weapon `class: 'melee'`, `type:
         // 'primitive'`, armour points 0. Those are not authored values: letting
