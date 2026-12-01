@@ -412,6 +412,20 @@ export const RANGED_SITUATIONAL_MODIFIERS: SituationalModifierOption[] = [
  */
 export const MELEE_SITUATIONAL_MODIFIERS: SituationalModifierOption[] = [
     {
+        key: 'difficultTerrain',
+        label: 'Difficult Terrain',
+        modifier: -10,
+        icon: 'fas fa-water',
+        tooltip: 'Fighting on difficult ground such as mud: -10 WS (the GM sets how bad; Evasion suffers the same).',
+    },
+    {
+        key: 'severeTerrain',
+        label: 'Severe Terrain',
+        modifier: -30,
+        icon: 'fas fa-snowflake',
+        tooltip: 'Fighting in deep snow or similar: -30 WS (Evasion suffers the same).',
+    },
+    {
         key: 'defensiveStance',
         label: 'Defensive Stance',
         modifier: -20,
