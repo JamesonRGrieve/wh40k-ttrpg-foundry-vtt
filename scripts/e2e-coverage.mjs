@@ -988,6 +988,20 @@ const COMBAT_BURST_FLOWS = [
 ];
 recordDimension('combat-burst.flow', covered['combat-burst.flow'], COMBAT_BURST_FLOWS);
 
+// The combat rules the attack dialog applies by itself (Half Aim, bracing, Defensive Stance,
+// the dead out of melee, the target list outside combat), tests/e2e/combat-dialog-rules.spec.ts.
+// Keep in sync with COMBAT_DIALOG_FLOWS there.
+const COMBAT_DIALOG_FLOWS = [
+    'half-aim-greys-after-half-action',
+    'unbraced-heavy-selected',
+    'braced-heavy-clears',
+    'defensive-stance-penalty',
+    'into-melee-penalty',
+    'dead-target-not-in-melee',
+    'target-list-outside-combat',
+];
+recordDimension('combat-dialog.flow', covered['combat-dialog.flow'], COMBAT_DIALOG_FLOWS);
+
 // Range on a feet grid, retargeting and Fate re-rolls (#233, #761, #762, #764),
 // tests/e2e/range-feet-and-retarget.spec.ts. Keep in sync with RANGE_RETARGET_FLOWS there.
 const RANGE_RETARGET_FLOWS = [
