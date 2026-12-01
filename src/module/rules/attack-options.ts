@@ -267,6 +267,16 @@ export const AIM_OPTIONS: Array<{
     },
 ];
 
+/**
+ * Whether an aim option is closed by the actions left this turn. A Half Aim takes a
+ * Half Action and the attack it aids takes another, so it needs two left: once a
+ * Half Action is spent (a move, a reload), there is no room to aim and still attack.
+ * Outside combat there is no budget (`null`) and every aim stays open.
+ */
+export function aimBlockedByActions(key: string, halfActionsLeft: number | null): boolean {
+    return key === 'half' && halfActionsLeft !== null && halfActionsLeft < 2;
+}
+
 // ──────────────────────────────────────────────
 // Situational Modifiers
 // ──────────────────────────────────────────────

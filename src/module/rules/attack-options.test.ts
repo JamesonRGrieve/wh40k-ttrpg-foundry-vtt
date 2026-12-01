@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readRepoFile } from '../testing/repo-file.ts';
 import {
     aggregateSituationalDamageEffects,
+    aimBlockedByActions,
     type AttackOptionWeapon,
     getAvailableAttackModes,
     getMeleeSpecialOptions,
@@ -199,5 +200,22 @@ describe('opposed melee manoeuvres routed through the #449 engine (#450)', () =>
         expect(actionData).toContain('weaponRollData.isManoeuvre');
         expect(actionData).toContain('weaponRollData.isDisarm');
         expect(actionData).toContain('this.rollData.opposedMargin >= 3');
+    });
+});
+
+describe('aimBlockedByActions', () => {
+    it('closes Half Aim once a Half Action is spent, leaving one', () => {
+        expect(aimBlockedByActions('half', 1)).toBe(true);
+        expect(aimBlockedByActions('half', 0)).toBe(true);
+    });
+
+    it('leaves Half Aim open with both Half Actions left, and outside combat', () => {
+        expect(aimBlockedByActions('half', 2)).toBe(false);
+        expect(aimBlockedByActions('half', null)).toBe(false);
+    });
+
+    it('never closes No Aim or Full Aim', () => {
+        expect(aimBlockedByActions('none', 0)).toBe(false);
+        expect(aimBlockedByActions('full', 1)).toBe(false);
     });
 });

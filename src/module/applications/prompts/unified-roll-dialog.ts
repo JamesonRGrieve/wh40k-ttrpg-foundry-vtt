@@ -29,10 +29,12 @@ import {
 import { buildModifierComponents, type RollData, type RollModifierComponent, WeaponRollData } from '../../rolls/roll-data.ts';
 import { degreesResultFormula, getDegreeForMode, isD100Success, printedDegrees, resolveDegreesMethod, sendActionDataToChat } from '../../rolls/roll-helpers.ts';
 import { isRollKeepMode, keepModeOptions, type RollKeepMode } from '../../rolls/roll-keep.ts';
+import { actionBudgetForActor } from '../../rules/action-economy.ts';
 import { ASSIST_BONUS_PER_ALLY, DEFAULT_ASSISTANT_CAP, getAssistanceBonus } from '../../rules/assistance.ts';
 import {
     AIM_OPTIONS,
     aggregateSituationalDamageEffects,
+    aimBlockedByActions,
     type AttackOptionWeapon,
     getActionNameForMode,
     getAimKeyForModifier,
@@ -1131,14 +1133,24 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
                   }))
                 : [];
 
-        // Aim options
+        // Aim options. In combat, a Half Aim needs two Half Actions left (the aim and the
+        // attack); once one is spent this turn it greys out, and a stale selection drops.
         const canAim = rd['canAim'] !== false;
-        const aimOptions = AIM_OPTIONS.map((a) => ({
-            ...a,
-            isSelected: this._aimModeKey === a.key,
-            modifierLabel: a.modifier >= 0 ? `+${a.modifier}` : `${a.modifier}`,
-            disabled: !canAim && a.key !== 'none',
-        }));
+        const halfActionsLeft = this.#halfActionsLeft();
+        if (aimBlockedByActions(this._aimModeKey, halfActionsLeft)) {
+            this._aimModeKey = 'none';
+            rd.modifiers['aim'] = 0;
+        }
+        const aimOptions = AIM_OPTIONS.map((a) => {
+            const blocked = aimBlockedByActions(a.key, halfActionsLeft);
+            return {
+                ...a,
+                isSelected: this._aimModeKey === a.key,
+                modifierLabel: a.modifier >= 0 ? `+${a.modifier}` : `${a.modifier}`,
+                disabled: (!canAim && a.key !== 'none') || blocked,
+                tooltip: blocked ? game.i18n.localize('WH40K.Combat.HalfAimNeedsTwoHalves') : a.tooltip,
+            };
+        });
 
         // Combat situational modifiers
         const combatSituationals = rd.weapon
@@ -1572,6 +1584,14 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
     _calculateGangUpModifier(): number {
         const reading = this._gangUpReading();
         return reading === null ? 0 : reading.bonus + reading.talentBonus;
+    }
+
+    /** Half Actions the attacker has left this turn, or null outside combat (no budget to read). */
+    #halfActionsLeft(): number | null {
+        const actorId = (this.rollData.sourceActor as { id?: string | null } | null | undefined)?.id ?? null;
+        if (actorId === null) return null;
+        const tokenId = this.#activeTokenPair().sourceToken?.id ?? null;
+        return actionBudgetForActor(actorId, tokenId)?.halfRemaining ?? null;
     }
 
     /** Whether the chosen target's combatant Ran since its last turn (#805). */

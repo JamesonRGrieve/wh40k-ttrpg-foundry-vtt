@@ -1244,6 +1244,7 @@ export type I18nKey =
     | 'WH40K.Combat.FreeAction'
     | 'WH40K.Combat.FullAction'
     | 'WH40K.Combat.HalfAction'
+    | 'WH40K.Combat.HalfAimNeedsTwoHalves'
     | 'WH40K.Combat.HandBudgetExceeded.One'
     | 'WH40K.Combat.HandBudgetExceeded.Other'
     | 'WH40K.Combat.HandBudgetTooltip'
