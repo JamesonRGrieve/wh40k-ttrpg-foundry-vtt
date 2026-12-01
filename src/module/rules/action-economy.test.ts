@@ -16,14 +16,17 @@ interface FakeCombatant {
     setFlag: (scope: string, key: string, value: ActionsSpent) => void;
 }
 
+/** The combatant flag the budget lives on; the stance and reaction flags beside it are not tracked here. */
+const ACTIONS_FLAG = 'actionsSpentThisTurn';
+
 function makeCombatant(actorId: string, initial: ActionsSpent | undefined = undefined): FakeCombatant {
     const c: FakeCombatant = {
         id: `combatant-${actorId}`,
         actorId,
         flag: initial,
-        getFlag: (_s, _k) => c.flag,
-        setFlag: (_s, _k, v) => {
-            c.flag = v;
+        getFlag: (_s, key) => (key === ACTIONS_FLAG ? c.flag : undefined),
+        setFlag: (_s, key, v) => {
+            if (key === ACTIONS_FLAG) c.flag = v;
         },
     };
     return c;
@@ -163,9 +166,9 @@ describe('copies of one creature keep their own budgets (#777)', () => {
         const second = { ...makeCombatant('crawler'), tokenId: 't2' };
         // Re-bind the flag accessors to each copy (the spread copied the first's closures).
         for (const c of [first, second]) {
-            c.getFlag = (_s, _k) => c.flag;
-            c.setFlag = (_s, _k, v) => {
-                c.flag = v;
+            c.getFlag = (_s, key) => (key === ACTIONS_FLAG ? c.flag : undefined);
+            c.setFlag = (_s, key, v) => {
+                if (key === ACTIONS_FLAG) c.flag = v;
             };
         }
         vi.stubGlobal('game', { combat: { started: true, combatant: first, combatants: [first, second] } });

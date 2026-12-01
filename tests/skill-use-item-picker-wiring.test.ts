@@ -37,7 +37,7 @@ describe('skill-use item picker wiring (#535)', () => {
     });
 
     it('the dialog runs the pre-roll step on both roll paths', () => {
-        expect(dialog).toContain('async _systemRoll(): Promise<void> {\n        if (!(await this.#skillUseReadyToRoll())) return;');
+        expect(dialog).toContain('async #systemRollOnce(): Promise<void> {\n        if (!(await this.#skillUseReadyToRoll())) return;');
         expect(dialog).toContain('if (this._manualRollTotal !== null && !(await this.#skillUseReadyToRoll())) return;');
     });
 

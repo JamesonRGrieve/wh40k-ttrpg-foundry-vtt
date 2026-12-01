@@ -71,8 +71,8 @@ describe('chat-card buttons', () => {
 
     it('the damage card, the attack card and the roll cards take the shared helper', () => {
         const usesHelper = (file: string): number => buttons.filter((button) => button.file.endsWith(file) && button.tag.includes('chatActionButton')).length;
-        expect(usesHelper('damage-roll-chat.hbs')).toBe(2);
-        expect(usesHelper('action-roll-chat.hbs')).toBe(7);
+        expect(usesHelper('damage-roll-chat.hbs')).toBe(3);
+        expect(usesHelper('action-roll-chat.hbs')).toBe(8);
         expect(usesHelper('evasion-prompt-chat.hbs')).toBe(3);
         expect(usesHelper('psychic-action-chat.hbs')).toBe(3);
     });

@@ -388,7 +388,7 @@ describe('WH40KSettings.registerSettings — structural-shape guard (#299)', () 
             {
               "choices": undefined,
               "config": true,
-              "default": "false",
+              "default": "true",
               "key": "death-loot-piles",
               "requiresReload": undefined,
               "scope": "world",
@@ -1021,7 +1021,7 @@ describe('WH40KSettings — accessors for the former direct callers (#712)', () 
 
     it('each reads its own key', () => {
         stub({
-            'death-loot-piles': true,
+            'death-loot-piles': false,
             'resync-on-ready': false,
             'active-effects-during-combat': false,
             'simple-attack-rolls': true,
@@ -1030,7 +1030,7 @@ describe('WH40KSettings — accessors for the former direct callers (#712)', () 
             'reconcile-origin-grants-on-ready': false,
             'world-version': 7,
         });
-        expect(WH40KSettings.isDeathLootPilesEnabled()).toBe(true);
+        expect(WH40KSettings.isDeathLootPilesEnabled()).toBe(false);
         expect(WH40KSettings.isResyncOnReadyEnabled()).toBe(false);
         expect(WH40KSettings.isActiveEffectsDuringCombatEnabled()).toBe(false);
         expect(WH40KSettings.isSimpleAttackRolls()).toBe(true);
@@ -1041,7 +1041,7 @@ describe('WH40KSettings — accessors for the former direct callers (#712)', () 
     });
 
     it('fall back to their defaults before registration', () => {
-        expect(WH40KSettings.isDeathLootPilesEnabled()).toBe(false);
+        expect(WH40KSettings.isDeathLootPilesEnabled()).toBe(true);
         expect(WH40KSettings.isResyncOnReadyEnabled()).toBe(true);
         expect(WH40KSettings.isActiveEffectsDuringCombatEnabled()).toBe(true);
         expect(WH40KSettings.isAutoPsychicPhenomenaEnabled()).toBe(true);

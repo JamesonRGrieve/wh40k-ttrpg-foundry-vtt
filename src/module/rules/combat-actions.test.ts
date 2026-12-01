@@ -184,11 +184,11 @@ describe('calculateCombatActionModifier — combat-action modifier keying (#408)
         expect(rd.isCalledShot).toBe(true);
     });
 
-    it('Standard Attack keys 0 on combat-action and leaves the weapon attackBonus intact', () => {
+    it('Standard Attack keys its printed +10 (DH2) on combat-action and leaves the weapon attackBonus intact', () => {
         stubGame();
         const rd = mockRollData('Standard Attack', 5);
         calculateCombatActionModifier(rd);
-        expect(rd.modifiers['combat-action']).toBe(0);
+        expect(rd.modifiers['combat-action']).toBe(10);
         expect(rd.modifiers['attack']).toBe(5);
         expect(rd.isCalledShot).toBe(false);
     });
@@ -216,11 +216,11 @@ describe('calculateCombatActionModifier — combat-action modifier keying (#408)
             { key: 'combat-action', label: 'Two-Weapon Fighting', value: -20, source: 'Two-Weapon Fighting' },
         ]);
 
-        // A zero modifier leaves no row, and a switch back to Standard Attack drops the Charge's.
+        // A switch back to Standard Attack replaces the Charge's row with its own printed +10.
         charge.action = 'Standard Attack';
         charge.actions = { 'Standard Attack': 'Standard Attack' };
         calculateCombatActionModifier(charge);
-        expect(charge.expandedBuckets['combat-action']).toEqual([]);
+        expect(charge.expandedBuckets['combat-action']).toEqual([{ key: 'combat-action', label: 'Standard Attack', value: 10, source: 'Standard Attack' }]);
     });
 });
 
@@ -282,8 +282,21 @@ describe('Two-Weapon Fighting penalties (#517)', () => {
         stubGame();
         const rd = mockRollData('Standard Attack', 0, [{ identifier: 'twoWeaponMaster', specialization: 'Melee' }]);
         calculateCombatActionModifier(rd);
-        expect(rd.modifiers['combat-action']).toBe(0);
+        expect(rd.modifiers['combat-action']).toBe(10);
         expect(rd.twoWeaponPlan).toBeNull();
+    });
+});
+
+describe('Standard Attack to-hit per line', () => {
+    it.each([
+        ['dh2', 10],
+        ['bc', 10],
+        ['ow', 10],
+        ['dh1', 0],
+        ['rt', 0],
+        ['dw', 0],
+    ] as const)('%s: Standard Attack %i', (line, bonus) => {
+        expect(combatActionAttackModifier('Standard Attack', line)).toBe(bonus);
     });
 });
 

@@ -1,13 +1,13 @@
 /**
  * @file The Undo button on damage and attack cards, and the undo it runs. The
- * record and its snapshot are `card-undo.ts`.
+ * record and its snapshot are `rules/card-undo.ts`.
  */
 
 import ConfirmationDialog from '../applications/dialogs/confirmation-dialog.ts';
 import { SYSTEM_ID } from '../constants.ts';
 import { t } from '../i18n/t.ts';
+import { CARD_UNDO_FLAG, type CardUndo, parseCardUndo, type UndoTarget } from '../rules/card-undo.ts';
 import type { FlagValue } from '../rules/scene-mechanisms.ts';
-import { CARD_UNDO_FLAG, type CardUndo, parseCardUndo, type UndoTarget } from './card-undo.ts';
 import { onClickOnce } from './click-once.ts';
 
 /** A document an undo writes back to. */

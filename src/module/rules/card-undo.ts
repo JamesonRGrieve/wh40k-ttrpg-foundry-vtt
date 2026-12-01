@@ -13,8 +13,8 @@
  */
 
 import { SYSTEM_ID } from '../constants.ts';
-import { ARMED_TEST_HOOKS_FLAG } from '../rules/dynamic-modifiers.ts';
-import type { FlagValue } from '../rules/scene-mechanisms.ts';
+import { ARMED_TEST_HOOKS_FLAG } from './dynamic-modifiers.ts';
+import type { FlagValue } from './scene-mechanisms.ts';
 
 /** The actor flag a hit sets for good armour's once-a-round AP (assign-damage-data). */
 const HIT_THIS_ROUND_FLAG = 'hitThisRound';

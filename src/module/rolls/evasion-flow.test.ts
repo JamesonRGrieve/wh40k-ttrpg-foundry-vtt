@@ -102,7 +102,7 @@ describe('who answers', () => {
 
 describe('the defender’s state', () => {
     it('out of combat there is no Reaction budget; a grapple flag closes the window', () => {
-        expect(evasionGateFor({ id: 'a', flags: {} })).toEqual({ reactionRemaining: null, actionLimit: 'none', inGrapple: false });
+        expect(evasionGateFor({ id: 'a', flags: {} })).toEqual({ reactionRemaining: null, actionLimit: 'none', inGrapple: false, allOutAttack: false });
         expect(evasionGateFor({ id: 'a', flags: { 'wh40k-rpg': { grapple: { state: 'controlled' } } } }).inGrapple).toBe(true);
         expect(evasionGateFor({ id: 'a', flags: { 'wh40k-rpg': { grapple: { state: 'none' } } } }).inGrapple).toBe(false);
     });

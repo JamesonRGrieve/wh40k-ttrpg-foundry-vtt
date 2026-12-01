@@ -1,4 +1,3 @@
-import { ATTACKER_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter, WEAPON_UNDO_PATHS } from '../actions/card-undo.ts';
 import ConfirmationDialog from '../applications/dialogs/confirmation-dialog.ts';
 import { activeTokenOf, placeAreaTemplate, placeSmokeCloud, tokensInAreaTemplate } from '../canvas/area-template-canvas.ts';
 import { comradeRulesFor } from '../config/game-systems/index.ts';
@@ -13,6 +12,7 @@ import { stanceForActor, writeStanceForActor } from '../rules/action-economy.ts'
 import { refundAmmo, useAmmo } from '../rules/ammo.ts';
 import { type AreaTargetResult, type AreaTemplateSpec, type SmokeCloudSpec, smokeCloudRadius } from '../rules/area-template.ts';
 import { hitsForDegrees, isBurstAction } from '../rules/auto-fire.ts';
+import { ATTACKER_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter, WEAPON_UNDO_PATHS } from '../rules/card-undo.ts';
 import { isChargeAction } from '../rules/combat-actions.ts';
 import { feintMakesUnevadable, stanceAfterAction } from '../rules/combat-stance.ts';
 import { autoFailingConditions, helplessAutoHitConditions, rolledCharacteristic } from '../rules/condition-mechanics.ts';

@@ -42,6 +42,7 @@ import { crewTargetOf, parseVehicleStrike, resolveAboardVehicle, vehicleFuryResu
 import { type AreaTargetResult, areaAvoidanceComponents, areaHitResult, avoidanceResult } from '../rules/area-template.ts';
 import { assassinsStrikeTest } from '../rules/assassins-strike.ts';
 import { isBurstAction } from '../rules/auto-fire.ts';
+import { DAMAGE_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter } from '../rules/card-undo.ts';
 import { isSameRound, readCombatRoundStamp } from '../rules/counter-attack.ts';
 import { type EvasionSkill, evasionBlockReason, parryBlockReason } from '../rules/evasion.ts';
 import { riderDamageSuffered } from '../rules/grenade-rider-resolution.ts';
@@ -61,7 +62,6 @@ import { formatSigned } from '../utils/format.ts';
 import { prepareModifierTooltipData } from '../utils/modifier-tooltip.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
 import { renderCardUndo, type UndoMessage } from './card-undo-actions.ts';
-import { DAMAGE_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter } from './card-undo.ts';
 import { onClickOnce } from './click-once.ts';
 import { damageControlReroll, disableSpentDamageControl } from './damage-control.ts';
 import { grapplePushFromCard } from './grapple-controls.ts';

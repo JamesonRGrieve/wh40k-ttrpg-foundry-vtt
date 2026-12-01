@@ -693,8 +693,8 @@
         "No": "No",
         "Ammunition": {
             "Stock": {
-                "Rounds": { "One": "1 round", "Other": "{count} rounds" },
-                "Magazines": { "One": "1 magazine", "Other": "{count} magazines" },
+                "Rounds": { "One": "{count} round", "Other": "{count} rounds" },
+                "Magazines": { "One": "{count} magazine", "Other": "{count} magazines" },
                 "WithMagazines": "{rounds} ({magazines})",
                 "WithLoose": "{rounds} ({magazines} + {loose})"
             },
@@ -2821,6 +2821,7 @@
         "Pinning": {
             "CardHeading": "Pinning tests",
             "CardButton": "{name}: Pinning test ({modifier})",
+            "CardButtonTip": "Roll this creature's Willpower test against Pinning, with the modifier shown.",
             "NotYours": "Only that creature's owner or the GM can roll its Pinning test.",
             "TestLabel": "Pinning Test",
             "EscapeLabel": "Escape Pinning",

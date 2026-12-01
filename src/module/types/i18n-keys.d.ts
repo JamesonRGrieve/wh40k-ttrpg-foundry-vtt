@@ -5302,6 +5302,7 @@ export type I18nKey =
     | 'WH40K.PassiveModifiers.AlreadyAppliedCharacteristic'
     | 'WH40K.PassiveModifiers.Label'
     | 'WH40K.Pinning.CardButton'
+    | 'WH40K.Pinning.CardButtonTip'
     | 'WH40K.Pinning.CardHeading'
     | 'WH40K.Pinning.EscapeLabel'
     | 'WH40K.Pinning.FavourableBonus'
