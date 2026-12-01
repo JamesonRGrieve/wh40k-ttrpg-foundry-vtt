@@ -904,6 +904,7 @@
             "Evaded": "Evaded",
             "AttackerWeaponParryPenalty": "Parrying {weapon}",
             "ParryingWeaponQuality": "{quality} ({weapon})",
+            "AimWarning": "Dodging or Parrying uses your Reaction and loses any Full Aim you are carrying into your next turn.",
             "GuardedBonus": "Guarded Action",
             "GuardedSource": "+10 to Evasion until the next turn",
             "CounterAttack": "Counter attack {attacker}",

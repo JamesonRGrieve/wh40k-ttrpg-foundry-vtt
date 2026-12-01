@@ -78,6 +78,8 @@ export const RangedBurst: Story = {
         await expect(parry?.disabled).toBe(true);
         await expect(canvasElement.querySelector('[data-parry-blocked]')?.textContent).toContain('only a melee attack can be Parried');
         await expect(canvasElement.querySelector('[data-evasion-prompt]')?.getAttribute('data-evasion-prompt')).toBe('atk-burst');
+        // A Reaction spends a carried Full Aim; the prompt says so before the player picks.
+        await expect(canvasElement.querySelector('[data-aim-warning]')?.textContent).toContain('Full Aim');
         await expect(canvasElement.textContent).toContain('Lucius Varn');
         // The plural form, not "hit(s)" (#414).
         await expect(canvasElement.textContent).toContain('Cultist hits with Autogun: 4 hits incoming');

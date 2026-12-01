@@ -2387,6 +2387,7 @@ export type I18nKey =
     | 'WH40K.Equipment.StowInBackpack'
     | 'WH40K.Equipment.Unequip'
     | 'WH40K.EquipmentGranted'
+    | 'WH40K.Evasion.AimWarning'
     | 'WH40K.Evasion.AlreadyAnswered'
     | 'WH40K.Evasion.AttackerWeaponParryPenalty'
     | 'WH40K.Evasion.AwaitingDefender'
