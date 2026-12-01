@@ -10,6 +10,7 @@
  * - Auto Roll for digital rolling
  */
 
+import { type BraceToken, isBraced } from '../../canvas/brace.ts';
 import { sceneEngagementTokens, sceneGridSize } from '../../canvas/engagement-canvas.ts';
 import { meleeEngagementRulesFor, untrainedSkillRulesFor } from '../../config/game-systems/index.ts';
 import { SYSTEM_ID } from '../../constants.ts';
@@ -36,6 +37,7 @@ import {
     AIM_OPTIONS,
     aggregateSituationalDamageEffects,
     aimBlockedByActions,
+    firesUnbracedHeavy,
     type AttackOptionWeapon,
     getActionNameForMode,
     getAimKeyForModifier,
@@ -2371,6 +2373,15 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         if (highGround !== null) {
             this._activeCombatSituationals.add(highGround);
             this._autoSituationals.add(highGround);
+        }
+
+        // Brace Heavy Weapon: a Heavy weapon fired without bracing since the firer last moved takes -30.
+        const weaponClass = (rd.weapon?.system as { effectiveWeaponClass?: string } | undefined)?.effectiveWeaponClass ?? '';
+        // eslint-disable-next-line no-restricted-syntax -- boundary: the source Token placeable's document read through the BraceToken slice
+        const firerToken = (this.#activeTokenPair().sourceToken?.document ?? null) as unknown as BraceToken | null;
+        if (firesUnbracedHeavy(weaponClass, isRanged, isBraced(firerToken))) {
+            this._activeCombatSituationals.add('unbracedHeavy');
+            this._autoSituationals.add('unbracedHeavy');
         }
 
         // A target in a Defensive Stance: -20 to Weapon Skill tests to attack it.

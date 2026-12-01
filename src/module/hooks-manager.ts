@@ -70,6 +70,7 @@ import { registerAreaRegionBehavior } from './canvas/apply-condition-behavior.ts
 import { registerAreaRegions, registerAreaRegionSocket } from './canvas/area-regions.ts';
 import { registerAuspexScanSocket } from './canvas/auspex-scan-canvas.ts';
 import { onRenderWallConfig } from './canvas/auspex-wall-config.ts';
+import { registerBracing } from './canvas/brace.ts';
 import { onCogitatorTokenHUD } from './canvas/cogitator-hud.ts';
 import { registerExplorationMovement } from './canvas/exploration-movement-canvas.ts';
 import { registerGmNotesMode } from './canvas/gm-notes-mode.ts';
@@ -417,6 +418,9 @@ export class HooksManager {
 
         // GM notes (zephyr-cartography): a tool that shows only the GM's hidden map notes, when the module is active.
         registerGmNotesMode();
+
+        // Brace Heavy Weapon: the brace holds until the token moves.
+        registerBracing();
 
         // Areas as V14 Regions (#758): timed areas expire with their combat's rounds; the
         // quick-template button joins the WH40K control group.

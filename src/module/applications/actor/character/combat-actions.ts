@@ -4,6 +4,7 @@
  * Split out of `character-sheet.ts` (#716): `this`-typed handlers the sheet binds in
  * `DEFAULT_OPTIONS.actions`; ApplicationV2 calls each with the sheet as `this`.
  */
+import { brace, type BraceToken } from '../../../canvas/brace.ts';
 import { DHTargetedActionManager } from '../../../actions/targeted-action-manager.ts';
 import { SYSTEM_ID } from '../../../constants.ts';
 import { AssignDamageData, type ActorLike } from '../../../rolls/assign-damage-data.ts';
@@ -323,6 +324,12 @@ export async function vocalizeCombatAction(this: CharacterSheet, event: Event, t
         }
         // Disengage (#770): this turn's move out of melee gives no free attacks.
         if (actionConfig.breaksEngagement === true && actorId !== null) markDisengaged(actorId, this.actor.token?.id ?? null);
+        // Brace Heavy Weapon: braced until the token moves.
+        if (actionConfig.key === 'braceHeavy') {
+            const token = this.actor.getActiveTokens()[0]?.document;
+            // eslint-disable-next-line no-restricted-syntax -- boundary: a TokenDocument read through the BraceToken slice (getFlag/setFlag/unsetFlag)
+            if (token !== undefined) await brace(token as unknown as BraceToken);
+        }
         // Defensive Stance / Guarded Action promise their effects until the actor's next turn.
         const stanceAction = STANCE_ACTIONS.get(actionConfig.key);
         if (stanceAction !== undefined && actorId !== null) {

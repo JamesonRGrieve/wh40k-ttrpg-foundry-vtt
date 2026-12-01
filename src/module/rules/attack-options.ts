@@ -290,6 +290,13 @@ export function aimBlockedByActions(key: string, halfActionsLeft: number | null,
  */
 export const RANGED_SITUATIONAL_MODIFIERS: SituationalModifierOption[] = [
     {
+        key: 'unbracedHeavy',
+        label: 'Unbraced Heavy Weapon',
+        modifier: -30,
+        icon: 'fas fa-person-rifle',
+        tooltip: 'Firing a Heavy weapon that has not been Braced: -30 BS. Untick it where a talent or trait lets the character fire unbraced.',
+    },
+    {
         key: 'prone',
         label: 'Prone',
         modifier: -10,
@@ -595,3 +602,11 @@ export function aggregateSituationalDamageEffects(activeKeys: Iterable<string>, 
 }
 
 export type { SituationalDamageEffect, SituationalModifierOption };
+
+/**
+ * Whether a shot takes the unbraced Heavy weapon penalty: a ranged Heavy weapon fired
+ * by a character who has not Braced since last moving.
+ */
+export function firesUnbracedHeavy(weaponClass: string, isRanged: boolean, braced: boolean): boolean {
+    return isRanged && weaponClass === 'heavy' && !braced;
+}

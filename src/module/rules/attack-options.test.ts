@@ -3,6 +3,7 @@ import { readRepoFile } from '../testing/repo-file.ts';
 import {
     aggregateSituationalDamageEffects,
     aimBlockedByActions,
+    firesUnbracedHeavy,
     type AttackOptionWeapon,
     getAvailableAttackModes,
     getMeleeSpecialOptions,
@@ -220,5 +221,17 @@ describe('aimBlockedByActions', () => {
         expect(aimBlockedByActions('none', 0, true)).toBe(false);
         expect(aimBlockedByActions('full', 1)).toBe(false);
         expect(aimBlockedByActions('full', 2, true)).toBe(true);
+    });
+});
+
+describe('firesUnbracedHeavy', () => {
+    it('a ranged Heavy weapon fired without bracing takes the penalty', () => {
+        expect(firesUnbracedHeavy('heavy', true, false)).toBe(true);
+    });
+
+    it('a braced Heavy weapon, another class, or a melee weapon does not', () => {
+        expect(firesUnbracedHeavy('heavy', true, true)).toBe(false);
+        expect(firesUnbracedHeavy('basic', true, false)).toBe(false);
+        expect(firesUnbracedHeavy('heavy', false, false)).toBe(false);
     });
 });
