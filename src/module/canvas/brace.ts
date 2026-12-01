@@ -1,5 +1,5 @@
 /**
- * @file Bracing a Heavy weapon (DH2 Core, Brace Heavy Weapon): a Half Action that
+ * @file Bracing a Heavy weapon (the Brace Heavy Weapon action): a Half Action that
  * holds until the character moves (pivoting does not break it). Kept as a flag on the
  * token: the Brace action sets it, a move clears it, and the attack dialog reads it
  * for the unbraced -30.

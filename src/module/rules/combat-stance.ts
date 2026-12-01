@@ -1,6 +1,6 @@
 /**
- * @file What a combatant's actions this turn promise until its next turn (DH2 Core,
- * Combat Actions), as one record on the combatant:
+ * @file What a combatant's actions this turn promise until its next turn (the combat
+ * actions), as one record on the combatant:
  * - All Out Attack: the attacker gives up its Evasion until its next turn.
  * - Guarded Action: +10 to all its Evasion tests until its next turn.
  * - Defensive Stance: one extra Reaction (Evasion only) until its next turn, and

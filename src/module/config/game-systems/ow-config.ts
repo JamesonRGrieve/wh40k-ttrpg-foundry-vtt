@@ -169,7 +169,7 @@ export class OWSystemConfig extends AptitudeBasedSystemConfig {
      * rate of fire — #607.
      */
     readonly burstRules: BurstCapRules = { burstCap: 'extra', suppressingCap: 'total', stormCap: 'rof' };
-    /** Standard Attack (#383 reversed): OW Core: "an Ordinary (+10) Weapon Skill Test … Ordinary (+10) Ballistic Skill Test". */
+    /** Standard Attack (#383 reversed): this line makes it an Ordinary (+10) Weapon Skill or Ballistic Skill test. */
     override readonly standardAttackModifier = 10;
 
     /**

@@ -141,7 +141,7 @@ export class DH2eSystemConfig extends AptitudeBasedSystemConfig {
      * and Suppressing Fire), and Storm's at the plain rate of fire — #607.
      */
     readonly burstRules: BurstCapRules = { burstCap: 'total', suppressingCap: 'total', stormCap: 'rof' };
-    /** Standard Attack (#383 reversed): DH2 Core: "an Ordinary (+10) Weapon Skill test … Ordinary (+10) Ballistic Skill test". */
+    /** Standard Attack (#383 reversed): this line makes it an Ordinary (+10) Weapon Skill or Ballistic Skill test. */
     override readonly standardAttackModifier = 10;
 
     /**
