@@ -17,8 +17,17 @@ export function onClickOnce(el: Element, run: (event: Event) => Promise<void> | 
             return;
         }
         el.setAttribute(BUSY, '');
-        void Promise.resolve()
-            .then(async () => run(event))
+        // The handler starts inside the click's dispatch: it reads `event.currentTarget`,
+        // which the browser clears once the dispatch is over.
+        let outcome: Promise<void> | void;
+        try {
+            outcome = run(event);
+        } catch (err) {
+            console.error('WH40K | chat card action failed', err);
+            el.removeAttribute(BUSY);
+            return;
+        }
+        void Promise.resolve(outcome)
             .catch((err: Error) => {
                 console.error('WH40K | chat card action failed', err);
             })

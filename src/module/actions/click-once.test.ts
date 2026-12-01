@@ -53,6 +53,16 @@ describe('onClickOnce', () => {
         expect(button.hasAttribute('data-wh40k-busy')).toBe(false);
     });
 
+    it('runs the handler inside the click, while event.currentTarget is still the button', () => {
+        const button = document.createElement('button');
+        const seen: Array<EventTarget | null> = [];
+        onClickOnce(button, (event) => {
+            seen.push(event.currentTarget);
+        });
+        button.click();
+        expect(seen).toEqual([button]);
+    });
+
     it('clears its guard even when the handler throws', async () => {
         const button = document.createElement('button');
         let calls = 0;
