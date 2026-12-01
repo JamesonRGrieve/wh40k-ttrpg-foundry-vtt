@@ -5,6 +5,7 @@ import {
     engagedFoes,
     gangUp,
     isDefenceless,
+    isOutOfFight,
     type MeleeEngagementRules,
     outnumberingTraitsOf,
     rangedAttackWhileEngaged,
@@ -138,5 +139,18 @@ describe('outnumberingTraitsOf and isDefenceless', () => {
         expect(isDefenceless(['prone', 'stunned'])).toBe(true);
         expect(isDefenceless(new Set(['unconscious']))).toBe(true);
         expect(isDefenceless(['prone'])).toBe(false);
+    });
+});
+
+describe('engagement across levels and after death', () => {
+    it('tokens on different levels are never engaged, however they line up on the grid', () => {
+        expect(engaged(at('pc', 0, 0, 1, { level: 'L0' }), at('foe', 1, 0, -1, { level: 'L-1' }), G)).toBe(false);
+        expect(engaged(at('pc', 0, 0, 1, { level: 'L0' }), at('foe', 1, 0, -1, { level: 'L0' }), G)).toBe(true);
+    });
+
+    it('a dead token is out of the fight', () => {
+        expect(isOutOfFight(['prone', 'dead'], 'dead')).toBe(true);
+        expect(isOutOfFight(['stunned'], 'dead')).toBe(false);
+        expect(isOutOfFight([], 'dead')).toBe(false);
     });
 });

@@ -7,10 +7,12 @@
  * movement hooks and the combat tracker all read engagement through here.
  */
 import { meleeEngagementRulesFor } from '../config/game-systems/index.ts';
+import { DEAD_STATUS_ID } from '../constants.ts';
 import {
     type EngagementToken,
     engagedFoes,
     isDefenceless,
+    isOutOfFight,
     type MeleeEngagementRules,
     type OutnumberingItemLike,
     outnumberingTraitsOf,
@@ -26,6 +28,7 @@ export interface EngagementTokenDoc {
     readonly height: number;
     readonly disposition: number;
     readonly hidden?: boolean;
+    readonly level?: string | null;
     readonly actor?: {
         readonly statuses?: Iterable<string>;
         readonly items?: Iterable<OutnumberingItemLike>;
@@ -44,16 +47,17 @@ function engagementToken(doc: EngagementTokenDoc, at: { x?: number; y?: number }
         width: doc.width,
         height: doc.height,
         disposition: doc.disposition,
+        level: doc.level ?? null,
         defenceless: actor?.statuses !== undefined ? isDefenceless(actor.statuses) : false,
         outnumbering: actor?.items !== undefined ? outnumberingTraitsOf(actor.items) : { denies: false, bonus: 0, sharedBonus: 0 },
     };
 }
 
-/** The viewed scene's visible token documents. Hidden tokens aren't in the fight. */
+/** The viewed scene's token documents still in the fight: hidden tokens aren't in it, and a dead one has left it. */
 function sceneTokenDocs(): EngagementTokenDoc[] {
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry's canvas.scene.tokens collection; TokenDocument is read through the structural EngagementTokenDoc
     const docs = (canvas.scene?.tokens.contents ?? []) as unknown as EngagementTokenDoc[];
-    return docs.filter((doc) => doc.hidden !== true);
+    return docs.filter((doc) => doc.hidden !== true && !isOutOfFight(doc.actor?.statuses ?? [], DEAD_STATUS_ID));
 }
 
 /** Every visible token on the viewed scene as engagement reads it. */

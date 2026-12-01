@@ -26,6 +26,8 @@ export interface EngagementToken {
     readonly height: number;
     /** Foundry disposition: 1 friendly, 0 neutral, −1 hostile, −2 secret. */
     readonly disposition: number;
+    /** The scene level the token stands on (Foundry V14 Levels); tokens on different levels never touch. */
+    readonly level?: string | null;
     /** Stunned, Helpless or Unaware: waives the shooting-into-melee penalty where the line says so. */
     readonly defenceless?: boolean;
     /** The bearer's outnumbering talents, summed from its owned items' `modifiers.outnumbering`. */
@@ -110,6 +112,7 @@ function cellRect(token: EngagementToken, gridSize: number): CellRect {
 /** Whether two tokens are on adjacent (or the same) squares; diagonals count. */
 function tokensAdjacent(a: EngagementToken, b: EngagementToken, gridSize: number): boolean {
     if (a.id === b.id) return false;
+    if ((a.level ?? null) !== (b.level ?? null)) return false;
     const ra = cellRect(a, gridSize);
     const rb = cellRect(b, gridSize);
     const gapX = Math.max(0, ra.col0 - rb.col1, rb.col0 - ra.col1);
@@ -214,6 +217,12 @@ export function rangedAttackWhileEngaged(attackerEngaged: boolean, weaponClass: 
 const DEFENCELESS_STATUSES: readonly string[] = ['stunned', 'helpless', 'unconscious'];
 
 /** Whether a token's statuses make it defenceless for the shooting-into-melee waiver. */
+/** Whether a token is out of the fight: a dead combatant engages no one and holds no one in melee. */
+export function isOutOfFight(statuses: Iterable<string>, deadStatus: string): boolean {
+    for (const status of statuses) if (status === deadStatus) return true;
+    return false;
+}
+
 export function isDefenceless(statuses: Iterable<string>): boolean {
     for (const status of statuses) if (DEFENCELESS_STATUSES.includes(status)) return true;
     return false;
