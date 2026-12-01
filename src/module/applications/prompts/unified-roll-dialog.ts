@@ -1602,8 +1602,8 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
     #targetStance(): CombatStance {
         const actorId = (this.rollData.targetActor as { id?: string | null } | null | undefined)?.id ?? null;
         if (actorId === null) return NO_STANCE;
-        let tokenId = this._targetTokenId;
-        if (tokenId === null) tokenId = this.#activeTokenPair().targetToken?.id ?? null;
+        const candidates = [this._targetTokenId, this.#activeTokenPair().targetToken?.id ?? null];
+        const tokenId = candidates.find((id): id is string => id !== null) ?? null;
         return stanceForActor(actorId, tokenId);
     }
 

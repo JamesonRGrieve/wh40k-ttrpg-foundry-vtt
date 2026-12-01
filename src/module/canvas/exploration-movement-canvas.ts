@@ -317,7 +317,7 @@ function refreshHud(tokenId: string | null): void {
 }
 
 /** Render options that re-prepare the scene controls, so the exploration tools follow the scene's state. */
-const RESET_CONTROLS: Partial<foundry.applications.ui.SceneControls.RenderOptions> = { reset: true };
+const RESET_CONTROLS = { force: false, reset: true };
 
 /* -------------------------------------------- */
 /*  Registration                                */

@@ -118,7 +118,8 @@ test.describe.serial('burst damage, Apply all hits and Undo (Tier B)', () => {
                 faces: [[5, 100]] as Array<[number, number]>,
                 choices: { action: 'Standard Attack' },
             });
-            const singleCard = single.messageIds[0] === undefined ? null : await messageView(page, single.messageIds[0]);
+            const singleId = single.messageIds.at(0);
+            const singleCard = singleId === undefined ? null : await messageView(page, singleId);
             pass('standard-attack-plus-ten', singleCard?.text.includes('+10') === true, `card ${singleCard?.text.slice(0, 300) ?? 'none'}`);
 
             // The evasion prompt: buttons as wide as their labels, in a row that wraps.
@@ -159,7 +160,7 @@ test.describe.serial('burst damage, Apply all hits and Undo (Tier B)', () => {
                 faces: [[2, 100]] as Array<[number, number]>,
                 choices: { action: 'Full Auto Burst' },
             });
-            const burstCardId = burst.messageIds[0] ?? '';
+            const burstCardId = burst.messageIds.at(0) ?? '';
             const burstPrompt = await evasionPrompt(page, burst.messageIds);
             if (burstPrompt !== null)
                 await page.evaluate(async (a) => globalThis.wh40kAttack.clickInMessage(a), {
