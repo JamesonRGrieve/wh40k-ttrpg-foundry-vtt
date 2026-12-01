@@ -41,6 +41,7 @@ import { lookupVehicleCritical } from '../rolls/vehicle-critical-tables.ts';
 import { crewTargetOf, parseVehicleStrike, resolveAboardVehicle, vehicleFuryResults, vehicleTargetProfileOnCanvas } from '../rolls/vehicle-strike.ts';
 import { type AreaTargetResult, areaAvoidanceComponents, areaHitResult, avoidanceResult } from '../rules/area-template.ts';
 import { assassinsStrikeTest } from '../rules/assassins-strike.ts';
+import { isBurstAction } from '../rules/auto-fire.ts';
 import { isSameRound, readCombatRoundStamp } from '../rules/counter-attack.ts';
 import { type EvasionSkill, evasionBlockReason, parryBlockReason } from '../rules/evasion.ts';
 import { riderDamageSuffered } from '../rules/grenade-rider-resolution.ts';
@@ -59,6 +60,7 @@ import { firstSystemId } from '../utils/chat-system-id.ts';
 import { formatSigned } from '../utils/format.ts';
 import { prepareModifierTooltipData } from '../utils/modifier-tooltip.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
+import { DAMAGE_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter } from './card-undo.ts';
 import { renderCardUndo, type UndoMessage } from './card-undo-actions.ts';
 import { rollPinningFromCard } from './pinning-actions.ts';
 import { onClickOnce } from './click-once.ts';
@@ -134,6 +136,9 @@ export class BasicActionManager {
             });
             html.querySelectorAll('.roll-control__assign-damage').forEach((el) => {
                 onClickOnce(el, (ev: Event) => this._assignDamage(ev));
+            });
+            html.querySelectorAll('.roll-control__assign-all').forEach((el) => {
+                onClickOnce(el, (ev: Event) => this._assignAllHits(ev));
             });
             html.querySelectorAll('.roll-control__roll-damage').forEach((el) => {
                 onClickOnce(el, (ev: Event) => this._rollDamage(ev));
@@ -573,6 +578,13 @@ export class BasicActionManager {
         actionData.comradeHitRelayed ||= relayComradeHit;
 
         const template = 'systems/wh40k-rpg/templates/chat/damage-roll-chat.hbs';
+        // A burst (semi-auto, full-auto, suppressing) rolls its damage onto its own attack card.
+        // An Only War Comrade hit is relayed on a new card's creation, so a burst that has one keeps the separate card.
+        if (isBurstAction(actionData.rollData.action) && actionData.messageId !== null && !relayComradeHit) {
+            actionData.embeddedDamage = await foundry.applications.handlebars.renderTemplate(template, { ...templateData, comradeHit });
+            await rerenderActionDataInChat(actionData);
+            return;
+        }
         await emitChatFromTemplate(
             template,
             { ...templateData, comradeHit },
@@ -1126,6 +1138,71 @@ export class BasicActionManager {
         const assignData = new AssignDamageData(targetActor as unknown as ActorLike, hitData);
         prepareAssignDamageRoll(assignData as unknown as Record<string, unknown>);
         /* eslint-enable no-restricted-syntax */
+    }
+
+    /**
+     * Apply all hits (a burst): every hit to its target in order, each against its own
+     * location's armour, with no dialog per hit, then one result card per target (with
+     * one Undo for the whole burst on that target).
+     */
+    async _assignAllHits(event: Event): Promise<void> {
+        event.preventDefault();
+        const btn = event.currentTarget as HTMLButtonElement;
+        const actionData = this.#resolveStoredAction(btn, game.i18n.localize('WH40K.Notify.Action.RollDataUnavailable'));
+        if (actionData == null) return;
+        if (actionData.allHitsApplied) {
+            ui.notifications.info(t('WH40K.Chat.AssignDamage.AllHitsAlreadyApplied'));
+            return;
+        }
+        const hits = actionData.damageData?.hits ?? [];
+        const cardTarget = actionData.rollData.targetActor;
+        // Group the hits by the creature each lands on, in order (an area hit names its own).
+        const byTarget = new Map<string, { actor: WH40KBaseActorDocument; hits: Hit[] }>();
+        for (const hit of hits) {
+            // eslint-disable-next-line no-await-in-loop -- sequential: each hit's creature is resolved in turn
+            const actor = hit.targetUuid === '' ? cardTarget : await this.#actorFromUuid(hit.targetUuid);
+            if (actor == null) continue;
+            const key = actor.uuid;
+            const entry = byTarget.get(key) ?? { actor: actor as WH40KBaseActorDocument, hits: [] };
+            entry.hits.push(hit);
+            byTarget.set(key, entry);
+        }
+        if (byTarget.size === 0) {
+            ui.notifications.warn(game.i18n.localize('WH40K.Notify.Action.NoTargetActor'));
+            return;
+        }
+        actionData.allHitsApplied = true;
+        btn.disabled = true;
+        for (const { actor, hits: targetHits } of byTarget.values()) {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: the target is an opaque Foundry Actor; the undo snapshot reads its _source, uuid, items and effects
+            const undoDoc = actor as unknown as UndoDoc;
+            const before = snapshotForUndo(undoDoc, DAMAGE_UNDO_PATHS);
+            const rows: Array<{ location: string; damage: number; critical: number; effect: string }> = [];
+            for (const hit of targetHits) {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: the target is an opaque Foundry Actor; AssignDamageData consumes the untyped ActorLike system shape
+                const assign = new AssignDamageData(actor as unknown as ActorLike, hit);
+                assign.postResultCard = false;
+                assign.update();
+                // eslint-disable-next-line no-await-in-loop -- sequential: each hit writes the target's wounds before the next reads them
+                await assign.finalize();
+                // eslint-disable-next-line no-await-in-loop -- as above
+                await assign.performActionAndSendToChat();
+                rows.push({ location: hit.location, damage: assign.damageTaken, critical: assign.criticalDamageTaken, effect: assign.criticalEffect });
+            }
+            const wounds = (actor.system as { wounds?: { value: number; max: number; critical: number } }).wounds;
+            // eslint-disable-next-line no-await-in-loop -- one card per target, in order
+            await emitChatFromTemplate(
+                'systems/wh40k-rpg/templates/chat/assign-damage-burst-chat.hbs',
+                {
+                    actorName: actor.name,
+                    rows,
+                    totals: { damage: rows.reduce((sum, row) => sum + row.damage, 0), critical: rows.reduce((sum, row) => sum + row.critical, 0) },
+                    wounds: wounds ?? { value: 0, max: 0, critical: 0 },
+                    _gameSystemId: firstSystemId(actor),
+                },
+                { flags: undoFlags('damage', [undoTargetAfter(before, undoDoc)]) },
+            );
+        }
     }
 
     async _applyDamage(event: Event): Promise<void> {

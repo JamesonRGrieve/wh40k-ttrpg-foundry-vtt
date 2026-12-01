@@ -264,4 +264,8 @@
                     </div>
                 {{/unless}}
             {{/with}}
+            {{!-- A burst's damage (semi-auto, full-auto, suppressing): rolled onto this card, with Apply all hits. --}}
+            {{#if @root.embeddedDamage}}
+                <div class="tw-mt-2" data-embedded-damage>{{{@root.embeddedDamage}}}</div>
+            {{/if}}
 {{/systems/wh40k-rpg/templates/chat/partial/roll-card-shell.hbs}}

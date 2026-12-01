@@ -138,6 +138,8 @@ export class AssignDamageData {
     coverAP = 0;
     /** The hit got through the cover it struck: RAW, that cover's AP drops by 1 (shown on the card for the GM to mark). */
     coverOverrun = false;
+    /** Post this hit's own result card; false when Apply all hits posts one card for the burst. */
+    postResultCard = true;
     tb = 0;
     /** The parts of the location's armour (worn, cybernetic, Machine / Natural Armour, Good), for the card's provenance rows (#248). */
     soakParts: readonly SoakPart[] = [];
@@ -593,7 +595,7 @@ export class AssignDamageData {
                 'system.integrity.value': vehicleDamage.outcome.integrityAfter,
                 'system.integrity.critical': vehicleDamage.outcome.criticalAfter,
             });
-            await postFlattenedInstanceToChat(this, ASSIGN_DAMAGE_TEMPLATE, undo());
+            if (this.postResultCard) await postFlattenedInstanceToChat(this, ASSIGN_DAMAGE_TEMPLATE, undo());
             return;
         }
         if (this.hasHordeDamage) {
@@ -652,7 +654,7 @@ export class AssignDamageData {
             this.hasCriticalSideEffects = report.hasSideEffects;
         }
 
-        await postFlattenedInstanceToChat(this, ASSIGN_DAMAGE_TEMPLATE, undo());
+        if (this.postResultCard) await postFlattenedInstanceToChat(this, ASSIGN_DAMAGE_TEMPLATE, undo());
     }
 
     /**

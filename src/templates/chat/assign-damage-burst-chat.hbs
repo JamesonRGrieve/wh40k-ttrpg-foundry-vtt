@@ -1,0 +1,35 @@
+{{!--
+    Apply all hits (a burst): every hit applied to one creature in a single go, on one card.
+
+    Context:
+        actorName  — the creature hit
+        rows       — [{ location, damage, critical, effect }] one per hit, in order
+        totals     — { damage, critical }
+        wounds     — { value, max, critical } after the last hit
+--}}
+<div class="tw-relative tw-overflow-hidden tw-rounded-md tw-border-2 tw-border-[var(--wh40k-card-border)] tw-bg-[var(--wh40k-card-bg)]"{{#if _gameSystemId}} data-wh40k-system="{{_gameSystemId}}"{{/if}} data-burst-damage>
+    <div class="tw-px-4 tw-pt-3 tw-pb-2 tw-border-b tw-border-[var(--wh40k-border-color)]">
+        <div class="tw-text-xs tw-text-[var(--wh40k-card-muted)] tw-uppercase tw-tracking-widest tw-mb-1">{{actorName}}</div>
+        <h2 class="tw-font-display tw-text-lg tw-font-semibold {{themeClassFor 'chatAccent'}} tw-uppercase tw-tracking-wide tw-m-0">{{localize (pluralKey "WH40K.Chat.AssignDamage.BurstApplied" rows.length) count=rows.length}}</h2>
+    </div>
+    <div class="tw-px-4 tw-py-2 tw-flex tw-flex-col tw-gap-1 tw-text-sm">
+        {{#each rows}}
+            <div class="tw-flex tw-justify-between tw-gap-2" data-burst-row>
+                <span class="tw-text-[var(--wh40k-card-muted)]">{{hitLocationLabel location}}</span>
+                <span class="tw-font-semibold tw-text-[var(--wh40k-card-text)]">
+                    {{localize "WH40K.Chat.AssignDamage.BurstRowDamage" damage=damage}}{{#if critical}} · {{localize "WH40K.Chat.AssignDamage.BurstRowCritical" critical=critical}}{{/if}}
+                </span>
+            </div>
+            {{#if effect}}<div class="tw-text-xs tw-italic tw-text-[var(--wh40k-card-muted)]">{{{effect}}}</div>{{/if}}
+        {{/each}}
+        <div class="tw-h-px tw-bg-[var(--wh40k-border-color)] tw-my-1"></div>
+        <div class="tw-flex tw-justify-between tw-font-semibold" data-burst-total>
+            <span>{{localize "WH40K.Chat.AssignDamage.BurstTotal"}}</span>
+            <span>{{localize "WH40K.Chat.AssignDamage.BurstRowDamage" damage=totals.damage}}{{#if totals.critical}} · {{localize "WH40K.Chat.AssignDamage.BurstRowCritical" critical=totals.critical}}{{/if}}</span>
+        </div>
+        <div class="tw-flex tw-justify-between tw-text-[var(--wh40k-card-muted)]">
+            <span>{{localize "WH40K.Wounds"}}</span>
+            <span>{{wounds.value}} / {{wounds.max}}{{#if wounds.critical}} · {{localize "WH40K.Chat.AssignDamage.CriticalWounds"}} {{wounds.critical}}{{/if}}</span>
+        </div>
+    </div>
+</div>

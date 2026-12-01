@@ -181,6 +181,16 @@
                 </div>
             {{/each}}
 
+            {{!-- Apply all hits (a burst): every hit to its target in one go, one result card per target. --}}
+            {{#if (gt hits.length 1)}}{{#unless autoApplied}}
+                <div class="tw-flex tw-px-4 tw-py-2.5 tw-mt-2 tw-bg-[var(--wh40k-panel-bg-translucent)] tw-border-t tw-border-[var(--wh40k-border-color)]">
+                    <button type="button" class="roll-control__assign-all tw-flex-1 {{chatActionButton 'wounds'}}" data-roll-id="{{rollId}}" data-tooltip="{{localize 'WH40K.Chat.AssignDamage.ApplyAllHitsTip'}}">
+                        <span class="material-icons">bolt</span>
+                        <span>{{localize "WH40K.Chat.AssignDamage.ApplyAllHits"}}</span>
+                    </button>
+                </div>
+            {{/unless}}{{/if}}
+
             {{!-- A grenade's rider (#622): a grenade that deals damage throws, scatters and
                   rolls its damage like any weapon, and its rider then applies to everyone
                   the blast struck — listed here after the damage it follows. --}}

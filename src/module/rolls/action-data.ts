@@ -181,6 +181,10 @@ export class ActionData {
     messageId: string | null = null;
     /** System-scoped flags the action's card carries for the clients that react to it (#414). */
     chatFlags: ChatCardFlags = {};
+    /** A burst's damage, rendered onto its own attack card instead of a separate damage card; '' until rolled. */
+    embeddedDamage = '';
+    /** Apply all hits has been used on this attack's damage. */
+    allHitsApplied = false;
     /**
      * The evasion window this attack opened against its target (#414): pending until
      * the defender answers, blocked when the defender cannot react, resolved with the
@@ -1202,9 +1206,8 @@ export class ActionData {
 
             if (undoBefore.length > 0) {
                 const targets = undoBefore.map((entry) => undoTargetAfter(entry.before, entry.doc));
-                // eslint-disable-next-line no-restricted-syntax -- boundary: ChatCardFlags is Foundry's open message-flag record; the system scope holds plain flag objects
-                const own = (this.chatFlags[SYSTEM_ID] ?? {}) as Record<string, object>;
-                this.chatFlags = { ...this.chatFlags, [SYSTEM_ID]: { ...own, ...undoFlags('attack', targets)[SYSTEM_ID] } };
+                // The card's flags are system-scoped by the chat helper; the record joins them unscoped.
+                this.chatFlags = { ...this.chatFlags, ...undoFlags('attack', targets) };
             }
 
             await this.prepareAreaAttack();

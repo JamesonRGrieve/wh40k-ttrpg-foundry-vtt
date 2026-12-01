@@ -43,7 +43,7 @@ describe('the card flag', () => {
     it('round-trips through the flag', () => {
         const before = snapshotForUndo(doc({ system: { wounds: { value: 8 } } }), DAMAGE_UNDO_PATHS);
         const flags = undoFlags('damage', [undoTargetAfter(before, doc({}, ['crit']))]);
-        const record = parseCardUndo(readSourcePath(flags, 'wh40k-rpg.cardUndo'));
+        const record = parseCardUndo(readSourcePath({ 'wh40k-rpg': flags }, 'wh40k-rpg.cardUndo'));
         expect(record?.kind).toBe('damage');
         expect(record?.undone).toBe(false);
         expect(record?.targets[0]?.createdItems).toEqual(['crit']);

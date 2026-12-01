@@ -117,9 +117,12 @@ export function undoTargetAfter(before: UndoSnapshot, after: UndoDoc): UndoTarge
     };
 }
 
-/** The card flags that carry an undo record. */
-export function undoFlags(kind: CardUndo['kind'], targets: readonly UndoTarget[]): Record<string, Record<string, CardUndo>> {
-    return { [SYSTEM_ID]: { [CARD_UNDO_FLAG]: { kind, targets, undone: false } } };
+/**
+ * The card flags that carry an undo record, unscoped: the chat helpers store a card's
+ * flags under the system's scope themselves (`flags['wh40k-rpg']`).
+ */
+export function undoFlags(kind: CardUndo['kind'], targets: readonly UndoTarget[]): Record<string, CardUndo> {
+    return { [CARD_UNDO_FLAG]: { kind, targets, undone: false } };
 }
 
 function isFlagObject(value: FlagValue): value is object {
