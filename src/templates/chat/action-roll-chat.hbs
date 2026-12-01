@@ -234,13 +234,13 @@
                                 <span>{{localize "WH40K.Weapon.Damage"}}</span>
                             </button>
                         {{/if}}
-                        <div class="tw-flex tw-gap-1.5">
-                            <button data-tooltip="{{localize 'WH40K.Chat.ButtonTip.Refund'}}" class="roll-control__refund tw-flex-1 {{chatActionButton 'gold' 'sm'}}" data-roll-id="{{@root.id}}">
+                        <div class="tw-flex tw-flex-wrap tw-gap-1.5">
+                            <button data-tooltip="{{localize 'WH40K.Chat.ButtonTip.Refund'}}" class="roll-control__refund tw-flex-auto {{chatActionButton 'gold' 'sm'}}" data-roll-id="{{@root.id}}">
                                 <span class="material-icons tw-text-[14px]">deblur</span>
                                 <span>{{localize "WH40K.FateRefund"}}</span>
                             </button>
                             {{#if success}}{{#unless noAttackRoll}}
-                                <button data-tooltip="{{localize 'WH40K.Chat.ButtonTip.FateAddDoS'}}" class="roll-control__fate-add-dos tw-flex-1 {{chatActionButton 'powers' 'sm'}}" data-roll-id="{{@root.id}}">
+                                <button data-tooltip="{{localize 'WH40K.Chat.ButtonTip.FateAddDoS'}}" class="roll-control__fate-add-dos tw-flex-auto {{chatActionButton 'powers' 'sm'}}" data-roll-id="{{@root.id}}">
                                     <span class="material-icons tw-text-[14px]">add_circle</span>
                                     <span>{{localize "WH40K.FateAddDoS"}}</span>
                                 </button>

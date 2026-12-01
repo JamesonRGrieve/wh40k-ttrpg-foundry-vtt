@@ -19,7 +19,7 @@
         dataLocation    — optional data-location (hit-location id the damage lands on).
 --}}
 <button data-tooltip="{{#if tooltipKey}}{{localize tooltipKey}}{{else}}{{localize 'WH40K.Chat.ButtonTip.ApplyWounds'}}{{/if}}"
-    class="{{action}} tw-flex-1 {{chatActionButton 'wounds'}}"
+    class="{{action}} tw-flex-auto {{chatActionButton 'wounds'}}"
     {{#if dataType}}data-type="{{dataType}}"
     {{/if}}{{#if dataIgnoreArmour}}data-ignore-armour="{{dataIgnoreArmour}}"
     {{/if}}{{#if dataLocation}}data-location="{{dataLocation}}"

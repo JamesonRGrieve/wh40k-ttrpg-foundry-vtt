@@ -134,9 +134,9 @@
                     {{! Degrees-of-Success damage die (#129, #737): once per attack, only where it raises a die }}
                     {{#if @root.canReplaceDie}}
                         {{#if (gt hit.dosDieGain 0)}}
-                            <div class="tw-flex tw-gap-1.5 tw-px-4 tw-py-2 tw-mt-2 tw-bg-[var(--wh40k-panel-bg-translucent)] tw-border-t tw-border-[var(--wh40k-border-color)]">
+                            <div class="tw-flex tw-flex-wrap tw-gap-1.5 tw-px-4 tw-py-2 tw-mt-2 tw-bg-[var(--wh40k-panel-bg-translucent)] tw-border-t tw-border-[var(--wh40k-border-color)]">
                                 <button
-                                    class="roll-control__replace-damage-die tw-flex-1 {{chatActionButton 'amber'}}"
+                                    class="roll-control__replace-damage-die tw-flex-auto {{chatActionButton 'amber'}}"
                                     data-action="replaceDamageDieWithDoS"
                                     data-roll-id="{{@root.rollId}}"
                                     data-hit-index="{{@index}}"
@@ -159,9 +159,9 @@
                             <span>{{localize "WH40K.Chat.Damage.AppliedAutomatically"}}</span>
                         </div>
                         {{else}}
-                        <div class="tw-flex tw-gap-1.5 tw-px-4 tw-py-2.5 tw-mt-2 tw-bg-[var(--wh40k-panel-bg-translucent)] tw-border-t tw-border-[var(--wh40k-border-color)]">
+                        <div class="tw-flex tw-flex-wrap tw-gap-1.5 tw-px-4 tw-py-2.5 tw-mt-2 tw-bg-[var(--wh40k-panel-bg-translucent)] tw-border-t tw-border-[var(--wh40k-border-color)]">
                             <button data-tooltip="{{localize 'WH40K.Chat.ButtonTip.AssignDamage'}}"
-                                class="roll-control__assign-damage tw-flex-1 {{chatActionButton 'wounds'}}"
+                                class="roll-control__assign-damage tw-flex-auto {{chatActionButton 'wounds'}}"
                                 data-location="{{hit.location}}"
                                 data-total-damage="{{hit.totalDamage}}"
                                 data-total-penetration="{{hit.totalPenetration}}"
@@ -182,8 +182,8 @@
 
             {{!-- Apply all hits (a burst): every hit to its target in one go, one result card per target. --}}
             {{#if (gt hits.length 1)}}{{#unless autoApplied}}
-                <div class="tw-flex tw-px-4 tw-py-2.5 tw-mt-2 tw-bg-[var(--wh40k-panel-bg-translucent)] tw-border-t tw-border-[var(--wh40k-border-color)]">
-                    <button type="button" class="roll-control__assign-all tw-flex-1 {{chatActionButton 'wounds'}}" data-roll-id="{{rollId}}" data-tooltip="{{localize 'WH40K.Chat.AssignDamage.ApplyAllHitsTip'}}">
+                <div class="tw-flex tw-flex-wrap tw-px-4 tw-py-2.5 tw-mt-2 tw-bg-[var(--wh40k-panel-bg-translucent)] tw-border-t tw-border-[var(--wh40k-border-color)]">
+                    <button type="button" class="roll-control__assign-all tw-flex-auto {{chatActionButton 'wounds'}}" data-roll-id="{{rollId}}" data-tooltip="{{localize 'WH40K.Chat.AssignDamage.ApplyAllHitsTip'}}">
                         <span class="material-icons">bolt</span>
                         <span>{{localize "WH40K.Chat.AssignDamage.ApplyAllHits"}}</span>
                     </button>

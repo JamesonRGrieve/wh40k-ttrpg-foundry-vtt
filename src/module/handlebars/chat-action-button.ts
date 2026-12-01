@@ -8,7 +8,10 @@
  * DIE WITH DOS (10)") pushed its button past both edges of the chat card. Here a
  * button may shrink (`tw-min-w-0`) and its label wraps, centred; the palette is a
  * named tone and the padding / type size a named size. A caller adds only its
- * `roll-control__*` hook and its flex sizing (`tw-flex-1`, `tw-w-full`).
+ * `roll-control__*` hook and its flex sizing: `tw-flex-auto` in a `tw-flex-wrap`
+ * row (each button as wide as its label, the row wrapping in a narrow chat
+ * sidebar), or `tw-w-full`. Never `tw-flex-1`: its zero basis splits the row
+ * evenly whatever the labels, so "Take the hit" wrapped inside a squeezed button.
  *
  * The classes are string literals in this module, which Tailwind's content scan
  * (`./src/module/**`) reads, so they need no safelist.

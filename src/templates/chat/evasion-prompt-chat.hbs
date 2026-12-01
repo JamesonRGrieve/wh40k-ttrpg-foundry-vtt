@@ -21,10 +21,10 @@
                 <span class="tw-font-semibold tw-text-[var(--wh40k-danger-secondary)]">{{prompt.parryPenalty}}</span>
             </p>
         {{/if}}
-        <div class="tw-flex tw-gap-1.5">
+        <div class="tw-flex tw-flex-wrap tw-gap-1.5">
             <button
                 type="button"
-                class="roll-control__evade tw-flex-1 {{chatActionButton 'gold' 'sm'}}"
+                class="roll-control__evade tw-flex-auto {{chatActionButton 'gold' 'sm'}}"
                 data-skill="dodge"
                 data-tooltip="{{localize 'WH40K.Combat.AttemptDodgeTooltip'}}"
             >
@@ -33,7 +33,7 @@
             </button>
             <button
                 type="button"
-                class="roll-control__evade tw-flex-1 {{chatActionButton 'gold' 'sm'}}"
+                class="roll-control__evade tw-flex-auto {{chatActionButton 'gold' 'sm'}}"
                 data-skill="parry"
                 {{#if parryBlocked}}disabled data-tooltip="{{parryBlocked}}"{{else}}data-tooltip="{{localize 'WH40K.Combat.AttemptParryTooltip'}}"{{/if}}
             >
@@ -42,7 +42,7 @@
             </button>
             <button
                 type="button"
-                class="roll-control__take-hit tw-flex-1 {{chatActionButton 'wounds' 'sm'}}"
+                class="roll-control__take-hit tw-flex-auto {{chatActionButton 'wounds' 'sm'}}"
                 data-tooltip="{{localize 'WH40K.Evasion.TakeHitTooltip'}}"
             >
                 <span>{{localize "WH40K.Evasion.TakeHit"}}</span>
