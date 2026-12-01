@@ -148,8 +148,8 @@ export const NoDamageDash: Story = {
 };
 
 /**
- * The stat tiles form an even block beside Damage (adc468c8f, operator feedback):
- * Damage comes first and spans 2x2, and the column count follows the number of
+ * The stat tiles form an even block beside the lead tile (adc468c8f, operator feedback).
+ * On an unowned weapon (this story) Damage comes first and spans 2x2, and the column count follows the number of
  * tiles (3, 4 or 5), so the tiles beside it fill whole rows with no empty cells.
  */
 export const StatTilesFormABlock: Story = {
@@ -173,6 +173,28 @@ export const StatTilesFormABlock: Story = {
         const damageBox = damage?.getBoundingClientRect();
         const beside = tiles.slice(1).filter((tile) => tile.getBoundingClientRect().top < (damageBox?.bottom ?? 0));
         await expect(beside.length).toBe(Math.min(tiles.length - 1, 2 * (expected - 2)));
+    },
+};
+
+/**
+ * On a weapon a character owns, Attack is the sheet's main action: it leads the
+ * stat mosaic as the big 2x2 tile, and Damage is an ordinary tile beside it.
+ */
+export const OwnedWeaponAttackLeads: Story = {
+    args: {
+        overrides: { isOwnedByActor: true },
+    },
+    play: async ({ canvasElement }) => {
+        const grid = canvasElement.querySelector<HTMLElement>('[data-weapon-stat-grid]');
+        await expect(grid).not.toBeNull();
+        if (grid === null) return;
+        const lead = grid.firstElementChild;
+        await expect(lead?.getAttribute('data-action')).toBe('rollAttack');
+        await expect(getComputedStyle(lead ?? grid).gridColumnStart).toBe('span 2');
+        await expect(getComputedStyle(lead ?? grid).gridRowStart).toBe('span 2');
+        const damage = grid.querySelector<HTMLElement>('[data-action="rollDamage"]');
+        await expect(damage).not.toBeNull();
+        await expect(getComputedStyle(damage ?? grid).gridColumnStart).not.toBe('span 2');
     },
 };
 
