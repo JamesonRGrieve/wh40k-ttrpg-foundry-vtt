@@ -132,7 +132,8 @@ const config: StorybookConfig = {
     // bundle — they fall back to broken-image alt text. Stories that need a
     // visible icon should use the registered icon helper which renders the
     // bundled inline SVG, not a Foundry-served URL.
-    staticDirs: [],
+    // Screenshots the user guide shows (captured from the Tier B runs), served at guide-images/.
+    staticDirs: [{ from: '../docs/guide/images', to: '/guide-images' }],
     // MDX compiles CommonMark only; remark-gfm adds the GitHub tables the guide is written in.
     addons: [
         {

@@ -10,6 +10,7 @@ import { initializeStoryHandlebars } from '../stories/template-support';
 // the per-file plugin that handles the chrome compile.
 import '../stories/css/foundry-chrome.css';
 import '../src/css/entry.css';
+import { guideTheme } from './theme.ts';
 initializeStoryHandlebars();
 
 /** Story titles whose stories are chat cards ("Chat/…", "ChatCards/…", "… Chat (#152)"). */
@@ -50,6 +51,7 @@ const chatMessageSurface: Decorator = (storyFn, context) => {
 const preview: Preview = {
     decorators: [chatMessageSurface],
     parameters: {
+        docs: { theme: guideTheme },
         options: {
             // Docs hub order: the user guide first (the hub opens on its
             // Introduction), then everything under the developer `Dev/` root.
