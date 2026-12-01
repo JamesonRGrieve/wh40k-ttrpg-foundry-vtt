@@ -72,7 +72,8 @@ async function readDialog(page: Page, firer: string, target: string | null, weap
     const view = await openAndRead(page, firer, target, weaponName);
     if (shot !== null) await snap(page, shot);
     await page.evaluate(async () => {
-        const dialogs = (await import(/* @vite-ignore */ '/systems/wh40k-rpg/module/applications/prompts/unified-roll-dialog.js')) as {
+        const root = '/systems/wh40k-rpg/module';
+        const dialogs = (await import(/* @vite-ignore */ `${root}/applications/prompts/unified-roll-dialog.js`)) as {
             default: new () => object;
         };
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
