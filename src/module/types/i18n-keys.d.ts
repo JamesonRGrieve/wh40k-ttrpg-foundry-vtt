@@ -1257,6 +1257,7 @@ export type I18nKey =
     | 'WH40K.Combat.HandBudgetExceeded.Other'
     | 'WH40K.Combat.HandBudgetTooltip'
     | 'WH40K.Combat.Hands'
+    | 'WH40K.Combat.HiddenCombatant'
     | 'WH40K.Combat.Initiative'
     | 'WH40K.Combat.InitiativeDialogHelp'
     | 'WH40K.Combat.InitiativeDialogTitle'
