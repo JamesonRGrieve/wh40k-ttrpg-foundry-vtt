@@ -316,6 +316,9 @@ function refreshHud(tokenId: string | null): void {
     if (tokenId === null || hud.object?.id === tokenId) hud.render();
 }
 
+/** Render options that re-prepare the scene controls, so the exploration tools follow the scene's state. */
+const RESET_CONTROLS: Partial<foundry.applications.ui.SceneControls.RenderOptions> = { reset: true };
+
 /* -------------------------------------------- */
 /*  Registration                                */
 /* -------------------------------------------- */
@@ -336,11 +339,11 @@ export function registerExplorationMovement(): void {
         if (scene.id === viewedScene()?.id) {
             const state = explorationStateOf(scene);
             ui.notifications.info(state.active ? t('WH40K.Exploration.RoundStarted', { round: String(state.round) }) : t('WH40K.Exploration.Ended'));
-            void ui.controls.render({ reset: true });
+            void ui.controls.render(RESET_CONTROLS);
             refreshHud(null);
         }
     });
     hooksOn('canvasReady', () => {
-        void ui.controls.render({ reset: true });
+        void ui.controls.render(RESET_CONTROLS);
     });
 }
