@@ -72,6 +72,7 @@ import { registerAuspexScanSocket } from './canvas/auspex-scan-canvas.ts';
 import { onRenderWallConfig } from './canvas/auspex-wall-config.ts';
 import { onCogitatorTokenHUD } from './canvas/cogitator-hud.ts';
 import { registerExplorationMovement } from './canvas/exploration-movement-canvas.ts';
+import { registerGmNotesMode } from './canvas/gm-notes-mode.ts';
 import { registerLeaveMelee } from './canvas/leave-melee-canvas.ts';
 import TokenRulerWH40K from './canvas/ruler.ts';
 import { registerMechanismDoorControl, registerMechanismSocket } from './canvas/scene-mechanisms-canvas.ts';
@@ -413,6 +414,9 @@ export class HooksManager {
         // Exploration rounds: metered movement outside combat, with the GM's switch and round tick.
         // After the WH40K control group is registered, so its tools join it.
         registerExplorationMovement();
+
+        // GM notes (zephyr-cartography): a tool that shows only the GM's hidden map notes, when the module is active.
+        registerGmNotesMode();
 
         // Areas as V14 Regions (#758): timed areas expire with their combat's rounds; the
         // quick-template button joins the WH40K control group.

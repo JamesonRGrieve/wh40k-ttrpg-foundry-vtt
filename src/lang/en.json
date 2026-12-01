@@ -8030,7 +8030,8 @@
             "GroupTitle": "WH40K RPG",
             "EventTracker": "Event Tracker",
             "BatchXP": "Award XP",
-            "Hazard": "Environmental Hazards"
+            "Hazard": "Environmental Hazards",
+            "GmNotes": "GM notes"
         },
         "Hazard": {
             "DialogTitle": "Environmental Hazard",

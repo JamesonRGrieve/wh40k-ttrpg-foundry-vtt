@@ -6023,6 +6023,7 @@ export type I18nKey =
     | 'WH40K.Scene.WarpWeakness.Label'
     | 'WH40K.SceneControls.BatchXP'
     | 'WH40K.SceneControls.EventTracker'
+    | 'WH40K.SceneControls.GmNotes'
     | 'WH40K.SceneControls.GroupTitle'
     | 'WH40K.SceneControls.Hazard'
     | 'WH40K.Season.DeepWinter'
