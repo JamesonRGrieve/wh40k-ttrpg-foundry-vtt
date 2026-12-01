@@ -403,7 +403,8 @@ const SETTINGS_TABLE = {
         hint: 'WH40K.SETTINGS.DeathLootPiles.Hint',
         scope: 'world',
         config: true,
-        default: false,
+        // On by default (operator): a dead creature turns into its loot pile automatically.
+        default: true,
     }),
     npcAdvancement: booleanSetting({
         key: 'npc-advancement',

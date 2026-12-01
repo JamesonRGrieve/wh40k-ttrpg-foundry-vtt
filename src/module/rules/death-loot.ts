@@ -17,7 +17,7 @@
  */
 
 import { DEAD_STATUS_ID, SYSTEM_ID } from '../constants.ts';
-import { dropItemAsItemPile } from '../integrations/item-piles.ts';
+import { createCorpsePile } from '../integrations/item-piles.ts';
 
 /** Item types that are never loot: intrinsic capability, not carried gear. */
 const NON_LOOTABLE_TYPES: ReadonlySet<string> = new Set(['talent', 'trait', 'skill', 'psychicPower', 'origin', 'malignancy', 'mutation', 'disorder']);
@@ -70,6 +70,13 @@ export interface LootableToken {
     x: number;
     y: number;
     parent?: { id?: string | null } | null;
+    /** The body's look, which its pile wears. */
+    name?: string | null;
+    texture?: { src?: string | null } | null;
+    width?: number;
+    height?: number;
+    /** Hides the body once its pile stands in its place. */
+    update?: (data: { hidden: boolean }) => Promise<object | undefined>;
 }
 
 /** A token on the canvas, as the pile-position lookup reads it. */
@@ -135,19 +142,22 @@ export async function convertDeadActorToPile(actor: LootableActor, token: Lootab
         // `alreadyLooted` gate and create two piles.
         await actor.setFlag(SYSTEM_ID, 'deathLooted', true);
 
-        let created = 0;
-        for (const data of payload) {
-            // eslint-disable-next-line no-await-in-loop -- sequential: Item Piles' createItemPile races itself when called concurrently (#405)
-            const ok = await dropItemAsItemPile(data, { x: token.x, y: token.y }, token.parent?.id ?? undefined);
-            if (ok) created += 1;
-        }
+        // One pile per body, wearing the body's own token art, name and size, holding all its loot.
+        const created = await createCorpsePile(payload, { x: token.x, y: token.y }, token.parent?.id ?? undefined, {
+            name: token.name ?? actor.name ?? '',
+            img: token.texture?.src ?? '',
+            width: token.width ?? 1,
+            height: token.height ?? 1,
+        });
 
-        if (created === 0) {
-            // Item Piles absent or refused every item — release the flag so a
-            // later attempt (module enabled mid-session) can still convert.
+        if (!created) {
+            // Item Piles absent or refused — release the flag so a later attempt
+            // (module enabled mid-session) can still convert.
             await actor.setFlag(SYSTEM_ID, 'deathLooted', false);
             return false;
         }
+        // The pile takes the body's place on the map.
+        await token.update?.({ hidden: true });
         return true;
     } catch (error) {
         console.error(`${SYSTEM_ID} | death-loot: failed converting ${actor.name ?? actor.type} to a pile`, error);

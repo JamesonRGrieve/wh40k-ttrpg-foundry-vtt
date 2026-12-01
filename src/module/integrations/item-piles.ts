@@ -63,6 +63,8 @@ interface ItemPilesApiLike {
         sceneId?: string | undefined;
         position?: { x: number; y: number };
         items?: object[];
+        tokenOverrides?: object;
+        actorOverrides?: object;
     }) => Promise<ItemPilesCreateResult | string>;
     addItems?: (target: object, items: object[], options?: object) => Promise<void>;
 }
@@ -245,6 +247,48 @@ export async function dropItemAsItemPile(itemData: object, position: { x: number
         return true;
     } catch (err) {
         console.warn(`${SYSTEM_ID} | Item Piles pile creation failed; falling back to the loot-actor method.`, err);
+        return false;
+    }
+}
+
+/** How a corpse's pile looks: the dead creature's own token art, name and footprint. */
+export interface CorpsePileLook {
+    readonly name: string;
+    readonly img: string;
+    readonly width: number;
+    readonly height: number;
+}
+
+/**
+ * Turn a body into ONE Item Piles pile at its position that looks like the body (its
+ * token art, name and size) and holds all its loot. Same create-empty-then-add path
+ * as {@link dropItemAsItemPile} (#405). False when Item Piles is absent or refuses.
+ */
+export async function createCorpsePile(
+    itemsData: object[],
+    position: { x: number; y: number },
+    sceneId: string | undefined,
+    look: CorpsePileLook,
+): Promise<boolean> {
+    const api = itemPilesApi();
+    if (typeof api?.createItemPile !== 'function' || typeof api.addItems !== 'function') return false;
+    try {
+        const pileUuid = pileUuidFromCreateResult(
+            await api.createItemPile({
+                sceneId,
+                position,
+                tokenOverrides: { name: look.name, texture: { src: look.img }, width: look.width, height: look.height },
+                actorOverrides: { name: look.name, img: look.img },
+            }),
+        );
+        if (pileUuid === null) return false;
+        // eslint-disable-next-line no-restricted-syntax -- boundary: fromUuid is a Foundry global; it resolves the pile as an untyped Document union.
+        const pile = (await fromUuid(pileUuid)) as object | null;
+        if (pile === null) return false;
+        await api.addItems(pile, itemsData);
+        return true;
+    } catch (err) {
+        console.warn(`${SYSTEM_ID} | Item Piles corpse pile creation failed.`, err);
         return false;
     }
 }
