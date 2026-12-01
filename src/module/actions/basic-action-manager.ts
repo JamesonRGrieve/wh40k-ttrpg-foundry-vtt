@@ -1155,7 +1155,9 @@ export class BasicActionManager {
             return;
         }
         const hits = actionData.damageData?.hits ?? [];
-        const cardTarget = actionData.rollData.targetActor;
+        // An attack made with no target lands on whoever is targeted on the canvas now.
+        const canvasTarget = (game.user.targets.values().next().value as CanvasToken | undefined)?.actor ?? null;
+        const cardTarget = actionData.rollData.targetActor ?? (canvasTarget as WH40KBaseActorDocument | null);
         // Group the hits by the creature each lands on, in order (an area hit names its own).
         const byTarget = new Map<string, { actor: WH40KBaseActorDocument; hits: Hit[] }>();
         for (const hit of hits) {
