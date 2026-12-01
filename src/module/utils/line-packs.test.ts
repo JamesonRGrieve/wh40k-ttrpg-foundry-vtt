@@ -7,6 +7,7 @@ import {
     lineCategoryPack,
     type PackMetadataLike,
     packLineFlags,
+    packsLineFirst,
     skillReferencePack,
     uniqueByName,
 } from './line-packs.ts';
@@ -156,5 +157,15 @@ describe('skillReferencePack', () => {
         expect(skillReferencePack([im, dw, rt])?.metadata.name).toBe('rt');
         expect(skillReferencePack([im, dw])?.metadata.name).toBe('dw');
         expect(skillReferencePack([im])).toBeUndefined();
+    });
+});
+
+describe('packsLineFirst', () => {
+    it("puts the line's own packs first and keeps every other pack after them", () => {
+        const rtTalents = { metadata: pack('rt', 'talents') };
+        const dh2Skills = { metadata: pack('dh2', 'skills') };
+        const generic = { metadata: { name: 'no-flags' } };
+        const dh2Talents = { metadata: pack('dh2', 'talents') };
+        expect(packsLineFirst([rtTalents, dh2Skills, generic, dh2Talents], 'dh2')).toEqual([dh2Skills, dh2Talents, rtTalents, generic]);
     });
 });

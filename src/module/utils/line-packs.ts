@@ -121,3 +121,14 @@ export function uniqueByName<T extends { name: string }>(entries: readonly T[], 
     }
     return [...kept.values()];
 }
+
+/**
+ * The packs to search for a document by name, `line`'s own packs first. A name search
+ * over every installed pack reads hundreds of indexes before it reaches the line's
+ * own copy; searching the line's packs first finds it in a few.
+ */
+export function packsLineFirst<T extends { readonly metadata: PackMetadataLike }>(packs: Iterable<T>, line: string): T[] {
+    const all = [...packs];
+    const own = all.filter((pack) => packLineFlags(pack.metadata)?.line === line);
+    return [...own, ...all.filter((pack) => !own.includes(pack))];
+}

@@ -30,7 +30,7 @@ import { getSpecializationsForSkill } from '../../rules/skill-pack-index.ts';
 import { psychicPowerCharge, psychicPowerXpCost, psyRatingStepCost } from '../../rules/xp-costs.ts';
 import { capitalize } from '../../utils/format.ts';
 import { normalizeGameLineKey, systemForLine } from '../../utils/item-variant-utils.ts';
-import { isLineBookPack, isLineOriginPack, uniqueByName } from '../../utils/line-packs.ts';
+import { isLineBookPack, isLineOriginPack, packsLineFirst, uniqueByName } from '../../utils/line-packs.ts';
 import { checkPrerequisites } from '../../utils/prerequisite-validator.ts';
 import { composeSpecializationName } from '../../utils/specialization-name.ts';
 import { uuidNameCache } from '../../utils/uuid-name-cache.ts';
@@ -2116,37 +2116,45 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
         await this.actor.createEmbeddedDocuments('Item', [talentData] as never[]);
     }
 
+    /**
+     * Open an entry's compendium sheet. An entry that carries its compendium UUID opens
+     * it at once; a skill (a value on the actor, so its advance names no document) is
+     * found by name and type in the actor's own line's packs first. The old lookup read
+     * every installed pack's index in turn, so a click sat silent for many seconds.
+     */
     static async #openCompendiumItem(this: AdvancementDialog, event: Event, target: HTMLElement): Promise<void> {
         event.preventDefault();
         event.stopPropagation();
 
+        const uuid = target.dataset['uuid'];
         const itemName = target.dataset['name'];
         const itemType = target.dataset['type'];
 
+        if (uuid !== undefined && uuid !== '') {
+            const doc = await fromUuid(uuid);
+            if (doc !== null) {
+                void (doc as { sheet?: { render: (options: { force: boolean }) => unknown } | null }).sheet?.render({ force: true });
+                return;
+            }
+        }
         if (itemName === undefined) return;
 
+        const wanted = itemName.toLowerCase();
+        const packs = packsLineFirst(
+            game.packs.filter((p) => p.documentName === 'Item'),
+            this.#getGameSystemId(),
+        );
         /* eslint-disable no-await-in-loop -- sequential compendium pack scan: each pack must be awaited before deciding whether to continue or break */
-        for (const pack of game.packs.filter((p) => p.documentName === 'Item')) {
+        for (const pack of packs) {
             const index = await pack.getIndex({ fields: ['name', 'type'] });
             const match = index.find((rawI) => {
                 const i = rawI as CompendiumIndexEntry;
-                return i.type === itemType && i.name.toLowerCase() === itemName.toLowerCase();
+                return (itemType === undefined || i.type === itemType) && i.name.toLowerCase() === wanted;
             });
 
             if (match) {
                 const doc = await pack.getDocument(match._id);
-                void doc?.sheet?.render();
-                return;
-            }
-        }
-
-        for (const pack of game.packs.filter((p) => p.documentName === 'Item')) {
-            const index = await pack.getIndex({ fields: ['name', 'type'] });
-            const match = index.find((rawI) => (rawI as CompendiumIndexEntry).name.toLowerCase() === itemName.toLowerCase());
-
-            if (match) {
-                const doc = await pack.getDocument(match._id);
-                void doc?.sheet?.render();
+                void doc?.sheet?.render({ force: true });
                 return;
             }
         }
