@@ -47,13 +47,15 @@ Active Effects appear in the **Active Effects** panel on Overview and Combat, wh
 
 The sheet shows class, damage, penetration, range, rate of fire, clip, reload and **Craftsmanship**, with description, modifications and notes tabs.
 
-- **Reload**: reload a weapon a character carries. With **Track standard ammunition (Homebrew)** on, each starting ranged weapon comes with two clips of its standard ammunition, and Reload uses them up; off, Reload tops the weapon up without one.
+- **Reload**: reload a weapon a character carries. With **Track standard ammunition (Homebrew)** on, each starting ranged weapon comes with two clips of its standard ammunition, and Reload uses them up; off, Reload tops the weapon up without one. Rounds already in the clip are never lost: rounds with no ammunition recorded join the ammunition you reload from.
+- **Ammunition counts rounds**: an ammunition item's quantity is a number of rounds. The inventory and the reload picker show it as rounds and whole magazines of your weapon's clip, for example **30 rounds (1 magazine)** or **75 rounds (2 magazines + 15)**.
 - **Clear Jam**: shown when jammed. Reload afterwards.
 - **Build Clip**: load several ammunition types in firing order, for example 3 AP then 2 Hot-shot. Requires **Enable Magazine Building**.
 - **Ammunition**: load or eject special ammunition by dragging it onto the weapon.
 - **Modifications**: toggle each fitted modification on or off. On a character's own weapon, **Fit a modification** fits one the character carries, with the line's test: in Dark Heresy 2e a Trade (Armourer) test at the modification's Availability, where failure loses the parts and 2+ degrees of failure make the weapon Unreliable. **Remove and keep the parts (test)** takes it off again. Lines with no printed test fit it freely. A fitted modification can change damage, penetration, to-hit, range (added, then multiplied), clip size, rate of fire and weight. The weapon sheet lists each change, and the weapon uses the new values for attacks, Reload and clip building. A modification's sheet edits those changes, and an edit reaches weapons it is already fitted to.
 - **Repair**: the Tech-Use Repair use fixes a broken item. In Dark Heresy 2e it takes the item's craftsmanship modifier, and failure by 4+ degrees destroys the item. Xenos gear needs a Forbidden Lore test first, if the GM rules the maker is known.
 - **Qualities**: click a quality to open it. In edit mode, choose one from your line's weapon qualities and select **Add Quality**, or drop a quality onto the sheet. A quality marked (X), such as Toxic (X), needs its level in the box beside the list. The cross on a quality removes it. Qualities that come from craftsmanship, ammunition or a firing mode have no cross; change their source instead.
+- **Attack** is the big tile on a weapon a character owns; **Damage** sits beside it.
 - Start an attack or damage roll from the sheet. Melee weapons, and thrown weapons other than grenades, add the wielder's Strength Bonus to their damage. The damage tile shows this as **+SB**, and the damage card lists it as its own line.
 
 **Thrown range**: a range printed as a multiple of a characteristic bonus (SBx3, or WPBx5 for a power) is worked out from the thrower's bonus at roll time.
