@@ -26,6 +26,9 @@
                 <span class="tw-text-[var(--wh40k-card-muted)] tw-font-medium">{{localize "WH40K.Chat.AssignDamage.CriticalWounds"}}</span>
                 <span class="tw-font-semibold tw-text-[var(--wh40k-card-text)]">{{this.actor.system.wounds.critical}}</span>
             </div>
+            {{#if this.coverOverrun}}
+            <div class="tw-py-1 tw-text-xs tw-italic tw-text-[var(--wh40k-card-muted)]" data-cover-overrun>{{localize "WH40K.Chat.AssignDamage.CoverOverrun" ap=this.coverAP}}</div>
+            {{/if}}
 
             <div class="tw-h-px tw-bg-gradient-to-r tw-from-transparent tw-via-[var(--wh40k-card-gold)] tw-to-transparent tw-my-2.5 tw-opacity-50"></div>
 

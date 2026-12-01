@@ -240,6 +240,7 @@
             "Statblock": {
                 "Title": "Imperium Maledictum Statblock",
                 "Resolve": "Resolve",
+                "CoverOverrun": "The hit got through its cover ({ap} AP): that cover loses 1 AP.",
                 "CriticalWounds": "Critical Wounds",
                 "Speed": "Speed",
                 "Encounter": "Encounter",

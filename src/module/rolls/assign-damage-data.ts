@@ -136,6 +136,8 @@ export class AssignDamageData {
     armour = 0;
     /** Cover AP applied on top of the location armour. Surfaced separately for chat-card display. */
     coverAP = 0;
+    /** The hit got through the cover it struck: RAW, that cover's AP drops by 1 (shown on the card for the GM to mark). */
+    coverOverrun = false;
     tb = 0;
     /** The parts of the location's armour (worn, cybernetic, Machine / Natural Armour, Good), for the card's provenance rows (#248). */
     soakParts: readonly SoakPart[] = [];
@@ -617,6 +619,9 @@ export class AssignDamageData {
                 },
                 { damageTaken: this.damageTaken, criticalTaken: this.criticalDamageTaken, fatigueTaken: this.fatigueTaken },
             );
+
+            // Cover takes the overflow: a hit that gets through it wears its AP down by 1.
+            this.coverOverrun = this.coverAP > 0 && this.damageTaken > 0;
 
             // Assign Damage - use dot notation to avoid overwriting sibling properties
             await this.actor.update({

@@ -18,8 +18,27 @@ export interface MovementRates {
  * {@link computeMovement}) so a +N movement bonus scales through all four rates
  * and they stay consistent multiples. Pure.
  */
-export function sumMovementModifiers(sources: ReadonlyArray<{ value: number }>): number {
-    return sources.reduce((total, src) => total + src.value, 0);
+export function sumMovementModifiers(sources: ReadonlyArray<{ value: number; mode?: string }>): number {
+    return sources.reduce((total, src) => (src.mode === 'multiply' ? total : total + src.value), 0);
+}
+
+/**
+ * The factor `multiply` movement sources scale every rate by (a Lost Foot halves
+ * movement: 0.5), 1 when there are none. A non-positive factor is ignored. Pure.
+ */
+export function movementMultiplier(sources: ReadonlyArray<{ value: number; mode?: string }>): number {
+    return sources.reduce((factor, src) => (src.mode === 'multiply' && src.value > 0 ? factor * src.value : factor), 1);
+}
+
+/** Every rate scaled by `factor`, rounded up (RAW: "reduces all his Movement by half, rounded up"). Pure. */
+export function scaleMovementRates(rates: MovementRates, factor: number): MovementRates {
+    if (factor === 1) return rates;
+    return {
+        half: Math.ceil(rates.half * factor),
+        full: Math.ceil(rates.full * factor),
+        charge: Math.ceil(rates.charge * factor),
+        run: Math.ceil(rates.run * factor),
+    };
 }
 
 /**

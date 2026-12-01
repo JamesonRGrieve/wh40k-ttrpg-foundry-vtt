@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeMovement, liftingCapacity, shiftMovementRates, sumMovementModifiers } from './movement-math.ts';
+import { computeMovement, liftingCapacity, movementMultiplier, scaleMovementRates, shiftMovementRates, sumMovementModifiers } from './movement-math.ts';
 
 describe('liftingCapacity (#699)', () => {
     it('carry SB × 4.5 (one decimal), lift SB × 9, push SB × 18', () => {
@@ -73,5 +73,25 @@ describe('sumMovementModifiers (#409)', () => {
         // A drug granting +3 movement → base 7 → 7 / 14 / 21 / 42, staying ×{1,2,3,6}.
         const mod = sumMovementModifiers([{ value: 3 }]);
         expect(computeMovement(4 + mod, 4, false)).toEqual({ half: 7, full: 14, charge: 21, run: 42 });
+    });
+});
+
+describe('multiplied movement (a Lost Foot or Leg)', () => {
+    it('a multiply source is not added, and scales every rate, rounded up', () => {
+        const sources = [{ value: 2 }, { value: 0.5, mode: 'multiply' }];
+        expect(sumMovementModifiers(sources)).toBe(2);
+        expect(movementMultiplier(sources)).toBe(0.5);
+        expect(scaleMovementRates({ half: 3, full: 6, charge: 9, run: 18 }, 0.5)).toEqual({ half: 2, full: 3, charge: 5, run: 9 });
+    });
+
+    it('no multiply source leaves the rates alone; two lost feet quarter them', () => {
+        expect(movementMultiplier([{ value: 3 }])).toBe(1);
+        expect(
+            movementMultiplier([
+                { value: 0.5, mode: 'multiply' },
+                { value: 0.5, mode: 'multiply' },
+            ]),
+        ).toBe(0.25);
+        expect(movementMultiplier([{ value: 0, mode: 'multiply' }])).toBe(1);
     });
 });

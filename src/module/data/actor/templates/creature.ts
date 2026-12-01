@@ -24,7 +24,7 @@ import { buildCharacteristicFields, CHARACTERISTIC_SHORT_TO_FULL, normalizeChara
 import { fatigueModelForLine } from '../../shared/fatigue-model.ts';
 import { clampSize, coerceIntFields, sizeNameToInt } from '../../shared/field-coercion.ts';
 import { COMBAT_MODIFIER_KEYS, type CombatModifierKey } from '../../shared/modifiers-template.ts';
-import { computeMovement, liftingCapacity, sumMovementModifiers } from '../../shared/movement-math.ts';
+import { computeMovement, liftingCapacity, movementMultiplier, scaleMovementRates, sumMovementModifiers } from '../../shared/movement-math.ts';
 import { asRawSource, type RawSource } from '../../shared/raw-source.ts';
 import { SKILL_DEFINITIONS } from '../../shared/skill-definitions.ts';
 import { computeSkillTarget } from '../../shared/skill-math.ts';
@@ -119,6 +119,8 @@ interface ModifierSource {
     name: string;
     type: string;
     id: string | null;
+    /** How a movement source combines: added (the default) or multiplied (`multiply`). */
+    mode?: string;
     /** Live embedded UUID (Actor.<id>.Item.<id>) — points at the owned copy. */
     uuid?: string | null;
     /**
@@ -1243,7 +1245,7 @@ export default class CreatureTemplate extends CommonTemplate {
         if (Array.isArray(mods.other)) {
             for (const mod of mods.other) {
                 if (mod.key === 'movement' && typeof mod.value === 'number') {
-                    this.modifierSources.movement.push({ ...source, value: mod.value, label: mod.label });
+                    this.modifierSources.movement.push({ ...source, value: mod.value, label: mod.label, mode: mod.mode });
                 }
             }
         }
@@ -1734,7 +1736,11 @@ export default class CreatureTemplate extends CommonTemplate {
         const moveAb = environmentAgilityBonus(ab, env, line, 'movement');
 
         // Movement based on AB + Size adjustment (PCs take raw values, no floors).
-        const { half, full, charge, run } = environmentMovementRates(computeMovement(moveAb + moveMod, this.size, false), env, line);
+        // A `multiply` movement source (a Lost Foot or Leg: 0.5) scales every rate, rounded up.
+        const { half, full, charge, run } = scaleMovementRates(
+            environmentMovementRates(computeMovement(moveAb + moveMod, this.size, false), env, line),
+            movementMultiplier(this.modifierSources.movement),
+        );
         this.movement.half = half;
         this.movement.full = full;
         this.movement.charge = charge;

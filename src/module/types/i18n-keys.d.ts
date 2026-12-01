@@ -2824,6 +2824,7 @@ export type I18nKey =
     | 'WH40K.HullType.SpaceStation'
     | 'WH40K.HullType.Transport'
     | 'WH40K.IM.Statblock.Attacks'
+    | 'WH40K.IM.Statblock.CoverOverrun'
     | 'WH40K.IM.Statblock.CriticalWounds'
     | 'WH40K.IM.Statblock.Encounter'
     | 'WH40K.IM.Statblock.Possessions'
