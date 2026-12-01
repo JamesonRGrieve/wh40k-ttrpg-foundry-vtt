@@ -11,6 +11,7 @@ import {
     isAreaShapeKind,
     regionShapeData,
     shapeIsAimed,
+    attackAreaEndsWithTurn,
 } from './area-region.ts';
 
 /** #758: every area the system places is a V14 Region it builds itself. */
@@ -73,7 +74,7 @@ describe('areaRegionData', () => {
         // Foundry refuses a sight-blocking Region that is not on exactly one level.
         expect(data.levels).toEqual(['level1']);
         expect(data.behaviors).toEqual([]);
-        expect(data.flags).toEqual({ 'wh40k-rpg': { area: { source: 'smoke', expiry: { combatId: 'c1', round: 14 } } } });
+        expect(data.flags).toEqual({ 'wh40k-rpg': { area: { source: 'smoke', expiry: { combatId: 'c1', round: 14 }, firerTokenId: null } } });
     });
 
     it('carries the apply-condition behaviour only when a condition is chosen', () => {
@@ -166,5 +167,20 @@ describe('areaShapeFromInputs (the quick-template form)', () => {
     it('recognises the shape kinds', () => {
         expect(isAreaShapeKind('cone')).toBe(true);
         expect(isAreaShapeKind('hexagon')).toBe(false);
+    });
+});
+
+describe('attackAreaEndsWithTurn', () => {
+    const attack = { source: 'attack' as const, expiry: null, firerTokenId: 'flamer' };
+
+    it("clears an attack's area when its attacker's turn ends", () => {
+        expect(attackAreaEndsWithTurn(attack, 'flamer')).toBe(true);
+    });
+
+    it("keeps it through another combatant's turn, and keeps smoke and quick templates", () => {
+        expect(attackAreaEndsWithTurn(attack, 'cultist')).toBe(false);
+        expect(attackAreaEndsWithTurn(attack, null)).toBe(false);
+        expect(attackAreaEndsWithTurn({ source: 'smoke', expiry: null, firerTokenId: 'flamer' }, 'flamer')).toBe(false);
+        expect(attackAreaEndsWithTurn({ source: 'quick', expiry: null }, 'flamer')).toBe(false);
     });
 });

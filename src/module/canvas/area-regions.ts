@@ -9,7 +9,16 @@
  */
 import { SYSTEM_ID } from '../constants.ts';
 import { t } from '../i18n/t.ts';
-import { type AreaRegionData, type AreaRegionFlag, type AreaRegionSpec, areaExpired, areaExpiry, areaRegionData } from '../rules/area-region.ts';
+import {
+    type AreaRegionData,
+    type AreaRegionFlag,
+    type AreaRegionSpec,
+    areaExpired,
+    areaExpiry,
+    areaRegionData,
+    attackAreaEndsWithTurn,
+} from '../rules/area-region.ts';
+import { onTurnEnd, type TurnCombatant } from '../rules/combat-turn-hooks.ts';
 import { hooksOn } from '../utils/hooks-on.ts';
 import { emitSystemSocket, onSystemSocket, type SystemSocketMessage } from '../utils/system-socket.ts';
 
@@ -178,6 +187,12 @@ export function registerAreaRegions(openQuickTemplate: () => void): void {
         if (changed.round === undefined || game.users.activeGM?.isSelf !== true || combat.id === null) return;
         const clock = { id: combat.id, round: combat.round };
         void deleteAreas((flag) => areaExpired(flag.expiry, clock));
+    });
+    // An attack's own cone or blast clears when the attacker's turn ends.
+    onTurnEnd((combatant: TurnCombatant | null) => {
+        if (combatant === null || game.users.activeGM?.isSelf !== true) return;
+        const tokenId = (combatant as TurnCombatant & { tokenId?: string | null }).tokenId ?? null;
+        void deleteAreas((flag) => attackAreaEndsWithTurn(flag, tokenId));
     });
     hooksOn('deleteCombat', (combat: Combat) => {
         if (game.users.activeGM?.isSelf !== true) return;

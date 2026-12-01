@@ -143,6 +143,7 @@ async function createArea(
             blocksSight: dressing.blocksSight,
             condition: dressing.condition,
             source: dressing.source,
+            firerTokenId: dressing.source === 'attack' ? firer.id : null,
             color: dressing.color,
         },
         dressing.rounds,

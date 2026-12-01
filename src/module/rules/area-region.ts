@@ -45,6 +45,8 @@ export interface AreaRegionSpec {
     /** The condition (status id) tokens inside gain while they stay inside, or '' for none. */
     condition: string;
     source: AreaSource;
+    /** The attacking token, for an attack's own area: it clears when that token's turn ends. */
+    firerTokenId?: string | null;
     /** Fill colour, a CSS hex string. */
     color: string;
 }
@@ -65,6 +67,8 @@ export interface CombatClock {
 export interface AreaRegionFlag {
     source: AreaSource;
     expiry: AreaExpiry | null;
+    /** The token whose attack placed this area; null for any other area. */
+    firerTokenId?: string | null;
 }
 
 /** The Region behaviour type the system registers to apply a condition to tokens inside. */
@@ -114,7 +118,7 @@ export function areaRegionData(
     flagScope: string,
     levelId: string | null,
 ): AreaRegionData {
-    const flag: AreaRegionFlag = { source: spec.source, expiry };
+    const flag: AreaRegionFlag = { source: spec.source, expiry, firerTokenId: spec.firerTokenId ?? null };
     return {
         name: spec.name,
         color: spec.color,
@@ -131,6 +135,15 @@ export function areaRegionData(
 export function areaExpiry(rounds: number | null, combat: CombatClock | null): AreaExpiry | null {
     if (rounds === null || !Number.isFinite(rounds) || rounds <= 0 || combat === null) return null;
     return { combatId: combat.id, round: combat.round + Math.floor(rounds) };
+}
+
+/**
+ * Whether an attack's own area ends with this turn: an attack's cone or blast shows
+ * where the attack fell for the rest of the attacker's turn, and clears when it ends.
+ * Smoke, quick templates and areas with a duration keep their own rules.
+ */
+export function attackAreaEndsWithTurn(flag: AreaRegionFlag, endingTokenId: string | null): boolean {
+    return flag.source === 'attack' && endingTokenId !== null && flag.firerTokenId === endingTokenId;
 }
 
 /** Whether a timed area has run out in this combat. An area of another combat never expires here. */
