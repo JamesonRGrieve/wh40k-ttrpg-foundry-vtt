@@ -143,7 +143,7 @@ describe('targetNameKnown: the dropdown names only tokens the roller may know', 
         expect(targetNameKnown(player, { ...met, hiddenInTurnOrder: true })).toBe(false);
     });
 
-    it('a GM and the token\'s owner always see the name', () => {
+    it("a GM and the token's owner always see the name", () => {
         const unknown = { hiddenInTurnOrder: true, publicNameplate: false };
         expect(targetNameKnown({ isGM: true, isOwner: false }, unknown)).toBe(true);
         expect(targetNameKnown({ isGM: false, isOwner: true }, unknown)).toBe(true);

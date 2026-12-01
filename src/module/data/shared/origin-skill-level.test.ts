@@ -19,7 +19,16 @@ describe('originSkillLevelIssues', () => {
     });
 
     it('flags a level the DataModel rejects, in a per-line branch', () => {
-        const system = { grants: { dh1: { skills: [{ name: 'Survival', level: 'trained' }, { name: 'Forbidden Lore', specialization: 'Daemonology', level: 'basic' }] } } };
+        const system = {
+            grants: {
+                dh1: {
+                    skills: [
+                        { name: 'Survival', level: 'trained' },
+                        { name: 'Forbidden Lore', specialization: 'Daemonology', level: 'basic' },
+                    ],
+                },
+            },
+        };
         expect(originSkillLevelIssues(system)).toEqual([
             'system.grants.dh1.skills.1.level: "basic" is not a skill training level (known, trained, plus10, experienced, plus20, veteran, plus30)',
         ]);

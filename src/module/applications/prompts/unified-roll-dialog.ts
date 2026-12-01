@@ -2739,7 +2739,8 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         // A GM sees every token; a player is offered only the ones on its canvas it can see,
         // and one whose name it may not know shows by its disposition, never by its name.
         const seenBy = (c: { tokenId: string | null }): boolean => game.user.isGM || (c.tokenId !== null && canvas.tokens?.get(c.tokenId)?.visible === true);
-        const documentOf = (c: { tokenId: string | null }): TokenDocument | undefined => (c.tokenId === null ? undefined : canvas.tokens?.get(c.tokenId)?.document);
+        const documentOf = (c: { tokenId: string | null }): TokenDocument | undefined =>
+            c.tokenId === null ? undefined : canvas.tokens?.get(c.tokenId)?.document;
         const combatants = Array.from(combat.combatants).map((c) => ({
             id: c.id,
             name: UnifiedRollDialog.#rosterName(documentOf(c), c.name, c.hidden),
