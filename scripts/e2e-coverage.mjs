@@ -976,6 +976,18 @@ const EXPLORATION_FLOWS = [
 ];
 recordDimension('exploration.flow', covered['exploration.flow'], EXPLORATION_FLOWS);
 
+// Burst damage on its attack card, Apply all hits, Undo, Standard Attack +10 and the evasion
+// row's button sizing, tests/e2e/combat-burst-undo.spec.ts. Keep in sync with COMBAT_BURST_FLOWS there.
+const COMBAT_BURST_FLOWS = [
+    'standard-attack-plus-ten',
+    'evasion-buttons-size-to-labels',
+    'burst-damage-on-attack-card',
+    'apply-all-hits-one-card',
+    'apply-all-hits-wounds',
+    'undo-restores-wounds',
+];
+recordDimension('combat-burst.flow', covered['combat-burst.flow'], COMBAT_BURST_FLOWS);
+
 // Range on a feet grid, retargeting and Fate re-rolls (#233, #761, #762, #764),
 // tests/e2e/range-feet-and-retarget.spec.ts. Keep in sync with RANGE_RETARGET_FLOWS there.
 const RANGE_RETARGET_FLOWS = [
