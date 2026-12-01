@@ -308,6 +308,47 @@ export function characteristicChoiceIssues(system) {
 }
 
 /**
+ * The skill training levels an origin may grant: a mirror of the origin-path
+ * DataModel's `grants.skills[].level` choices
+ * (`ORIGIN_SKILL_LEVEL_CHOICES`, src/module/data/shared/origin-skill-level.ts).
+ */
+export const ORIGIN_SKILL_LEVEL = ['known', 'trained', 'plus10', 'experienced', 'plus20', 'veteran', 'plus30'];
+
+/**
+ * Every skill grant in an origin's `grants`, at any depth (a per-line branch,
+ * a choice option's own grants), whose `level` the DataModel rejects. Foundry
+ * then fails the origin's validation and its sheet does not prepare: five DH1
+ * origins granted skills at "basic", which is no training at all.
+ * @param {unknown} system
+ * @returns {string[]}
+ */
+export function originSkillLevelIssues(system) {
+    const grants = system !== null && typeof system === 'object' ? system.grants : undefined;
+    const issues = [];
+    const walk = (node, at) => {
+        if (Array.isArray(node)) {
+            node.forEach((v, i) => walk(v, `${at}.${i}`));
+            return;
+        }
+        if (node === null || typeof node !== 'object') return;
+        for (const [key, value] of Object.entries(node)) {
+            if (key === 'skills' && Array.isArray(value)) {
+                value.forEach((skill, i) => {
+                    const level = skill !== null && typeof skill === 'object' ? skill.level : undefined;
+                    if (level !== undefined && !ORIGIN_SKILL_LEVEL.includes(level)) {
+                        issues.push(`${at}.skills.${i}.level: "${String(level)}" is not a skill training level (${ORIGIN_SKILL_LEVEL.join(', ')})`);
+                    }
+                });
+            } else {
+                walk(value, `${at}.${key}`);
+            }
+        }
+    };
+    walk(grants, 'system.grants');
+    return issues;
+}
+
+/**
  * Art the system holds no licence for: the GameDevMarket icon packs, parked
  * unserved in the private submodule's `_vendored-ui/`, and the old served
  * location they were pulled from (#625). Every match renders a broken icon and
@@ -445,7 +486,7 @@ export function validateDoc(doc, context = {}) {
     }
     const { type, system } = env.data;
     if (Array.isArray(doc.results)) errors.push(...tableResultIssues(doc.results));
-    if (type === 'originPath') errors.push(...characteristicChoiceIssues(system));
+    if (type === 'originPath') errors.push(...characteristicChoiceIssues(system), ...originSkillLevelIssues(system));
     const schema = SYSTEM_SCHEMAS[type];
     if (schema !== undefined && system !== undefined) {
         const res = schema.safeParse(system);

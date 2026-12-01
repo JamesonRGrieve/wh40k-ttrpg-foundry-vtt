@@ -4,6 +4,7 @@ import ItemDataModel from '../abstract/item-data-model.ts';
 import { identifierField } from '../fields/identifier-field.ts';
 import DescriptionTemplate from '../shared/description-template.ts';
 import ModifiersTemplate from '../shared/modifiers-template.ts';
+import { ORIGIN_SKILL_LEVEL_CHOICES } from '../shared/origin-skill-level.ts';
 import SubtletyAdjusterTemplate from '../shared/subtlety-adjuster-template.ts';
 import type { SubtletyAdjusterKind } from '../shared/subtlety-adjuster.ts';
 
@@ -309,9 +310,7 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
                         level: new fields.StringField({
                             required: true,
                             initial: 'trained',
-                            // RT/DH1e/DW: trained, plus10, plus20
-                            // DH2e/BC/OW: known, trained, experienced, veteran
-                            choices: ['known', 'trained', 'plus10', 'experienced', 'plus20', 'veteran', 'plus30'],
+                            choices: [...ORIGIN_SKILL_LEVEL_CHOICES],
                         }),
                     }),
                     { required: true, initial: [] },

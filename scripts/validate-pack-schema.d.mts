@@ -32,6 +32,8 @@ export declare const documentEnvelope: ZodTypeAny;
 
 /** An origin's characteristic choices whose options grant no value (#729), as issue strings. */
 export declare function characteristicChoiceIssues(system: unknown): string[];
+export declare const ORIGIN_SKILL_LEVEL: readonly string[];
+export declare function originSkillLevelIssues(system: unknown): string[];
 
 /** Paths to the unlicensed, unserved icon packs (`_vendored-ui`, #625). */
 export declare const UNLICENSED_ART: RegExp;
