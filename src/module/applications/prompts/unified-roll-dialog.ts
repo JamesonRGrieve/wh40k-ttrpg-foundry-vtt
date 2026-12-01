@@ -2540,15 +2540,18 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             UnifiedRollDialog.#clearCanvasTargets();
             return;
         }
-        const combatant = game.combat?.combatants.get(combatantId);
-        if (combatant == null) return;
-        rd.targetActor = combatant.actor ?? null;
-        this._targetTokenId = combatant.tokenId ?? null;
+        // A row is a combatant, or (no combat running) a scene token.
+        const picked = combatantId.startsWith(UnifiedRollDialog.#TOKEN_ROW)
+            ? canvas.tokens?.get(combatantId.slice(UnifiedRollDialog.#TOKEN_ROW.length)) ?? null
+            : game.combat?.combatants.get(combatantId)?.token?.object ?? null;
+        if (picked === null) return;
+        rd.targetActor = picked.actor ?? null;
+        this._targetTokenId = picked.id;
         this.#applyTargetSize();
         // Refresh auto-selected situational modifiers for the new target (#393).
         this.#applyTargetSituationals();
         const actor = rd.sourceActor;
-        const targetToken = combatant.token?.object ?? null;
+        const targetToken = picked;
         // #401: reticle the chosen defender on the canvas so the player sees who
         // they're attacking; keeps game.user.targets in sync with the dropdown.
         UnifiedRollDialog.#highlightCanvasTarget(targetToken);
@@ -2720,7 +2723,9 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         const targetActorId = (this.rollData.targetActor as { id?: string } | null | undefined)?.id ?? null;
         const sourceActorId = (this.rollData.sourceActor as { id?: string } | null | undefined)?.id ?? null;
         const combat = game.combat;
-        if (!combat) return [];
+        // Outside combat the same dropdown lists the scene's tokens this user can see
+        // (a Medicae test, any targeted skill use), so no one has to click the map.
+        if (!combat) return UnifiedRollDialog.buildCombatantTargets(this.#sceneTokenRoster(), targetActorId, sourceActorId, this._targetTokenId);
         // A GM sees every token; a player is offered only the ones on its canvas it can see,
         // and one hidden in the turn order shows as "Hostile", never by its name.
         const seenBy = (c: { tokenId: string | null }): boolean => {
@@ -2741,6 +2746,27 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         }));
         const rows = UnifiedRollDialog.buildCombatantTargets(combatants, targetActorId, sourceActorId, this._targetTokenId);
         return this.#markChargeReach(rows, combatants);
+    }
+
+    /** Prefix of a dropdown row that names a scene token rather than a combatant (no combat running). */
+    static readonly #TOKEN_ROW = 'token:';
+
+    /** The viewed scene's tokens with an actor that this user can see, as target rows. */
+    #sceneTokenRoster(): RosterCombatant[] {
+        const placeables = canvas.tokens?.placeables ?? [];
+        return placeables.flatMap((token) => {
+            if (token.actor === null || (!game.user.isGM && (token.document.hidden || !token.visible))) return [];
+            return [
+                {
+                    id: `${UnifiedRollDialog.#TOKEN_ROW}${token.id}`,
+                    name: token.document.name,
+                    actorId: token.actor.id,
+                    tokenId: token.id,
+                    disposition: token.document.disposition,
+                    seen: true,
+                },
+            ];
+        });
     }
 
     /**
