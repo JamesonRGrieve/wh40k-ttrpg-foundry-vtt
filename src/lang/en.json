@@ -2292,7 +2292,11 @@
             "NoActiveCombatAttack": "Attacks can only be made during an active combat encounter. Start an encounter and add this token to the tracker first.",
             "NotYourTurnMove": "It is not this combatant's turn — only the active combatant may move.",
             "OverMovementBudget": "That move exceeds the movement remaining this turn ({remaining}m left).",
-            "HiddenCombatant": "Hostile",
+            "UnknownTarget": {
+                "Hostile": "Hostile",
+                "Neutral": "Neutral",
+                "Friendly": "Friendly"
+            },
             "FullAimLostToReaction": "A Reaction taken since your last turn spent the Aim you carried.",
             "HalfAimNeedsTwoHalves": "Half Aim takes a Half Action and the attack another; only one Half Action is left this turn.",
             "MoveDeclare": {

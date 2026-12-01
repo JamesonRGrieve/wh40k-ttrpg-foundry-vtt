@@ -5,6 +5,7 @@ import {
     TARGET_GROUP_COLOR_CLASS,
     TARGET_GROUP_ORDER,
     targetDispositionGroup,
+    targetNameKnown,
 } from './target-situationals';
 
 /**
@@ -123,5 +124,28 @@ describe('buildTargetRoster: tokens the roller cannot see', () => {
     it('lists every combatant when nothing says it is unseen', () => {
         const unmarked = roster.map(({ seen: _seen, ...rest }) => rest);
         expect(ids(buildTargetRoster(unmarked, { actorId: null, tokenId: null }, 'pc'))).toHaveLength(4);
+    });
+});
+
+describe('targetNameKnown: the dropdown names only tokens the roller may know', () => {
+    const player = { isGM: false, isOwner: false };
+    const met = { hiddenInTurnOrder: false, publicNameplate: true };
+
+    it('names a token whose nameplate shows to everyone', () => {
+        expect(targetNameKnown(player, met)).toBe(true);
+    });
+
+    it('withholds the name of an NPC whose nameplate only its owner sees (Sir Valdrek before the party met him)', () => {
+        expect(targetNameKnown(player, { ...met, publicNameplate: false })).toBe(false);
+    });
+
+    it('withholds the name of a combatant hidden in the turn order', () => {
+        expect(targetNameKnown(player, { ...met, hiddenInTurnOrder: true })).toBe(false);
+    });
+
+    it('a GM and the token\'s owner always see the name', () => {
+        const unknown = { hiddenInTurnOrder: true, publicNameplate: false };
+        expect(targetNameKnown({ isGM: true, isOwner: false }, unknown)).toBe(true);
+        expect(targetNameKnown({ isGM: false, isOwner: true }, unknown)).toBe(true);
     });
 });

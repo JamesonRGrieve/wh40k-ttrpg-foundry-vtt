@@ -47,6 +47,18 @@ export function targetDispositionGroup(disposition: number | null | undefined, i
     return 'neutral';
 }
 
+/**
+ * Whether the roller may see a target token's name: a GM always, a player when
+ * it owns the token, when the GM has not hidden it in the turn order, and when
+ * the token's nameplate shows to everyone (`publicNameplate`: the token's name
+ * display mode is Hover or Always). Otherwise the dropdown names it only by its
+ * disposition group, so an NPC the party has not met is not named there. Pure.
+ */
+export function targetNameKnown(viewer: { isGM: boolean; isOwner: boolean }, token: { hiddenInTurnOrder: boolean; publicNameplate: boolean }): boolean {
+    if (viewer.isGM || viewer.isOwner) return true;
+    return !token.hiddenInTurnOrder && token.publicNameplate;
+}
+
 /** One combatant as the target dropdown reads it. */
 export interface RosterCombatant {
     id: string | null | undefined;

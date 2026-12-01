@@ -79,7 +79,14 @@ import {
 import { getSkillVariantsForKey, normalizeSkillKey } from '../../rules/skill-pack-index.ts';
 import { isSkillUseItemSlotKey, type SkillUseItemSlotKey } from '../../rules/skill-uses.ts';
 import { availableSkillVariants, filterModifiersByVariant, type SkillVariant, variantAutoFails } from '../../rules/skill-variants.ts';
-import { buildTargetRoster, type RosterCombatant, type RosterRow, shouldSkipSelfTargetDefenderMods } from '../../rules/target-situationals.ts';
+import {
+    buildTargetRoster,
+    type RosterCombatant,
+    type RosterRow,
+    shouldSkipSelfTargetDefenderMods,
+    targetDispositionGroup,
+    targetNameKnown,
+} from '../../rules/target-situationals.ts';
 import { getTryAgainAdvice, type RetryAdvice } from '../../rules/trying-again.ts';
 import { resolveUntrainedTarget, untrainedTestForbidden } from '../../rules/untrained-skill.ts';
 import { detectTargetVisibility } from '../../utils/cover-geometry.ts';
@@ -2730,17 +2737,12 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         // (a Medicae test, any targeted skill use), so no one has to click the map.
         if (!combat) return UnifiedRollDialog.buildCombatantTargets(this.#sceneTokenRoster(), targetActorId, sourceActorId, this._targetTokenId);
         // A GM sees every token; a player is offered only the ones on its canvas it can see,
-        // and one hidden in the turn order shows as "Hostile", never by its name.
-        const seenBy = (c: { tokenId: string | null }): boolean => {
-            if (game.user.isGM) return true;
-            const placeable = c.tokenId === null ? undefined : canvas.tokens?.get(c.tokenId);
-            return placeable?.visible === true;
-        };
-        const nameFor = (c: { hidden: boolean; name: string | null | undefined }): string | null =>
-            c.hidden && !game.user.isGM ? game.i18n.localize('WH40K.Combat.HiddenCombatant') : c.name ?? null;
+        // and one whose name it may not know shows by its disposition, never by its name.
+        const seenBy = (c: { tokenId: string | null }): boolean => game.user.isGM || (c.tokenId !== null && canvas.tokens?.get(c.tokenId)?.visible === true);
+        const documentOf = (c: { tokenId: string | null }): TokenDocument | undefined => (c.tokenId === null ? undefined : canvas.tokens?.get(c.tokenId)?.document);
         const combatants = Array.from(combat.combatants).map((c) => ({
             id: c.id,
-            name: nameFor(c),
+            name: UnifiedRollDialog.#rosterName(documentOf(c), c.name, c.hidden),
             actorId: c.actorId,
             tokenId: c.tokenId,
             // eslint-disable-next-line no-restricted-syntax -- boundary: Combatant#token is a TokenDocument whose numeric `disposition` is not surfaced on the fvtt-types Combatant handle.
@@ -2749,6 +2751,18 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         }));
         const rows = UnifiedRollDialog.buildCombatantTargets(combatants, targetActorId, sourceActorId, this._targetTokenId);
         return this.#markChargeReach(rows, combatants);
+    }
+
+    /** A target row's label: the token's name when this user may know it, else its disposition ("Hostile"). */
+    static #rosterName(token: TokenDocument | undefined, name: string | null | undefined, hiddenInTurnOrder: boolean): string | null {
+        const modes = CONST.TOKEN_DISPLAY_MODES;
+        const publicNameplate = token !== undefined && (token.displayName === modes.HOVER || token.displayName === modes.ALWAYS);
+        const viewer = { isGM: game.user.isGM, isOwner: token?.isOwner === true };
+        if (targetNameKnown(viewer, { hiddenInTurnOrder, publicNameplate })) return name ?? null;
+        const group = targetDispositionGroup(token?.disposition ?? null, false);
+        if (group === 'friendly') return game.i18n.localize('WH40K.Combat.UnknownTarget.Friendly');
+        if (group === 'hostile') return game.i18n.localize('WH40K.Combat.UnknownTarget.Hostile');
+        return game.i18n.localize('WH40K.Combat.UnknownTarget.Neutral');
     }
 
     /** Prefix of a dropdown row that names a scene token rather than a combatant (no combat running). */
@@ -2762,7 +2776,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             return [
                 {
                     id: `${UnifiedRollDialog.#TOKEN_ROW}${token.id}`,
-                    name: token.document.name,
+                    name: UnifiedRollDialog.#rosterName(token.document, token.document.name, false),
                     actorId: token.actor.id,
                     tokenId: token.id,
                     disposition: token.document.disposition,
