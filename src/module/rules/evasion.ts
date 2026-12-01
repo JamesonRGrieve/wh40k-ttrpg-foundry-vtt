@@ -139,6 +139,8 @@ export interface EvasionGate {
     readonly actionLimit: ActionLimit;
     /** The actor is a participant in a grapple (controlling or controlled). */
     readonly inGrapple: boolean;
+    /** The actor made an All Out Attack this turn, giving up Evasion until its next turn. */
+    readonly allOutAttack?: boolean;
 }
 
 /**
@@ -150,6 +152,7 @@ export function evasionBlockReason(gate: EvasionGate): I18nKey | null {
     // "Participants in a Grapple cannot use Reactions." The Grappled condition
     // (`grappleOnly`) and the grapple controller's flag both make a participant.
     if (gate.inGrapple || gate.actionLimit === 'grappleOnly') return 'WH40K.Evasion.Blocked.Grappled';
+    if (gate.allOutAttack === true) return 'WH40K.Evasion.Blocked.AllOutAttack';
     if (gate.reactionRemaining !== null && gate.reactionRemaining <= 0) {
         return gate.actionLimit === 'noActions' ? 'WH40K.Combat.ReactionBlockedByCondition' : 'WH40K.Combat.ReactionUsed';
     }

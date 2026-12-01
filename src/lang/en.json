@@ -904,6 +904,8 @@
             "Evaded": "Evaded",
             "AttackerWeaponParryPenalty": "Parrying {weapon}",
             "ParryingWeaponQuality": "{quality} ({weapon})",
+            "GuardedBonus": "Guarded Action",
+            "GuardedSource": "+10 to Evasion until the next turn",
             "CounterAttack": "Counter attack {attacker}",
             "CounterAttackTooltip": "{source}: attack back with the weapon that parried ({modifier} to the test)",
             "CounterAttackSpent": "Counter Attack has already been used this round.",
@@ -933,7 +935,9 @@
                 "Grappled": "participants in a grapple cannot use Reactions",
                 "ParryRanged": "only a melee attack can be Parried",
                 "Flexible": "a Flexible weapon cannot be Parried",
-                "Unwieldy": "an Unwieldy weapon cannot be used to Parry"
+                "Unwieldy": "an Unwieldy weapon cannot be used to Parry",
+                "AllOutAttack": "an All Out Attack gave up Evasion until its next turn",
+                "Feinted": "the attacker won a Feint: this attack cannot be Evaded"
             }
         },
         "Assistance": {
@@ -2288,6 +2292,7 @@
             "NotYourTurnMove": "It is not this combatant's turn — only the active combatant may move.",
             "OverMovementBudget": "That move exceeds the movement remaining this turn ({remaining}m left).",
             "HiddenCombatant": "Hostile",
+            "FullAimLostToReaction": "A Reaction taken since your last turn spent the Aim you carried.",
             "HalfAimNeedsTwoHalves": "Half Aim takes a Half Action and the attack another; only one Half Action is left this turn.",
             "MoveDeclare": {
                 "Title": "Which move is this?",

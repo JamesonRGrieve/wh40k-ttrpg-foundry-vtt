@@ -9,6 +9,9 @@ import type D100Roll from '../dice/d100-roll.ts';
 import type { WH40KBaseActor } from '../documents/base-actor.ts';
 import { pluralKey } from '../i18n/plural.ts';
 import { t } from '../i18n/t.ts';
+import { stanceForActor, writeStanceForActor } from '../rules/action-economy.ts';
+import type { I18nKey } from '../types/i18n-keys';
+import { feintMakesUnevadable, stanceAfterAction } from '../rules/combat-stance.ts';
 import { refundAmmo, useAmmo } from '../rules/ammo.ts';
 import { type AreaTargetResult, type AreaTemplateSpec, type SmokeCloudSpec, smokeCloudRadius } from '../rules/area-template.ts';
 import { hitsForDegrees, isBurstAction } from '../rules/auto-fire.ts';
@@ -1312,6 +1315,7 @@ export class WeaponActionData extends ActionData {
         // The burst's hit ceiling, with each part's rule, for the card (#607).
         this.rollData.hitCeiling = localizeHitCeiling(this.rollData);
         await super.performActionAndSendToChat();
+        await this.#recordStance();
         // A Charge declared in the attack dialog is a Charge action: in zero gravity
         // it demands the Hard (−20) Agility test, as a token's Charge move does (#604).
         // The actor method is a no-op outside a zero-gravity scene, and skips the
@@ -1338,7 +1342,40 @@ export class WeaponActionData extends ActionData {
             this.evasion = null;
             return;
         }
-        this.evasion = openAttackEvasion(defender.name, hitsLanded, evasionBlockReason(evasionGateFor(defender)));
+        this.evasion = openAttackEvasion(defender.name, hitsLanded, this.#feintBlock() ?? evasionBlockReason(evasionGateFor(defender)));
+    }
+
+    /** The attacker's token and actor ids, for its combatant's stance. */
+    #attackerIds(): { actorId: string; tokenId: string | null } | null {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: sourceActor is the Foundry Actor; its id and synthetic token are read for the combatant lookup
+        const actor = this.rollData.sourceActor as { id?: string | null; token?: { id?: string | null } | null } | null;
+        return actor?.id == null ? null : { actorId: actor.id, tokenId: actor.token?.id ?? null };
+    }
+
+    /** The target's token id, as the Feint records it. */
+    #targetTokenId(): string | null {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: targetActor is the Foundry Actor; its synthetic token id or active token is read
+        const target = this.rollData.targetActor as { token?: { id?: string | null } | null; getActiveTokens?: () => Array<{ id: string }> } | null;
+        return target?.token?.id ?? target?.getActiveTokens?.()[0]?.id ?? null;
+    }
+
+    /** A Feint the attacker won against this target makes this melee Standard Attack unevadable. */
+    #feintBlock(): I18nKey | null {
+        const ids = this.#attackerIds();
+        if (ids === null) return null;
+        const stance = stanceForActor(ids.actorId, ids.tokenId);
+        // eslint-disable-next-line no-restricted-syntax -- boundary: rollData.weapon is a WH40KItem; isRanged is a DataModel getter not surfaced on that union at this layer
+        const melee = (this.rollData.weapon as { isRanged?: boolean }).isRanged !== true;
+        return feintMakesUnevadable(stance, this.rollData.action, melee, this.#targetTokenId()) ? 'WH40K.Evasion.Blocked.Feinted' : null;
+    }
+
+    /** Record what this attack promised for the rest of the attacker's turn (All Out, Guarded, a won Feint). */
+    async #recordStance(): Promise<void> {
+        const ids = this.#attackerIds();
+        if (ids === null || game.combat?.started !== true) return;
+        const wonFeint = this.rollData.isFeint && this.rollData.success && this.rollData.targetActor !== null ? this.#targetTokenId() : null;
+        const before = stanceForActor(ids.actorId, ids.tokenId);
+        await writeStanceForActor(ids.actorId, ids.tokenId, stanceAfterAction(before, this.rollData.action, wonFeint));
     }
 
     /** Whisper the defender's owners and the GMs the Dodge / Parry / Take the hit prompt (#414). */

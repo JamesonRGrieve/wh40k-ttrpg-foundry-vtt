@@ -9,13 +9,21 @@ import { SYSTEM_ID } from '../../../constants.ts';
 import { AssignDamageData, type ActorLike } from '../../../rolls/assign-damage-data.ts';
 import { Hit } from '../../../rolls/damage-data.ts';
 import type { ActionKind } from '../../../rules/action-budget.ts';
-import { markDisengaged, resetActionsForActor, spendActionForActor } from '../../../rules/action-economy.ts';
+import { markDisengaged, resetActionsForActor, spendActionForActor, stanceForActor, writeStanceForActor } from '../../../rules/action-economy.ts';
+import { stanceAfterAction } from '../../../rules/combat-stance.ts';
+
 import { configuredActionType } from '../../../rules/combat-actions.ts';
 import { MOVE_MODE_FLAG } from '../../../rules/movement-budget.ts';
 import { firstSystemId } from '../../../utils/chat-system-id.ts';
 import { formatSigned } from '../../../utils/format.ts';
 import { prepareAssignDamageRoll } from '../../prompts/assign-damage-dialog.ts';
 import type CharacterSheet from '../character-sheet.ts';
+
+/** The sheet's combat actions that set a stance, by config key, with their canonical action names. */
+const STANCE_ACTIONS: ReadonlyMap<string, string> = new Map([
+    ['defensiveStance', 'Defensive Stance'],
+    ['guardedAttack', 'Guarded Action'],
+]);
 
 /**
  * Handle weapon attack action.
@@ -315,6 +323,12 @@ export async function vocalizeCombatAction(this: CharacterSheet, event: Event, t
         }
         // Disengage (#770): this turn's move out of melee gives no free attacks.
         if (actionConfig.breaksEngagement === true && actorId !== null) markDisengaged(actorId, this.actor.token?.id ?? null);
+        // Defensive Stance / Guarded Action promise their effects until the actor's next turn.
+        const stanceAction = STANCE_ACTIONS.get(actionConfig.key);
+        if (stanceAction !== undefined && actorId !== null) {
+            const tokenId = this.actor.token?.id ?? null;
+            await writeStanceForActor(actorId, tokenId, stanceAfterAction(stanceForActor(actorId, tokenId), stanceAction));
+        }
         return;
     }
 

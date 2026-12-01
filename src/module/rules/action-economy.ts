@@ -20,12 +20,18 @@ import {
     EMPTY_ACTIONS_SPENT,
     spendAction,
 } from './action-budget.ts';
-import { onTurnStart, type TurnCombatant } from './combat-turn-hooks.ts';
+import { onTurnEnd, onTurnStart, type TurnCombatant } from './combat-turn-hooks.ts';
 import { type ActionLimit, resolveActionLimit } from './condition-mechanics.ts';
 import { activeConditionMechanics, type ConditionBearer } from './condition-registry.ts';
+import { type CombatStance, NO_STANCE, parseStance } from './combat-stance.ts';
 import { DECLARED_MOVE_FLAG } from './move-declaration.ts';
+import type { FlagValue } from './scene-mechanisms.ts';
 
 const ACTIONS_SPENT_FLAG = 'actionsSpentThisTurn';
+/** What the combatant's actions this turn promised (combat-stance.ts); cleared at its next turn. */
+const STANCE_FLAG = 'stance';
+/** Set when the combatant takes a Reaction; cleared at the end of its own turn, so it spans the turns between. */
+const REACTED_FLAG = 'reactedSinceLastTurn';
 /** Set when the combatant takes Disengage; cleared at its next turn (#770). */
 const DISENGAGED_FLAG = 'disengagedThisTurn';
 
@@ -108,6 +114,7 @@ export function spendActionForActor(actorId: string, kind: ActionKind, tokenId: 
         const limit = combatantActionLimit(combatant);
         const next = spendAction(readActionsSpent(combatant), kind, limit);
         writeActionsSpent(combatant, next);
+        if (kind === 'reaction') void (combatant as StanceFlagAccessor).setFlag?.(SYSTEM_ID, REACTED_FLAG, true);
         return actionBudgetView(next, limit);
     } catch (err) {
         console.error('WH40K | action economy (spend) — ignoring', err);
@@ -154,6 +161,38 @@ export function disengagedThisTurn(actorId: string, tokenId: string | null = nul
     }
 }
 
+/** A combatant's stance and reaction flags. */
+type StanceFlagAccessor = {
+    getFlag?: (scope: string, key: string) => FlagValue;
+    setFlag?: (scope: string, key: string, value: CombatStance | boolean) => Promise<object>;
+};
+
+/** What an actor's combatant (by token when given) promised this turn; none outside combat. */
+export function stanceForActor(actorId: string, tokenId: string | null = null): CombatStance {
+    try {
+        const combatant = findCombatant(actorId, tokenId) as StanceFlagAccessor | null;
+        return parseStance(combatant?.getFlag?.(SYSTEM_ID, STANCE_FLAG));
+    } catch {
+        return NO_STANCE;
+    }
+}
+
+/** Record an actor's combatant's stance (no-op outside combat). */
+export async function writeStanceForActor(actorId: string, tokenId: string | null, stance: CombatStance): Promise<void> {
+    const combatant = findCombatant(actorId, tokenId) as StanceFlagAccessor | null;
+    await combatant?.setFlag?.(SYSTEM_ID, STANCE_FLAG, stance);
+}
+
+/** Whether an actor's combatant took a Reaction since its own last turn ended (a carried Aim is lost). */
+export function reactedSinceLastTurn(actorId: string, tokenId: string | null = null): boolean {
+    try {
+        const combatant = findCombatant(actorId, tokenId) as StanceFlagAccessor | null;
+        return combatant?.getFlag?.(SYSTEM_ID, REACTED_FLAG) === true;
+    } catch {
+        return false;
+    }
+}
+
 /** Reset the starting combatant's budget (Full/Half/Free + Reaction) and Disengage for a fresh turn. */
 function resetOnTurnStart(combatant: TurnCombatant | null): void {
     try {
@@ -162,6 +201,8 @@ function resetOnTurnStart(combatant: TurnCombatant | null): void {
         const target = combatant as DisengageFlagAccessor;
         if (target.getFlag?.(SYSTEM_ID, DISENGAGED_FLAG) === true && typeof target.setFlag === 'function')
             void target.setFlag(SYSTEM_ID, DISENGAGED_FLAG, false);
+        const stanceTarget = combatant as StanceFlagAccessor;
+        if (stanceTarget.getFlag?.(SYSTEM_ID, STANCE_FLAG) != null) void stanceTarget.setFlag?.(SYSTEM_ID, STANCE_FLAG, NO_STANCE);
     } catch (err) {
         console.error('WH40K | action economy (turn reset) — ignoring', err);
     }
@@ -170,4 +211,9 @@ function resetOnTurnStart(combatant: TurnCombatant | null): void {
 /** Register the per-turn action-economy reset via the shared turn-start hook (#413). */
 export function registerActionEconomy(): void {
     onTurnStart(resetOnTurnStart);
+    // A Reaction taken between two of the combatant's turns spends an Aim carried across them.
+    onTurnEnd((combatant: TurnCombatant | null) => {
+        const target = combatant as StanceFlagAccessor | null;
+        if (target?.getFlag?.(SYSTEM_ID, REACTED_FLAG) === true) void target.setFlag?.(SYSTEM_ID, REACTED_FLAG, false);
+    });
 }

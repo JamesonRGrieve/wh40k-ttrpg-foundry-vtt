@@ -16,7 +16,8 @@
 
 import { SYSTEM_ID } from '../constants.ts';
 import { t } from '../i18n/t.ts';
-import { actionBudgetForActor } from '../rules/action-economy.ts';
+import { actionBudgetForActor, stanceForActor } from '../rules/action-economy.ts';
+import { NO_STANCE, stanceExtraReactions } from '../rules/combat-stance.ts';
 import { resolveActionLimit } from '../rules/condition-mechanics.ts';
 import { activeConditionMechanics, type ConditionBearer } from '../rules/condition-registry.ts';
 import type { EvasionGate, EvasionNegationPart, EvasionSkill } from '../rules/evasion.ts';
@@ -239,10 +240,13 @@ export interface EvasionActor extends ConditionBearer {
 export function evasionGateFor(actor: EvasionActor): EvasionGate {
     // By the token for an unlinked actor: copies of one creature share an actor (#777).
     const budget = actor.id === undefined || actor.id === null ? null : actionBudgetForActor(actor.id, actor.token?.id ?? null);
+    // The turn's promises: All Out Attack gives up Evasion; Defensive Stance adds a Reaction.
+    const stance = actor.id === undefined || actor.id === null ? NO_STANCE : stanceForActor(actor.id, actor.token?.id ?? null);
     return {
-        reactionRemaining: budget === null ? null : budget.reactionRemaining,
+        reactionRemaining: budget === null ? null : budget.reactionRemaining + stanceExtraReactions(stance),
         actionLimit: budget?.actionLimit ?? resolveActionLimit(activeConditionMechanics(actor)).limit,
         inGrapple: readGrappleState(actor.flags, SYSTEM_ID) !== 'none',
+        allOutAttack: stance.allOutAttack,
     };
 }
 

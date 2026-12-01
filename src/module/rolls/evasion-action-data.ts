@@ -14,7 +14,8 @@ import { evasionRulesFor } from '../config/game-systems/index.ts';
 import { SYSTEM_ID } from '../constants.ts';
 import type { WH40KBaseActor } from '../documents/base-actor.ts';
 import { t } from '../i18n/t.ts';
-import { spendActionForActor } from '../rules/action-economy.ts';
+import { spendActionForActor, stanceForActor } from '../rules/action-economy.ts';
+import { stanceEvasionBonus } from '../rules/combat-stance.ts';
 import { type CounterAttackInput, counterAttackOffer, readCombatRoundStamp, spentCounterAttack } from '../rules/counter-attack.ts';
 import { buildCharBonus, collectSkillTestComponents, type DynamicModifierContext, type DynamicModifierItemLike } from '../rules/dynamic-modifiers.ts';
 import { type EvasionSkill, evasionHookSituation, evasionNegation } from '../rules/evasion.ts';
@@ -116,6 +117,10 @@ export class EvasionActionData extends SimpleSkillData {
      */
     static async forActor(actor: WH40KBaseActor, prompt: EvasionPromptContext, skill: EvasionSkill): Promise<EvasionActionData> {
         const hookRows = await evasionHookRows(actor, skill);
+        // Guarded Action: +10 to all Evasion tests until the evader's next turn.
+        const guarded = actor.id === null ? 0 : stanceEvasionBonus(stanceForActor(actor.id, actor.token?.id ?? null));
+        if (guarded > 0)
+            hookRows.push({ key: 'stance-guarded', label: t('WH40K.Evasion.GuardedBonus'), value: guarded, source: t('WH40K.Evasion.GuardedSource') });
         const weapon = skill === 'parry' ? parryingWeapon(actor.items) : null;
         if (weapon === null) return new EvasionActionData(prompt, skill, null, hookRows);
         const line = firstSystemId(actor);

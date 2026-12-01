@@ -271,9 +271,13 @@ export const AIM_OPTIONS: Array<{
  * Whether an aim option is closed by the actions left this turn. A Half Aim takes a
  * Half Action and the attack it aids takes another, so it needs two left: once a
  * Half Action is spent (a move, a reload), there is no room to aim and still attack.
- * Outside combat there is no budget (`null`) and every aim stays open.
+ * Outside combat there is no budget (`null`) and every aim stays open. A Full Aim is
+ * closed once the attacker has taken a Reaction since its last turn (RAW: a Reaction
+ * removes the bonus from Aiming).
  */
-export function aimBlockedByActions(key: string, halfActionsLeft: number | null): boolean {
+export function aimBlockedByActions(key: string, halfActionsLeft: number | null, reactedSinceLastTurn = false): boolean {
+    // A Full Aim is carried from the last turn; a Reaction taken since spends it.
+    if (key === 'full' && reactedSinceLastTurn) return true;
     return key === 'half' && halfActionsLeft !== null && halfActionsLeft < 2;
 }
 
@@ -400,6 +404,13 @@ export const RANGED_SITUATIONAL_MODIFIERS: SituationalModifierOption[] = [
  * Situational modifiers for melee attacks (multi-select).
  */
 export const MELEE_SITUATIONAL_MODIFIERS: SituationalModifierOption[] = [
+    {
+        key: 'defensiveStance',
+        label: 'Defensive Stance',
+        modifier: -20,
+        icon: 'fas fa-shield-halved',
+        tooltip: 'Target took a Defensive Stance: -20 to Weapon Skill tests to attack it until its next turn.',
+    },
     {
         key: 'runningTarget',
         label: 'Running Target',

@@ -216,8 +216,9 @@ describe('aimBlockedByActions', () => {
         expect(aimBlockedByActions('half', null)).toBe(false);
     });
 
-    it('never closes No Aim or Full Aim', () => {
-        expect(aimBlockedByActions('none', 0)).toBe(false);
+    it('never closes No Aim, and Full Aim only after a Reaction since the last turn', () => {
+        expect(aimBlockedByActions('none', 0, true)).toBe(false);
         expect(aimBlockedByActions('full', 1)).toBe(false);
+        expect(aimBlockedByActions('full', 2, true)).toBe(true);
     });
 });

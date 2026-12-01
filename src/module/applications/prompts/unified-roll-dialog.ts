@@ -29,7 +29,8 @@ import {
 import { buildModifierComponents, type RollData, type RollModifierComponent, WeaponRollData } from '../../rolls/roll-data.ts';
 import { degreesResultFormula, getDegreeForMode, isD100Success, printedDegrees, resolveDegreesMethod, sendActionDataToChat } from '../../rolls/roll-helpers.ts';
 import { isRollKeepMode, keepModeOptions, type RollKeepMode } from '../../rolls/roll-keep.ts';
-import { actionBudgetForActor } from '../../rules/action-economy.ts';
+import { actionBudgetForActor, reactedSinceLastTurn, stanceForActor } from '../../rules/action-economy.ts';
+import { type CombatStance, NO_STANCE } from '../../rules/combat-stance.ts';
 import { ASSIST_BONUS_PER_ALLY, DEFAULT_ASSISTANT_CAP, getAssistanceBonus } from '../../rules/assistance.ts';
 import {
     AIM_OPTIONS,
@@ -1137,18 +1138,20 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         // attack); once one is spent this turn it greys out, and a stale selection drops.
         const canAim = rd['canAim'] !== false;
         const halfActionsLeft = this.#halfActionsLeft();
-        if (aimBlockedByActions(this._aimModeKey, halfActionsLeft)) {
+        const reacted = this.#attackerReacted();
+        if (aimBlockedByActions(this._aimModeKey, halfActionsLeft, reacted)) {
             this._aimModeKey = 'none';
             rd.modifiers['aim'] = 0;
         }
         const aimOptions = AIM_OPTIONS.map((a) => {
-            const blocked = aimBlockedByActions(a.key, halfActionsLeft);
+            const blocked = aimBlockedByActions(a.key, halfActionsLeft, reacted);
+            const reason = a.key === 'full' ? 'WH40K.Combat.FullAimLostToReaction' : 'WH40K.Combat.HalfAimNeedsTwoHalves';
             return {
                 ...a,
                 isSelected: this._aimModeKey === a.key,
                 modifierLabel: a.modifier >= 0 ? `+${a.modifier}` : `${a.modifier}`,
                 disabled: (!canAim && a.key !== 'none') || blocked,
-                tooltip: blocked ? game.i18n.localize('WH40K.Combat.HalfAimNeedsTwoHalves') : a.tooltip,
+                tooltip: blocked ? game.i18n.localize(reason) : a.tooltip,
             };
         });
 
@@ -1584,6 +1587,20 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
     _calculateGangUpModifier(): number {
         const reading = this._gangUpReading();
         return reading === null ? 0 : reading.bonus + reading.talentBonus;
+    }
+
+    /** Whether the attacker took a Reaction since its last turn (spending a carried Full Aim). */
+    #attackerReacted(): boolean {
+        const actorId = (this.rollData.sourceActor as { id?: string | null } | null | undefined)?.id ?? null;
+        if (actorId === null) return false;
+        return reactedSinceLastTurn(actorId, this.#activeTokenPair().sourceToken?.id ?? null);
+    }
+
+    /** The chosen target's stance this turn (a Defensive Stance), or none. */
+    #targetStance(): CombatStance {
+        const actorId = (this.rollData.targetActor as { id?: string | null } | null | undefined)?.id ?? null;
+        if (actorId === null) return NO_STANCE;
+        return stanceForActor(actorId, this._targetTokenId ?? this.#activeTokenPair().targetToken?.id ?? null);
     }
 
     /** Half Actions the attacker has left this turn, or null outside combat (no budget to read). */
@@ -2354,6 +2371,12 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         if (highGround !== null) {
             this._activeCombatSituationals.add(highGround);
             this._autoSituationals.add(highGround);
+        }
+
+        // A target in a Defensive Stance: -20 to Weapon Skill tests to attack it.
+        if (!isRanged && this.#targetStance().defensiveStance) {
+            this._activeCombatSituationals.add('defensiveStance');
+            this._autoSituationals.add('defensiveStance');
         }
 
         // #805: a target that Ran since its last turn: ranged −20, melee +20 (every line's Run).
