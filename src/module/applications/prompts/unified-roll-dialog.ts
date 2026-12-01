@@ -2841,6 +2841,17 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
      * Submit the roll to chat - either with manual roll or just target info.
      */
     async _submitToChat(): Promise<void> {
+        // The same double-click guard as a system roll: one click, one card.
+        if (this.#rolling) return;
+        this.#rolling = true;
+        try {
+            await this.#submitToChatOnce();
+        } finally {
+            this.#rolling = false;
+        }
+    }
+
+    async #submitToChatOnce(): Promise<void> {
         const rollType = this.rollType;
         // A target-only post is not an attempt, so only an entered roll runs the pre-roll step.
         if (this._manualRollTotal !== null && !(await this.#skillUseReadyToRoll())) return;
@@ -2878,7 +2889,25 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
     /**
      * Use Foundry's digital roll.
      */
+    /** True while a roll is resolving: a second click (a double click) must not roll again. */
+    #rolling = false;
+
+    /**
+     * Roll once, even on a double click. A weapon, psychic or force-field roll closes
+     * the dialog as soon as it is committed (validated, any charge move made), so the
+     * player is not left looking at an open dialog while the dice and the card resolve.
+     */
     async _systemRoll(): Promise<void> {
+        if (this.#rolling) return;
+        this.#rolling = true;
+        try {
+            await this.#systemRollOnce();
+        } finally {
+            this.#rolling = false;
+        }
+    }
+
+    async #systemRollOnce(): Promise<void> {
         if (!(await this.#skillUseReadyToRoll())) return;
         this._applyModifiersToRollData();
 
@@ -2886,13 +2915,16 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         if (rollType === 'weapon') {
             if (!this._validateWeaponRoll()) return;
             if (!(await this.#performChargeMove())) return;
+            await this.close();
             await (this.rollData['finalize'] as () => Promise<void>)();
             await this.actionData.performActionAndSendToChat();
         } else if (rollType === 'psychic') {
+            await this.close();
             await (this.rollData['finalize'] as () => Promise<void>)();
             await this.actionData.performActionAndSendToChat();
         } else if (rollType === 'forceField') {
             if (!this._validateForceFieldRoll()) return;
+            await this.close();
             await (this.rollData['finalize'] as () => Promise<void>)();
             await this.actionData.performActionAndSendToChat();
         } else {
@@ -2905,7 +2937,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
 
         // #401: the roll resolved — drop the target reticle from the canvas.
         UnifiedRollDialog.#clearCanvasTargets();
-        await this.close();
+        if (this.rendered) await this.close();
     }
 
     _applyModifiersToRollData(): void {

@@ -59,6 +59,7 @@ import { firstSystemId } from '../utils/chat-system-id.ts';
 import { formatSigned } from '../utils/format.ts';
 import { prepareModifierTooltipData } from '../utils/modifier-tooltip.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
+import { onClickOnce } from './click-once.ts';
 import { damageControlReroll, disableSpentDamageControl } from './damage-control.ts';
 import { grapplePushFromCard } from './grapple-controls.ts';
 import { applyGrappleWritesFromMessage, postGrappleStart } from './grapple-relay.ts';
@@ -121,86 +122,60 @@ export class BasicActionManager {
                 });
             });
             html.querySelectorAll('.roll-control__refund').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
-                    void this._refundResources(ev);
-                });
+                onClickOnce(el, (ev: Event) => this._refundResources(ev));
             });
             html.querySelectorAll('.roll-control__variant-reroll').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
-                    void this._variantReroll(ev);
-                });
+                onClickOnce(el, (ev: Event) => this._variantReroll(ev));
             });
             html.querySelectorAll('.roll-control__fate-add-dos').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
-                    void this._fateAddDoS(ev);
-                });
+                onClickOnce(el, (ev: Event) => this._fateAddDoS(ev));
             });
             html.querySelectorAll('.roll-control__assign-damage').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
-                    void this._assignDamage(ev);
-                });
+                onClickOnce(el, (ev: Event) => this._assignDamage(ev));
             });
             html.querySelectorAll('.roll-control__roll-damage').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
-                    void this._rollDamage(ev);
-                });
+                onClickOnce(el, (ev: Event) => this._rollDamage(ev));
             });
             html.querySelectorAll('.roll-control__begin-grapple').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
-                    void this._beginGrapple(ev);
-                });
+                onClickOnce(el, (ev: Event) => this._beginGrapple(ev));
             });
             // A won Push Opponent (#665): the GM confirms the direction and moves the tokens.
             html.querySelectorAll<HTMLButtonElement>('.roll-control__grapple-push').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
+                onClickOnce(el, async (ev: Event) => {
                     ev.preventDefault();
-                    void grapplePushFromCard(el);
+                    await grapplePushFromCard(el);
                 });
             });
             html.querySelectorAll('.roll-control__apply-damage').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
-                    void this._applyDamage(ev);
-                });
+                onClickOnce(el, (ev: Event) => this._applyDamage(ev));
             });
             html.querySelectorAll('.roll-control__replace-damage-die').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
-                    void this._replaceDamageDieWithDoS(ev);
-                });
+                onClickOnce(el, (ev: Event) => this._replaceDamageDieWithDoS(ev));
             });
             html.querySelectorAll('.roll-control__assassins-strike').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
-                    void this._assassinsStrike(ev);
-                });
+                onClickOnce(el, (ev: Event) => this._assassinsStrike(ev));
             });
             html.querySelectorAll('.roll-control__horde-break-test').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
-                    void this._hordeBreakTest(ev);
-                });
+                onClickOnce(el, (ev: Event) => this._hordeBreakTest(ev));
             });
             html.querySelectorAll<HTMLButtonElement>('.roll-control__counter-attack').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
-                    void this._counterAttack(ev);
-                });
+                onClickOnce(el, (ev: Event) => this._counterAttack(ev));
             });
             // Evasion prompt (#414): the defender's owners / the GM answer the attack.
             const prompt = readEvasionPrompt(messageSystemFlag(message, EVASION_PROMPT_FLAG));
             if (prompt !== null) this.#wireEvasionPrompt(html, prompt);
             html.querySelectorAll('.roll-control__resolve-area').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
-                    void this._resolveArea(ev);
-                });
+                onClickOnce(el, (ev: Event) => this._resolveArea(ev));
             });
             html.querySelectorAll('.roll-control__resolve-rider').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
-                    void this._resolveRider(ev);
-                });
+                onClickOnce(el, (ev: Event) => this._resolveRider(ev));
             });
             // Damage Control (#678): re-roll a vehicle's Righteous Fury roll, once.
             disableSpentDamageControl(html, message);
             html.querySelectorAll<HTMLButtonElement>('.roll-control__damage-control').forEach((el) => {
-                el.addEventListener('click', (ev: Event) => {
+                onClickOnce(el, async (ev: Event) => {
                     ev.preventDefault();
-                    void damageControlReroll(el, message);
+                    await damageControlReroll(el, message);
                 });
             });
         });
@@ -217,15 +192,13 @@ export class BasicActionManager {
             return;
         }
         html.querySelectorAll<HTMLButtonElement>('.roll-control__evade').forEach((el) => {
-            el.addEventListener('click', (ev: Event) => {
+            onClickOnce(el, async (ev: Event) => {
                 const skill = el.dataset['skill'];
-                if (skill === 'dodge' || skill === 'parry') void this._evade(ev, prompt, skill);
+                if (skill === 'dodge' || skill === 'parry') await this._evade(ev, prompt, skill);
             });
         });
         html.querySelectorAll<HTMLButtonElement>('.roll-control__take-hit').forEach((el) => {
-            el.addEventListener('click', (ev: Event) => {
-                void this._takeHit(ev, prompt);
-            });
+            onClickOnce(el, (ev: Event) => this._takeHit(ev, prompt));
         });
     }
 
