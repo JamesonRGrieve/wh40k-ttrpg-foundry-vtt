@@ -2687,6 +2687,13 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         const sourceActorId = (this.rollData.sourceActor as { id?: string } | null | undefined)?.id ?? null;
         const combat = game.combat;
         if (!combat) return [];
+        // A GM sees every token; a player is offered only the ones on its canvas it can see.
+        const seenBy = (c: { hidden: boolean; tokenId: string | null }): boolean => {
+            if (game.user.isGM) return true;
+            if (c.hidden) return false;
+            const placeable = c.tokenId === null ? undefined : canvas.tokens?.get(c.tokenId);
+            return placeable?.visible === true;
+        };
         const combatants = Array.from(combat.combatants).map((c) => ({
             id: c.id,
             name: c.name,
@@ -2694,6 +2701,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             tokenId: c.tokenId,
             // eslint-disable-next-line no-restricted-syntax -- boundary: Combatant#token is a TokenDocument whose numeric `disposition` is not surfaced on the fvtt-types Combatant handle.
             disposition: (c as { token?: { disposition?: number | null } | null }).token?.disposition ?? null,
+            seen: seenBy(c),
         }));
         const rows = UnifiedRollDialog.buildCombatantTargets(combatants, targetActorId, sourceActorId, this._targetTokenId);
         return this.#markChargeReach(rows, combatants);

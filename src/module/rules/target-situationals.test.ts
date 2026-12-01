@@ -102,3 +102,26 @@ describe('buildTargetRoster (#250, #400, #764)', () => {
         expect(rows[0]?.colorClass).toBe(TARGET_GROUP_COLOR_CLASS.hostile);
     });
 });
+
+describe('buildTargetRoster: tokens the roller cannot see', () => {
+    const roster = [
+        { id: 'c1', name: 'Seen Cultist', actorId: 'cultist', tokenId: 't1', disposition: -1, seen: true },
+        { id: 'c2', name: 'Hidden Ambull', actorId: 'ambull', tokenId: 't2', disposition: -1, seen: false },
+        { id: 'c3', name: 'Distant Cultist', actorId: 'cultist2', tokenId: 't3', disposition: -1, seen: false },
+        { id: 'c4', name: 'Ibnad', actorId: 'pc', tokenId: 't4', disposition: 1, seen: false },
+    ];
+    const ids = (rows: Array<{ id: string }>): string[] => rows.map((r) => r.id);
+
+    it('leaves out hidden and out-of-sight tokens', () => {
+        expect(ids(buildTargetRoster(roster, { actorId: null, tokenId: null }, 'pc'))).toEqual(['c1', 'c4']);
+    });
+
+    it('keeps a token already targeted, and the roller itself', () => {
+        expect(ids(buildTargetRoster(roster, { actorId: 'ambull', tokenId: 't2' }, 'pc'))).toEqual(['c1', 'c2', 'c4']);
+    });
+
+    it('lists every combatant when nothing says it is unseen', () => {
+        const unmarked = roster.map(({ seen: _seen, ...rest }) => rest);
+        expect(ids(buildTargetRoster(unmarked, { actorId: null, tokenId: null }, 'pc'))).toHaveLength(4);
+    });
+});

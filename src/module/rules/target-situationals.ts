@@ -54,6 +54,8 @@ export interface RosterCombatant {
     actorId: string | null | undefined;
     tokenId?: string | null | undefined;
     disposition?: number | null | undefined;
+    /** False when the roller cannot see this token (hidden, or outside its vision): it is left off the list. */
+    seen?: boolean;
 }
 
 /** One target-dropdown row. */
@@ -88,6 +90,9 @@ export function buildTargetRoster(
         const isSelf = c.actorId != null && sourceActorId != null && c.actorId === sourceActorId;
         const group = targetDispositionGroup(c.disposition, isSelf);
         const isSelected = target.tokenId !== null ? c.tokenId === target.tokenId : c.actorId != null && c.actorId === target.actorId;
+        // A token the roller can't see is not offered (a hidden enemy, one out of sight); one
+        // already targeted, or the roller's own, stays so the dialog never loses its target.
+        if (c.seen === false && !isSelected && !isSelf) continue;
         rows.push({ id, name: c.name ?? '', isSelected, group, colorClass: TARGET_GROUP_COLOR_CLASS[group] });
     }
     // Array.prototype.sort is stable, so combat order holds within each group.
