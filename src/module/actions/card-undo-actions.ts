@@ -27,7 +27,7 @@ export interface UndoMessage {
 }
 
 /** The card's undo record, or null. */
-export function cardUndoOf(message: UndoMessage): CardUndo | null {
+function cardUndoOf(message: UndoMessage): CardUndo | null {
     // eslint-disable-next-line no-restricted-syntax -- boundary: foundry.utils.getProperty returns unknown; a flag holds JSON, which FlagValue covers
     return parseCardUndo(foundry.utils.getProperty(message.flags, `${SYSTEM_ID}.${CARD_UNDO_FLAG}`) as FlagValue);
 }
@@ -38,7 +38,7 @@ function docSync(uuid: string): UndoableDoc | null {
 }
 
 /** Whether this user may undo the card: the GM, or its author when they own every document it changed. */
-export function canUndoCard(message: UndoMessage, record: CardUndo): boolean {
+function canUndoCard(message: UndoMessage, record: CardUndo): boolean {
     if (record.undone) return false;
     if (game.user.isGM) return true;
     return message.isAuthor && record.targets.every((target) => docSync(target.uuid)?.isOwner === true);
@@ -57,7 +57,7 @@ async function undoTarget(target: UndoTarget): Promise<void> {
 }
 
 /** Confirm, then undo the card's change and mark it undone. */
-export async function undoCard(message: UndoMessage): Promise<void> {
+async function undoCard(message: UndoMessage): Promise<void> {
     const record = cardUndoOf(message);
     if (record === null || !canUndoCard(message, record)) return;
     const confirmed = await ConfirmationDialog.confirm({

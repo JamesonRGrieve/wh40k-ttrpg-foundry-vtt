@@ -89,8 +89,3 @@ export function stanceExtraReactions(stance: CombatStance): number {
 export function stanceAttackPenalty(target: CombatStance, isMelee: boolean): number {
     return isMelee && target.defensiveStance ? -20 : 0;
 }
-
-/** Whether a Full Aim carried from the last turn is lost: the combatant took a Reaction since. */
-export function fullAimLost(reactedSinceLastTurn: boolean): boolean {
-    return reactedSinceLastTurn;
-}

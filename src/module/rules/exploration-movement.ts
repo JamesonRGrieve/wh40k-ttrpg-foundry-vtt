@@ -82,7 +82,7 @@ export function explorationTicked(state: ExplorationState): ExplorationState {
 }
 
 /** Why a move is allowed without being metered. */
-export type ExplorationExemption = 'inactive' | 'combat' | 'gm' | 'not-player-owned' | 'teleport' | 'level-change' | 'unknown-allowance';
+type ExplorationExemption = 'inactive' | 'combat' | 'gm' | 'not-player-owned' | 'teleport' | 'level-change' | 'unknown-allowance';
 
 /** What exploration rounds make of an attempted move. */
 export type ExplorationDecision =

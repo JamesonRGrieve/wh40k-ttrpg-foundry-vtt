@@ -94,7 +94,7 @@ function systemFlag(doc: FlaggedDoc, key: string): FlagValue {
 }
 
 /** A scene's exploration state. */
-export function explorationStateOf(scene: FlaggedDoc | null | undefined): ExplorationState {
+function explorationStateOf(scene: FlaggedDoc | null | undefined): ExplorationState {
     return scene == null ? EXPLORATION_OFF : parseExplorationState(systemFlag(scene, EXPLORATION_FLAG));
 }
 
@@ -153,7 +153,7 @@ function movementMetres(movement: ExplorationMovement): number {
 }
 
 /** Judge a movement of a token, as the mover. */
-export function judgeExplorationMove(token: ExplorationToken, movement: ExplorationMovement, moverIsGM: boolean): ReturnType<typeof decideExplorationMove> {
+function judgeExplorationMove(token: ExplorationToken, movement: ExplorationMovement, moverIsGM: boolean): ReturnType<typeof decideExplorationMove> {
     const state = explorationStateOf(token.parent);
     return decideExplorationMove({
         state,
