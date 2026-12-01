@@ -1,3 +1,4 @@
+import { ATTACKER_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter, WEAPON_UNDO_PATHS } from '../actions/card-undo.ts';
 import ConfirmationDialog from '../applications/dialogs/confirmation-dialog.ts';
 import { activeTokenOf, placeAreaTemplate, placeSmokeCloud } from '../canvas/area-template-canvas.ts';
 import { comradeRulesFor } from '../config/game-systems/index.ts';
@@ -992,6 +993,16 @@ export class ActionData {
         }
     }
 
+    /** The documents an attack's spend changes, with the paths to snapshot for its card's undo; none for a non-weapon roll. */
+    #attackUndoDocs(): Array<{ doc: UndoDoc; paths: readonly string[] }> {
+        if (!(this.rollData instanceof WeaponRollData)) return [];
+        // eslint-disable-next-line no-restricted-syntax -- boundary: the roll's weapon item and source actor are Foundry Documents; the snapshot reads their _source, uuid, items and effects
+        const weapon = this.rollData.weapon as unknown as UndoDoc;
+        // eslint-disable-next-line no-restricted-syntax -- boundary: as above, for the attacking actor
+        const attacker = (this.rollData.sourceActor ?? null) as unknown as UndoDoc | null;
+        return [{ doc: weapon, paths: WEAPON_UNDO_PATHS }, ...(attacker === null ? [] : [{ doc: attacker, paths: ATTACKER_UNDO_PATHS }])];
+    }
+
     async useResources(): Promise<void> {
         // Only a weapon attack spends ammo; a psychic power or skill roll has no
         // weapon, and useAmmo reads rollData.weapon unconditionally.
@@ -1139,7 +1150,18 @@ export class ActionData {
 
             await this.descriptionText();
 
+            // Card undo (attack): the weapon's and the attacker's values before the spend.
+            const undoDocs = this.#attackUndoDocs();
+            const undoBefore = undoDocs.map((entry) => ({ doc: entry.doc, before: snapshotForUndo(entry.doc, entry.paths) }));
+
             await this.useResources();
+
+            if (undoBefore.length > 0) {
+                const targets = undoBefore.map((entry) => undoTargetAfter(entry.before, entry.doc));
+                // eslint-disable-next-line no-restricted-syntax -- boundary: ChatCardFlags is Foundry's open message-flag record; the system scope holds plain flag objects
+                const own = (this.chatFlags[SYSTEM_ID] ?? {}) as Record<string, object>;
+                this.chatFlags = { ...this.chatFlags, [SYSTEM_ID]: { ...own, ...undoFlags('attack', targets)[SYSTEM_ID] } };
+            }
 
             await this.prepareAreaAttack();
         }

@@ -59,6 +59,7 @@ import { firstSystemId } from '../utils/chat-system-id.ts';
 import { formatSigned } from '../utils/format.ts';
 import { prepareModifierTooltipData } from '../utils/modifier-tooltip.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
+import { renderCardUndo, type UndoMessage } from './card-undo-actions.ts';
 import { onClickOnce } from './click-once.ts';
 import { damageControlReroll, disableSpentDamageControl } from './damage-control.ts';
 import { grapplePushFromCard } from './grapple-controls.ts';
@@ -170,6 +171,9 @@ export class BasicActionManager {
             html.querySelectorAll('.roll-control__resolve-rider').forEach((el) => {
                 onClickOnce(el, (ev: Event) => this._resolveRider(ev));
             });
+            // Card undo: the Undo button on a damage or attack card, or its undone mark.
+            // eslint-disable-next-line no-restricted-syntax -- boundary: ChatMessage is read through the UndoMessage slice (isAuthor, flags, setFlag)
+            renderCardUndo(message as unknown as UndoMessage, html);
             // Damage Control (#678): re-roll a vehicle's Righteous Fury roll, once.
             disableSpentDamageControl(html, message);
             html.querySelectorAll<HTMLButtonElement>('.roll-control__damage-control').forEach((el) => {

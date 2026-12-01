@@ -1,3 +1,4 @@
+import { DAMAGE_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter } from '../actions/card-undo.ts';
 import { vehicleCombatRulesFor } from '../config/game-systems/index.ts';
 import { SYSTEM_ID } from '../constants.ts';
 import type { HordeTrait } from '../data/actor/mixins/horde-template.ts';
@@ -574,6 +575,14 @@ export class AssignDamageData {
     }
 
     async performActionAndSendToChat(): Promise<void> {
+        // Card undo: the target's values before this hit, and the items and effects it held.
+        // eslint-disable-next-line no-restricted-syntax -- boundary: ActorLike is the damage-apply narrowing of the real target document; the snapshot reads its _source, uuid, items and effects
+        const undoDoc = this.actor as unknown as UndoDoc;
+        const undoBefore = snapshotForUndo(undoDoc, DAMAGE_UNDO_PATHS);
+        const undo = (): { actor: ActorLike; flags: ReturnType<typeof undoFlags> } => ({
+            actor: this.actor,
+            flags: undoFlags('damage', [undoTargetAfter(undoBefore, undoDoc)]),
+        });
         const vehicleDamage = this.vehicleDamage;
         if (vehicleDamage !== null) {
             // A vehicle's damage is its Structural Integrity and cumulative Critical
@@ -582,7 +591,7 @@ export class AssignDamageData {
                 'system.integrity.value': vehicleDamage.outcome.integrityAfter,
                 'system.integrity.critical': vehicleDamage.outcome.criticalAfter,
             });
-            await postFlattenedInstanceToChat(this, ASSIGN_DAMAGE_TEMPLATE, { actor: this.actor });
+            await postFlattenedInstanceToChat(this, ASSIGN_DAMAGE_TEMPLATE, undo());
             return;
         }
         if (this.hasHordeDamage) {
@@ -638,7 +647,7 @@ export class AssignDamageData {
             this.hasCriticalSideEffects = report.hasSideEffects;
         }
 
-        await postFlattenedInstanceToChat(this, ASSIGN_DAMAGE_TEMPLATE, { actor: this.actor });
+        await postFlattenedInstanceToChat(this, ASSIGN_DAMAGE_TEMPLATE, undo());
     }
 
     /**

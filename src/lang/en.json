@@ -7148,6 +7148,16 @@
             "ModifiedBy": "Modified by {quality}",
             "MeltaNote": "Melta: Double Penetration"
         },
+        "CardUndo": {
+            "Button": "Undo",
+            "Title": "Undo this card",
+            "DamageContent": "Put the target's wounds, fatigue and critical damage back as they were before this hit, and remove the injuries and conditions it added?",
+            "AttackContent": "Put the weapon's ammunition, jam and recharge back as they were before this attack, and refund any Fate it spent? Damage already applied from it is undone on its own damage card.",
+            "Confirm": "Undo",
+            "Undone": "Undone",
+            "DamageTip": "Undo this damage: restore the target's wounds, fatigue and critical damage, and remove what the hit added.",
+            "AttackTip": "Undo this attack: restore the weapon's ammunition, jam and recharge, and refund any Fate it spent."
+        },
         "Exploration": {
             "Toggle": "Exploration rounds",
             "Tick": "Tick exploration round",
