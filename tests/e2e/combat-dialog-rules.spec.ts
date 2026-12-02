@@ -87,7 +87,12 @@ async function readDialog(
         // show the list open, as a listbox, so the screenshot carries the labels.
         if (asPlayer) {
             await page.evaluate(() => {
-                for (const select of document.querySelectorAll<HTMLSelectElement>('select[name="targetCombatantId"]')) select.size = select.options.length;
+                for (const select of document.querySelectorAll<HTMLSelectElement>('select[name="targetCombatantId"]')) {
+                    select.size = select.options.length;
+                    // The dropdown's fixed height would clip the open list to its first line.
+                    select.style.height = 'auto';
+                    select.style.maxHeight = 'none';
+                }
             });
         }
         await snap(page, shot);
