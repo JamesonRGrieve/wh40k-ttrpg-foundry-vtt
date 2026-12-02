@@ -242,9 +242,6 @@ export default class NPCSheet extends CharacterSheet {
         return npcArmourAtLocation(sys.armour, locationKey, sys.characteristics.toughness.bonus);
     }
 
-    /** Sheet display mode constants (PLAY=1, EDIT=2). */
-    static MODES = { PLAY: 1, EDIT: 2 } as const;
-
     /** The actor cast to its NPC document type for NPC-specific API access. */
     protected get npcActor(): WH40KNPC {
         // eslint-disable-next-line no-restricted-syntax -- boundary: parent sheet types actor narrowly (acolyte); NPCs use the npc subtype at runtime
@@ -1483,14 +1480,7 @@ export default class NPCSheet extends CharacterSheet {
      * @param {HTMLElement} target - The target element.
      */
     static async #toggleEditMode(this: NPCSheet, event: Event, _target: HTMLElement): Promise<void> {
-        event.preventDefault();
-        const { MODES } = this.constructor as typeof NPCSheet;
-        this._mode = this._mode === MODES.EDIT ? MODES.PLAY : MODES.EDIT;
-        // Keep header slide-toggle in sync if present
-        const headerToggle = this.element.querySelector<HTMLInputElement>('.window-header .mode-slider');
-        if (headerToggle) headerToggle.checked = this._mode === MODES.EDIT;
-        await this.submit();
-        void this.render();
+        await this._onChangeSheetMode(event);
     }
 
     /* -------------------------------------------- */

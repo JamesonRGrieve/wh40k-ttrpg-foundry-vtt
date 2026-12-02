@@ -144,28 +144,35 @@ export default function PrimarySheetMixin<T extends ApplicationV2Ctor>(Base: T) 
         /* -------------------------------------------- */
 
         /**
-         * Handle re-rendering the mode toggle on ownership changes.
+         * Show the edit switch in the window header to whoever may edit the document,
+         * as a button (the mode-slider hook): a pen to start editing, an open lock to
+         * stop. It was a `slide-toggle`, an element Foundry V14 no longer defines, so it
+         * drew nothing a GM could click.
          * @protected
          */
         _renderModeToggle(): void {
             const header = this.element.querySelector('.window-header');
-            const toggle = header?.querySelector<HTMLInputElement>('.mode-slider');
-
-            if (this.isEditable && !toggle) {
-                const newToggle = document.createElement('slide-toggle') as HTMLElement & { checked: boolean };
-                newToggle.checked = this._mode === PrimarySheetWH40K.MODES.EDIT;
-                newToggle.classList.add('mode-slider');
-                newToggle.dataset['tooltip'] = 'WH40K.SheetModeEdit';
-                newToggle.setAttribute('aria-label', game.i18n.localize('WH40K.SheetModeEdit'));
-                newToggle.addEventListener('change', this._onChangeSheetMode.bind(this) as EventListener);
-                newToggle.addEventListener('dblclick', (event: MouseEvent) => event.stopPropagation());
-                newToggle.addEventListener('pointerdown', (event: PointerEvent) => event.stopPropagation());
-                header?.prepend(newToggle);
-            } else if (this.isEditable && toggle) {
-                toggle.checked = this._mode === PrimarySheetWH40K.MODES.EDIT;
-            } else if (!this.isEditable && toggle) {
-                toggle.remove();
+            let toggle = header?.querySelector<HTMLButtonElement>('.mode-slider') ?? null;
+            if (!this.isEditable) {
+                toggle?.remove();
+                return;
             }
+            if (toggle === null) {
+                toggle = document.createElement('button');
+                toggle.type = 'button';
+                toggle.classList.add('header-control', 'icon', 'fa-solid', 'mode-slider');
+                toggle.addEventListener('click', (event: MouseEvent) => void this._onChangeSheetMode(event));
+                toggle.addEventListener('dblclick', (event: MouseEvent) => event.stopPropagation());
+                toggle.addEventListener('pointerdown', (event: PointerEvent) => event.stopPropagation());
+                header?.prepend(toggle);
+            }
+            const editing = this._mode === PrimarySheetWH40K.MODES.EDIT;
+            const label = game.i18n.localize(editing ? 'WH40K.Common.ExitEditMode' : 'WH40K.Common.EnterEditMode');
+            toggle.classList.toggle('fa-lock-open', editing);
+            toggle.classList.toggle('fa-pen-to-square', !editing);
+            toggle.setAttribute('aria-pressed', String(editing));
+            toggle.setAttribute('aria-label', label);
+            toggle.dataset['tooltip'] = label;
         }
 
         /* -------------------------------------------- */
@@ -403,15 +410,18 @@ export default function PrimarySheetMixin<T extends ApplicationV2Ctor>(Base: T) 
 
         /* -------------------------------------------- */
 
+        /** Switch between play and edit mode from the header's edit switch, then redraw. */
         async _onChangeSheetMode(event: Event): Promise<void> {
+            event.preventDefault();
             const { MODES } = PrimarySheetWH40K;
-            const toggle = event.currentTarget as HTMLInputElement;
-            const label = game.i18n.localize(`WH40K.SheetMode${toggle.checked ? 'Play' : 'Edit'}`);
-            toggle.dataset['tooltip'] = label;
-            toggle.setAttribute('aria-label', label);
-            this._mode = toggle.checked ? MODES.EDIT : MODES.PLAY;
-            await this.submit();
-            void this.render();
+            this._mode = this._mode === MODES.EDIT ? MODES.PLAY : MODES.EDIT;
+            try {
+                // Fields save as they change; this catches one still focused.
+                await this.submit();
+            } finally {
+                // A submit that fails must not leave the sheet drawn in the old mode.
+                void this.render();
+            }
         }
 
         /* -------------------------------------------- */

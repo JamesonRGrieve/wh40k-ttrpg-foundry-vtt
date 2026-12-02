@@ -230,6 +230,8 @@ export default class BaseActorSheet extends BaseActorSheetBase {
     // PrimarySheetMixin
     declare _filters: Record<string, Record<string, unknown>>;
     declare _mode: number | null;
+    /** Switch between play and edit mode (PrimarySheetMixin), then redraw. */
+    declare _onChangeSheetMode: (event: Event) => Promise<void>;
     declare animateStatChange: (element: HTMLElement, type?: string) => void;
     declare animateValueChange: (element: HTMLElement, oldValue: number, newValue: number) => void;
 
