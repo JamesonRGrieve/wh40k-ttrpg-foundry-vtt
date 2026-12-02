@@ -56,6 +56,8 @@ interface DocLike {
 interface SheetLike {
     id: string;
     rendered: boolean;
+    /** Whether the sheet is in edit mode (it keeps its mode after it closes). */
+    inEditMode: boolean;
     element: HTMLElement;
     render: (o: { force: boolean }) => Promise<object>;
     close: () => Promise<object>;
@@ -98,10 +100,17 @@ async function sweepSheet(page: Page, uuid: string, tag: string, actorSheet: boo
             await settle(400);
             // The GM's edit switch: an actor sheet's slide toggle in the window header, an
             // item sheet's edit button.
-            const toggle = sheet.element.querySelector<HTMLElement>(args.actorSheet ? '.window-header .mode-slider' : '[data-action="toggleEditMode"]');
-            if (toggle === null) throw new Error('no edit switch on the sheet');
-            toggle.click();
-            await settle(800);
+            // A sheet keeps its mode after it closes: switch only when it is not editing yet,
+            // then wait for edit mode and its re-render (an NPC's characteristic inputs).
+            if (!sheet.inEditMode) {
+                const toggle = sheet.element.querySelector<HTMLElement>(args.actorSheet ? '.window-header .mode-slider' : '[data-action="toggleEditMode"]');
+                if (toggle === null) throw new Error('no edit switch on the sheet');
+                toggle.click();
+            }
+            await waitFor(() => sheet.inEditMode, 'edit mode', scale(10_000));
+            if (args.actorSheet)
+                await waitFor(() => sheet.element.querySelector('input[name^="system.characteristics."]') !== null, 'edit-mode inputs', scale(10_000));
+            await settle(scale(800));
             const edits = new Map<string, string>();
             const skipped: string[] = [];
             const tabs = sheet.constructor.TABS ?? [{ tab: '', group: 'primary' }];
@@ -117,15 +126,16 @@ async function sweepSheet(page: Page, uuid: string, tag: string, actorSheet: boo
                 }
                 // eslint-disable-next-line no-await-in-loop -- one tab after another, as a GM would
                 await settle(300);
-                const controls = Array.from(
-                    sheet.element.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input[name], select[name], textarea[name]'),
-                );
-                for (const control of controls) {
-                    const name = control.name;
+                type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+                const selector = 'input[name], select[name], textarea[name]';
+                // Each change re-renders the sheet, so the controls are found again by name
+                // before each edit: a node from before the re-render is no longer on the page.
+                const names = [...new Set(Array.from(sheet.element.querySelectorAll<Control>(selector)).map((c) => c.name))];
+                for (const name of names) {
                     if (edits.has(name) || !(name === 'name' || name.startsWith('system.'))) continue;
+                    const control = Array.from(sheet.element.querySelectorAll<Control>(selector)).find((c) => c.name === name && c.offsetParent !== null);
+                    if (control === undefined) continue;
                     if (control instanceof HTMLInputElement && ['hidden', 'file', 'button', 'submit', 'search', 'radio'].includes(control.type)) continue;
-                    // Only what the GM can reach: a control on the tab shown, not hidden by its panel.
-                    if (control.offsetParent === null) continue;
                     if (control.disabled || ('readOnly' in control && control.readOnly)) {
                         skipped.push(`${name} (${control.disabled ? 'disabled' : 'read-only'})`);
                         continue;
@@ -155,8 +165,8 @@ async function sweepSheet(page: Page, uuid: string, tag: string, actorSheet: boo
                     edits.set(name, value);
                     control.dispatchEvent(new Event('input', { bubbles: true }));
                     control.dispatchEvent(new Event('change', { bubbles: true }));
-                    // eslint-disable-next-line no-await-in-loop -- the GM types one field, then the next
-                    await settle(60);
+                    // eslint-disable-next-line no-await-in-loop -- the GM types one field, then the next, once the sheet has redrawn
+                    await settle(scale(400));
                 }
             }
             // The window's own close button, without leaving edit mode first.
@@ -181,8 +191,9 @@ async function snapTabsInEditMode(page: Page, uuid: string, label: string): Prom
         await doc.sheet.render({ force: true });
         await waitFor(() => doc.sheet.rendered, 'sheet render', scale(10_000));
         await settle(400);
-        doc.sheet.element.querySelector<HTMLElement>('.window-header .mode-slider')?.click();
-        await settle(800);
+        if (!doc.sheet.inEditMode) doc.sheet.element.querySelector<HTMLElement>('.window-header .mode-slider')?.click();
+        await waitFor(() => doc.sheet.element.querySelector('input[name^="system.characteristics."]') !== null, 'edit-mode inputs', scale(10_000));
+        await settle(scale(800));
         return { appId: doc.sheet.id, tabs: (doc.sheet.constructor.TABS ?? []).map((t) => t.tab) };
     }, uuid);
     if (opened === null) throw new Error(`no ${uuid}`);
