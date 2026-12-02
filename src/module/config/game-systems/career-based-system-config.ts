@@ -17,7 +17,7 @@ type CharacteristicCosts = { [charKey: string]: { [tier: string]: number | undef
 type CareerRankEntry = { rank: number; branch?: string; title?: string; minXp?: number | null; advances: AdvanceOption[] };
 
 /** An alternative career a career can switch to (DH1), as the career registry holds it. */
-export interface CareerAlternative {
+interface CareerAlternative {
     key: string;
     name: string;
     fromRank: number;

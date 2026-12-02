@@ -71,7 +71,7 @@ interface CareerInfo {
  * character takes it at, its ranks' advances replace the host's, and its
  * characteristic costs replace the host's for the characteristics it lists.
  */
-export interface AlternativeCareer {
+interface AlternativeCareer {
     /** The alternative's identifier, stored on the actor when taken. */
     key: string;
     name: string;
