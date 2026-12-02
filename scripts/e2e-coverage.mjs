@@ -746,6 +746,11 @@ recordDimension('record-creation.flow', covered['record-creation.flow'], RECORD_
 const NPC_CUSTOM_STATS_FLOWS = ['overrides-applied', 'overrides-off-restores'];
 recordDimension('npc-custom-stats.flow', covered['npc-custom-stats.flow'], NPC_CUSTOM_STATS_FLOWS);
 
+// A GM's hand edits on an NPC sheet are saved, tests/e2e/npc-sheet-edits.spec.ts.
+// Keep in sync with NPC_SHEET_EDIT_FLOWS there.
+const NPC_SHEET_EDIT_FLOWS = ['hostile-npc', 'friendly-base-actor-npc', 'dh1-npc', 'owned-item', 'after-reload', 'second-client'];
+recordDimension('npc-sheet-edits.flow', covered['npc-sheet-edits.flow'], NPC_SHEET_EDIT_FLOWS);
+
 // Every ringed token draws its ring on the bust's edge, tests/e2e/ring-subject-scale.spec.ts.
 // Keep in sync with RING_SUBJECT_SCALE_FLOWS there.
 const RING_SUBJECT_SCALE_FLOWS = ['actor-created-at-bust-scale', 'token-created-at-bust-scale', 'ring-switched-on-at-bust-scale', 'chosen-scale-kept'];

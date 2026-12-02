@@ -1,0 +1,20 @@
+{{!--
+    One armour location's value on the silhouette: its total, or, on an NPC sheet in
+    edit mode, the location's Armour Points as an input the GM types into. An NPC in
+    simple armour mode carries one value for every location, so the input starts
+    from it; typing a location switches the NPC to per-location armour (npc-armour-edit.ts).
+
+    Params:
+        loc   — the hit location id (head, body, leftArm, rightArm, leftLeg, rightLeg).
+        total — the total the silhouette shows.
+        large — true for the body's larger badge.
+--}}
+{{#if (and @root.inEditMode @root.isNPC)}}
+<input type="number" min="0" data-dtype="Number" data-armour-location="{{loc}}"
+       name="system.armour.locations.{{loc}}"
+       value="{{#if (eq @root.system.armour.mode 'simple')}}{{@root.system.armour.total}}{{else}}{{lookup @root.system.armour.locations loc}}{{/if}}"
+       aria-label="{{localize 'WH40K.Armour.ArmourPoints'}}" title="{{localize 'WH40K.Armour.ArmourPoints'}}"
+       class="{{#if large}}tw-w-[48px] tw-h-[48px] tw-text-[1.4rem]{{else}}tw-w-[38px] tw-h-[38px] tw-text-[1.1rem]{{/if}} tw-p-0 tw-text-center tw-font-alt tw-font-bold tw-rounded-full tw-border-2 tw-border-solid tw-border-gold tw-bg-[var(--wh40k-panel-bg-solid,rgba(45,40,35,0.9))] tw-text-[color:var(--wh40k-text-dark,#e8dcc8)]" />
+{{else}}
+<span class="{{#if large}}tw-w-[48px] tw-h-[48px] tw-text-[1.8rem]{{else}}tw-w-[38px] tw-h-[38px] tw-text-2xl{{/if}} tw-flex tw-items-center tw-justify-center tw-font-alt tw-font-bold tw-text-[color:var(--wh40k-text-dark,#e8dcc8)] tw-leading-none tw-bg-[var(--wh40k-panel-bg-solid,rgba(45,40,35,0.9))] tw-border-2 tw-border-solid tw-border-[var(--wh40k-border-color-strong,rgba(212,175,55,0.5))] tw-rounded-full tw-shadow-[inset_0_1px_2px_var(--wh40k-shadow-soft,rgba(0,0,0,0.2)),0_2px_4px_var(--wh40k-shadow-soft,rgba(0,0,0,0.2))] tw-transition-all tw-duration-200 group-hover:tw-border-gold group-hover:tw-shadow-[0_0_8px_rgba(212,175,55,0.4)] group-hover:tw-scale-[1.08]">{{total}}</span>
+{{/if}}

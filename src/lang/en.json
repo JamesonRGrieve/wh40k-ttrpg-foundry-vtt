@@ -8370,7 +8370,9 @@
                 }
             },
             "Wounds": {
-                "Label": "Wounds"
+                "Label": "Wounds",
+                "Current": "Current wounds",
+                "Max": "Max wounds"
             },
             "Fatigue": {
                 "Label": "Fatigue",

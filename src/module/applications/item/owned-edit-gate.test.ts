@@ -38,4 +38,8 @@ describe('owned-edit gates (#571)', () => {
         expect(base).toContain('return this.#editMode && this.isEditable && this.#ownedEditAllowed;');
         expect(read('define-simple-item-sheet.ts')).toContain('opts.ownedEditGate ?? Base.OWNED_EDIT_GATE');
     });
+
+    it("gates only a character's own copy: an NPC's items are its stat block, edited freely by the GM", () => {
+        expect(read('base-item-sheet.ts')).toContain("const ownedByCharacter = this.item.actor?.type.endsWith('-character') ?? false;");
+    });
 });

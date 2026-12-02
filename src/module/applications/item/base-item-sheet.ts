@@ -193,9 +193,14 @@ export default class BaseItemSheet<TItem extends WH40KItemDocument = WH40KItemDo
      */
     static OWNED_EDIT_GATE: OwnedEditGate = 'none';
 
-    /** Whether this item may be edited under its owned-edit gate (always, unless an actor owns it). */
+    /**
+     * Whether this item may be edited under its owned-edit gate: always, unless a
+     * character owns it. The gate keeps a character's copy on the sanctioned path
+     * (#571); an NPC's items are its stat block, which the GM edits freely.
+     */
     get #ownedEditAllowed(): boolean {
-        return WH40KSettings.freeformOwnedGate(this.isOwnedByActor, (this.constructor as typeof BaseItemSheet).OWNED_EDIT_GATE);
+        const ownedByCharacter = this.item.actor?.type.endsWith('-character') ?? false;
+        return WH40KSettings.freeformOwnedGate(ownedByCharacter, (this.constructor as typeof BaseItemSheet).OWNED_EDIT_GATE);
     }
 
     /**

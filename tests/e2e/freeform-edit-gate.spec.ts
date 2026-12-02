@@ -51,9 +51,12 @@ test('freeform-off keeps the characteristic direct-edit input hidden in edit mod
             // The characteristic HUD renders (the panel my edit lives in) without throwing.
             const hudPresent = sheet.element?.querySelector('[data-characteristic]') != null;
 
-            // Enter edit mode. freeform-characters defaults OFF, so the gate stays closed.
-            sheet.element?.querySelector<HTMLElement>('[data-action="toggleEditMode"]')?.click();
-            await sheet.render({ force: true });
+            // Enter edit mode with the header's slide toggle. freeform-characters
+            // defaults OFF, so the gate stays closed.
+            const toggle = sheet.element?.querySelector<HTMLElement>('.window-header .mode-slider');
+            if (toggle === null || toggle === undefined) return { rendered, hudPresent, inputInEditMode: null, error: 'no edit-mode toggle in the window header' };
+            toggle.click();
+            await globalThis.wh40kE2E.settle(800);
             // The gate is asserted CLOSED (an absence): let the edit-mode render fully settle first.
             await globalThis.wh40kE2E.settle(250);
             const inputInEditMode = sheet.element?.querySelector('.wh40k-char-direct-input') != null;

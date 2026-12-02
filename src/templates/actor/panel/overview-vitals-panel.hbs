@@ -29,7 +29,24 @@
                          right margin; a second trailing auto-margin centred them. --}}
                     {{#> systems/wh40k-rpg/templates/actor/partial/vital-pip-row.hbs
                         icon="fa-heart" label=(localize "WH40K.Status.Wounds.Label")}}
+                        {{!-- In edit mode the readout becomes inputs. Max wounds is the stat
+                             block for an NPC; for a character it moves through the sanctioned
+                             path, so it also needs "Freeform Characters" (#571). --}}
+                        {{#if @root.inEditMode}}
+                        <span data-wh40k-hook="wounds-total" class="tw-inline-flex tw-items-center tw-gap-0.5 tw-text-[0.7rem] tw-font-bold tw-font-alt tw-text-[color:var(--color-text-secondary)] tw-whitespace-nowrap">
+                            <input type="number" name="system.wounds.value" value="{{system.wounds.value}}" min="0" data-dtype="Number"
+                                   aria-label="{{localize 'WH40K.Status.Wounds.Current'}}" title="{{localize 'WH40K.Status.Wounds.Current'}}"
+                                   class="tw-w-[3.2em] tw-h-[1.6em] tw-px-1 tw-text-center tw-text-[0.75rem]" />
+                            /
+                            {{#if (or @root.isNPC (isFreeformCharacters))}}
+                            <input type="number" name="system.wounds.max" value="{{system.wounds.max}}" min="0" data-dtype="Number"
+                                   aria-label="{{localize 'WH40K.Status.Wounds.Max'}}" title="{{localize 'WH40K.Status.Wounds.Max'}}"
+                                   class="tw-w-[3.2em] tw-h-[1.6em] tw-px-1 tw-text-center tw-text-[0.75rem]" />
+                            {{else}}{{system.wounds.max}}{{/if}}
+                        </span>
+                        {{else}}
                         <span data-wh40k-hook="wounds-total" class="tw-text-[0.7rem] tw-font-bold tw-font-alt tw-text-[color:var(--color-text-secondary)] tw-whitespace-nowrap">{{system.wounds.value}}/{{system.wounds.max}}</span>
+                        {{/if}}
                         {{> systems/wh40k-rpg/templates/actor/partial/pip-tracker-row
                             count=system.wounds.max
                             current=system.wounds.value

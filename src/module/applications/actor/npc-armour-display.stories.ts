@@ -122,3 +122,50 @@ export const AllLines: Story = {
         await Promise.all(wrappers.map(async (wrapper) => (wrapper === null ? Promise.resolve() : expectEveryLocation(wrapper, 8))));
     },
 };
+
+interface EditArgs extends PanelArgs {
+    inEditMode: boolean;
+    isNPC: boolean;
+    system: { armour: NpcArmour };
+}
+
+/** The armour inputs the silhouette shows in edit mode, by location. */
+function armourInputs(root: HTMLElement): Map<string, HTMLInputElement> {
+    return new Map([...root.querySelectorAll<HTMLInputElement>('input[data-armour-location]')].map((input) => [input.dataset['armourLocation'] ?? '', input]));
+}
+
+/**
+ * An NPC sheet in edit mode: every location's Armour Points is an input the GM types
+ * into, holding the stored AP (2), not the shown total with Toughness (5).
+ */
+export const NpcEditMode: StoryObj<EditArgs> = {
+    args: { ...panelArgs([], STAT_BLOCK), inEditMode: true, isNPC: true, system: { armour: STAT_BLOCK } },
+    render: (args) => renderSheet(armourZoneSrc, args),
+    play: async ({ canvasElement }) => {
+        const inputs = armourInputs(canvasElement);
+        await expect([...inputs.keys()].sort()).toEqual([...HIT_LOCATIONS].sort());
+        for (const [loc, input] of inputs) {
+            // eslint-disable-next-line no-await-in-loop -- one assertion per location, in order
+            await expect([input.name, input.value]).toEqual([`system.armour.locations.${loc}`, '2']);
+        }
+    },
+};
+
+/** An NPC in simple armour mode starts every location's input from its one value. */
+export const NpcEditModeSimpleArmour: StoryObj<EditArgs> = {
+    args: { ...panelArgs([], STAT_BLOCK), inEditMode: true, isNPC: true, system: { armour: { ...STAT_BLOCK, mode: 'simple', total: 4 } } },
+    render: (args) => renderSheet(armourZoneSrc, args),
+    play: async ({ canvasElement }) => {
+        await expect([...armourInputs(canvasElement).values()].map((input) => input.value)).toEqual(HIT_LOCATIONS.map(() => '4'));
+    },
+};
+
+/** A character sheet in edit mode keeps the totals: a character's armour comes from what it wears. */
+export const CharacterEditModeKeepsTotals: StoryObj<EditArgs> = {
+    args: { ...panelArgs([], STAT_BLOCK), inEditMode: true, isNPC: false, system: { armour: STAT_BLOCK } },
+    render: (args) => renderSheet(armourZoneSrc, args),
+    play: async ({ canvasElement }) => {
+        await expect(armourInputs(canvasElement).size).toBe(0);
+        await expectEveryLocation(canvasElement, 5);
+    },
+};

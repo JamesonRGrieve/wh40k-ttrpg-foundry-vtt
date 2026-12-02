@@ -39,6 +39,23 @@ describe('resolveArmourEdit', () => {
         expect(resolveArmourEdit(patch, derived({ authored: true }))).toBe(patch);
     });
 
+    it('switches a simple-mode NPC to per-location armour when a location is typed, the rest keeping the simple value', () => {
+        const simple = derived({ mode: 'simple', total: 4, authored: true });
+        expect(resolveArmourEdit({ locations: { head: 6 } }, simple)).toEqual({
+            mode: 'locations',
+            locations: { head: 6, body: 4, leftArm: 4, rightArm: 4, leftLeg: 4, rightLeg: 4 },
+        });
+        expect(resolveArmourEdit({ locations: { head: 6 } }, derived({ mode: 'simple', total: 4 }))).toEqual({
+            authored: true,
+            mode: 'locations',
+            locations: { head: 6, body: 4, leftArm: 4, rightArm: 4, leftLeg: 4, rightLeg: 4 },
+        });
+    });
+
+    it('leaves a per-location NPC in its mode', () => {
+        expect(resolveArmourEdit({ locations: { head: 6 } }, derived({ authored: true }))).toEqual({ locations: { head: 6 } });
+    });
+
     it('respects an explicit authored flag in the patch', () => {
         const patch = { total: 9, authored: false };
         expect(resolveArmourEdit(patch, derived())).toBe(patch);

@@ -396,9 +396,14 @@ export default class BaseActorSheet extends BaseActorSheetBase {
      */
     #editMode = false;
 
-    /** Edit-mode getter — gated by `isEditable` so non-owners can never edit. */
+    /**
+     * Edit mode, gated by `isEditable` so non-owners can never edit. On a sheet with
+     * the header's slide toggle (character, NPC) that toggle is the edit switch; the
+     * `toggleEditMode` action drives the others (vehicles, craft, loot).
+     */
     get inEditMode(): boolean {
-        return this.#editMode && this.isEditable;
+        const { MODES } = this.constructor as { MODES?: { EDIT: number } };
+        return (this.#editMode || (MODES !== undefined && this._mode === MODES.EDIT)) && this.isEditable;
     }
 
     /**
@@ -1601,18 +1606,6 @@ export default class BaseActorSheet extends BaseActorSheetBase {
         });
 
         this._bindDirectFormUpdates();
-
-        // Attach direct-update listeners for characteristic fields (bypasses form submission)
-        this.element.querySelectorAll('.wh40k-char-direct-input').forEach((el) => {
-            el.addEventListener('change', (event) => {
-                const target = event.target as HTMLInputElement;
-                const { characteristic, field, dtype } = target.dataset;
-                if (characteristic === undefined || characteristic === '' || field === undefined || field === '') return;
-                let value: string | number = target.value;
-                if (dtype === 'Number') value = Number(value) || 0;
-                void this.actor.update({ [`system.characteristics.${characteristic}.${field}`]: value });
-            });
-        });
 
         // Setup document update listener for visual feedback
         if (!this._updateListener) {

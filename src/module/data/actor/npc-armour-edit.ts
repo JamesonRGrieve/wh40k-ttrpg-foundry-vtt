@@ -60,8 +60,20 @@ function changesShownArmour(patch: NpcArmourPatch, shown: NpcArmour): boolean {
  * @returns {NpcArmourPatch | null}
  */
 export function resolveArmourEdit(patch: NpcArmourPatch, shown: NpcArmour): NpcArmourPatch | null {
-    if (shown.authored || patch.authored !== undefined) return patch;
-    return changesShownArmour(patch, shown) ? { ...patch, authored: true } : null;
+    if (shown.authored || patch.authored !== undefined) return toLocations(patch, shown);
+    return changesShownArmour(patch, shown) ? toLocations({ ...patch, authored: true }, shown) : null;
+}
+
+/**
+ * A location typed on an NPC in simple armour mode (one value everywhere) switches
+ * it to per-location armour: every other location keeps the simple value it showed,
+ * and the typed one takes its new value. Any other patch is returned as given.
+ */
+function toLocations(patch: NpcArmourPatch, shown: NpcArmour): NpcArmourPatch {
+    if (shown.mode !== 'simple' || patch.mode !== undefined || patch.locations === undefined) return patch;
+    const locations: Partial<Record<string, number>> = {};
+    for (const key of Object.keys(shown.locations)) locations[key] = shown.total;
+    return { ...patch, mode: 'locations', locations: { ...locations, ...patch.locations } };
 }
 
 /**
