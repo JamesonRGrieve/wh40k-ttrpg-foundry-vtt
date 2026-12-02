@@ -296,6 +296,40 @@ export const WeaponTargetDropdown: Story = {
     },
 };
 
+/**
+ * A player's target list with tokens it has not met: a token it does not own whose
+ * nameplate is not public, or one the GM hid in the turn order, is listed by its
+ * disposition, never by name.
+ */
+export const WeaponTargetDropdownUnmet: Story = {
+    args: baseContext({
+        rollName: 'Ballistic Skill Test',
+        rollSubtitle: 'Hand Cannon',
+        hasContextPanel: true,
+        isWeapon: true,
+        isRanged: true,
+        contextExpanded: true,
+        weapon: { name: 'Hand Cannon', img: 'icons/svg/item-bag.svg', isRanged: true },
+        hasCombat: true,
+        hasTarget: true,
+        targetName: 'Hostile',
+        combatants: [
+            { id: 'c1', name: 'Hostile', isSelected: true },
+            { id: 'c2', name: 'Neutral', isSelected: false },
+            { id: 'c3', name: 'Sister Augusta', isSelected: false },
+        ],
+        attackModes: [],
+        aimOptions: [],
+        rangeBrackets: [],
+        sizeOptions: [],
+        combatSituationals: [],
+    }),
+    play: async ({ canvasElement }) => {
+        const labels = [...canvasElement.querySelectorAll('select[name="targetCombatantId"] option')].map((o) => o.textContent.trim()).filter((t) => t !== '');
+        for (const label of ['Hostile', 'Neutral', 'Sister Augusta']) await expect(labels).toContain(label);
+    },
+};
+
 /** The skill-use chips for Tech-Use with Repair chosen (#432/#535). */
 const TECH_USE_USES = [
     { id: 'general', label: 'General Test', isSelected: false, needsTarget: false, modifier: 0, modifierLabel: '+0' },

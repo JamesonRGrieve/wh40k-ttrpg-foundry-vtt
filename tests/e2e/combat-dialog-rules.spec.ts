@@ -16,6 +16,9 @@ import { scaledMs } from './lib/timing';
  * - Shooting at a creature next to an ally selects "Engaged in Melee"; once that
  *   creature is dead it is out of the fight and the penalty goes.
  * - Outside combat the Target list offers the scene's tokens (no map click needed).
+ * - A player is not told the name of a token it does not own whose nameplate is not public:
+ *   the row reads Hostile / Neutral / Friendly by disposition. A combatant the GM hides in
+ *   the turn order reads the same way even with a public nameplate.
  *
  * Grid: 100 px = 1 m. The shooter stands at (300, 500); the target (hostile) 4 m east, with a
  * friendly ally on the square beside it, so the two are engaged in melee.
@@ -31,6 +34,8 @@ const COMBAT_DIALOG_FLOWS = [
     'into-melee-penalty',
     'dead-target-not-in-melee',
     'target-list-outside-combat',
+    'target-list-unmet-by-disposition',
+    'target-list-hidden-combatant',
 ] as const;
 type FlowName = (typeof COMBAT_DIALOG_FLOWS)[number];
 
@@ -68,8 +73,15 @@ interface DialogView {
  * Open the attack dialog for `weaponName` at `target`, read it, capture it as `shot`
  * when given, and close it without rolling.
  */
-async function readDialog(page: Page, firer: string, target: string | null, weaponName: string, shot: string | null = null): Promise<DialogView> {
-    const view = await openAndRead(page, firer, target, weaponName);
+async function readDialog(
+    page: Page,
+    firer: string,
+    target: string | null,
+    weaponName: string,
+    shot: string | null = null,
+    asPlayer = false,
+): Promise<DialogView> {
+    const view = await openAndRead(page, firer, target, weaponName, asPlayer);
     if (shot !== null) await snap(page, shot);
     await page.evaluate(async () => {
         const root = '/systems/wh40k-rpg/module';
@@ -84,10 +96,13 @@ async function readDialog(page: Page, firer: string, target: string | null, weap
     return view;
 }
 
-/** Open the attack dialog and read it, leaving it open. */
-async function openAndRead(page: Page, firer: string, target: string | null, weaponName: string): Promise<DialogView> {
+/**
+ * Open the attack dialog and read it, leaving it open. With `asPlayer` the dialog is built
+ * while this client's user reads as a player that owns none of the other tokens.
+ */
+async function openAndRead(page: Page, firer: string, target: string | null, weaponName: string, asPlayer = false): Promise<DialogView> {
     return page.evaluate(
-        async ({ firerId, targetId, weapon }) => {
+        async ({ firerId, targetId, weapon, player }) => {
             const root = '/systems/wh40k-rpg/module';
             interface DialogLike {
                 rendered: boolean;
@@ -102,8 +117,14 @@ async function openAndRead(page: Page, firer: string, target: string | null, wea
             const dialogModule = (await import(/* @vite-ignore */ `${root}/applications/prompts/unified-roll-dialog.js`)) as { default: new () => object };
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
             const g = globalThis as unknown as {
-                canvas: { tokens: { get: (id: string) => { actor: { items: { contents: Array<{ id: string; name: string }> } } | null } | undefined } };
+                canvas: {
+                    tokens: {
+                        get: (id: string) => { actor: { items: { contents: Array<{ id: string; name: string }> } } | null } | undefined;
+                        placeables: Array<{ id: string; document: object }>;
+                    };
+                };
                 foundry: { applications: { instances: Map<string, object> } };
+                game: { user: object };
             };
             const firerToken = g.canvas.tokens.get(firerId);
             const targetToken = targetId === null ? null : g.canvas.tokens.get(targetId) ?? null;
@@ -115,9 +136,22 @@ async function openAndRead(page: Page, firer: string, target: string | null, wea
                 }
                 return null;
             };
-            targeted.DHTargetedActionManager.performWeaponAttack(firerToken, targetToken, item);
-            await globalThis.wh40kE2E.pollUntil(() => findDialog()?.rendered === true, 15000);
-            await globalThis.wh40kE2E.settle(500);
+            // As a player: not a GM, and owning none of the other tokens on the scene.
+            const others = g.canvas.tokens.placeables.filter((p) => p.id !== firerId).map((p) => p.document);
+            if (player) {
+                Object.defineProperty(g.game.user, 'isGM', { get: () => false, configurable: true });
+                for (const doc of others) Object.defineProperty(doc, 'isOwner', { get: () => false, configurable: true });
+            }
+            try {
+                targeted.DHTargetedActionManager.performWeaponAttack(firerToken, targetToken, item);
+                await globalThis.wh40kE2E.pollUntil(() => findDialog()?.rendered === true, 15000);
+                await globalThis.wh40kE2E.settle(500);
+            } finally {
+                if (player) {
+                    delete (g.game.user as { isGM?: boolean }).isGM;
+                    for (const doc of others) delete (doc as { isOwner?: boolean }).isOwner;
+                }
+            }
             const dialog = findDialog();
             if (dialog === null) return { situationals: [], halfAimDisabled: false, targetOptions: ['no dialog'] };
             const view = {
@@ -129,12 +163,15 @@ async function openAndRead(page: Page, firer: string, target: string | null, wea
             };
             return view;
         },
-        { firerId: firer, targetId: target, weapon: weaponName },
+        { firerId: firer, targetId: target, weapon: weaponName, player: asPlayer },
     );
 }
 
 /** Run page-side setup against the system's own modules: start a combat, spend an action, set a stance, brace, mark dead. */
-async function act(page: Page, step: { kind: string; actorId?: string; tokenId?: string; sceneId?: string; tokenIds?: string[] }): Promise<string> {
+async function act(
+    page: Page,
+    step: { kind: string; actorId?: string; tokenId?: string; sceneId?: string; tokenIds?: string[]; mode?: number },
+): Promise<string> {
     return page.evaluate(async (s) => {
         const root = '/systems/wh40k-rpg/module';
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
@@ -144,12 +181,18 @@ async function act(page: Page, step: { kind: string; actorId?: string; tokenId?:
                     d: object,
                 ) => Promise<{ id: string; createEmbeddedDocuments: (t: string, d: object[]) => Promise<object[]>; startCombat: () => Promise<object> }>;
             };
-            game: { combats: { contents: Array<{ delete: () => Promise<object> }> } };
+            game: {
+                combats: { contents: Array<{ delete: () => Promise<object> }> };
+                combat: { combatants: { contents: Array<{ tokenId: string | null; update: (d: object) => Promise<object> }> } } | null;
+            };
             canvas: {
                 tokens: {
                     get: (id: string) =>
                         | {
-                              document: { setFlag: (s: string, k: string, v: boolean) => Promise<object> };
+                              document: {
+                                  setFlag: (s: string, k: string, v: boolean) => Promise<object>;
+                                  update: (d: object) => Promise<object>;
+                              };
                               actor: { toggleStatusEffect: (id: string, o: object) => Promise<object> } | null;
                           }
                         | undefined;
@@ -187,6 +230,14 @@ async function act(page: Page, step: { kind: string; actorId?: string; tokenId?:
             await g.canvas.tokens.get(s.tokenId ?? '')?.document.setFlag('wh40k-rpg', 'braced', true);
             return 'braced';
         }
+        if (s.kind === 'nameplate') {
+            await g.canvas.tokens.get(s.tokenId ?? '')?.document.update({ displayName: s.mode ?? 0 });
+            return 'nameplate';
+        }
+        if (s.kind === 'hideCombatant') {
+            await g.game.combat?.combatants.contents.find((c) => c.tokenId === s.tokenId)?.update({ hidden: true });
+            return 'hidden';
+        }
         if (s.kind === 'dead') {
             await g.canvas.tokens.get(s.tokenId ?? '')?.actor?.toggleStatusEffect('dead', { active: true, overlay: true });
             return 'dead';
@@ -220,7 +271,33 @@ test.describe.serial('combat rules in the attack dialog (Tier B)', () => {
                 `options ${JSON.stringify(free.targetOptions)}`,
             );
 
+            // --- A player is not told the name of a token it has not met -------------------------
+            // TOKEN_DISPLAY_MODES: NONE 0, ALWAYS 50.
+            await act(page, { kind: 'nameplate', tokenId: target, mode: 0 });
+            await act(page, { kind: 'nameplate', tokenId: brawler, mode: 0 });
+            await act(page, { kind: 'nameplate', tokenId: scene.tokens['ally'] ?? '', mode: 50 });
+            const unmet = await readDialog(page, shooter, null, 'Lasgun', 'combat-dialog-unknown-targets', true);
+            const masked = ['Hostile', 'Neutral', 'Friendly'];
+            pass(
+                'target-list-unmet-by-disposition',
+                unmet.targetOptions.some((o) => o.includes('Hostile')) &&
+                    !unmet.targetOptions.some((o) => o.includes('Dialog Target') || o.includes('Dialog Brawler')) &&
+                    unmet.targetOptions.some((o) => o.includes('Dialog Ally')) &&
+                    unmet.targetOptions.filter((o) => masked.some((m) => o.includes(m))).length >= 2,
+                `options ${JSON.stringify(unmet.targetOptions)}`,
+            );
+            await act(page, { kind: 'nameplate', tokenId: target, mode: 50 });
+
             await act(page, { kind: 'startCombat', sceneId: scene.sceneId, tokenIds: [shooter, target, scene.tokens['ally'] ?? '', brawler] });
+
+            // --- A combatant hidden in the turn order is not named, even with a public nameplate --
+            await act(page, { kind: 'hideCombatant', tokenId: target });
+            const hidden = await readDialog(page, shooter, null, 'Lasgun', 'combat-dialog-hidden-combatant', true);
+            pass(
+                'target-list-hidden-combatant',
+                hidden.targetOptions.some((o) => o.includes('Hostile')) && !hidden.targetOptions.some((o) => o.includes('Dialog Target')),
+                `options ${JSON.stringify(hidden.targetOptions)}`,
+            );
 
             // --- Into melee, then a dead target is out of the fight ----------------------------
             const engaged = await readDialog(page, shooter, target, 'Lasgun');

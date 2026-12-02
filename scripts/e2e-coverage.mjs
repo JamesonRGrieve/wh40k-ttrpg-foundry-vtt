@@ -999,6 +999,8 @@ const COMBAT_DIALOG_FLOWS = [
     'into-melee-penalty',
     'dead-target-not-in-melee',
     'target-list-outside-combat',
+    'target-list-unmet-by-disposition',
+    'target-list-hidden-combatant',
 ];
 recordDimension('combat-dialog.flow', covered['combat-dialog.flow'], COMBAT_DIALOG_FLOWS);
 

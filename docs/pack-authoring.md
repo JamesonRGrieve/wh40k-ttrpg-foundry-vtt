@@ -793,6 +793,17 @@ rollable `system.specialUses`). Each row is `{ name, description }` (HTML string
 Leave a line's branch `null` until that line's content is authored; do not copy one
 line's values into another.
 
+### Origin Skill Grant Levels
+
+Every skill an origin step grants (`system.grants.skills[].level`, including the
+rows inside a choice's options) takes one of the levels the `originPath`
+DataModel accepts: `known`, `trained`, `plus10`, `experienced`, `plus20`,
+`veteran`, `plus30`. Anything else, `basic` included, fails the DataModel's
+validation when the origin loads, so the content gate
+(`scripts/validate-pack-schema.mjs`) rejects it at authoring time. A line whose
+book grants a skill "as a basic skill" leaves the row out: an untrained basic
+skill is already on every character.
+
 ### Career Advancement Tables
 
 A career origin (`type: "originPath"`, a career step) on a **career-based line**
