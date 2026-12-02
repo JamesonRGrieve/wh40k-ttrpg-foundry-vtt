@@ -326,7 +326,7 @@ export const WeaponTargetDropdownUnmet: Story = {
     }),
     play: async ({ canvasElement }) => {
         const labels = [...canvasElement.querySelectorAll('select[name="targetCombatantId"] option')].map((o) => o.textContent.trim()).filter((t) => t !== '');
-        for (const label of ['Hostile', 'Neutral', 'Sister Augusta']) await expect(labels).toContain(label);
+        await expect(labels).toEqual(expect.arrayContaining(['Hostile', 'Neutral', 'Sister Augusta']));
     },
 };
 
