@@ -45,7 +45,7 @@ interface StubDoc {
                 hostNames?: string[];
                 excludedHostNames?: string[];
                 fromRank?: number;
-                requirements?: unknown[];
+                requirements?: Array<{ type?: string; key?: string; value?: number; max?: number } | null>;
                 requirementsText?: string;
             } | null;
         } | null;
@@ -297,7 +297,10 @@ describe('alternative careers (DH1)', () => {
     const career = (name: string, identifier: string, uuid = ''): StubDoc => ({
         uuid,
         name,
-        system: { identifier, careerAdvancement: { ranks: [{ rank: 1, title: 'Rank 1', advances: [{ name: 'Awareness', cost: 100, type: 'skill', prerequisites: [] }] }] } },
+        system: {
+            identifier,
+            careerAdvancement: { ranks: [{ rank: 1, title: 'Rank 1', advances: [{ name: 'Awareness', cost: 100, type: 'skill', prerequisites: [] }] }] },
+        },
     });
     const alternative = (alternativeTo: NonNullable<NonNullable<NonNullable<StubDoc['system']>['careerAdvancement']>['alternativeTo']>): StubDoc => ({
         name: 'Templar Calix',
@@ -318,14 +321,18 @@ describe('alternative careers (DH1)', () => {
     const GUARDSMAN = career('Guardsman', 'guardsman');
 
     it('is merged onto the host named by UUID, not listed as a career of its own', async () => {
-        await build([PSYKER, GUARDSMAN, alternative({ hosts: ['Compendium.wh40k-rpg.dh1-core-origins-careers.Item.psyker0000000001'], fromRank: 4, requirementsText: 'Psyker, rank 4' })]);
+        await build([
+            PSYKER,
+            GUARDSMAN,
+            alternative({ hosts: ['Compendium.wh40k-rpg.dh1-core-origins-careers.Item.psyker0000000001'], fromRank: 4, requirementsText: 'Psyker, rank 4' }),
+        ]);
         expect(Object.keys(getCareerAdvancementRegistry('dh1')).sort()).toEqual(['guardsman', 'imperial-psyker']);
-        const [calix] = careerOf('imperial-psyker', 'dh1').ALTERNATIVES;
+        const calix = careerOf('imperial-psyker', 'dh1').ALTERNATIVES.at(0);
         expect(calix?.key).toBe('templar-calix');
         expect(calix?.fromRank).toBe(4);
         expect(calix?.requirementsText).toBe('Psyker, rank 4');
         expect(calix?.ranks.map((r) => r.rank)).toEqual([4]);
-        expect(calix?.costs['weaponSkill']?.simple).toBe(100);
+        expect(calix?.costs).toEqual({ weaponSkill: { simple: 100, intermediate: 250, trained: 500, expert: 750 } });
         expect(careerOf('guardsman', 'dh1').ALTERNATIVES).toEqual([]);
     });
 
@@ -349,7 +356,7 @@ describe('alternative careers (DH1)', () => {
                 requirements: [{ type: 'insanity', key: 'insanity', max: 9 }, { type: 'bogus', key: 'x' }, null, { type: 'talent', key: 'Psy Rating' }],
             }),
         ]);
-        expect(careerOf('imperial-psyker', 'dh1').ALTERNATIVES[0]?.requirements).toEqual([
+        expect(careerOf('imperial-psyker', 'dh1').ALTERNATIVES.at(0)?.requirements).toEqual([
             { type: 'insanity', key: 'insanity', max: 9 },
             { type: 'talent', key: 'Psy Rating' },
         ]);
@@ -369,7 +376,10 @@ describe('an RT alternative career', () => {
         const rogueTrader: StubDoc = { uuid: '', name: 'Rogue Trader', system: { identifier: 'rogue-trader', careerAdvancement: { ranks: [] } } };
         const alternativeDoc: StubDoc = {
             name: 'Explorer of the Expanse',
-            system: { identifier: 'explorer-of-the-expanse', careerAdvancement: { ranks: [{ rank: 3, advances: [] }], alternativeTo: { hostNames: ['*'], fromRank: 3 } } },
+            system: {
+                identifier: 'explorer-of-the-expanse',
+                careerAdvancement: { ranks: [{ rank: 3, advances: [] }], alternativeTo: { hostNames: ['*'], fromRank: 3 } },
+            },
         };
         vi.stubGlobal('game', { packs: [packWith([rogueTrader, alternativeDoc], 'rt')] });
         await buildCareerAdvancementIndex();

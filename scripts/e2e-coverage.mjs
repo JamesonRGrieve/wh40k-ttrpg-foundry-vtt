@@ -751,6 +751,11 @@ recordDimension('npc-custom-stats.flow', covered['npc-custom-stats.flow'], NPC_C
 const NPC_SHEET_EDIT_FLOWS = ['hostile-npc', 'friendly-base-actor-npc', 'dh1-npc', 'owned-item', 'after-reload', 'second-client'];
 recordDimension('npc-sheet-edits.flow', covered['npc-sheet-edits.flow'], NPC_SHEET_EDIT_FLOWS);
 
+// A DH1 character takes an alternative career, tests/e2e/alternative-careers.spec.ts.
+// Keep in sync with ALTERNATIVE_CAREER_FLOWS there.
+const ALTERNATIVE_CAREER_FLOWS = ['listed-for-host', 'closed-by-requirement', 'taken-at-rank', 'advances-replaced'];
+recordDimension('alternative-careers.flow', covered['alternative-careers.flow'], ALTERNATIVE_CAREER_FLOWS);
+
 // Every ringed token draws its ring on the bust's edge, tests/e2e/ring-subject-scale.spec.ts.
 // Keep in sync with RING_SUBJECT_SCALE_FLOWS there.
 const RING_SUBJECT_SCALE_FLOWS = ['actor-created-at-bust-scale', 'token-created-at-bust-scale', 'ring-switched-on-at-bust-scale', 'chosen-scale-kept'];

@@ -58,11 +58,15 @@ function actorBranches(actor: SystemConfigActor): readonly string[] {
 function actorAlternatives(actor: SystemConfigActor): Array<{ identifier: string; rank: number }> {
     const taken = actor.system.alternativeCareers;
     if (!Array.isArray(taken)) return [];
-    return taken.flatMap((entry) => {
-        if (typeof entry !== 'object' || entry === null) return [];
-        const { identifier, rank } = entry as { identifier?: unknown; rank?: unknown };
-        return typeof identifier === 'string' && typeof rank === 'number' ? [{ identifier, rank }] : [];
-    });
+    return taken.filter(
+        (entry): entry is { identifier: string; rank: number } =>
+            typeof entry === 'object' &&
+            entry !== null &&
+            'identifier' in entry &&
+            typeof entry.identifier === 'string' &&
+            'rank' in entry &&
+            typeof entry.rank === 'number',
+    );
 }
 
 /** The alternative of `career` the actor took, if any. */
@@ -244,7 +248,11 @@ export abstract class CareerBasedSystemConfig extends BaseSystemConfig {
         const career = this.getCareerRegistry()[careerKey] as CareerEntry | undefined;
         const rank = this.effectiveRank(actor);
         const chosen = actorBranches(actor);
-        const branched = (career?.RANKS ?? []).filter((entry) => entry.rank <= rank && entry.branch !== undefined && entry.branch !== '');
+        // A taken alternative career replaces the career from its rank, branch points included.
+        const replacedFrom = takenAlternative(career, actor)?.rank ?? Infinity;
+        const branched = (career?.RANKS ?? []).filter(
+            (entry) => entry.rank <= rank && entry.rank < replacedFrom && entry.branch !== undefined && entry.branch !== '',
+        );
         const ranksWithChoice = [...new Set(branched.map((entry) => entry.rank))].sort((a, b) => a - b);
         for (const atRank of ranksWithChoice) {
             const options = branched.filter((entry) => entry.rank === atRank);

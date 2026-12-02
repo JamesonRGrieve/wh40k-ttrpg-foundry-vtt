@@ -857,11 +857,43 @@ system.careerAdvancement = {
   character who owns that elite advance buys from it as well. Sources are found
   by the origin's `identifier`, so a book-prefixed one (`salvation-demagogue`)
   needs nothing extra.
+- **Alternative careers.** A career a character can switch to from a rank of
+  another career (DH1's Templar Calix, RT's alternative ranks) is its own
+  career originPath with its own `ranks` and, when it prints them, its own
+  `characteristicCosts` (only the characteristics whose costs change). It
+  also carries `alternativeTo`, which a normal career leaves `null`:
+
+  ```json
+  system.careerAdvancement.alternativeTo = {
+    "hosts": ["Compendium.wh40k-rpg.<pack>.Item.<id>"],
+    "hostNames": ["Imperial Psyker"],
+    "excludedHostNames": [],
+    "fromRank": 4,
+    "requirements": [{ "type": "insanity", "key": "insanity", "max": 9 }],
+    "requirementsText": "<the requirements as printed>"
+  }
+  ```
+
+  - `hosts` names the careers it replaces by UUID; `hostNames` names them by
+    printed name or identifier, for content that can't know another book's ids.
+    A name matches regardless of case, punctuation and plural ("Guardsmen" is
+    the Guardsman). `"*"` in `hostNames` opens it to every career, less any in
+    `excludedHostNames`.
+  - `fromRank` is the first host rank it can be taken at, and its `ranks` are
+    numbered on the host's scale (one that opens at rank 4 starts at rank 4).
+    Leave `branch` blank.
+  - `requirements` uses the prerequisite shape below; `requirementsText` keeps
+    the printed sentence for anything the list can't hold. The GM sees both.
+  - It is not listed as a career. Advancement offers it to a character of a
+    host career once the rank and requirements are met; taking it records the
+    rank (`system.alternativeCareers`), and from that rank on its advances and
+    costs replace the host's.
 - **Prerequisite types:** `characteristic` (`key` a characteristic, `value` its
   minimum total), `skill` (`key` the skill, `value` 10 / 20 for +10 / +20),
   `talent` (`key` an owned talent's name), `influence` (`value` the minimum
-  Influence), `psyRating` (`value` the minimum psy rating, `key` ""), and
-  `origin` / `notOrigin` (`key` an origin document's UUID).
+  Influence), `psyRating` (`value` the minimum psy rating, `key` ""),
+  `origin` / `notOrigin` (`key` an origin document's UUID), and `insanity` /
+  `corruption` (`max` the most points allowed, `key` unused).
 
 ---
 

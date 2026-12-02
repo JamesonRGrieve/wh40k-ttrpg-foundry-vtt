@@ -41,6 +41,8 @@ interface CharacteristicRow {
 interface Args {
     _gameSystemId: string;
     branchChoice?: { rank: number; options: Array<{ branch: string; title: string }> } | null;
+    alternatives?: Array<{ key: string; name: string; fromRank: number; requirementsText: string; unmet: string[]; canTake: boolean }>;
+    alternativeCareer?: { name: string; rank: number } | null;
     hasCareer: boolean;
     originCareerName: string | null;
     xp: { total: number; used: number; available: number; usedPercent: number };
@@ -153,6 +155,51 @@ export const BranchChoice: Story = {
         const buttons = [...canvasElement.querySelectorAll<HTMLElement>('[data-action="chooseCareerBranch"]')];
         await expect(buttons.map((button) => button.textContent.trim())).toEqual(['Assault Veteran', 'Lieutenant', 'Scout']);
         await expect(buttons.map((button) => button.dataset['branch'])).toEqual(['assault-veteran', 'lieutenant', 'scout']);
+    },
+};
+
+/**
+ * A DH1 Imperial Psyker's alternative careers: one the character can take now, and
+ * one still closed by its opening rank and a Corruption ceiling, each reason shown.
+ */
+export const AlternativeCareers: Story = {
+    args: {
+        _gameSystemId: 'dh1',
+        originCareerName: 'Imperial Psyker',
+        alternatives: [
+            { key: 'templar-calix', name: 'Templar Calix', fromRank: 4, requirementsText: 'Imperial Psyker, rank 4 or higher', unmet: [], canTake: true },
+            {
+                key: 'primaris-psyker',
+                name: 'Primaris Psyker',
+                fromRank: 6,
+                requirementsText: '',
+                unmet: ['Opens at rank 6', 'Requires Corruption of 9 or less (current: 12)'],
+                canTake: false,
+            },
+        ],
+    },
+    play: async ({ canvasElement }) => {
+        const take = (key: string): HTMLButtonElement | null => canvasElement.querySelector(`[data-action="takeAlternativeCareer"][data-alternative="${key}"]`);
+        await expect(take('templar-calix')?.disabled).toBe(false);
+        await expect(take('primaris-psyker')?.disabled).toBe(true);
+        const closedRow = canvasElement.querySelector('[data-alternative-row="primaris-psyker"]')?.textContent ?? '';
+        await expect(closedRow).toContain('Opens at rank 6');
+        await expect(closedRow).toContain('Requires Corruption of 9 or less (current: 12)');
+        await expect(canvasElement.querySelector('[data-alternative-row="templar-calix"]')?.textContent).toContain('Imperial Psyker, rank 4 or higher');
+    },
+};
+
+/** Once one is taken, the dialog names it and the rank it was taken at, and offers no others. */
+export const AlternativeCareerTaken: Story = {
+    args: {
+        _gameSystemId: 'dh1',
+        originCareerName: 'Imperial Psyker',
+        alternatives: [],
+        alternativeCareer: { name: 'Templar Calix', rank: 4 },
+    },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelectorAll('[data-action="takeAlternativeCareer"]').length).toBe(0);
+        await expect(canvasElement.querySelector('[data-wh40k-hook="adv__alternative-taken"]')).not.toBeNull();
     },
 };
 

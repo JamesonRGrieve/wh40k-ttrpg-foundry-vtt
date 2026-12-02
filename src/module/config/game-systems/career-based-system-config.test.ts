@@ -72,10 +72,15 @@ describe('career advances by rank (operator ruling 2026-11-14)', () => {
     });
 });
 
+/** A career-based line's config, narrowed (its branch and alternative-career methods are its own). */
+function careerConfig(line: string): CareerBasedSystemConfig {
+    const config = SystemConfigRegistry.get(line);
+    if (!(config instanceof CareerBasedSystemConfig)) throw new Error(`${line} is not a career-based line`);
+    return config;
+}
+
 describe('career branches (operator ruling 2026-11-15: the player picks the path in Advancement)', () => {
-    const config = SystemConfigRegistry.get('dh1');
-    if (!(config instanceof CareerBasedSystemConfig)) throw new Error('DH1 is a career-based line');
-    const dh1 = config;
+    const dh1 = careerConfig('dh1');
 
     it('offers a branched rank only on the chosen path', () => {
         setCareerAdvancementsForTesting({ guardsman: GUARDSMAN }, 'dh1');
@@ -177,7 +182,7 @@ describe('career rank from experience (operator ruling 2026-11-16)', () => {
 });
 
 describe('alternative careers (DH1): taken from a rank, they replace the career from there', () => {
-    const dh1 = SystemConfigRegistry.get('dh1');
+    const dh1 = careerConfig('dh1');
     const CALIX = {
         key: 'templar-calix',
         name: 'Templar Calix',
@@ -222,6 +227,16 @@ describe('alternative careers (DH1): taken from a rank, they replace the career 
     it('keeps the career before the rank it was taken at, when taken late', () => {
         setCareerAdvancementsForTesting({ adept: PSYKER_HOST }, 'dh1');
         expect(dh1.getAvailableAdvances(adept(3, [{ identifier: 'templar-calix', rank: 3 }])).map((a) => a.name)).toEqual(['Literacy', 'Inquiry', 'Parry']);
+    });
+
+    it("asks for none of the career's branch points from the rank it was taken at", () => {
+        const branching: CareerTable = {
+            ...PSYKER_HOST,
+            RANKS: [...PSYKER_HOST.RANKS, { rank: 3, branch: 'scholar', title: 'Scholar', minXp: 1000, advances: [advance('Logic')] }],
+        };
+        setCareerAdvancementsForTesting({ adept: branching }, 'dh1');
+        expect(dh1.pendingCareerBranch(adept(3))).not.toBeNull();
+        expect(dh1.pendingCareerBranch(adept(3, [{ identifier: 'templar-calix', rank: 2 }]))).toBeNull();
     });
 
     it("prices the characteristics it lists at its costs, and the rest at the career's", () => {

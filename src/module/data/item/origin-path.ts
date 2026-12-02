@@ -134,7 +134,7 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
             hostNames: string[];
             excludedHostNames: string[];
             fromRank: number;
-            requirements: Array<Record<string, unknown>>;
+            requirements: Array<{ type: string; key: string; value?: number; max?: number }>;
             requirementsText: string;
         } | null;
     } | null;
@@ -434,7 +434,10 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
                             // which cannot know another book's ids). '*' is any career.
                             hostNames: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: false, initial: [] }),
                             // With '*': the careers it is not open to.
-                            excludedHostNames: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: false, initial: [] }),
+                            excludedHostNames: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), {
+                                required: false,
+                                initial: [],
+                            }),
                             // The first host rank a character can take it at.
                             fromRank: new fields.NumberField({ required: true, initial: 1, min: 1, integer: true }),
                             // Entry requirements, in the advance prerequisite shape.

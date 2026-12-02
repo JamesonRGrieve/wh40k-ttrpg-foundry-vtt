@@ -157,13 +157,21 @@ type RawAdvance = {
     prerequisites?: Prerequisite[];
 };
 
+/** One authored entry requirement, as the pack stores it (checked before use). */
+interface RawRequirement {
+    type?: string;
+    key?: string;
+    value?: number;
+    max?: number;
+}
+
 /** Raw `careerAdvancement.alternativeTo` on an alternative career. */
 interface RawAlternativeTo {
     hosts?: string[];
     hostNames?: string[];
     excludedHostNames?: string[];
     fromRank?: number;
-    requirements?: unknown[];
+    requirements?: Array<RawRequirement | null>;
     requirementsText?: string;
 }
 
@@ -294,17 +302,27 @@ function buildCareerTable(key: string, name: string, raw: RawCareerAdvancement):
 }
 
 /** The prerequisite types an alternative career's requirements can carry. */
-const REQUIREMENT_TYPES: ReadonlySet<string> = new Set(['characteristic', 'skill', 'talent', 'influence', 'psyRating', 'origin', 'notOrigin', 'insanity', 'corruption']);
+const REQUIREMENT_TYPES: ReadonlySet<string> = new Set([
+    'characteristic',
+    'skill',
+    'talent',
+    'influence',
+    'psyRating',
+    'origin',
+    'notOrigin',
+    'insanity',
+    'corruption',
+]);
 
 function isRequirementType(type: string): type is Prerequisite['type'] {
     return REQUIREMENT_TYPES.has(type);
 }
 
 /** An authored requirement in the prerequisite shape, or null when it is malformed. */
-function normalizeRequirement(raw: unknown): Prerequisite | null {
-    if (typeof raw !== 'object' || raw === null) return null;
-    const { type, key, value, max } = raw as { type?: unknown; key?: unknown; value?: unknown; max?: unknown };
-    if (typeof type !== 'string' || !isRequirementType(type) || typeof key !== 'string') return null;
+function normalizeRequirement(raw: RawRequirement | null): Prerequisite | null {
+    if (raw === null) return null;
+    const { type, key, value, max } = raw;
+    if (type === undefined || !isRequirementType(type) || key === undefined) return null;
     const requirement: Prerequisite = { type, key };
     if (typeof value === 'number' && Number.isFinite(value)) requirement.value = value;
     if (typeof max === 'number' && Number.isFinite(max)) requirement.max = max;
@@ -386,7 +404,8 @@ export async function buildCareerAdvancementIndex(): Promise<void> {
                 // An alternative career is offered from its hosts, not as a career of its own,
                 // so it keeps its own identifier on every line (RT's legacy keys are careers only).
                 if (raw.alternativeTo != null) {
-                    if (!alternatives.some((entry) => entry.key === identifier)) alternatives.push({ key: identifier, name: docName, raw, alternativeTo: raw.alternativeTo });
+                    if (!alternatives.some((entry) => entry.key === identifier))
+                        alternatives.push({ key: identifier, name: docName, raw, alternativeTo: raw.alternativeTo });
                     continue;
                 }
                 const key = line === LEGACY_KEY_LINE ? IDENTIFIER_TO_KEY[identifier] : identifier;

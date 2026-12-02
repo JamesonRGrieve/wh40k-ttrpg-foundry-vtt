@@ -1541,7 +1541,7 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
         const careerConfig = this.#getCareerConfig(this.#getSystemConfig());
         if (key === undefined || key === '' || careerConfig === null) return;
         const view = this.#alternativeCareerViews(careerConfig).find((entry) => entry.key === key);
-        if (view === undefined || !view.canTake) return;
+        if (view?.canTake !== true) return;
         const rank = careerConfig.effectiveRank(this.actor);
         const confirmed = await ConfirmationDialog.confirm({
             title: game.i18n.localize('WH40K.Advancement.Title'),
