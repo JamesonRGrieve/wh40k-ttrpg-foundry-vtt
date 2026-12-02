@@ -224,8 +224,8 @@ export default class NPCSheet extends CharacterSheet {
     // eslint-disable-next-line no-restricted-syntax -- boundary: ApplicationV2.render options shape is mixin-erased to Record<string,unknown>.
     declare render: (options?: Record<string, unknown> | boolean) => Promise<this>;
 
-    /** NPC sheets default to EDIT mode for GM convenience. */
-    override _mode = 2;
+    // NPC sheets open in play mode, like every sheet; the header toggle edits the stat
+    // block (operator, 2026-12-02: edit mode now turns it into inputs).
 
     /** NPCs hold talents without an XP economy: a dropped talent lands directly. */
     protected override _buysTalentsWithXp(): boolean {
