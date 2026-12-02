@@ -140,7 +140,8 @@ async function cleanup(page: Page): Promise<void> {
     await page.evaluate(async (prefix: string) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
         const g = globalThis as unknown as Globals;
-        for (const app of g.foundry.applications.instances.values()) await app.close();
+        // Only document sheets: closing every application also closes core UI (the sidebar).
+        for (const app of g.foundry.applications.instances.values()) if ('document' in app) await app.close();
         await Promise.all(g.game.actors.filter((a) => a.name.startsWith(prefix)).map(async (a) => a.delete()));
         await Promise.all(g.game.items.filter((i) => i.name.startsWith(prefix)).map(async (i) => i.delete()));
     }, PREFIX);
