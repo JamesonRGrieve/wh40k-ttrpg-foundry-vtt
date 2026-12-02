@@ -82,7 +82,16 @@ async function readDialog(
     asPlayer = false,
 ): Promise<DialogView> {
     const view = await openAndRead(page, firer, target, weaponName, asPlayer);
-    if (shot !== null) await snap(page, shot);
+    if (shot !== null) {
+        // A player's capture is about the target names, which a closed dropdown hides:
+        // show the list open, as a listbox, so the screenshot carries the labels.
+        if (asPlayer) {
+            await page.evaluate(() => {
+                for (const select of document.querySelectorAll<HTMLSelectElement>('select[name="targetCombatantId"]')) select.size = select.options.length;
+            });
+        }
+        await snap(page, shot);
+    }
     await page.evaluate(async () => {
         const root = '/systems/wh40k-rpg/module';
         const dialogs = (await import(/* @vite-ignore */ `${root}/applications/prompts/unified-roll-dialog.js`)) as {
