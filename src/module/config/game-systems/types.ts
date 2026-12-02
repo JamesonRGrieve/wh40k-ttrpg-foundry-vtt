@@ -129,11 +129,15 @@ export interface AdvanceOption {
  * - `influence`: `value` the minimum Influence (`key` unused).
  * - `origin` / `notOrigin`: `key` the compendium UUID of an origin-path document
  *   (an elite advance, a background) the character must, or must not, own.
+ * - `insanity` / `corruption`: `max` the most Insanity or Corruption Points the
+ *   character may hold (`key` unused).
  */
 export interface Prerequisite {
-    type: 'characteristic' | 'skill' | 'talent' | 'influence' | 'psyRating' | 'origin' | 'notOrigin';
+    type: 'characteristic' | 'skill' | 'talent' | 'influence' | 'psyRating' | 'origin' | 'notOrigin' | 'insanity' | 'corruption';
     key: string;
     value?: number;
+    /** The highest value allowed, for a ceiling (`insanity`, `corruption`). */
+    max?: number;
 }
 
 /** Chaos alignment values for Black Crusade */
@@ -277,6 +281,8 @@ export interface SystemConfigActor {
         rank?: unknown;
         // eslint-disable-next-line no-restricted-syntax -- boundary: only the character DataModels declare `careerBranches`; the others carry it under their open index signature
         careerBranches?: unknown;
+        // eslint-disable-next-line no-restricted-syntax -- boundary: only the character DataModels declare `alternativeCareers`; the others carry it under their open index signature
+        alternativeCareers?: unknown;
         // eslint-disable-next-line no-restricted-syntax -- boundary: only the character DataModels declare `rankOverride`; the others carry it under their open index signature
         rankOverride?: unknown;
         experience?: { total?: number | undefined } | undefined;

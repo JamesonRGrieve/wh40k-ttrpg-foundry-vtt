@@ -27,6 +27,7 @@ const ROGUE_TRADER: CareerTable = {
         { name: 'Air of Authority', cost: 100, type: 'talent', prerequisites: [{ type: 'characteristic', key: 'fellowship', value: 30 }] },
     ],
     RANKS: [],
+    ALTERNATIVES: [],
     TIER_ORDER: ['simple', 'intermediate', 'trained', 'expert'],
 };
 
@@ -35,6 +36,7 @@ const ARCH_MILITANT: CareerTable = {
     CHARACTERISTIC_COSTS: { weaponSkill: { simple: 250, intermediate: 500, trained: 750, expert: 1000 } },
     RANK_1_ADVANCES: [{ name: 'Sound Constitution', cost: 200, type: 'talent', prerequisites: [] }],
     RANKS: [],
+    ALTERNATIVES: [],
     TIER_ORDER: ['simple', 'intermediate', 'trained', 'expert'],
 };
 

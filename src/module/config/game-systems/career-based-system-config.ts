@@ -11,13 +11,35 @@
 import { isStoredRank, rankForExperience } from '../../rules/career-rank.ts';
 import type { UntrainedSkillRules } from '../../rules/untrained-skill.ts';
 import { BaseSystemConfig } from './base-system-config.ts';
-import type { SkillRankDef, CharacteristicTierDef, AdvanceCostResult, AdvanceOption, SystemConfigActor } from './types.ts';
+import type { SkillRankDef, CharacteristicTierDef, AdvanceCostResult, AdvanceOption, Prerequisite, SystemConfigActor } from './types.ts';
+
+type CharacteristicCosts = { [charKey: string]: { [tier: string]: number | undefined } };
+type CareerRankEntry = { rank: number; branch?: string; title?: string; minXp?: number | null; advances: AdvanceOption[] };
+
+/** An alternative career a career can switch to (DH1), as the career registry holds it. */
+export interface CareerAlternative {
+    key: string;
+    name: string;
+    fromRank: number;
+    requirements: Prerequisite[];
+    requirementsText: string;
+    ranks: readonly CareerRankEntry[];
+    costs: CharacteristicCosts;
+}
 
 interface CareerEntry {
-    CHARACTERISTIC_COSTS?: { [charKey: string]: { [tier: string]: number | undefined } };
+    CHARACTERISTIC_COSTS?: CharacteristicCosts;
     RANK_1_ADVANCES?: AdvanceOption[];
     /** Every authored rank's advances (operator ruling 2026-11-14: every rank). */
-    RANKS?: ReadonlyArray<{ rank: number; branch?: string; title?: string; minXp?: number | null; advances: AdvanceOption[] }>;
+    RANKS?: readonly CareerRankEntry[];
+    /** The alternative careers it can switch to. */
+    ALTERNATIVES?: readonly CareerAlternative[];
+}
+
+/** An alternative career the actor took, with the rank it took it at. */
+interface TakenAlternative {
+    alternative: CareerAlternative;
+    rank: number;
 }
 
 /** A branch point the actor has reached but not chosen: the rank and the paths it offers. */
@@ -30,6 +52,31 @@ export interface CareerBranchChoice {
 function actorBranches(actor: SystemConfigActor): readonly string[] {
     const branches = actor.system.careerBranches;
     return Array.isArray(branches) ? branches.filter((branch): branch is string => typeof branch === 'string') : [];
+}
+
+/** The alternative careers the actor took: each identifier with the rank it was taken at. */
+function actorAlternatives(actor: SystemConfigActor): Array<{ identifier: string; rank: number }> {
+    const taken = actor.system.alternativeCareers;
+    if (!Array.isArray(taken)) return [];
+    return taken.flatMap((entry) => {
+        if (typeof entry !== 'object' || entry === null) return [];
+        const { identifier, rank } = entry as { identifier?: unknown; rank?: unknown };
+        return typeof identifier === 'string' && typeof rank === 'number' ? [{ identifier, rank }] : [];
+    });
+}
+
+/** The alternative of `career` the actor took, if any. */
+function takenAlternative(career: CareerEntry | undefined, actor: SystemConfigActor): TakenAlternative | null {
+    for (const { identifier, rank } of actorAlternatives(actor)) {
+        const alternative = career?.ALTERNATIVES?.find((entry) => entry.key === identifier);
+        if (alternative !== undefined) return { alternative, rank };
+    }
+    return null;
+}
+
+/** Whether a rank entry is on a path the character is on: unbranched, or a branch it chose. */
+function onChosenPath(entry: CareerRankEntry, chosen: readonly string[]): boolean {
+    return entry.branch === undefined || entry.branch === '' || chosen.includes(entry.branch);
 }
 
 export abstract class CareerBasedSystemConfig extends BaseSystemConfig {
@@ -81,7 +128,9 @@ export abstract class CareerBasedSystemConfig extends BaseSystemConfig {
         const tierKey = tiers[currentTier];
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- noUncheckedIndexedAccess guard: tiers[currentTier] is string | undefined at runtime
         if (tierKey === undefined) return null;
-        const cost = career?.CHARACTERISTIC_COSTS?.[charKey]?.[tierKey];
+        // A taken alternative career's costs replace the career's for the characteristics it lists.
+        const alternativeCosts = takenAlternative(career, actor)?.alternative.costs[charKey];
+        const cost = (alternativeCosts ?? career?.CHARACTERISTIC_COSTS?.[charKey])?.[tierKey];
         if (cost === undefined) return null;
 
         return { cost, tier: tierKey };
@@ -152,10 +201,36 @@ export abstract class CareerBasedSystemConfig extends BaseSystemConfig {
             // one with only a rank-1 list offers that.
             if (ranks.length === 0) return career?.RANK_1_ADVANCES ?? [];
             // A branched rank offers its advances only on the path the character chose.
-            return ranks
-                .filter((entry) => entry.rank <= rank && (entry.branch === undefined || entry.branch === '' || chosen.includes(entry.branch)))
-                .flatMap((entry) => entry.advances);
+            const own = ranks.filter((entry) => entry.rank <= rank && onChosenPath(entry, chosen));
+            const taken = takenAlternative(career, actor);
+            if (taken === null) return own.flatMap((entry) => entry.advances);
+            // From the rank it was taken at, a taken alternative career's ranks replace the career's.
+            const before = own.filter((entry) => entry.rank < taken.rank);
+            const after = taken.alternative.ranks.filter((entry) => entry.rank >= taken.rank && entry.rank <= rank && onChosenPath(entry, chosen));
+            return [...before, ...after].flatMap((entry) => entry.advances);
         });
+    }
+
+    /**
+     * The alternative careers the actor's career can switch to, while it has taken
+     * none: each with whether the actor has reached the rank it opens at. Its entry
+     * requirements are the caller's to check. Empty for a career with none.
+     */
+    alternativeCareers(actor: SystemConfigActor): Array<{ alternative: CareerAlternative; rankReached: boolean }> {
+        const careerKey = this.resolveCareerKey(actor);
+        if (careerKey === null || careerKey === '') return [];
+        const career = this.getCareerRegistry()[careerKey] as CareerEntry | undefined;
+        if (takenAlternative(career, actor) !== null) return [];
+        const rank = this.effectiveRank(actor);
+        return (career?.ALTERNATIVES ?? []).map((alternative) => ({ alternative, rankReached: rank >= alternative.fromRank }));
+    }
+
+    /** The alternative career the actor took, with the rank it took it at; null when none. */
+    currentAlternativeCareer(actor: SystemConfigActor): { name: string; rank: number } | null {
+        const careerKey = this.resolveCareerKey(actor);
+        if (careerKey === null || careerKey === '') return null;
+        const taken = takenAlternative(this.getCareerRegistry()[careerKey] as CareerEntry | undefined, actor);
+        return taken === null ? null : { name: taken.alternative.name, rank: taken.rank };
     }
 
     /**

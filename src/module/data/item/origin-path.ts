@@ -128,6 +128,15 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
         characteristicCosts: Record<string, { simple: number; intermediate: number; trained: number; expert: number }>;
         rank1Advances: CareerAdvanceEntry[];
         ranks: Array<{ rank: number; title: string; minXp: number | null; advances: CareerAdvanceEntry[] }>;
+        /** Set on an alternative career: the careers it can replace, and from which rank. Null on a normal career. */
+        alternativeTo: {
+            hosts: string[];
+            hostNames: string[];
+            excludedHostNames: string[];
+            fromRank: number;
+            requirements: Array<Record<string, unknown>>;
+            requirementsText: string;
+        } | null;
     } | null;
     declare effectText: string;
     declare notes: string;
@@ -412,6 +421,28 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
                             advances: new fields.ArrayField(careerAdvanceField(fields), { required: false, initial: [] }),
                         }),
                         { required: false, initial: [] },
+                    ),
+                    // An alternative career (DH1): a career a character can switch to
+                    // from a host career's rank on, replacing that career's advances
+                    // for every rank it then gains. Its own `ranks` are numbered on the
+                    // host's scale. Null on every normal career.
+                    alternativeTo: new fields.SchemaField(
+                        {
+                            // Host careers by compendium UUID (hand-authored packs).
+                            hosts: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: false, initial: [] }),
+                            // Host careers by printed name or identifier (converted modules,
+                            // which cannot know another book's ids). '*' is any career.
+                            hostNames: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: false, initial: [] }),
+                            // With '*': the careers it is not open to.
+                            excludedHostNames: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: false, initial: [] }),
+                            // The first host rank a character can take it at.
+                            fromRank: new fields.NumberField({ required: true, initial: 1, min: 1, integer: true }),
+                            // Entry requirements, in the advance prerequisite shape.
+                            requirements: new fields.ArrayField(new fields.ObjectField({ required: true }), { required: false, initial: [] }),
+                            // The requirements as printed, for any the structured list can't hold.
+                            requirementsText: new fields.StringField({ required: false, blank: true }),
+                        },
+                        { required: false, nullable: true, initial: null },
                     ),
                 },
                 { required: false, nullable: true, initial: null },

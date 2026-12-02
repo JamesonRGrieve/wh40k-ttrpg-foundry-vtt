@@ -19,6 +19,7 @@ const ADEPT: CareerTable = {
         { rank: 2, branch: '', title: 'Archivist', minXp: 500, advances: [advance('Inquiry')] },
         { rank: 3, branch: '', title: 'Lexographer', minXp: 1000, advances: [advance('Scrutiny')] },
     ],
+    ALTERNATIVES: [],
     TIER_ORDER: ['simple', 'intermediate', 'trained', 'expert'],
 };
 
@@ -172,5 +173,62 @@ describe('career rank from experience (operator ruling 2026-11-16)', () => {
         setCareerAdvancementsForTesting({ adept: unpriced }, 'dh1');
         expect(dh1.effectiveRank(veteran('Adept', 9000, 2))).toBe(2);
         expect(dh1.effectiveRank(veteran('Adept', 9000))).toBe(1);
+    });
+});
+
+describe('alternative careers (DH1): taken from a rank, they replace the career from there', () => {
+    const dh1 = SystemConfigRegistry.get('dh1');
+    const CALIX = {
+        key: 'templar-calix',
+        name: 'Templar Calix',
+        fromRank: 2,
+        requirements: [],
+        requirementsText: '',
+        ranks: [
+            { rank: 2, branch: '', title: 'Templar', minXp: 500, advances: [advance('Dodge')] },
+            { rank: 3, branch: '', title: 'Templar Adept', minXp: 1000, advances: [advance('Parry')] },
+        ],
+        costs: { weaponSkill: { simple: 100, intermediate: 250, trained: 500, expert: 750 } },
+    };
+    const PSYKER_HOST: CareerTable = {
+        ...ADEPT,
+        CHARACTERISTIC_COSTS: {
+            weaponSkill: { simple: 500, intermediate: 750, trained: 1000, expert: 2500 },
+            intelligence: { simple: 100, intermediate: 250, trained: 500, expert: 750 },
+        },
+        ALTERNATIVES: [CALIX],
+    };
+    /** A DH1 Adept at `rank` who took the listed alternatives. */
+    const adept = (rank: number, alternativeCareers: Array<{ identifier: string; rank: number }> = []): SystemConfigActor => ({
+        system: { originPath: { career: 'Adept' }, rankOverride: rank, alternativeCareers },
+        items: { some: () => false },
+    });
+
+    it('offers the alternative, opening at its rank, while none is taken', () => {
+        setCareerAdvancementsForTesting({ adept: PSYKER_HOST }, 'dh1');
+        expect(dh1.alternativeCareers(adept(1)).map((a) => [a.alternative.key, a.rankReached])).toEqual([['templar-calix', false]]);
+        expect(dh1.alternativeCareers(adept(2)).map((a) => a.rankReached)).toEqual([true]);
+        expect(dh1.currentAlternativeCareer(adept(2))).toBeNull();
+    });
+
+    it("replaces the career's advances from the rank it was taken at, and offers no other", () => {
+        setCareerAdvancementsForTesting({ adept: PSYKER_HOST }, 'dh1');
+        const taken = adept(3, [{ identifier: 'templar-calix', rank: 2 }]);
+        expect(dh1.getAvailableAdvances(taken).map((a) => a.name)).toEqual(['Literacy', 'Dodge', 'Parry']);
+        expect(dh1.alternativeCareers(taken)).toEqual([]);
+        expect(dh1.currentAlternativeCareer(taken)).toEqual({ name: 'Templar Calix', rank: 2 });
+    });
+
+    it('keeps the career before the rank it was taken at, when taken late', () => {
+        setCareerAdvancementsForTesting({ adept: PSYKER_HOST }, 'dh1');
+        expect(dh1.getAvailableAdvances(adept(3, [{ identifier: 'templar-calix', rank: 3 }])).map((a) => a.name)).toEqual(['Literacy', 'Inquiry', 'Parry']);
+    });
+
+    it("prices the characteristics it lists at its costs, and the rest at the career's", () => {
+        setCareerAdvancementsForTesting({ adept: PSYKER_HOST }, 'dh1');
+        const taken = adept(2, [{ identifier: 'templar-calix', rank: 2 }]);
+        expect(dh1.getCharacteristicAdvanceCost(taken, 'weaponSkill', 0)).toEqual({ cost: 100, tier: 'simple' });
+        expect(dh1.getCharacteristicAdvanceCost(taken, 'intelligence', 1)).toEqual({ cost: 250, tier: 'intermediate' });
+        expect(dh1.getCharacteristicAdvanceCost(adept(2), 'weaponSkill', 0)).toEqual({ cost: 500, tier: 'simple' });
     });
 });

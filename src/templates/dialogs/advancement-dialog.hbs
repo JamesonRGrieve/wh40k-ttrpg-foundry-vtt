@@ -50,6 +50,29 @@
   </section>
   {{/if}}
 
+  {{!-- Alternative careers (DH1): the one the character took, or the ones its career can switch to. --}}
+  {{#if alternativeCareer}}
+  <p data-wh40k-hook="adv__alternative-taken" class="tw-shrink-0 tw-mx-1 tw-my-1 tw-text-[0.75rem] tw-text-[color:var(--color-text-secondary)]">{{localize "WH40K.Advancement.Alternative.Taken" name=alternativeCareer.name rank=alternativeCareer.rank}}</p>
+  {{else if alternatives.length}}
+  <section data-wh40k-hook="adv__alternatives" class="tw-shrink-0 tw-flex tw-flex-col tw-gap-2 tw-mx-1 tw-my-1 tw-p-2.5 tw-rounded-md tw-border tw-border-[var(--wh40k-border-color)] tw-bg-[rgba(0,0,0,0.12)]">
+    <h3 class="tw-m-0 tw-text-[0.85rem] tw-font-semibold tw-text-[color:var(--wh40k-color-gold-light)]">{{localize "WH40K.Advancement.Alternative.Title"}}</h3>
+    <p class="tw-m-0 tw-text-[0.75rem] tw-text-[color:var(--color-text-secondary)]">{{localize "WH40K.Advancement.Alternative.Hint"}}</p>
+    <ul class="tw-m-0 tw-p-0 tw-list-none tw-flex tw-flex-col tw-gap-1.5">
+      {{#each alternatives}}
+      <li data-alternative-row="{{this.key}}" class="tw-flex tw-items-start tw-justify-between tw-gap-2">
+        <div class="tw-flex tw-flex-col tw-gap-0.5 tw-min-w-0">
+          <span class="tw-text-[0.8rem] tw-font-semibold">{{this.name}}</span>
+          {{#if this.requirementsText}}<span class="tw-text-[0.7rem] tw-text-[color:var(--color-text-secondary)]">{{this.requirementsText}}</span>{{/if}}
+          {{#each this.unmet}}<span class="tw-text-[0.7rem] tw-text-[color:var(--wh40k-color-warning)]"><i class="fas fa-lock" aria-hidden="true"></i> {{this}}</span>{{/each}}
+        </div>
+        <button type="button" data-action="takeAlternativeCareer" data-alternative="{{this.key}}" {{#unless this.canTake}}disabled{{/unless}}
+          class="tw-shrink-0 tw-px-3 tw-py-1 tw-rounded tw-border tw-border-[var(--wh40k-color-gold)] tw-bg-transparent tw-text-[0.8rem] tw-font-semibold tw-text-[color:var(--wh40k-color-gold-light)] tw-cursor-pointer hover:tw-bg-[rgba(201,162,39,0.25)] disabled:tw-opacity-40 disabled:tw-cursor-not-allowed">{{localize "WH40K.Advancement.Alternative.Take"}}</button>
+      </li>
+      {{/each}}
+    </ul>
+  </section>
+  {{/if}}
+
   {{!-- Tab Navigation: a flex row sibling of the content (no sticky overlay) --}}
   <nav class="tw-shrink-0 tw-flex tw-items-stretch tw-gap-0.5 tw-bg-[var(--color-bg-secondary)] tw-border-b tw-border-[var(--wh40k-border-color)] tw-px-1 tw-py-1 tw-overflow-x-auto">
     {{#each tabs}}

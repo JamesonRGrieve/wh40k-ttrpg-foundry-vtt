@@ -94,6 +94,7 @@ interface AdvancementActorSystem {
     gameSystem?: string;
     originPath?: { career?: string };
     careerBranches?: string[];
+    alternativeCareers?: Array<{ identifier: string; rank: number }>;
     experience?: { total?: number; used?: number };
     psy?: { rating?: number };
     characteristics?: Record<string, AdvancementActorCharacteristic>;
@@ -284,11 +285,26 @@ interface PreparedTraitPanel {
     elites: PreparedEliteAdvance[];
 }
 
+/** One alternative career as the dialog lists it. */
+interface AlternativeCareerView {
+    key: string;
+    name: string;
+    fromRank: number;
+    requirementsText: string;
+    /** Why it can't be taken yet: the rank not reached, and each unmet requirement. */
+    unmet: string[];
+    canTake: boolean;
+}
+
 // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry render context returned by _prepareContext is typed loosely
 interface AdvancementContext extends Record<string, unknown> {
     systemConfig: BaseSystemConfig | null;
     /** A branch point the character reached without choosing its path (career lines). */
     branchChoice?: CareerBranchChoice | null;
+    /** The alternative careers the character's career can switch to, with why each is closed. */
+    alternatives?: AlternativeCareerView[];
+    /** The alternative career the character took, with the rank it took it at. */
+    alternativeCareer?: { name: string; rank: number } | null;
     _gameSystemId: string;
     usesAptitudes: boolean;
     usesCareerTables: boolean;
@@ -347,6 +363,7 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
             toggleAvailableOnly: AdvancementDialog.#toggleAvailableOnly,
             openCompendiumItem: AdvancementDialog.#openCompendiumItem,
             chooseCareerBranch: AdvancementDialog.#chooseCareerBranch,
+            takeAlternativeCareer: AdvancementDialog.#takeAlternativeCareer,
         },
     };
 
@@ -418,6 +435,22 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
         const careerConfig = this.#getCareerConfig(systemConfig);
         if (careerConfig !== null) return careerConfig.resolveCareerKey(this.actor);
         return getCareerKeyFromName(this.#getActorSystem().originPath?.career ?? '');
+    }
+
+    /** The alternative careers open to the actor's career, each with what still stands in its way. */
+    #alternativeCareerViews(careerConfig: CareerBasedSystemConfig): AlternativeCareerView[] {
+        return careerConfig.alternativeCareers(this.actor).map(({ alternative, rankReached }) => {
+            const unmet = rankReached ? [] : [game.i18n.format('WH40K.Advancement.Alternative.OpensAtRank', { rank: String(alternative.fromRank) })];
+            unmet.push(...checkPrerequisites(this.actor, alternative.requirements).unmet);
+            return {
+                key: alternative.key,
+                name: alternative.name,
+                fromRank: alternative.fromRank,
+                requirementsText: alternative.requirementsText,
+                unmet,
+                canTake: unmet.length === 0,
+            };
+        });
     }
 
     /** The career advances the actor can buy: every authored rank up to its own, from its line's registry. */
@@ -531,7 +564,10 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
             }
 
             this.careerKey = careerKey;
-            context.branchChoice = this.#getCareerConfig(systemConfig)?.pendingCareerBranch(this.actor) ?? null;
+            const careerConfig = this.#getCareerConfig(systemConfig);
+            context.branchChoice = careerConfig?.pendingCareerBranch(this.actor) ?? null;
+            context.alternatives = careerConfig === null ? [] : this.#alternativeCareerViews(careerConfig);
+            context.alternativeCareer = careerConfig?.currentAlternativeCareer(this.actor) ?? null;
         } else {
             context.hasCareer = true;
             context.originCareerName = null;
@@ -1492,6 +1528,28 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
         const chosen = this.#getActorSystem().careerBranches ?? [];
         if (chosen.includes(branch)) return;
         await this.actor.update({ 'system.careerBranches': [...chosen, branch] });
+        await this.render();
+    }
+
+    /**
+     * Switch to an alternative career at the character's current rank: from that rank
+     * on its advances replace the career's. Asks first, since it changes every later
+     * rank's advances.
+     */
+    static async #takeAlternativeCareer(this: AdvancementDialog, _event: Event, target: HTMLElement): Promise<void> {
+        const key = target.dataset['alternative'];
+        const careerConfig = this.#getCareerConfig(this.#getSystemConfig());
+        if (key === undefined || key === '' || careerConfig === null) return;
+        const view = this.#alternativeCareerViews(careerConfig).find((entry) => entry.key === key);
+        if (view === undefined || !view.canTake) return;
+        const rank = careerConfig.effectiveRank(this.actor);
+        const confirmed = await ConfirmationDialog.confirm({
+            title: game.i18n.localize('WH40K.Advancement.Title'),
+            content: game.i18n.format('WH40K.Advancement.Alternative.Confirm', { name: view.name, rank: String(rank) }),
+        });
+        if (!confirmed) return;
+        const taken = this.#getActorSystem().alternativeCareers ?? [];
+        await this.actor.update({ 'system.alternativeCareers': [...taken, { identifier: key, rank }] });
         await this.render();
     }
 

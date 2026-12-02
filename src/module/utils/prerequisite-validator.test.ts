@@ -126,6 +126,24 @@ describe('checkPrerequisites', () => {
         expect(checkPrerequisites(view(undefined), gate).unmet).toEqual(['Requires Psy Rating 3+ (current: 0)']);
     });
 
+    it('gates on an Insanity or Corruption ceiling (an alternative career closed to the tainted)', () => {
+        const view = (insanity: number, corruption?: number): PrereqActorView => ({
+            system: { characteristics: {}, skills: {}, insanity, ...(corruption === undefined ? {} : { corruption }) },
+            items: { some: () => false },
+        });
+        const gate = [
+            { type: 'insanity' as const, key: 'insanity', max: 9 },
+            { type: 'corruption' as const, key: 'corruption', max: 9 },
+        ];
+        expect(checkPrerequisites(view(9, 0), gate).valid).toBe(true);
+        expect(checkPrerequisites(view(10, 12), gate).unmet).toEqual([
+            'Requires Insanity of 9 or less (current: 10)',
+            'Requires Corruption of 9 or less (current: 12)',
+        ]);
+        // An actor that tracks no Corruption holds none.
+        expect(checkPrerequisites(view(0), gate).valid).toBe(true);
+    });
+
     describe('origin prerequisites (an elite that needs, or rules out, another origin)', () => {
         const PSYKER = 'Compendium.wh40k-rpg.elites.Item.psyker';
         const UNTOUCHABLE = 'Compendium.wh40k-rpg.elites.Item.untouchable';

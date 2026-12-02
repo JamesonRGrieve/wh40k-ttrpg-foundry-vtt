@@ -2141,6 +2141,14 @@
             "NoTalentsAvailable": "No talents available at this rank",
             "ChooseBranchTitle": "Rank {rank}: choose your path",
             "ChooseBranchHint": "Your career branches here. Pick the path your character takes; its advances, and its later ranks', open up.",
+            "Alternative": {
+                "Title": "Alternative careers",
+                "Hint": "Your career can switch to one of these. From the rank you take it at, its advances replace your career's.",
+                "Take": "Take",
+                "OpensAtRank": "Opens at rank {rank}",
+                "Taken": "Alternative career: {name}, taken at rank {rank}.",
+                "Confirm": "Take {name} as your career from rank {rank}? From this rank on, its advances replace your career's."
+            },
             "NoCareerTitle": "No Career Selected",
             "NoCareerMessage": "You must complete your Origin Path and select a career before you can purchase advancements.",
             "NoCareerHint": "Open the Biography tab and use the Origin Path Builder",
@@ -2155,6 +2163,8 @@
                 "TalentMissing": "Requires {talent} talent",
                 "Influence": "Requires Influence {required}+ (current: {current})",
                 "PsyRating": "Requires Psy Rating {required}+ (current: {current})",
+                "Insanity": "Requires Insanity of {max} or less (current: {current})",
+                "Corruption": "Requires Corruption of {max} or less (current: {current})",
                 "OriginMissing": "Requires {origin}",
                 "OriginExcluded": "Not available with {origin}",
                 "XpCost": "Costs {cost} xp ({available} available)",

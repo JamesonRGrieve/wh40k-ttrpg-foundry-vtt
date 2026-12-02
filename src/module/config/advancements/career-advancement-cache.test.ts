@@ -5,6 +5,7 @@ import {
     buildCareerAdvancementIndex,
     CAREER_PACK_CATEGORIES,
     careerAdvancementIndexReady,
+    careerMatchKey,
     getCareerAdvancementRegistry,
     isCareerAdvancementIndexReady,
     resetCareerAdvancementIndexForTesting,
@@ -31,6 +32,7 @@ interface StubAdvance {
 }
 
 interface StubDoc {
+    uuid?: string;
     name?: string;
     system?: {
         identifier?: string;
@@ -38,6 +40,14 @@ interface StubDoc {
             characteristicCosts?: Record<string, { simple: number; intermediate: number; trained: number; expert: number }>;
             rank1Advances?: StubAdvance[];
             ranks?: Array<{ rank: number; title?: string; minXp?: number | null; advances?: StubAdvance[] }>;
+            alternativeTo?: {
+                hosts?: string[];
+                hostNames?: string[];
+                excludedHostNames?: string[];
+                fromRank?: number;
+                requirements?: unknown[];
+                requirementsText?: string;
+            } | null;
         } | null;
     };
 }
@@ -210,6 +220,7 @@ describe('registry state helpers', () => {
             CHARACTERISTIC_COSTS: { agility: { simple: 500, intermediate: 750, trained: 1000, expert: 2500 } },
             RANK_1_ADVANCES: [{ name: 'Navigation', cost: 100, type: 'skill', prerequisites: [] }],
             RANKS: [],
+            ALTERNATIVES: [],
             TIER_ORDER: ['simple', 'intermediate', 'trained', 'expert'],
         };
         setCareerAdvancementsForTesting({ navigator: table });
@@ -279,5 +290,76 @@ describe('careerAdvancementIndexReady', () => {
         await buildCareerAdvancementIndex();
         await ready;
         expect(settled).toBe(true);
+    });
+});
+
+describe('alternative careers (DH1)', () => {
+    const career = (name: string, identifier: string, uuid = ''): StubDoc => ({
+        uuid,
+        name,
+        system: { identifier, careerAdvancement: { ranks: [{ rank: 1, title: 'Rank 1', advances: [{ name: 'Awareness', cost: 100, type: 'skill', prerequisites: [] }] }] } },
+    });
+    const alternative = (alternativeTo: NonNullable<NonNullable<NonNullable<StubDoc['system']>['careerAdvancement']>['alternativeTo']>): StubDoc => ({
+        name: 'Templar Calix',
+        system: {
+            identifier: 'templar-calix',
+            careerAdvancement: {
+                characteristicCosts: { weaponSkill: { simple: 100, intermediate: 250, trained: 500, expert: 750 } },
+                ranks: [{ rank: 4, title: 'Templar', advances: [{ name: 'Dodge', cost: 200, type: 'skill', prerequisites: [] }] }],
+                alternativeTo,
+            },
+        },
+    });
+    const build = async (docs: StubDoc[]): Promise<void> => {
+        vi.stubGlobal('game', { packs: [packWith(docs, 'dh1')] });
+        await buildCareerAdvancementIndex();
+    };
+    const PSYKER = career('Imperial Psyker', 'imperial-psyker', 'Compendium.wh40k-rpg.dh1-core-origins-careers.Item.psyker0000000001');
+    const GUARDSMAN = career('Guardsman', 'guardsman');
+
+    it('is merged onto the host named by UUID, not listed as a career of its own', async () => {
+        await build([PSYKER, GUARDSMAN, alternative({ hosts: ['Compendium.wh40k-rpg.dh1-core-origins-careers.Item.psyker0000000001'], fromRank: 4, requirementsText: 'Psyker, rank 4' })]);
+        expect(Object.keys(getCareerAdvancementRegistry('dh1')).sort()).toEqual(['guardsman', 'imperial-psyker']);
+        const [calix] = careerOf('imperial-psyker', 'dh1').ALTERNATIVES;
+        expect(calix?.key).toBe('templar-calix');
+        expect(calix?.fromRank).toBe(4);
+        expect(calix?.requirementsText).toBe('Psyker, rank 4');
+        expect(calix?.ranks.map((r) => r.rank)).toEqual([4]);
+        expect(calix?.costs['weaponSkill']?.simple).toBe(100);
+        expect(careerOf('guardsman', 'dh1').ALTERNATIVES).toEqual([]);
+    });
+
+    it('resolves a printed host name by case, punctuation and plural', async () => {
+        await build([PSYKER, GUARDSMAN, alternative({ hostNames: ['GUARDSMEN'], fromRank: 2 })]);
+        expect(careerOf('guardsman', 'dh1').ALTERNATIVES.map((a) => a.key)).toEqual(['templar-calix']);
+        expect(careerOf('imperial-psyker', 'dh1').ALTERNATIVES).toEqual([]);
+    });
+
+    it("opens to every career with '*', less the excluded ones", async () => {
+        await build([PSYKER, GUARDSMAN, alternative({ hostNames: ['*'], excludedHostNames: ['Imperial Psykers'] })]);
+        expect(careerOf('guardsman', 'dh1').ALTERNATIVES.map((a) => a.key)).toEqual(['templar-calix']);
+        expect(careerOf('imperial-psyker', 'dh1').ALTERNATIVES).toEqual([]);
+    });
+
+    it('keeps the well-formed requirements, with a ceiling', async () => {
+        await build([
+            PSYKER,
+            alternative({
+                hostNames: ['imperial-psyker'],
+                requirements: [{ type: 'insanity', key: 'insanity', max: 9 }, { type: 'bogus', key: 'x' }, null, { type: 'talent', key: 'Psy Rating' }],
+            }),
+        ]);
+        expect(careerOf('imperial-psyker', 'dh1').ALTERNATIVES[0]?.requirements).toEqual([
+            { type: 'insanity', key: 'insanity', max: 9 },
+            { type: 'talent', key: 'Psy Rating' },
+        ]);
+    });
+});
+
+describe('careerMatchKey', () => {
+    it('drops case, punctuation and plural', () => {
+        expect(careerMatchKey('Guardsmen')).toBe(careerMatchKey('guardsman'));
+        expect(careerMatchKey('Adepts')).toBe(careerMatchKey('Adept'));
+        expect(careerMatchKey('Arch-Militant')).toBe(careerMatchKey('arch militant'));
     });
 });

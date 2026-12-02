@@ -36,6 +36,9 @@ export interface PrereqActorView {
         influence?: number | undefined;
         /** The character's psychic power; absent on an actor that has none. */
         psy?: { rating?: number | undefined } | undefined;
+        /** Insanity and Corruption Points; absent on an actor that tracks none. */
+        insanity?: number | undefined;
+        corruption?: number | undefined;
     };
     items: { some: (predicate: (item: PrereqItemView) => boolean) => boolean };
 }
@@ -54,9 +57,10 @@ type SkillLike = WH40KSkill | WH40KSkillEntry;
 
 /**
  * @typedef {Object} Prerequisite  (see `Prerequisite` in config/game-systems/types.ts)
- * @property {'characteristic'|'skill'|'talent'|'influence'|'psyRating'|'origin'|'notOrigin'} type - Type of prerequisite
+ * @property {'characteristic'|'skill'|'talent'|'influence'|'psyRating'|'origin'|'notOrigin'|'insanity'|'corruption'} type - Type of prerequisite
  * @property {string} key - Characteristic key, skill or talent name, or an origin's compendium UUID
  * @property {number} [value] - Required value (characteristic total, Influence, Psy Rating)
+ * @property {number} [max] - Highest value allowed (Insanity, Corruption)
  */
 
 /**
@@ -102,6 +106,7 @@ function checkSinglePrerequisite(actor: PrereqActorView, prereq: Prerequisite): 
     if (prereq.type === 'skill') return checkSkillPrereq(actor, prereq);
     if (prereq.type === 'influence') return checkInfluencePrereq(actor, prereq);
     if (prereq.type === 'psyRating') return checkPsyRatingPrereq(actor, prereq);
+    if (prereq.type === 'insanity' || prereq.type === 'corruption') return checkCeilingPrereq(actor, prereq.type, prereq);
     if (prereq.type === 'origin' || prereq.type === 'notOrigin') return checkOriginPrereq(actor, prereq);
     return checkTalentPrereq(actor, prereq);
 }
@@ -128,6 +133,16 @@ function checkPsyRatingPrereq(actor: PrereqActorView, prereq: Prerequisite): Sin
         valid: false,
         reason: game.i18n.format('WH40K.Advancement.Prereq.PsyRating', { required: String(required), current: String(current) }),
     };
+}
+
+/** A ceiling prerequisite: the character's Insanity or Corruption Points are at most `max`. */
+function checkCeilingPrereq(actor: PrereqActorView, type: 'insanity' | 'corruption', prereq: Prerequisite): SinglePrerequisiteResult {
+    const max = prereq.max ?? 0;
+    const points = actor.system[type];
+    const current = typeof points === 'number' && Number.isFinite(points) ? points : 0;
+    if (current <= max) return { valid: true };
+    const key = type === 'insanity' ? 'WH40K.Advancement.Prereq.Insanity' : 'WH40K.Advancement.Prereq.Corruption';
+    return { valid: false, reason: game.i18n.format(key, { max: String(max), current: String(current) }) };
 }
 
 /**

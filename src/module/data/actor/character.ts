@@ -127,6 +127,7 @@ export default class CharacterData extends CreatureTemplate {
     declare rank: number;
     declare rankOverride: number | null;
     declare careerBranches: string[];
+    declare alternativeCareers: Array<{ identifier: string; rank: number }>;
     declare mutations: string;
     declare gameSystem: 'rt' | 'dh1' | 'dh2' | 'bc' | 'ow' | 'dw' | 'im';
     declare bio: {
@@ -398,6 +399,16 @@ export default class CharacterData extends CreatureTemplate {
             // The career paths the character took where its career branches (a DH1 Guardsman's
             // "scout" at rank 6), by the career table's branch ids; chosen in Advancement.
             careerBranches: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }),
+            // The alternative careers the character took (DH1 Templar Calix and the like), by
+            // the alternative's identifier, with the rank it took each at: from that rank on,
+            // the alternative's advances replace its career's.
+            alternativeCareers: new fields.ArrayField(
+                new fields.SchemaField({
+                    identifier: new fields.StringField({ required: true, blank: false }),
+                    rank: new fields.NumberField({ required: true, initial: 1, min: 1, integer: true }),
+                }),
+                { required: true, initial: [] },
+            ),
             mutations: new fields.StringField({ required: false, blank: true }),
 
             // ===== GAME SYSTEM =====

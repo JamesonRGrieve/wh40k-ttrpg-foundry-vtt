@@ -66,6 +66,25 @@ interface CareerInfo {
     ranks: string[];
 }
 
+/**
+ * An alternative career a host career can switch to (DH1): from the rank the
+ * character takes it at, its ranks' advances replace the host's, and its
+ * characteristic costs replace the host's for the characteristics it lists.
+ */
+export interface AlternativeCareer {
+    /** The alternative's identifier, stored on the actor when taken. */
+    key: string;
+    name: string;
+    /** The first host rank it can be taken at. */
+    fromRank: number;
+    requirements: Prerequisite[];
+    /** The requirements as printed, for any the structured list does not hold. */
+    requirementsText: string;
+    /** Its ranks, numbered on the host's scale. */
+    ranks: CareerRank[];
+    costs: CareerCharacteristicCostTable;
+}
+
 /** Full advancement configuration for one career. */
 export interface CareerTable {
     CAREER_INFO: CareerInfo;
@@ -73,6 +92,8 @@ export interface CareerTable {
     RANK_1_ADVANCES: CareerRankAdvance[];
     /** Every authored rank, in order; rank 1 merges `rank1Advances` with `ranks[rank=1]`. */
     RANKS: CareerRank[];
+    /** The alternative careers this career can switch to; empty when there are none. */
+    ALTERNATIVES: AlternativeCareer[];
     TIER_ORDER: readonly ['simple', 'intermediate', 'trained', 'expert'];
 }
 
@@ -136,14 +157,26 @@ type RawAdvance = {
     prerequisites?: Prerequisite[];
 };
 
+/** Raw `careerAdvancement.alternativeTo` on an alternative career. */
+interface RawAlternativeTo {
+    hosts?: string[];
+    hostNames?: string[];
+    excludedHostNames?: string[];
+    fromRank?: number;
+    requirements?: unknown[];
+    requirementsText?: string;
+}
+
 interface RawCareerAdvancement {
     characteristicCosts?: Record<string, { simple?: number; intermediate?: number; trained?: number; expert?: number } | null>;
     rank1Advances?: RawAdvance[];
     ranks?: Array<{ rank?: number; branch?: string; title?: string; minXp?: number | null; advances?: RawAdvance[] }>;
+    alternativeTo?: RawAlternativeTo | null;
 }
 
 /** The index row of a career this module reads (stored source, `pack-index.ts`). */
 interface CareerPackDoc {
+    uuid?: string;
     name?: string;
     system?: { identifier?: string | null; careerAdvancement?: RawCareerAdvancement | null };
 }
@@ -255,7 +288,73 @@ function buildCareerTable(key: string, name: string, raw: RawCareerAdvancement):
         CHARACTERISTIC_COSTS: normalizeCosts(raw.characteristicCosts),
         RANK_1_ADVANCES: ranks.find((r) => r.rank === 1 && r.branch === '')?.advances ?? [],
         RANKS: ranks,
+        ALTERNATIVES: [],
         TIER_ORDER: STANDARD_TIER_ORDER,
+    };
+}
+
+/** The prerequisite types an alternative career's requirements can carry. */
+const REQUIREMENT_TYPES: ReadonlySet<string> = new Set(['characteristic', 'skill', 'talent', 'influence', 'psyRating', 'origin', 'notOrigin', 'insanity', 'corruption']);
+
+function isRequirementType(type: string): type is Prerequisite['type'] {
+    return REQUIREMENT_TYPES.has(type);
+}
+
+/** An authored requirement in the prerequisite shape, or null when it is malformed. */
+function normalizeRequirement(raw: unknown): Prerequisite | null {
+    if (typeof raw !== 'object' || raw === null) return null;
+    const { type, key, value, max } = raw as { type?: unknown; key?: unknown; value?: unknown; max?: unknown };
+    if (typeof type !== 'string' || !isRequirementType(type) || typeof key !== 'string') return null;
+    const requirement: Prerequisite = { type, key };
+    if (typeof value === 'number' && Number.isFinite(value)) requirement.value = value;
+    if (typeof max === 'number' && Number.isFinite(max)) requirement.max = max;
+    return requirement;
+}
+
+/**
+ * A career name or identifier reduced for matching a printed host name: no case,
+ * no punctuation or spaces, and singular ("Guardsmen" and "Guardsman" agree, as do
+ * "Adepts" and "Adept"). Pure.
+ */
+export function careerMatchKey(name: string): string {
+    const bare = name.toLowerCase().replace(/[^a-z0-9]+/g, '');
+    if (bare.endsWith('men')) return `${bare.slice(0, -3)}man`;
+    if (bare.endsWith('s') && bare.length > 3) return bare.slice(0, -1);
+    return bare;
+}
+
+/** A career the index holds, with what a host reference can name it by. */
+interface IndexedCareer {
+    key: string;
+    uuid: string;
+    matchKeys: Set<string>;
+    table: CareerTable;
+}
+
+/** The careers an alternative names as its hosts: by UUID, by name or identifier, or '*' less its exclusions. */
+function resolveHosts(raw: RawAlternativeTo, careers: readonly IndexedCareer[]): IndexedCareer[] {
+    const uuids = new Set(raw.hosts ?? []);
+    const names = new Set((raw.hostNames ?? []).map(careerMatchKey));
+    const excluded = new Set((raw.excludedHostNames ?? []).map(careerMatchKey));
+    const any = (raw.hostNames ?? []).includes('*');
+    return careers.filter((career) => {
+        const keys = [...career.matchKeys];
+        if (keys.some((key) => excluded.has(key))) return false;
+        return any || uuids.has(career.uuid) || keys.some((key) => names.has(key));
+    });
+}
+
+/** Build an alternative career from its doc. */
+function buildAlternative(key: string, name: string, raw: RawCareerAdvancement, alternativeTo: RawAlternativeTo): AlternativeCareer {
+    const fromRank = alternativeTo.fromRank;
+    return {
+        key,
+        name,
+        fromRank: fromRank !== undefined && Number.isInteger(fromRank) && fromRank >= 1 ? fromRank : 1,
+        requirements: (alternativeTo.requirements ?? []).map(normalizeRequirement).filter((entry): entry is Prerequisite => entry !== null),
+        requirementsText: alternativeTo.requirementsText ?? '',
+        ranks: normalizeRanks(raw),
+        costs: normalizeCosts(raw.characteristicCosts),
     };
 }
 
@@ -276,6 +375,8 @@ export async function buildCareerAdvancementIndex(): Promise<void> {
             // Index rows, not documents (#706): the shared request carries `system.careerAdvancement`.
             const loaded = await Promise.all(packs.map(async (pack) => [...(await readPackIndex(pack))]));
             const careers: Record<string, CareerTable> = {};
+            const indexed: IndexedCareer[] = [];
+            const alternatives: Array<{ key: string; name: string; raw: RawCareerAdvancement; alternativeTo: RawAlternativeTo }> = [];
             for (const doc of loaded.flat()) {
                 const identifier = doc.system?.identifier;
                 if (typeof identifier !== 'string') continue;
@@ -284,7 +385,18 @@ export async function buildCareerAdvancementIndex(): Promise<void> {
                 if (key === undefined) continue;
                 const raw = doc.system?.careerAdvancement;
                 if (raw == null || key in careers) continue;
-                careers[key] = buildCareerTable(key, typeof doc.name === 'string' ? doc.name : key, raw);
+                const name = typeof doc.name === 'string' ? doc.name : key;
+                // An alternative career is offered from its hosts, not as a career of its own.
+                if (raw.alternativeTo != null) {
+                    alternatives.push({ key, name, raw, alternativeTo: raw.alternativeTo });
+                    continue;
+                }
+                careers[key] = buildCareerTable(key, name, raw);
+                indexed.push({ key, uuid: doc.uuid ?? '', matchKeys: new Set([careerMatchKey(name), careerMatchKey(identifier)]), table: careers[key] });
+            }
+            for (const alternative of alternatives) {
+                const built = buildAlternative(alternative.key, alternative.name, alternative.raw, alternative.alternativeTo);
+                for (const host of resolveHosts(alternative.alternativeTo, indexed)) host.table.ALTERNATIVES.push(built);
             }
             next[line] = careers;
         }),
