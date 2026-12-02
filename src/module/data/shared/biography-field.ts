@@ -27,23 +27,23 @@ export interface BiographyData {
 /** The biography sub-schema (see {@link BiographyData}). */
 export function biographyField(): foundry.data.fields.SchemaField.Any {
     const fields = foundry.data.fields;
-    const text = (): foundry.data.fields.StringField => new fields.StringField({ required: false, blank: true });
+    const text = { required: false, blank: true } as const;
     return new fields.SchemaField({
-        playerName: text(),
-        gender: text(),
+        playerName: new fields.StringField(text),
+        gender: new fields.StringField(text),
         ageMode: new fields.StringField({ required: true, initial: 'age', choices: ['age', 'birthdate'] }),
-        birthdate: text(),
+        birthdate: new fields.StringField(text),
         // Standard (calendar) age: a character derives it from the birthdate and the
         // campaign clock; it is typed when there is no birthdate.
-        age: text(),
-        biologicalAge: text(),
-        build: text(),
-        complexion: text(),
-        hair: text(),
-        eyes: text(),
-        quirks: text(),
-        superstition: text(),
-        mementos: text(),
+        age: new fields.StringField(text),
+        biologicalAge: new fields.StringField(text),
+        build: new fields.StringField(text),
+        complexion: new fields.StringField(text),
+        hair: new fields.StringField(text),
+        eyes: new fields.StringField(text),
+        quirks: new fields.StringField(text),
+        superstition: new fields.StringField(text),
+        mementos: new fields.StringField(text),
         notes: new fields.HTMLField({ required: false, blank: true }),
     });
 }
