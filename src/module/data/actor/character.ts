@@ -9,6 +9,7 @@ import { WH40KSettings } from '../../wh40k-rpg-settings.ts';
 import { type AptitudeDerivation, type AptitudeGrantSource, collectGrantedAptitudes, deriveAptitudes, extractLegacyElectives } from '../item/origin-path.ts';
 import { parseCharacteristicBonusTerm } from '../shared/characteristic-formula.ts';
 import { experienceBalance } from '../shared/experience-math.ts';
+import { type BiographyData, biographyField } from '../shared/biography-field.ts';
 import { bcDaemonPrinceSchemaFields, type BcDaemonPrinceDeclarations } from './mixins/bc-daemon-prince-template.ts';
 import { bcPsychicSchemaFields, type BcPsychicDeclarations } from './mixins/bc-psychic-template.ts';
 import { bcRitualSchemaFields, type BcRitualDeclarations } from './mixins/bc-ritual-template.ts';
@@ -130,22 +131,7 @@ export default class CharacterData extends CreatureTemplate {
     declare alternativeCareers: Array<{ identifier: string; rank: number }>;
     declare mutations: string;
     declare gameSystem: 'rt' | 'dh1' | 'dh2' | 'bc' | 'ow' | 'dw' | 'im';
-    declare bio: {
-        playerName: string;
-        gender: string;
-        ageMode: string;
-        birthdate: string;
-        age: string;
-        biologicalAge: string;
-        build: string;
-        complexion: string;
-        hair: string;
-        eyes: string;
-        quirks: string;
-        superstition: string;
-        mementos: string;
-        notes: string;
-    };
+    declare bio: BiographyData;
     declare originPath: {
         homeWorld: string;
         birthright: string;
@@ -419,24 +405,8 @@ export default class CharacterData extends CreatureTemplate {
             }),
 
             // ===== CHARACTER BIOGRAPHY =====
-            bio: new fields.SchemaField({
-                playerName: new fields.StringField({ required: false, blank: true }),
-                gender: new fields.StringField({ required: false, blank: true }),
-                ageMode: new fields.StringField({ required: true, initial: 'age', choices: ['age', 'birthdate'] }),
-                birthdate: new fields.StringField({ required: false, blank: true }),
-                // Standard (calendar) age — derived from birthdate + campaign clock
-                // in prepareDerivedData. Editable as fallback when birthdate is blank.
-                age: new fields.StringField({ required: false, blank: true }),
-                biologicalAge: new fields.StringField({ required: false, blank: true }),
-                build: new fields.StringField({ required: false, blank: true }),
-                complexion: new fields.StringField({ required: false, blank: true }),
-                hair: new fields.StringField({ required: false, blank: true }),
-                eyes: new fields.StringField({ required: false, blank: true }),
-                quirks: new fields.StringField({ required: false, blank: true }),
-                superstition: new fields.StringField({ required: false, blank: true }),
-                mementos: new fields.StringField({ required: false, blank: true }),
-                notes: new fields.HTMLField({ required: false, blank: true }),
-            }),
+            // Age is derived from birthdate + campaign clock in prepareDerivedData.
+            bio: biographyField(),
 
             // ===== ORIGIN PATH =====
             originPath: new fields.SchemaField({

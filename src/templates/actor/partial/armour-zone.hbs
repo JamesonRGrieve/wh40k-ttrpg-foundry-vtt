@@ -30,6 +30,16 @@
             {{/if}}
         </div>
         {{/if}}
+        {{!-- An NPC in edit mode chooses one armour value for every location or one per location. --}}
+        {{#if (and @root.inEditMode @root.isNPC)}}
+        <label class="tw-mb-2 tw-flex tw-items-center tw-justify-center tw-gap-2 tw-text-xs tw-text-[color:var(--wh40k-text-muted,#8a7a6a)]">
+            {{localize "WH40K.Armour.Mode.Label"}}
+            <select name="system.armour.mode" data-armour-mode class="tw-w-auto tw-text-xs">
+                <option value="simple" {{#if (eq @root.system.armour.mode 'simple')}}selected{{/if}}>{{localize "WH40K.Armour.Mode.Simple"}}</option>
+                <option value="locations" {{#if (eq @root.system.armour.mode 'locations')}}selected{{/if}}>{{localize "WH40K.Armour.Mode.Locations"}}</option>
+            </select>
+        </label>
+        {{/if}}
         {{> systems/wh40k-rpg/templates/actor/partial/armour-silhouette.hbs armourDisplay=armourDisplay equippedGear=equippedGear compact=compact}}
     </div>
 </div>

@@ -23,6 +23,7 @@ import { splitNpcType } from '../../utils/npc-type-axes.ts';
 import { tierBandFor } from '../../utils/threat-bands.ts';
 import { WH40KSettings } from '../../wh40k-rpg-settings.ts';
 import ActorDataModel from '../abstract/actor-data-model.ts';
+import { type BiographyData, biographyField } from '../shared/biography-field.ts';
 import { applyCharacteristicRollData, applyEffectiveCharacteristicFields, computeCharacteristicTotals } from '../shared/characteristic-math.ts';
 import { buildCharacteristicFields } from '../shared/characteristics.ts';
 import { fatigueModelForLine } from '../shared/fatigue-model.ts';
@@ -361,27 +362,11 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
     declare horde: HordeData;
 
     /**
-     * NPCs do not carry the PC biography sub-schema, but the inherited
-     * `CharacterSheet._prepareBiographyPartContext` reads
-     * `this.actor.system.bio.notes`. Surface an empty bio object so that
-     * code path proceeds without a runtime error. NPC narrative content
-     * lives in `description`, `tactics`, and `quickNotes` instead.
+     * Identity and appearance, edited on the Biography tab the NPC shares with
+     * characters (its other narrative lives in `description`, `tactics` and
+     * `quickNotes`). It was once an empty getter, so the tab's inputs dropped every edit.
      */
-    get bio(): Record<string, string> {
-        return {
-            playerName: '',
-            gender: '',
-            age: '',
-            build: '',
-            complexion: '',
-            hair: '',
-            eyes: '',
-            quirks: '',
-            superstition: '',
-            mementos: '',
-            notes: '',
-        };
-    }
+    declare bio: BiographyData;
 
     /**
      * NPC origin path, derived from the NPC's owned `originPath` items (#243).
@@ -583,6 +568,9 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
                     rightLeg: new NumberField({ required: true, initial: 0, min: 0, integer: true }),
                 }),
             }),
+
+            // === BIOGRAPHY === (identity and appearance; the Biography tab edits it)
+            bio: biographyField(),
 
             // === SPECIAL ABILITIES ===
             specialAbilities: new HTMLField({ required: false, initial: '', blank: true }),

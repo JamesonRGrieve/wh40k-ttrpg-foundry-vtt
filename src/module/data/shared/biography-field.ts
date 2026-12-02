@@ -1,0 +1,49 @@
+/**
+ * An actor's biography: identity and appearance as the sheet's Biography tab edits
+ * them. Characters and NPCs share the tab, so both carry this one schema; an NPC
+ * leaves `playerName` blank.
+ *
+ * - `ageMode` picks how age is kept: typed (`age`) or from a `birthdate` against the
+ *   campaign clock (characters derive `age` from it).
+ * - `notes` is free rich text.
+ */
+export interface BiographyData {
+    playerName: string;
+    gender: string;
+    ageMode: string;
+    birthdate: string;
+    age: string;
+    biologicalAge: string;
+    build: string;
+    complexion: string;
+    hair: string;
+    eyes: string;
+    quirks: string;
+    superstition: string;
+    mementos: string;
+    notes: string;
+}
+
+/** The biography sub-schema (see {@link BiographyData}). */
+export function biographyField(): foundry.data.fields.SchemaField.Any {
+    const fields = foundry.data.fields;
+    const text = (): foundry.data.fields.StringField => new fields.StringField({ required: false, blank: true });
+    return new fields.SchemaField({
+        playerName: text(),
+        gender: text(),
+        ageMode: new fields.StringField({ required: true, initial: 'age', choices: ['age', 'birthdate'] }),
+        birthdate: text(),
+        // Standard (calendar) age: a character derives it from the birthdate and the
+        // campaign clock; it is typed when there is no birthdate.
+        age: text(),
+        biologicalAge: text(),
+        build: text(),
+        complexion: text(),
+        hair: text(),
+        eyes: text(),
+        quirks: text(),
+        superstition: text(),
+        mementos: text(),
+        notes: new fields.HTMLField({ required: false, blank: true }),
+    });
+}

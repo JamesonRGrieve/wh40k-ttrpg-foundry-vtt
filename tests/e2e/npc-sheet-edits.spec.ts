@@ -24,11 +24,15 @@ type FlowName = (typeof NPC_SHEET_EDIT_FLOWS)[number];
 
 const PREFIX = 'e2e npc edits';
 
-/** The stat-block fields an NPC sheet in edit mode must offer (every armour location, wounds, max wounds). */
+/**
+ * The stat-block fields an NPC sheet in edit mode must offer: wounds, max wounds, the
+ * armour mode, and armour (the one value, or each location's).
+ */
 const STAT_BLOCK_FIELDS: readonly RegExp[] = [
     /^system\.wounds\.value$/,
     /^system\.wounds\.max$/,
-    ...['head', 'body', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'].map((loc) => new RegExp(`^system\\.armour\\.locations\\.${loc}$`)),
+    /^system\.armour\.mode$/,
+    /^system\.armour\.(total|locations\.\w+)$/,
 ];
 
 /** One control's edit: the form name and the value written, as a string ('true'/'false' for a checkbox). */
@@ -130,7 +134,11 @@ async function sweepSheet(page: Page, uuid: string, tag: string, actorSheet: boo
                 const selector = 'input[name], select[name], textarea[name]';
                 // Each change re-renders the sheet, so the controls are found again by name
                 // before each edit: a node from before the re-render is no longer on the page.
-                const names = [...new Set(Array.from(sheet.element.querySelectorAll<Control>(selector)).map((c) => c.name))];
+                // The armour mode goes last: switching it renames the armour inputs.
+                const isMode = (name: string): number => (name === 'system.armour.mode' ? 1 : 0);
+                const names = [...new Set(Array.from(sheet.element.querySelectorAll<Control>(selector)).map((c) => c.name))].sort(
+                    (a, b) => isMode(a) - isMode(b),
+                );
                 for (const name of names) {
                     if (edits.has(name) || !(name === 'name' || name.startsWith('system.'))) continue;
                     const control = Array.from(sheet.element.querySelectorAll<Control>(selector)).find((c) => c.name === name && c.offsetParent !== null);

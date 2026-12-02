@@ -1,8 +1,9 @@
 {{!--
     One armour location's value on the silhouette: its total, or, on an NPC sheet in
-    edit mode, the location's Armour Points as an input the GM types into. An NPC in
-    simple armour mode carries one value for every location, so the input starts
-    from it; typing a location switches the NPC to per-location armour (npc-armour-edit.ts).
+    edit mode, the Armour Points as an input the GM types into. An NPC with one
+    armour value for every location edits that value from any location; one with
+    per-location armour edits the location's own. The armour panel's mode switch
+    moves between the two (npc-armour-edit.ts).
 
     Params:
         loc   — the hit location id (head, body, leftArm, rightArm, leftLeg, rightLeg).
@@ -11,8 +12,7 @@
 --}}
 {{#if (and @root.inEditMode @root.isNPC)}}
 <input type="number" min="0" data-dtype="Number" data-armour-location="{{loc}}"
-       name="system.armour.locations.{{loc}}"
-       value="{{#if (eq @root.system.armour.mode 'simple')}}{{@root.system.armour.total}}{{else}}{{lookup @root.system.armour.locations loc}}{{/if}}"
+       {{#if (eq @root.system.armour.mode 'simple')}}name="system.armour.total" value="{{@root.system.armour.total}}"{{else}}name="system.armour.locations.{{loc}}" value="{{lookup @root.system.armour.locations loc}}"{{/if}}
        aria-label="{{localize 'WH40K.Armour.ArmourPoints'}}" title="{{localize 'WH40K.Armour.ArmourPoints'}}"
        class="{{#if large}}tw-w-[48px] tw-h-[48px] tw-text-[1.4rem]{{else}}tw-w-[38px] tw-h-[38px] tw-text-[1.1rem]{{/if}} tw-p-0 tw-text-center tw-font-alt tw-font-bold tw-rounded-full tw-border-2 tw-border-solid tw-border-gold tw-bg-[var(--wh40k-panel-bg-solid,rgba(45,40,35,0.9))] tw-text-[color:var(--wh40k-text-dark,#e8dcc8)]" />
 {{else}}

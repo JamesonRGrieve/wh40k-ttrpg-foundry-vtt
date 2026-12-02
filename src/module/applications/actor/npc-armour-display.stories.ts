@@ -151,12 +151,18 @@ export const NpcEditMode: StoryObj<EditArgs> = {
     },
 };
 
-/** An NPC in simple armour mode starts every location's input from its one value. */
+/**
+ * An NPC with one armour value for every location: every location's input edits that
+ * one value, and the mode switch above the silhouette offers per-location armour.
+ */
 export const NpcEditModeSimpleArmour: StoryObj<EditArgs> = {
     args: { ...panelArgs([], STAT_BLOCK), inEditMode: true, isNPC: true, system: { armour: { ...STAT_BLOCK, mode: 'simple', total: 4 } } },
     render: (args) => renderSheet(armourZoneSrc, args),
     play: async ({ canvasElement }) => {
-        await expect([...armourInputs(canvasElement).values()].map((input) => input.value)).toEqual(HIT_LOCATIONS.map(() => '4'));
+        const inputs = [...armourInputs(canvasElement).values()];
+        await expect(inputs.map((input) => [input.name, input.value])).toEqual(HIT_LOCATIONS.map(() => ['system.armour.total', '4']));
+        const mode = canvasElement.querySelector<HTMLSelectElement>('select[data-armour-mode]');
+        await expect([mode?.name, mode?.value]).toEqual(['system.armour.mode', 'simple']);
     },
 };
 

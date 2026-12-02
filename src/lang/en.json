@@ -1690,6 +1690,11 @@
                 "Power": "Power Protection"
             },
             "AP": "AP",
+        "Mode": {
+            "Label": "Armour Points",
+            "Simple": "One value for every location",
+            "Locations": "Per location"
+        },
             "Notice": {
                 "None": "This character carries no armour.",
                 "Unequipped": "This character isn't wearing any armour. Equip a piece to count its protection:",
