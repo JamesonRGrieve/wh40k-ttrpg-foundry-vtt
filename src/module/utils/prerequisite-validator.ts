@@ -36,9 +36,12 @@ export interface PrereqActorView {
         influence?: number | undefined;
         /** The character's psychic power; absent on an actor that has none. */
         psy?: { rating?: number | undefined } | undefined;
-        /** Insanity and Corruption Points; absent on an actor that tracks none. */
-        insanity?: number | undefined;
-        corruption?: number | undefined;
+        /**
+         * Insanity and Corruption Points: a number on the character DataModel, `{ value }`
+         * on older actor shapes, absent on an actor that tracks none.
+         */
+        insanity?: number | { value: number } | undefined;
+        corruption?: number | { value: number } | undefined;
     };
     items: { some: (predicate: (item: PrereqItemView) => boolean) => boolean };
 }
@@ -139,7 +142,8 @@ function checkPsyRatingPrereq(actor: PrereqActorView, prereq: Prerequisite): Sin
 function checkCeilingPrereq(actor: PrereqActorView, type: 'insanity' | 'corruption', prereq: Prerequisite): SinglePrerequisiteResult {
     const max = prereq.max ?? 0;
     const points = actor.system[type];
-    const current = typeof points === 'number' && Number.isFinite(points) ? points : 0;
+    const raw = typeof points === 'number' ? points : points?.value;
+    const current = raw !== undefined && Number.isFinite(raw) ? raw : 0;
     if (current <= max) return { valid: true };
     const key = type === 'insanity' ? 'WH40K.Advancement.Prereq.Insanity' : 'WH40K.Advancement.Prereq.Corruption';
     return { valid: false, reason: game.i18n.format(key, { max: String(max), current: String(current) }) };

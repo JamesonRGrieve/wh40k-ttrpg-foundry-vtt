@@ -142,6 +142,12 @@ describe('checkPrerequisites', () => {
         ]);
         // An actor that tracks no Corruption holds none.
         expect(checkPrerequisites(view(0), gate).valid).toBe(true);
+        // An older actor shape stores the points as `{ value }`.
+        const older: PrereqActorView = {
+            system: { characteristics: {}, skills: {}, insanity: { value: 3 }, corruption: { value: 10 } },
+            items: { some: () => false },
+        };
+        expect(checkPrerequisites(older, gate).unmet).toEqual(['Requires Corruption of 9 or less (current: 10)']);
     });
 
     describe('origin prerequisites (an elite that needs, or rules out, another origin)', () => {

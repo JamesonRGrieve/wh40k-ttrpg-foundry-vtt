@@ -73,7 +73,7 @@ describe('career advances by rank (operator ruling 2026-11-14)', () => {
 });
 
 /** A career-based line's config, narrowed (its branch and alternative-career methods are its own). */
-function careerConfig(line: string): CareerBasedSystemConfig {
+function careerConfig(line: Parameters<typeof SystemConfigRegistry.get>[0]): CareerBasedSystemConfig {
     const config = SystemConfigRegistry.get(line);
     if (!(config instanceof CareerBasedSystemConfig)) throw new Error(`${line} is not a career-based line`);
     return config;
