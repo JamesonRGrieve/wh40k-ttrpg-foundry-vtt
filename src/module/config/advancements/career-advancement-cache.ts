@@ -380,17 +380,19 @@ export async function buildCareerAdvancementIndex(): Promise<void> {
             for (const doc of loaded.flat()) {
                 const identifier = doc.system?.identifier;
                 if (typeof identifier !== 'string') continue;
-                const key = line === LEGACY_KEY_LINE ? IDENTIFIER_TO_KEY[identifier] : identifier;
-                // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- noUncheckedIndexedAccess (tsconfig.strict.json) types this record access as string|undefined; the main/ESLint config has the flag off and sees the guard as redundant
-                if (key === undefined) continue;
                 const raw = doc.system?.careerAdvancement;
-                if (raw == null || key in careers) continue;
-                const name = typeof doc.name === 'string' ? doc.name : key;
-                // An alternative career is offered from its hosts, not as a career of its own.
+                if (raw == null) continue;
+                const docName = typeof doc.name === 'string' ? doc.name : identifier;
+                // An alternative career is offered from its hosts, not as a career of its own,
+                // so it keeps its own identifier on every line (RT's legacy keys are careers only).
                 if (raw.alternativeTo != null) {
-                    alternatives.push({ key, name, raw, alternativeTo: raw.alternativeTo });
+                    if (!alternatives.some((entry) => entry.key === identifier)) alternatives.push({ key: identifier, name: docName, raw, alternativeTo: raw.alternativeTo });
                     continue;
                 }
+                const key = line === LEGACY_KEY_LINE ? IDENTIFIER_TO_KEY[identifier] : identifier;
+                // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- noUncheckedIndexedAccess (tsconfig.strict.json) types this record access as string|undefined; the main/ESLint config has the flag off and sees the guard as redundant
+                if (key === undefined || key in careers) continue;
+                const name = docName;
                 careers[key] = buildCareerTable(key, name, raw);
                 indexed.push({ key, uuid: doc.uuid ?? '', matchKeys: new Set([careerMatchKey(name), careerMatchKey(identifier)]), table: careers[key] });
             }

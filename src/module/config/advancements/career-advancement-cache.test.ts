@@ -363,3 +363,16 @@ describe('careerMatchKey', () => {
         expect(careerMatchKey('Arch-Militant')).toBe(careerMatchKey('arch militant'));
     });
 });
+
+describe('an RT alternative career', () => {
+    it("keeps its own identifier, outside RT's legacy career keys, and opens to any career with '*'", async () => {
+        const rogueTrader: StubDoc = { uuid: '', name: 'Rogue Trader', system: { identifier: 'rogue-trader', careerAdvancement: { ranks: [] } } };
+        const alternativeDoc: StubDoc = {
+            name: 'Explorer of the Expanse',
+            system: { identifier: 'explorer-of-the-expanse', careerAdvancement: { ranks: [{ rank: 3, advances: [] }], alternativeTo: { hostNames: ['*'], fromRank: 3 } } },
+        };
+        vi.stubGlobal('game', { packs: [packWith([rogueTrader, alternativeDoc], 'rt')] });
+        await buildCareerAdvancementIndex();
+        expect(careerOf('rogueTrader').ALTERNATIVES.map((a) => a.key)).toEqual(['explorer-of-the-expanse']);
+    });
+});
