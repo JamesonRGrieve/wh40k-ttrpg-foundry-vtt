@@ -148,8 +148,8 @@ async function cleanup(page: Page): Promise<void> {
 test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
     test.setTimeout(scaledMs(240_000));
     test("an NPC's fitted Targeter adds +10 to the attack, and its clip modification raises the clip", async ({ page }) => {
-        await installAttackHarness(page);
         await joinOrSkip(page);
+        await installAttackHarness(page);
         await cleanup(page);
         const ids = await setUp(page);
         expect(ids.targeter, 'the DH1 Targeter is in its compendium').toBe(true);
