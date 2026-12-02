@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
+import { type HarnessScene, installAttackHarness, leanWeapon } from './lib/attack-harness';
 import { recordCoverage } from './lib/coverage-tracker';
 import { joinOrSkip } from './lib/join';
-import { clearScreenOverlays, snap } from './lib/screenshot';
+import { compendiumUuid } from './lib/pack-lookup';
+import { snap } from './lib/screenshot';
 import { expect, test } from './lib/test';
 import { scaledMs } from './lib/timing';
 
@@ -23,13 +25,14 @@ const NPC_WEAPON_MODIFICATION_FLOWS = ['targeter-in-attack', 'clip-raised', 'cli
 type FlowName = (typeof NPC_WEAPON_MODIFICATION_FLOWS)[number];
 
 const PREFIX = 'e2e npc mods';
+const LASGUN = compendiumUuid({ line: 'dh2', category: 'weapons' }, 'z3A4b5C6d7E8f9G0');
 
 interface ItemLike {
     id: string;
     uuid: string;
     name: string;
     type: string;
-    system: { modifiers: object; effectiveClipMax?: number };
+    system: { modifiers: object; effectiveClipMax?: number; modifications: Array<{ name: string }> };
     update: (data: object) => Promise<object>;
     delete: () => Promise<object>;
     prepareData: () => void;
@@ -39,7 +42,6 @@ interface ActorLike {
     name: string;
     items: { get: (id: string) => ItemLike | undefined; contents: ItemLike[] };
     createEmbeddedDocuments: (type: 'Item', data: object[]) => Promise<ItemLike[]>;
-    rollItem: (id: string) => Promise<object> | object;
     delete: () => Promise<object>;
 }
 interface PackLike {
@@ -146,44 +148,60 @@ async function cleanup(page: Page): Promise<void> {
 test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
     test.setTimeout(scaledMs(240_000));
     test("an NPC's fitted Targeter adds +10 to the attack, and its clip modification raises the clip", async ({ page }) => {
+        await installAttackHarness(page);
         await joinOrSkip(page);
         await cleanup(page);
         const ids = await setUp(page);
         expect(ids.targeter, 'the DH1 Targeter is in its compendium').toBe(true);
         const results: Array<{ name: FlowName; ok: boolean; detail: string }> = [];
 
-        // The attack dialog for the NPC's weapon: the Targeter's row, by its name.
-        const attack = await page.evaluate(
-            async (args: { actorId: string; weaponId: string }) => {
-                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
-                const g = globalThis as unknown as Globals;
-                const actor = g.game.actors.get(args.actorId);
-                if (actor === undefined) return null;
-                const findDialog = (): ReturnType<Globals['foundry']['applications']['instances']['get']> =>
-                    [...g.foundry.applications.instances.values()].find((app) => app.actionData?.rollData?.weapon?.id === args.weaponId);
-                void actor.rollItem(args.weaponId);
-                await globalThis.wh40kE2E.pollUntil(() => findDialog()?.rendered === true, 15_000);
-                await globalThis.wh40kE2E.settle(500);
-                const dialog = findDialog();
-                if (dialog === undefined) return null;
-                return {
-                    id: dialog.id,
-                    modifiers: dialog.actionData?.rollData?.assembleFinalModifiers?.() ?? {},
-                    text: dialog.element.textContent.replace(/\s+/g, ' '),
-                };
-            },
-            { actorId: ids.actorId, weaponId: ids.weaponId },
+        // A real attack with the NPC's lasgun, the Targeter fitted: its card has a Targeter +10 row.
+        const targeterMods = await page.evaluate((actorId: string) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+            const g = globalThis as unknown as Globals;
+            const fitted = g.game.actors.get(actorId)?.items.contents.flatMap((i) => i.system.modifications) ?? [];
+            return fitted.find((m) => m.name === 'Targeter') ?? null;
+        }, ids.actorId);
+        const scene: HarnessScene = await page.evaluate(
+            async (args: { lasgun: object; targeter: object | null; prefix: string }) =>
+                globalThis.wh40kAttack.setup({
+                    width: 1200,
+                    height: 800,
+                    tokens: [
+                        {
+                            key: 'firer',
+                            name: `${args.prefix} marksman`,
+                            type: 'dh1-npc',
+                            x: 300,
+                            y: 400,
+                            items: [{ ...args.lasgun, system: { clip: { value: 30 }, modifications: args.targeter === null ? [] : [args.targeter] } }],
+                        },
+                        { key: 'target', name: `${args.prefix} target`, type: 'dh1-npc', x: 700, y: 400, disposition: -1 },
+                    ],
+                }),
+            { lasgun: leanWeapon('Lasgun', LASGUN, 30), targeter: targeterMods, prefix: PREFIX },
         );
-        const targeterRow = attack !== null && attack.modifiers['Targeter'] === 10 && attack.text.includes('Targeter');
+        const attack = await page.evaluate(async (a) => globalThis.wh40kAttack.attack(a), {
+            firer: scene.tokens['firer'] ?? '',
+            target: scene.tokens['target'] ?? '',
+            weaponName: 'Lasgun',
+            faces: [[50, 100]],
+        });
+        const card = await page.evaluate(
+            (messageIds: string[]) =>
+                messageIds
+                    .map((id) => document.querySelector(`#sidebar .chat-log .message[data-message-id="${id}"]`)?.textContent.replace(/\s+/g, ' ') ?? '')
+                    .join(' '),
+            attack.messageIds,
+        );
         results.push({
             name: 'targeter-in-attack',
-            ok: targeterRow,
-            detail: attack === null ? 'no attack dialog' : `modifiers ${JSON.stringify(attack.modifiers)}`,
+            ok: /Targeter\s*\+?10/.test(card),
+            detail: `card: ${card.slice(0, 400)}; notices: ${attack.notices.join(' | ')}`,
         });
-        if (attack !== null) {
-            await clearScreenOverlays(page, attack.id);
-            await snap(page, 'npc-weapon-targeter-attack', { selector: `#${attack.id}` });
-        }
+        const cardId = attack.messageIds.at(0);
+        if (cardId !== undefined) await snap(page, 'npc-weapon-targeter-attack-card', { selector: `#sidebar .chat-log .message[data-message-id="${cardId}"]` });
+        await page.evaluate(async () => globalThis.wh40kAttack.teardown());
 
         const raised = await clipMax(page, ids.actorId, ids.weaponId);
         results.push({ name: 'clip-raised', ok: raised === 30, detail: `clip max ${raised}` });
