@@ -165,8 +165,18 @@ async function sweepSheet(page: Page, uuid: string, tag: string, actorSheet: boo
                     edits.set(name, value);
                     control.dispatchEvent(new Event('input', { bubbles: true }));
                     control.dispatchEvent(new Event('change', { bubbles: true }));
-                    // eslint-disable-next-line no-await-in-loop -- the GM types one field, then the next, once the sheet has redrawn
-                    await settle(scale(400));
+                    // The GM types one field, then the next: wait for this one's save to land
+                    // (briefly: a field that never saves is what the check after the sweep reports).
+                    const saved = (): boolean => {
+                        const stored = g.foundry.utils.getProperty(doc._source, name);
+                        return (typeof stored === 'object' ? JSON.stringify(stored) : String(stored)) === value;
+                    };
+                    try {
+                        // eslint-disable-next-line no-await-in-loop -- one field after another
+                        await waitFor(saved, `save ${name}`, scale(1500));
+                    } catch {
+                        // Left for the stored-value check to report.
+                    }
                 }
             }
             // The window's own close button, without leaving edit mode first.
@@ -320,6 +330,8 @@ test.describe.serial('NPC sheet hand edits are saved (Tier B)', () => {
             };
             results.push(result);
             test.info().annotations.push({ type: 'npc-sheet-edits', description: `${flow}: ${result.detail}` });
+            // In the run's log as each flow ends, so a run that times out still shows how far it got.
+            process.stderr.write(`[npc-sheet-edits] ${flow}: ${result.detail}\n`);
         };
         // What a GM sees in edit mode on every tab of a compendium NPC.
         await snapTabsInEditMode(page, ids.friendly, 'npc-sheet-edit-mode');
