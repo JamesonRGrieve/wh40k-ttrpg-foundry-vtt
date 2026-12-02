@@ -317,14 +317,14 @@ describe('alternative careers (DH1)', () => {
         vi.stubGlobal('game', { packs: [packWith(docs, 'dh1')] });
         await buildCareerAdvancementIndex();
     };
-    const PSYKER = career('Imperial Psyker', 'imperial-psyker', 'Compendium.wh40k-rpg.dh1-core-origins-careers.Item.psyker0000000001');
+    const PSYKER = career('Imperial Psyker', 'imperial-psyker', 'Compendium.wh40k-rpg.careers.Item.psyker0000000001');
     const GUARDSMAN = career('Guardsman', 'guardsman');
 
     it('is merged onto the host named by UUID, not listed as a career of its own', async () => {
         await build([
             PSYKER,
             GUARDSMAN,
-            alternative({ hosts: ['Compendium.wh40k-rpg.dh1-core-origins-careers.Item.psyker0000000001'], fromRank: 4, requirementsText: 'Psyker, rank 4' }),
+            alternative({ hosts: ['Compendium.wh40k-rpg.careers.Item.psyker0000000001'], fromRank: 4, requirementsText: 'Psyker, rank 4' }),
         ]);
         expect(Object.keys(getCareerAdvancementRegistry('dh1')).sort()).toEqual(['guardsman', 'imperial-psyker']);
         const calix = careerOf('imperial-psyker', 'dh1').ALTERNATIVES.at(0);

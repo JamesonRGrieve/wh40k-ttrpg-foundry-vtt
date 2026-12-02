@@ -63,7 +63,7 @@ interface SheetLike {
     constructor: { TABS?: Array<{ tab: string; group: string }> };
 }
 interface PackLike {
-    metadata: { type: string; name: string };
+    metadata: { type: string; name: string; flags?: { 'wh40k-rpg'?: { line?: string; homebrew?: boolean } } };
     getIndex: () => Promise<Iterable<{ _id: string; name: string }>>;
 }
 interface Globals {
@@ -238,7 +238,8 @@ async function createNpcs(page: Page): Promise<{ hostile: string; friendly: stri
         // the first one that carries items.
         const importBaseActor = async (): Promise<DocLike | null> => {
             for (const pack of g.game.packs) {
-                if (pack.metadata.type !== 'Actor' || !pack.metadata.name.startsWith('dh2-core-actors')) continue;
+                const line = pack.metadata.flags?.['wh40k-rpg'];
+                if (pack.metadata.type !== 'Actor' || line?.line !== 'dh2' || line.homebrew === true) continue;
                 // eslint-disable-next-line no-await-in-loop -- stop at the first base actor with items
                 for (const entry of await pack.getIndex()) {
                     // eslint-disable-next-line no-await-in-loop -- one import at a time
