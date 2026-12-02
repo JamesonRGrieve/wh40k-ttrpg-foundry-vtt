@@ -17,17 +17,27 @@ const derived = (over: Partial<NpcArmour> = {}): NpcArmour => ({
 });
 
 describe('resolveArmourEdit', () => {
-    it('marks a changed total as authored', () => {
-        expect(resolveArmourEdit({ total: 1 }, derived())).toEqual({ total: 1, authored: true });
+    const ALL_3 = { head: 3, body: 3, leftArm: 3, rightArm: 3, leftLeg: 3, rightLeg: 3 };
+
+    it('makes the armour shown, with a changed total, the authored stat block', () => {
+        expect(resolveArmourEdit({ total: 1 }, derived())).toEqual({ mode: 'locations', total: 1, locations: ALL_3, authored: true });
     });
 
-    it('marks a changed single location as authored, keeping the echoed rest', () => {
-        const patch = { locations: { head: 3, body: 6, leftArm: 3 } };
-        expect(resolveArmourEdit(patch, derived())).toEqual({ ...patch, authored: true });
+    it('makes the armour shown, with a changed location, the authored stat block (the other locations as shown)', () => {
+        expect(resolveArmourEdit({ locations: { body: 6 } }, derived())).toEqual({
+            mode: 'locations',
+            total: 3,
+            locations: { ...ALL_3, body: 6 },
+            authored: true,
+        });
     });
 
-    it('marks a mode switch as authored', () => {
-        expect(resolveArmourEdit({ mode: 'simple' }, derived())).toEqual({ mode: 'simple', authored: true });
+    it('makes the armour shown, in the chosen mode, the authored stat block on a mode switch', () => {
+        expect(resolveArmourEdit({ mode: 'simple' }, derived())).toEqual({ mode: 'simple', total: 3, locations: ALL_3, authored: true });
+    });
+
+    it('stores a later edit as typed: the first edit already stored the rest', () => {
+        expect(resolveArmourEdit({ locations: { head: 1 } }, derived({ authored: true }))).toEqual({ locations: { head: 1 } });
     });
 
     it('drops a pure echo of the derived values instead of persisting them', () => {
@@ -47,6 +57,7 @@ describe('resolveArmourEdit', () => {
         });
         expect(resolveArmourEdit({ mode: 'locations' }, derived({ mode: 'simple', total: 4 }))).toEqual({
             mode: 'locations',
+            total: 4,
             authored: true,
             locations: { head: 4, body: 4, leftArm: 4, rightArm: 4, leftLeg: 4, rightLeg: 4 },
         });

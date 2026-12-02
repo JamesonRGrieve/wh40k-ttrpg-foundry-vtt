@@ -52,7 +52,8 @@ function changesShownArmour(patch: NpcArmourPatch, shown: NpcArmour): boolean {
  *
  * Returns the patch to commit, or `null` when there is nothing to commit:
  * - already authored, or `authored` set explicitly → the patch as given;
- * - a value differs from what is shown → the patch with `authored: true`;
+ * - a value differs from what is shown → the armour shown, with the patch applied,
+ *   as the authored stat block;
  * - otherwise it is a pure echo of the derived values → `null`, so the derived
  *   numbers are never written into the stored record.
  * @param {NpcArmourPatch} patch  The incoming armour change.
@@ -61,7 +62,15 @@ function changesShownArmour(patch: NpcArmourPatch, shown: NpcArmour): boolean {
  */
 export function resolveArmourEdit(patch: NpcArmourPatch, shown: NpcArmour): NpcArmourPatch | null {
     if (shown.authored || patch.authored !== undefined) return toLocations(patch, shown);
-    return changesShownArmour(patch, shown) ? toLocations({ ...patch, authored: true }, shown) : null;
+    if (!changesShownArmour(patch, shown)) return null;
+    // The first edit of derived armour makes the armour the GM was looking at the stat
+    // block, with the edit applied: storing the typed field alone would leave the rest
+    // to the stored record, whose mode and other locations the GM never saw.
+    // A single value is the value the GM saw on every location.
+    const locations: Partial<Record<string, number>> = {};
+    for (const [key, value] of Object.entries(shown.locations)) locations[key] = shown.mode === 'simple' ? shown.total : value;
+    for (const [key, value] of Object.entries(patch.locations ?? {})) if (value !== undefined) locations[key] = value;
+    return toLocations({ mode: patch.mode ?? shown.mode, total: patch.total ?? shown.total, locations, authored: true }, shown);
 }
 
 /**
