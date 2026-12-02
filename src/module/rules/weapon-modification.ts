@@ -146,6 +146,22 @@ export function cacheModificationModifiers(mods: ModificationModifiersSource | u
 }
 
 /**
+ * The to-hit each active fitted modification gives, by its name, for the attack's
+ * modifier rows (a DH1 Targeter's +10). Read like {@link sumModificationModifiers}:
+ * live when the modification is loaded, else as cached when it was fitted.
+ */
+export function modificationToHits(
+    entries: readonly { readonly uuid: string; readonly name: string; readonly active: boolean; readonly cachedModifiers: ModificationModifiersSource }[],
+    live: (uuid: string) => ModificationModifiersSource | null = () => null,
+): Array<{ name: string; toHit: number }> {
+    return entries.flatMap((entry) => {
+        if (!entry.active) return [];
+        const { toHit } = cacheModificationModifiers(live(entry.uuid) ?? entry.cachedModifiers);
+        return toHit === 0 ? [] : [{ name: entry.name, toHit }];
+    });
+}
+
+/**
  * The summed modifiers of a weapon's active modifications. Deltas add, range
  * multipliers multiply. `live` returns a fitted modification's current authored
  * block when its document is loaded, so an edit made after fitting applies; the

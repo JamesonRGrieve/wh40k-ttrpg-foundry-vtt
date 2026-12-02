@@ -1,0 +1,207 @@
+import type { Page } from '@playwright/test';
+import { recordCoverage } from './lib/coverage-tracker';
+import { joinOrSkip } from './lib/join';
+import { clearScreenOverlays, snap } from './lib/screenshot';
+import { expect, test } from './lib/test';
+import { scaledMs } from './lib/timing';
+
+/**
+ * Tier B: modifications fitted to an NPC's own weapon take effect (playtest report:
+ * a Targeter and a Hellgun Capacitor on a DH1 Sergeant's Hellpistol did nothing).
+ *
+ * - The DH1 Targeter, fitted from its compendium, adds its printed +10 to the
+ *   attack as a row named for it. Its +10 used to live only in prose, and a fitted
+ *   modification's to-hit never reached the attack at all.
+ * - A clip modification on the NPC's weapon raises its clip, and a GM's edit to
+ *   that modification after fitting reaches the weapon.
+ *
+ * Each flow records under `npc-weapon-modifications.flow`. Keys MUST match
+ * NPC_WEAPON_MODIFICATION_FLOWS in scripts/e2e-coverage.mjs.
+ */
+
+const NPC_WEAPON_MODIFICATION_FLOWS = ['targeter-in-attack', 'clip-raised', 'clip-edit-applies'] as const;
+type FlowName = (typeof NPC_WEAPON_MODIFICATION_FLOWS)[number];
+
+const PREFIX = 'e2e npc mods';
+
+interface ItemLike {
+    id: string;
+    uuid: string;
+    name: string;
+    type: string;
+    system: { modifiers: object; effectiveClipMax?: number };
+    update: (data: object) => Promise<object>;
+    delete: () => Promise<object>;
+    prepareData: () => void;
+}
+interface ActorLike {
+    id: string;
+    name: string;
+    items: { get: (id: string) => ItemLike | undefined; contents: ItemLike[] };
+    createEmbeddedDocuments: (type: 'Item', data: object[]) => Promise<ItemLike[]>;
+    rollItem: (id: string) => Promise<object> | object;
+    delete: () => Promise<object>;
+}
+interface PackLike {
+    metadata: { type: string; flags?: { 'wh40k-rpg'?: { line?: string; category?: string; homebrew?: boolean } } };
+    getIndex: () => Promise<Iterable<{ _id: string; name: string; uuid: string }>>;
+}
+interface Globals {
+    Actor: { create: (d: object) => Promise<ActorLike | null> };
+    Item: { create: (d: object) => Promise<ItemLike | null> };
+    fromUuid: (uuid: string) => Promise<ItemLike | null>;
+    game: {
+        actors: { get: (id: string) => ActorLike | undefined; filter: (fn: (a: ActorLike) => boolean) => ActorLike[] };
+        items: { filter: (fn: (i: ItemLike) => boolean) => ItemLike[] };
+        packs: Iterable<PackLike>;
+    };
+    foundry: {
+        applications: {
+            instances: Map<
+                string,
+                {
+                    id: string;
+                    element: HTMLElement;
+                    rendered: boolean;
+                    actionData?: { rollData?: { weapon?: { id: string }; assembleFinalModifiers?: () => Record<string, number> } };
+                    close: () => Promise<object>;
+                }
+            >;
+        };
+    };
+}
+
+/** A DH1 NPC with a 20-round hellpistol, the DH1 Targeter fitted from its compendium, and a world clip modification. */
+async function setUp(page: Page): Promise<{ actorId: string; weaponId: string; clipModId: string; targeter: boolean }> {
+    return page.evaluate(async (prefix: string) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+        const g = globalThis as unknown as Globals;
+        // A fitted-modification entry, as the weapon sheet's fitting writes it.
+        const makeEntry = (uuid: string, name: string, modifiers: object): object => ({
+            uuid,
+            name,
+            active: true,
+            category: 'sight',
+            cachedModifiers: modifiers,
+        });
+        const findTargeter = async (): Promise<ItemLike | null> => {
+            for (const pack of g.game.packs) {
+                const flags = pack.metadata.flags?.['wh40k-rpg'];
+                if (pack.metadata.type !== 'Item' || flags?.line !== 'dh1' || flags.category !== 'weapon-mods' || flags.homebrew === true) continue;
+                // eslint-disable-next-line no-await-in-loop -- one pack at a time, stopping at the Targeter
+                const hit = [...(await pack.getIndex())].find((row) => row.name === 'Targeter');
+                // eslint-disable-next-line no-await-in-loop -- its document, for the modifiers the fitting caches
+                if (hit !== undefined) return g.fromUuid(hit.uuid);
+            }
+            return null;
+        };
+        const targeter = await findTargeter();
+        const clipMod = await g.Item.create({
+            name: `${prefix} capacitor`,
+            type: 'weaponModification',
+            system: { category: 'magazine', modifiers: { clip: 10 } },
+        });
+        const actor = await g.Actor.create({ name: `${prefix} sergeant`, type: 'dh1-npc' });
+        if (actor === null || clipMod === null) throw new Error('probe documents not created');
+        const weapon = (
+            await actor.createEmbeddedDocuments('Item', [
+                {
+                    name: `${prefix} hellpistol`,
+                    type: 'weapon',
+                    system: { class: 'pistol', clip: { max: 20, value: 20 }, damage: { formula: '1d10+3' }, attack: { range: { value: 35 } } },
+                },
+            ])
+        ).at(0);
+        if (weapon === undefined) throw new Error('weapon not created');
+        const fitted = [makeEntry(clipMod.uuid, clipMod.name, { clip: 10 })];
+        if (targeter !== null) fitted.push(makeEntry(targeter.uuid, targeter.name, targeter.system.modifiers));
+        await weapon.update({ 'system.modifications': fitted });
+        await globalThis.wh40kE2E.settle(500);
+        return { actorId: actor.id, weaponId: weapon.id, clipModId: clipMod.id, targeter: targeter !== null };
+    }, PREFIX);
+}
+
+async function clipMax(page: Page, actorId: string, weaponId: string): Promise<number> {
+    return page.evaluate(
+        (args: { actorId: string; weaponId: string }) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+            const weapon = (globalThis as unknown as Globals).game.actors.get(args.actorId)?.items.get(args.weaponId);
+            weapon?.prepareData();
+            return weapon?.system.effectiveClipMax ?? -1;
+        },
+        { actorId, weaponId },
+    );
+}
+
+async function cleanup(page: Page): Promise<void> {
+    await page.evaluate(async (prefix: string) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+        const g = globalThis as unknown as Globals;
+        for (const app of g.foundry.applications.instances.values()) await app.close();
+        await Promise.all(g.game.actors.filter((a) => a.name.startsWith(prefix)).map(async (a) => a.delete()));
+        await Promise.all(g.game.items.filter((i) => i.name.startsWith(prefix)).map(async (i) => i.delete()));
+    }, PREFIX);
+}
+
+test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
+    test.setTimeout(scaledMs(240_000));
+    test("an NPC's fitted Targeter adds +10 to the attack, and its clip modification raises the clip", async ({ page }) => {
+        await joinOrSkip(page);
+        await cleanup(page);
+        const ids = await setUp(page);
+        expect(ids.targeter, 'the DH1 Targeter is in its compendium').toBe(true);
+        const results: Array<{ name: FlowName; ok: boolean; detail: string }> = [];
+
+        // The attack dialog for the NPC's weapon: the Targeter's row, by its name.
+        const attack = await page.evaluate(
+            async (args: { actorId: string; weaponId: string }) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                const g = globalThis as unknown as Globals;
+                const actor = g.game.actors.get(args.actorId);
+                if (actor === undefined) return null;
+                const findDialog = (): ReturnType<Globals['foundry']['applications']['instances']['get']> =>
+                    [...g.foundry.applications.instances.values()].find((app) => app.actionData?.rollData?.weapon?.id === args.weaponId);
+                void actor.rollItem(args.weaponId);
+                await globalThis.wh40kE2E.pollUntil(() => findDialog()?.rendered === true, 15_000);
+                await globalThis.wh40kE2E.settle(500);
+                const dialog = findDialog();
+                if (dialog === undefined) return null;
+                return {
+                    id: dialog.id,
+                    modifiers: dialog.actionData?.rollData?.assembleFinalModifiers?.() ?? {},
+                    text: dialog.element.textContent.replace(/\s+/g, ' '),
+                };
+            },
+            { actorId: ids.actorId, weaponId: ids.weaponId },
+        );
+        const targeterRow = attack !== null && attack.modifiers['Targeter'] === 10 && attack.text.includes('Targeter');
+        results.push({
+            name: 'targeter-in-attack',
+            ok: targeterRow,
+            detail: attack === null ? 'no attack dialog' : `modifiers ${JSON.stringify(attack.modifiers)}`,
+        });
+        if (attack !== null) {
+            await clearScreenOverlays(page, attack.id);
+            await snap(page, 'npc-weapon-targeter-attack', { selector: `#${attack.id}` });
+        }
+
+        const raised = await clipMax(page, ids.actorId, ids.weaponId);
+        results.push({ name: 'clip-raised', ok: raised === 30, detail: `clip max ${raised}` });
+        await page.evaluate(async (id: string) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+            const mod = (globalThis as unknown as Globals).game.items.filter((i) => i.id === id).at(0);
+            await mod?.update({ 'system.modifiers.clip': 180 });
+        }, ids.clipModId);
+        const edited = await clipMax(page, ids.actorId, ids.weaponId);
+        results.push({ name: 'clip-edit-applies', ok: edited === 200, detail: `clip max after the edit ${edited}` });
+
+        await cleanup(page);
+        const failures: string[] = [];
+        for (const flow of NPC_WEAPON_MODIFICATION_FLOWS) {
+            const result = results.find((r) => r.name === flow);
+            if (result?.ok === true) recordCoverage('npc-weapon-modifications.flow', flow);
+            else failures.push(`flow ${flow}: ${result?.detail ?? 'flow did not run'}`);
+        }
+        expect(failures, failures.join('\n')).toEqual([]);
+    });
+});

@@ -9,6 +9,7 @@ import {
     modificationBlocker,
     modificationEffectLines,
     modificationEntry,
+    modificationToHits,
     modifiedRange,
     modifiedRateOfFire,
     type ModificationSource,
@@ -161,6 +162,14 @@ describe('a modification changes clip, range and rate of fire (#740)', () => {
         const total = sumModificationModifiers(entries, live);
         expect(total.clip).toBe(25);
         expect(total.rangeMultiplier).toBe(1.5);
+    });
+
+    it("lists each active modification's to-hit by its name, live when loaded, skipping zero and switched-off ones", () => {
+        const targeter = { ...modificationEntry(mod({ modifiers: { toHit: 10 } }, 'Item.targeter')), name: 'Targeter' };
+        const off = { ...modificationEntry(mod({ modifiers: { toHit: 5 } }, 'Item.off')), active: false };
+        expect(modificationToHits([targeter, modificationEntry(capacitor), off])).toEqual([{ name: 'Targeter', toHit: 10 }]);
+        const live = (uuid: string): { toHit: number } | null => (uuid === 'Item.targeter' ? { toHit: 15 } : null);
+        expect(modificationToHits([targeter], live)).toEqual([{ name: 'Targeter', toHit: 15 }]);
     });
 
     it('applies range deltas, then multipliers, rounding down and never below 0', () => {

@@ -49,6 +49,7 @@ import {
     type ModificationModifiersSource,
     modifiedRange,
     modifiedRateOfFire,
+    modificationToHits,
     sumModificationModifiers,
 } from '../../rules/weapon-modification.ts';
 import type { RechargeMark } from '../../rules/weapon-recharge.ts';
@@ -368,6 +369,8 @@ export default class WeaponData extends ItemDataModel.mixin(
 
     // Derived in prepareDerivedData()
     declare _modificationModifiers: CachedModificationModifiers;
+    /** Each active fitted modification's to-hit, by name, for the attack's modifier rows. */
+    declare _modificationToHits: Array<{ name: string; toHit: number }>;
 
     // Properties from PhysicalItemTemplate
     declare craftsmanship: string;
@@ -894,6 +897,7 @@ export default class WeaponData extends ItemDataModel.mixin(
         // loaded (a world item) is read live, so an edit after fitting applies; a
         // compendium source answers with the block cached when it was fitted.
         this._modificationModifiers = sumModificationModifiers(this.modifications, liveModificationModifiers);
+        this._modificationToHits = modificationToHits(this.modifications, liveModificationModifiers);
 
         // Add loaded ammunition modifiers (loadedAmmo may be undefined if the
         // schema failed to initialize due to upstream validation errors). A

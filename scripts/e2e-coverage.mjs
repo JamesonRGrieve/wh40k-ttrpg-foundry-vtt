@@ -756,6 +756,11 @@ recordDimension('npc-sheet-edits.flow', covered['npc-sheet-edits.flow'], NPC_SHE
 const ALTERNATIVE_CAREER_FLOWS = ['listed-for-host', 'closed-by-requirement', 'taken-at-rank', 'advances-replaced'];
 recordDimension('alternative-careers.flow', covered['alternative-careers.flow'], ALTERNATIVE_CAREER_FLOWS);
 
+// Modifications fitted to an NPC's own weapon take effect, tests/e2e/npc-weapon-modifications.spec.ts.
+// Keep in sync with NPC_WEAPON_MODIFICATION_FLOWS there.
+const NPC_WEAPON_MODIFICATION_FLOWS = ['targeter-in-attack', 'clip-raised', 'clip-edit-applies'];
+recordDimension('npc-weapon-modifications.flow', covered['npc-weapon-modifications.flow'], NPC_WEAPON_MODIFICATION_FLOWS);
+
 // Every ringed token draws its ring on the bust's edge, tests/e2e/ring-subject-scale.spec.ts.
 // Keep in sync with RING_SUBJECT_SCALE_FLOWS there.
 const RING_SUBJECT_SCALE_FLOWS = ['actor-created-at-bust-scale', 'token-created-at-bust-scale', 'ring-switched-on-at-bust-scale', 'chosen-scale-kept'];

@@ -175,6 +175,20 @@ export function calculateWeaponModifiersAttackSpecials(rollData: WeaponModifierB
     }
 }
 
+/** A weapon's fitted modifications' to-hit by name (`_modificationToHits`, prepared on the weapon); none on anything else. */
+function fittedToHits(system: object): Array<{ name: string; toHit: number }> {
+    if (!('_modificationToHits' in system) || !Array.isArray(system._modificationToHits)) return [];
+    return system._modificationToHits.filter(
+        (entry): entry is { name: string; toHit: number } =>
+            typeof entry === 'object' &&
+            entry !== null &&
+            'name' in entry &&
+            typeof entry.name === 'string' &&
+            'toHit' in entry &&
+            typeof entry.toHit === 'number',
+    );
+}
+
 /**
  * @param rollData {WeaponRollData}
  */
@@ -183,6 +197,12 @@ export function calculateWeaponModifiersAttackBonuses(rollData: WeaponModifierBo
     rollData.weaponModifiers = {};
     const actionItem = rollData.weapon ?? rollData.power;
     if (!actionItem) return;
+
+    // A fitted modification's own to-hit (a DH1 Targeter's +10) is a row of its own,
+    // named for the modification (#740 sums it for the sheet; the attack needs each).
+    const fitted = new Map<string, number>();
+    for (const { name, toHit } of fittedToHits(actionItem.system)) fitted.set(name, (fitted.get(name) ?? 0) + toHit);
+    for (const [name, toHit] of fitted) rollData.weaponModifiers[name] = toHit;
 
     for (const item of getModifierItems(actionItem)) {
         game.wh40k.log('calculateWeaponModifiers', item);
