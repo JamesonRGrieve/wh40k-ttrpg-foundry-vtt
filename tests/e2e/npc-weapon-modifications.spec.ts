@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { type HarnessScene, installAttackHarness, leanWeapon } from './lib/attack-harness';
+import { popOutChatMessage, showChatMessage } from './lib/chat-capture';
 import { recordCoverage } from './lib/coverage-tracker';
 import { joinOrSkip } from './lib/join';
 import { compendiumUuid } from './lib/pack-lookup';
@@ -187,20 +188,22 @@ test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
             weaponName: 'Lasgun',
             faces: [[50, 100]],
         });
-        const card = await page.evaluate(
-            (messageIds: string[]) =>
-                messageIds
-                    .map((id) => document.querySelector(`#sidebar .chat-log .message[data-message-id="${id}"]`)?.textContent.replace(/\s+/g, ' ') ?? '')
-                    .join(' '),
-            attack.messageIds,
-        );
+        // Each card the attack posted, shown in the chat log and read as the player sees it.
+        const cards: string[] = [];
+        for (const id of attack.messageIds) {
+            // eslint-disable-next-line no-await-in-loop -- one card after another into view
+            const selector = await showChatMessage(page, id);
+            // eslint-disable-next-line no-await-in-loop -- its text once it is in view
+            cards.push(await page.locator(selector).innerText());
+        }
+        const card = cards.join(' ').replace(/\s+/g, ' ');
         results.push({
             name: 'targeter-in-attack',
             ok: /Targeter\s*\+?10/.test(card),
             detail: `card: ${card.slice(0, 400)}; notices: ${attack.notices.join(' | ')}`,
         });
         const cardId = attack.messageIds.at(0);
-        if (cardId !== undefined) await snap(page, 'npc-weapon-targeter-attack-card', { selector: `#sidebar .chat-log .message[data-message-id="${cardId}"]` });
+        if (cardId !== undefined) await snap(page, 'npc-weapon-targeter-attack-card', { selector: await popOutChatMessage(page, cardId) });
         await page.evaluate(async () => globalThis.wh40kAttack.teardown());
 
         const raised = await clipMax(page, ids.actorId, ids.weaponId);
