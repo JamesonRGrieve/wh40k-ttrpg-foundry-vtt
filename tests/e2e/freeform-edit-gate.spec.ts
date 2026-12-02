@@ -54,7 +54,8 @@ test('freeform-off keeps the characteristic direct-edit input hidden in edit mod
             // Enter edit mode with the header's slide toggle. freeform-characters
             // defaults OFF, so the gate stays closed.
             const toggle = sheet.element?.querySelector<HTMLElement>('.window-header .mode-slider');
-            if (toggle === null || toggle === undefined) return { rendered, hudPresent, inputInEditMode: null, error: 'no edit-mode toggle in the window header' };
+            if (toggle === null || toggle === undefined)
+                return { rendered, hudPresent, inputInEditMode: null, error: 'no edit-mode toggle in the window header' };
             toggle.click();
             await globalThis.wh40kE2E.settle(800);
             // The gate is asserted CLOSED (an absence): let the edit-mode render fully settle first.

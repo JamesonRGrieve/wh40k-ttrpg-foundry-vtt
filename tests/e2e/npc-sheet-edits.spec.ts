@@ -70,10 +70,14 @@ interface Globals {
     Actor: { create: (d: object) => Promise<DocLike | null> };
     fromUuid: (uuid: string) => Promise<DocLike | null>;
     game: {
-        actors: { get: (id: string) => DocLike | undefined; filter: (fn: (a: DocLike) => boolean) => DocLike[]; importFromCompendium: (pack: PackLike, id: string) => Promise<DocLike> };
+        actors: {
+            get: (id: string) => DocLike | undefined;
+            filter: (fn: (a: DocLike) => boolean) => DocLike[];
+            importFromCompendium: (pack: PackLike, id: string) => Promise<DocLike>;
+        };
         packs: Iterable<PackLike>;
     };
-    foundry: { utils: { getProperty: (obj: object, path: string) => unknown } };
+    foundry: { utils: { getProperty: (obj: object, path: string) => string | number | boolean | object | null | undefined } };
 }
 
 /**
@@ -113,7 +117,9 @@ async function sweepSheet(page: Page, uuid: string, tag: string, actorSheet: boo
                 }
                 // eslint-disable-next-line no-await-in-loop -- one tab after another, as a GM would
                 await settle(300);
-                const controls = Array.from(sheet.element.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input[name], select[name], textarea[name]'));
+                const controls = Array.from(
+                    sheet.element.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input[name], select[name], textarea[name]'),
+                );
                 for (const control of controls) {
                     const name = control.name;
                     if (edits.has(name) || !(name === 'name' || name.startsWith('system.'))) continue;
@@ -228,26 +234,26 @@ async function createNpcs(page: Page): Promise<{ hostile: string; friendly: stri
         const g = globalThis as unknown as Globals;
         const hostile = await g.Actor.create({ name: `${prefix} hostile`, type: 'dh2-npc', prototypeToken: { disposition: -1 } });
         const dh1 = await g.Actor.create({ name: `${prefix} dh1`, type: 'dh1-npc', prototypeToken: { disposition: -1 } });
-        // A canonical_sheet NPC is its compendium base actor brought into the world.
-        let friendly: DocLike | null = null;
-        for (const pack of g.game.packs) {
-            if (pack.metadata.type !== 'Actor' || !pack.metadata.name.startsWith('dh2-core-actors')) continue;
-            // eslint-disable-next-line no-await-in-loop -- stop at the first base actor with items
-            for (const entry of await pack.getIndex()) {
-                // eslint-disable-next-line no-await-in-loop -- one import at a time
-                const imported = await g.game.actors.importFromCompendium(pack, entry._id);
-                if (imported.items.contents.length > 0) {
-                    friendly = imported;
-                    break;
+        // A canonical_sheet NPC is its compendium base actor brought into the world:
+        // the first one that carries items.
+        const importBaseActor = async (): Promise<DocLike | null> => {
+            for (const pack of g.game.packs) {
+                if (pack.metadata.type !== 'Actor' || !pack.metadata.name.startsWith('dh2-core-actors')) continue;
+                // eslint-disable-next-line no-await-in-loop -- stop at the first base actor with items
+                for (const entry of await pack.getIndex()) {
+                    // eslint-disable-next-line no-await-in-loop -- one import at a time
+                    const imported = await g.game.actors.importFromCompendium(pack, entry._id);
+                    if (imported.items.contents.length > 0) return imported;
+                    // eslint-disable-next-line no-await-in-loop -- discard one without items
+                    await imported.delete();
                 }
-                // eslint-disable-next-line no-await-in-loop -- discard one without items
-                await imported.delete();
             }
-            if (friendly !== null) break;
-        }
+            return null;
+        };
+        const friendly = await importBaseActor();
         if (hostile === null || dh1 === null || friendly === null) throw new Error('probe NPCs not created');
-        await friendly.update({ name: `${prefix} friendly`, 'prototypeToken.disposition': 1 });
-        const item = friendly.items.contents[0];
+        await friendly.update({ 'name': `${prefix} friendly`, 'prototypeToken.disposition': 1 });
+        const item = friendly.items.contents.at(0);
         if (item === undefined) throw new Error('base actor has no items');
         await globalThis.wh40kE2E.settle(800);
         return { hostile: hostile.uuid, friendly: friendly.uuid, dh1: dh1.uuid, item: item.uuid };
@@ -296,10 +302,12 @@ test.describe.serial('NPC sheet hand edits are saved (Tier B)', () => {
             const result = {
                 name: flow,
                 ok: sweep.edits.length > 0 && missing.length === 0 && absent.length === 0 && (!actorSheet || characteristics >= 9),
-                detail: `${sweep.edits.length} edited (${names.join(', ')}); ${characteristics} characteristics; not offered: ${absent.join(', ') || 'none'}; unsaved: ${missing.join('; ') || 'none'}; not editable: ${sweep.skipped.join(', ') || 'none'}`,
+                detail: `${sweep.edits.length} edited (${names.join(', ')}); ${characteristics} characteristics; not offered: ${
+                    absent.join(', ') || 'none'
+                }; unsaved: ${missing.join('; ') || 'none'}; not editable: ${sweep.skipped.join(', ') || 'none'}`,
             };
             results.push(result);
-            console.log(`[npc-sheet-edits] ${flow}: ${result.detail}`);
+            test.info().annotations.push({ type: 'npc-sheet-edits', description: `${flow}: ${result.detail}` });
         };
         // What a GM sees in edit mode on every tab of a compendium NPC.
         await snapTabsInEditMode(page, ids.friendly, 'npc-sheet-edit-mode');
@@ -342,7 +350,7 @@ test.describe.serial('NPC sheet hand edits are saved (Tier B)', () => {
             if (result?.ok === true) recordCoverage('npc-sheet-edits.flow', flow);
             else failures.push(`flow ${flow}: ${result?.detail ?? 'flow did not run'}`);
         }
-        for (const result of results.slice(-2)) console.log(`[npc-sheet-edits] ${result.name}: ${result.detail}`);
+        for (const result of results.slice(-2)) test.info().annotations.push({ type: 'npc-sheet-edits', description: `${result.name}: ${result.detail}` });
         expect(failures, failures.join('\n')).toEqual([]);
     });
 });

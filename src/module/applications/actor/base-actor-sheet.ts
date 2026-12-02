@@ -403,7 +403,7 @@ export default class BaseActorSheet extends BaseActorSheetBase {
      */
     get inEditMode(): boolean {
         const { MODES } = this.constructor as { MODES?: { EDIT: number } };
-        return (this.#editMode || (MODES !== undefined && this._mode === MODES.EDIT)) && this.isEditable;
+        return (this.#editMode || this._mode === MODES?.EDIT) && this.isEditable;
     }
 
     /**
