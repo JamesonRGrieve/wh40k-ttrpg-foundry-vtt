@@ -238,9 +238,15 @@ test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
             return weapon.sheet.id;
         }, ids);
         const sheet = page.locator(`#${sheetId}`);
-        await sheet.locator('[data-action="toggleEditMode"]').first().click();
+        await sheet
+            .locator('[data-action="toggleEditMode"]')
+            .first()
+            .click({ timeout: scaledMs(15_000) });
         const targeterRow = sheet.locator('[data-mod-row="1"]');
-        await targeterRow.locator('[data-action="customiseModification"]').click();
+        await targeterRow.waitFor({ state: 'attached', timeout: scaledMs(15_000) });
+        // The sheet opens with its details folded away: Show Details first.
+        if ((await sheet.locator('.wh40k-weapon-body.collapsed').count()) > 0) await sheet.locator('[data-action="toggleBody"]').click();
+        await targeterRow.locator('[data-action="customiseModification"]').click({ timeout: scaledMs(15_000) });
         const toHitInput = targeterRow.locator('input[name="system.modifications.1.cachedModifiers.toHit"]');
         await toHitInput.waitFor({ timeout: scaledMs(15_000) });
         await toHitInput.fill('20');
@@ -266,7 +272,7 @@ test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
             detail: JSON.stringify(ownValues),
         });
         await snap(page, 'npc-weapon-modification-own-values', { selector: `#${sheetId}` });
-        await targeterRow.locator('[data-action="revertModification"]').click();
+        await targeterRow.locator('[data-action="revertModification"]').click({ timeout: scaledMs(15_000) });
         await expect.poll(async () => (await readTargeter()).own, { timeout: scaledMs(15_000) }).toBe(false);
         const reverted = await readTargeter();
         results.push({ name: 'own-values-reverted', ok: !reverted.own && reverted.applied === 10, detail: JSON.stringify(reverted) });
