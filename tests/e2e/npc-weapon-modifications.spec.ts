@@ -17,12 +17,15 @@ import { scaledMs } from './lib/timing';
  *   modification's to-hit never reached the attack at all.
  * - A clip modification on the NPC's weapon raises its clip, and a GM's edit to
  *   that modification after fitting reaches the weapon.
+ * - A compendium-fitted modification's values edited on the weapon's own sheet
+ *   apply to that weapon only (the compendium entry is unchanged), and reverting
+ *   returns the weapon to the modification's values.
  *
  * Each flow records under `npc-weapon-modifications.flow`. Keys MUST match
  * NPC_WEAPON_MODIFICATION_FLOWS in scripts/e2e-coverage.mjs.
  */
 
-const NPC_WEAPON_MODIFICATION_FLOWS = ['targeter-in-attack', 'clip-raised', 'clip-edit-applies'] as const;
+const NPC_WEAPON_MODIFICATION_FLOWS = ['targeter-in-attack', 'clip-raised', 'clip-edit-applies', 'own-values-edited', 'own-values-reverted'] as const;
 type FlowName = (typeof NPC_WEAPON_MODIFICATION_FLOWS)[number];
 
 const PREFIX = 'e2e npc mods';
@@ -33,7 +36,13 @@ interface ItemLike {
     uuid: string;
     name: string;
     type: string;
-    system: { modifiers: object; effectiveClipMax?: number; modifications: Array<{ name: string }> };
+    system: {
+        modifiers: { toHit?: number };
+        effectiveClipMax?: number;
+        modifications: Array<{ name: string; uuid: string; own?: boolean }>;
+        _modificationToHits: Array<{ name: string; toHit: number }>;
+    };
+    sheet: { id: string; element: HTMLElement | null; render: (options: { force: boolean }) => Promise<object> };
     update: (data: object) => Promise<object>;
     delete: () => Promise<object>;
     prepareData: () => void;
@@ -216,6 +225,51 @@ test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
         }, ids.clipModId);
         const edited = await clipMax(page, ids.actorId, ids.weaponId);
         results.push({ name: 'clip-edit-applies', ok: edited === 200, detail: `clip max after the edit ${edited}` });
+
+        // The compendium Targeter's to-hit edited on this weapon's sheet: the weapon
+        // applies its own +20, the compendium entry keeps its +10, and reverting
+        // returns the weapon to it.
+        const sheetId = await page.evaluate(async (args: { actorId: string; weaponId: string }) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+            const weapon = (globalThis as unknown as Globals).game.actors.get(args.actorId)?.items.get(args.weaponId);
+            if (weapon === undefined) return '';
+            await weapon.sheet.render({ force: true });
+            await globalThis.wh40kE2E.pollUntil(() => weapon.sheet.element?.querySelector('[data-action="toggleEditMode"]') != null);
+            return weapon.sheet.id;
+        }, ids);
+        const sheet = page.locator(`#${sheetId}`);
+        await sheet.locator('[data-action="toggleEditMode"]').first().click();
+        const targeterRow = sheet.locator('[data-mod-row="1"]');
+        await targeterRow.locator('[data-action="customiseModification"]').click();
+        const toHitInput = targeterRow.locator('input[name="system.modifications.1.cachedModifiers.toHit"]');
+        await toHitInput.waitFor({ timeout: scaledMs(15_000) });
+        await toHitInput.fill('20');
+        await toHitInput.press('Tab');
+        const readTargeter = async (): Promise<{ own: boolean; applied: number; compendium: number }> =>
+            page.evaluate(async (args: { actorId: string; weaponId: string }) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                const g = globalThis as unknown as Globals;
+                const weapon = g.game.actors.get(args.actorId)?.items.get(args.weaponId);
+                const entry = weapon?.system.modifications.at(1);
+                const source = entry === undefined ? null : await g.fromUuid(entry.uuid);
+                return {
+                    own: entry?.own ?? false,
+                    applied: weapon?.system._modificationToHits.find((row) => row.name === 'Targeter')?.toHit ?? 0,
+                    compendium: source?.system.modifiers.toHit ?? -1,
+                };
+            }, ids);
+        await expect.poll(async () => (await readTargeter()).applied, { timeout: scaledMs(15_000) }).toBe(20);
+        const ownValues = await readTargeter();
+        results.push({
+            name: 'own-values-edited',
+            ok: ownValues.own && ownValues.applied === 20 && ownValues.compendium === 10,
+            detail: JSON.stringify(ownValues),
+        });
+        await snap(page, 'npc-weapon-modification-own-values', { selector: `#${sheetId}` });
+        await targeterRow.locator('[data-action="revertModification"]').click();
+        await expect.poll(async () => (await readTargeter()).own, { timeout: scaledMs(15_000) }).toBe(false);
+        const reverted = await readTargeter();
+        results.push({ name: 'own-values-reverted', ok: !reverted.own && reverted.applied === 10, detail: JSON.stringify(reverted) });
 
         await cleanup(page);
         const failures: string[] = [];

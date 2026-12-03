@@ -702,12 +702,25 @@
           {{#if modificationsData.length}}
           <div class="tw-flex tw-flex-col tw-gap-[6px]" data-drop-zone="modifications">
             {{#each modificationsData as |mod|}}
-            <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-[var(--wh40k-space-sm)] tw-py-2 tw-px-[10px] tw-bg-[rgba(0,0,0,0.2)] tw-border tw-border-[rgba(255,255,255,0.08)] tw-rounded-[6px] tw-transition-all hover:tw-border-[rgba(212,175,55,0.25)] {{#unless mod.active}}tw-opacity-50{{/unless}}" data-mod-index="{{mod.index}}">
+            <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-[var(--wh40k-space-sm)] tw-py-2 tw-px-[10px] tw-bg-[rgba(0,0,0,0.2)] tw-border tw-border-[rgba(255,255,255,0.08)] tw-rounded-[6px] tw-transition-all hover:tw-border-[rgba(212,175,55,0.25)] {{#unless mod.active}}tw-opacity-50{{/unless}}" data-mod-row="{{mod.index}}">
               <div class="tw-flex tw-items-center tw-gap-[var(--wh40k-space-sm)] tw-flex-1 tw-min-w-0">
                 <i class="fa-solid {{mod.categoryIcon}}"></i>
                 <span class="tw-font-medium tw-text-[0.85rem] tw-text-[color:var(--wh40k-text-dark)] tw-whitespace-nowrap tw-overflow-hidden tw-text-ellipsis">{{mod.name}}</span>
+                {{#if mod.own}}
+                <span class="tw-py-[1px] tw-px-[5px] tw-rounded-[3px] tw-text-[0.6rem] tw-font-semibold tw-uppercase tw-bg-[rgba(212,175,55,0.15)] tw-text-[color:var(--wh40k-gold)]" data-mod-own
+                      data-tooltip="{{localize 'WH40K.WeaponSheet.ModificationOwnHint'}}">{{localize "WH40K.WeaponSheet.ModificationOwn"}}</span>
+                {{/if}}
               </div>
-              {{#if mod.hasEffects}}
+              {{#if mod.own}}
+              <div class="tw-grid tw-grid-cols-[repeat(auto-fill,minmax(88px,1fr))] tw-gap-[var(--wh40k-space-xs)] tw-w-full" data-mod-fields>
+                {{#each mod.fields as |field|}}
+                <label class="tw-flex tw-flex-col tw-gap-[2px] tw-text-[0.65rem] tw-text-[color:var(--wh40k-text-muted)]">
+                  {{localize field.label}}
+                  <input type="number" step="{{field.step}}" class="tw-w-full" name="system.modifications.{{mod.index}}.cachedModifiers.{{field.path}}" value="{{field.value}}" />
+                </label>
+                {{/each}}
+              </div>
+              {{else if mod.hasEffects}}
               <div class="tw-flex tw-flex-wrap tw-gap-[var(--wh40k-space-xs)] tw-w-full">
                 {{#each mod.effects}}
                 <span class="tw-py-[2px] tw-px-[6px] tw-bg-[rgba(58,93,132,0.15)] tw-rounded-[3px] tw-text-[0.65rem] tw-font-semibold tw-text-[rgba(178,208,234,0.9)]">{{this}}</span>
@@ -719,6 +732,17 @@
                         data-action="viewModification" data-mod-index="{{mod.index}}" title="{{localize 'WH40K.ItemSheet.Weapon.View'}}">
                   <i class="fa-solid fa-eye"></i>
                 </button>
+                {{#if mod.own}}
+                <button type="button" class="tw-inline-flex tw-items-center tw-justify-center tw-px-1 tw-py-1 tw-bg-transparent tw-border tw-border-[var(--wh40k-border-color)] tw-rounded-md tw-text-[color:var(--wh40k-text-dark)] tw-text-sm tw-cursor-pointer hover:tw-border-[var(--wh40k-gold)] hover:tw-text-gold"
+                        data-action="revertModification" data-mod-index="{{mod.index}}" data-tooltip="{{localize 'WH40K.WeaponSheet.ModificationRevert'}}" aria-label="{{localize 'WH40K.WeaponSheet.ModificationRevert'}}">
+                  <i class="fa-solid fa-rotate-left"></i>
+                </button>
+                {{else}}
+                <button type="button" class="tw-inline-flex tw-items-center tw-justify-center tw-px-1 tw-py-1 tw-bg-transparent tw-border tw-border-[var(--wh40k-border-color)] tw-rounded-md tw-text-[color:var(--wh40k-text-dark)] tw-text-sm tw-cursor-pointer hover:tw-border-[var(--wh40k-gold)] hover:tw-text-gold"
+                        data-action="customiseModification" data-mod-index="{{mod.index}}" data-tooltip="{{localize 'WH40K.WeaponSheet.ModificationCustomise'}}" aria-label="{{localize 'WH40K.WeaponSheet.ModificationCustomise'}}">
+                  <i class="fa-solid fa-sliders"></i>
+                </button>
+                {{/if}}
                 <button type="button" class="tw-inline-flex tw-items-center tw-justify-center tw-px-1 tw-py-1 tw-bg-transparent tw-border tw-border-[var(--wh40k-red-dark)] tw-rounded-md tw-text-[color:var(--wh40k-text-dark)] tw-text-sm tw-cursor-pointer hover:tw-bg-[var(--wh40k-red-dark)] hover:tw-border-[var(--wh40k-red)] hover:tw-text-white"
                         data-action="removeModification" data-mod-index="{{mod.index}}" title="{{localize 'WH40K.Common.Remove'}}">
                   <i class="fa-solid fa-trash"></i>

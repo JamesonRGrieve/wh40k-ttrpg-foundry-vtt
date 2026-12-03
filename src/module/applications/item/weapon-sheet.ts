@@ -14,10 +14,12 @@ import { DEFAULT_HIT_LOCATION } from '../../rules/hit-locations.ts';
 import { consumeRounds } from '../../rules/magazine.ts';
 import { wielderStrengthBonus } from '../../rules/strength-bonus-damage.ts';
 import {
+    cacheModificationModifiers,
     MODIFICATION_BLOCKER_KEYS,
     modificationBlocker,
     modificationEffectLines,
     modificationEntry,
+    modificationFields,
     type ModificationModifiersSource,
     type ModificationSource,
 } from '../../rules/weapon-modification.ts';
@@ -144,6 +146,8 @@ export default class WeaponSheet extends SetFieldActionsMixin(ContainerItemSheet
             toggleModificationActive: WeaponSheet.#toggleModificationActive,
             toggleActivation: WeaponSheet.#toggleActivation,
             viewModification: WeaponSheet.#viewModification,
+            customiseModification: WeaponSheet.#customiseModification,
+            revertModification: WeaponSheet.#revertModification,
             removeModification: WeaponSheet.#removeModification,
             fitModification: WeaponSheet.#fitModification,
             unfitModification: WeaponSheet.#unfitModification,
@@ -280,17 +284,23 @@ export default class WeaponSheet extends SetFieldActionsMixin(ContainerItemSheet
         context['damageHasBands'] = fullDamageFormula.includes(' / ');
 
         // Prepare modifications data for display
-        context['modificationsData'] = system.modifications.map((mod, index) => ({
-            index,
-            uuid: mod.uuid,
-            name: mod.name,
-            active: mod.active,
-            cachedModifiers: mod.cachedModifiers,
-            effects: this._getModificationEffects(mod),
-            hasEffects: this._hasModificationEffects(mod),
-            category: mod.category !== '' ? mod.category : 'accessory',
-            categoryIcon: this._getModificationCategoryIcon(mod.category),
-        }));
+        // Each shows the values this weapon applies: its own once edited here, else the modification's.
+        context['modificationsData'] = system.modifications.map((mod, index) => {
+            const applied = system._fittedModifiers.at(index) ?? cacheModificationModifiers(mod.cachedModifiers);
+            return {
+                index,
+                uuid: mod.uuid,
+                name: mod.name,
+                active: mod.active,
+                own: mod.own,
+                cachedModifiers: applied,
+                fields: modificationFields(applied),
+                effects: this._getModificationEffects({ cachedModifiers: applied }),
+                hasEffects: this._hasModificationEffects({ cachedModifiers: applied }),
+                category: mod.category !== '' ? mod.category : 'accessory',
+                categoryIcon: this._getModificationCategoryIcon(mod.category),
+            };
+        });
 
         // Check if weapon has any modifications affecting stats
         context['hasModificationEffects'] = Object.values(system._modificationModifiers).some((v) => v !== 0);
@@ -919,6 +929,39 @@ export default class WeaponSheet extends SetFieldActionsMixin(ContainerItemSheet
 
         // Shared fromUuid → sheet.render idiom (#290).
         await this.viewItemByUuid(mod.uuid, game.i18n.format('WH40K.WeaponSheet.ModificationNotFound', { name: mod.name }));
+    }
+
+    /* -------------------------------------------- */
+
+    /**
+     * Give a fitted modification this weapon's own values, starting from the ones it
+     * applies now; the sheet then edits them in place and they win over the
+     * modification document's (a per-weapon override).
+     */
+    static async #customiseModification(this: WeaponSheet, _event: PointerEvent, target: HTMLButtonElement): Promise<void> {
+        const index = parseInt(target.dataset['modIndex'] ?? '', 10);
+        const mods = foundry.utils.deepClone(this.item.system.modifications);
+        const mod = mods.at(index);
+        if (Number.isNaN(index) || mod === undefined) return;
+        mod.cachedModifiers = this.item.system._fittedModifiers.at(index) ?? mod.cachedModifiers;
+        mod.own = true;
+        await this.item.update({ 'system.modifications': mods });
+    }
+
+    /**
+     * Drop this weapon's own values for a fitted modification: it applies the
+     * modification document's again, re-read from it when it can be found.
+     */
+    static async #revertModification(this: WeaponSheet, _event: PointerEvent, target: HTMLButtonElement): Promise<void> {
+        const index = parseInt(target.dataset['modIndex'] ?? '', 10);
+        const mods = foundry.utils.deepClone(this.item.system.modifications);
+        const mod = mods.at(index);
+        if (Number.isNaN(index) || mod === undefined) return;
+        // eslint-disable-next-line no-restricted-syntax -- boundary: fromUuid returns the broad Foundry document union; only a weaponModification's modifiers are read
+        const source = (await fromUuid(mod.uuid)) as { type?: string; system?: { modifiers?: ModificationModifiersSource } } | null;
+        if (source?.type === 'weaponModification') mod.cachedModifiers = cacheModificationModifiers(source.system?.modifiers);
+        mod.own = false;
+        await this.item.update({ 'system.modifications': mods });
     }
 
     /* -------------------------------------------- */

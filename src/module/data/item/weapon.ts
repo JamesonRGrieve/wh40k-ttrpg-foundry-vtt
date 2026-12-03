@@ -46,6 +46,7 @@ import {
 } from '../../rules/weapon-modes.ts';
 import {
     type CachedModificationModifiers,
+    fittedModifiers,
     type ModificationModifiersSource,
     modifiedRange,
     modifiedRateOfFire,
@@ -358,6 +359,8 @@ export default class WeaponData extends ItemDataModel.mixin(
         name: string;
         active: boolean;
         category: string;
+        /** The values were edited on this weapon and win over the modification document's. */
+        own: boolean;
         cachedModifiers: CachedModificationModifiers;
     }>;
     // `required: false` schema field — absent on weapons authored without an
@@ -371,6 +374,8 @@ export default class WeaponData extends ItemDataModel.mixin(
     declare _modificationModifiers: CachedModificationModifiers;
     /** Each active fitted modification's to-hit, by name, for the attack's modifier rows. */
     declare _modificationToHits: Array<{ name: string; toHit: number }>;
+    /** Each fitted modification's modifiers as this weapon applies them, by index into `modifications`. */
+    declare _fittedModifiers: CachedModificationModifiers[];
 
     // Properties from PhysicalItemTemplate
     declare craftsmanship: string;
@@ -604,6 +609,9 @@ export default class WeaponData extends ItemDataModel.mixin(
                     name: new fields.StringField({ required: true }),
                     active: new fields.BooleanField({ required: true, initial: true }),
                     category: new fields.StringField({ required: false, initial: 'accessory' }),
+                    // True once the values below were edited on this weapon: they then
+                    // win over the modification document's own (a per-weapon override).
+                    own: new fields.BooleanField({ required: true, initial: false }),
                     // Cached modifier values for display and aggregation. `required: true`
                     // (matching armour.ts and the `declare modifications` type above): a
                     // non-required SchemaField whose source object omits the key stays
@@ -896,8 +904,10 @@ export default class WeaponData extends ItemDataModel.mixin(
         // Sum the active modifications (#740). A fitted modification whose document is
         // loaded (a world item) is read live, so an edit after fitting applies; a
         // compendium source answers with the block cached when it was fitted.
+        // Values edited on the weapon itself win over both.
         this._modificationModifiers = sumModificationModifiers(this.modifications, liveModificationModifiers);
         this._modificationToHits = modificationToHits(this.modifications, liveModificationModifiers);
+        this._fittedModifiers = this.modifications.map((entry) => fittedModifiers(entry, liveModificationModifiers));
 
         // Add loaded ammunition modifiers (loadedAmmo may be undefined if the
         // schema failed to initialize due to upstream validation errors). A

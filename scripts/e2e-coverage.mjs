@@ -758,7 +758,7 @@ recordDimension('alternative-careers.flow', covered['alternative-careers.flow'],
 
 // Modifications fitted to an NPC's own weapon take effect, tests/e2e/npc-weapon-modifications.spec.ts.
 // Keep in sync with NPC_WEAPON_MODIFICATION_FLOWS there.
-const NPC_WEAPON_MODIFICATION_FLOWS = ['targeter-in-attack', 'clip-raised', 'clip-edit-applies'];
+const NPC_WEAPON_MODIFICATION_FLOWS = ['targeter-in-attack', 'clip-raised', 'clip-edit-applies', 'own-values-edited', 'own-values-reverted'];
 recordDimension('npc-weapon-modifications.flow', covered['npc-weapon-modifications.flow'], NPC_WEAPON_MODIFICATION_FLOWS);
 
 // Every ringed token draws its ring on the bust's edge, tests/e2e/ring-subject-scale.spec.ts.

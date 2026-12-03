@@ -67,7 +67,7 @@ afterAll(() => {
 type Entry = WeaponModificationEntry;
 
 function entry(uuid: string, name: string): Entry {
-    return { uuid, name, active: true, category: 'accessory', cachedModifiers: cacheModificationModifiers(undefined) };
+    return { uuid, name, active: true, category: 'accessory', own: false, cachedModifiers: cacheModificationModifiers(undefined) };
 }
 
 /** A weapon standing in for a real Foundry Item: only the surface the actions read and write. */

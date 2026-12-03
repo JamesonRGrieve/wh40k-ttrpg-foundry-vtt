@@ -145,36 +145,56 @@ export function cacheModificationModifiers(mods: ModificationModifiersSource | u
     };
 }
 
+/** A fitted modification as the weapon stores it: what the reads below need. */
+export interface FittedModificationRef {
+    readonly uuid: string;
+    readonly active: boolean;
+    /** The weapon's own values: set once they were edited on the weapon, so they win over the modification document's. */
+    readonly own?: boolean | undefined;
+    readonly cachedModifiers: ModificationModifiersSource;
+}
+
+/**
+ * A fitted modification's modifiers on this weapon: the weapon's own values once
+ * they were edited on it; otherwise the modification's current block when its
+ * document is loaded, so a GM's edit after fitting applies (#740); otherwise the
+ * block cached when it was fitted (a compendium source).
+ */
+export function fittedModifiers(
+    entry: FittedModificationRef,
+    live: (uuid: string) => ModificationModifiersSource | null = () => null,
+): CachedModificationModifiers {
+    if (entry.own === true) return cacheModificationModifiers(entry.cachedModifiers);
+    return cacheModificationModifiers(live(entry.uuid) ?? entry.cachedModifiers);
+}
+
 /**
  * The to-hit each active fitted modification gives, by its name, for the attack's
- * modifier rows (a DH1 Targeter's +10). Read like {@link sumModificationModifiers}:
- * live when the modification is loaded, else as cached when it was fitted.
+ * modifier rows (a DH1 Targeter's +10), each read by {@link fittedModifiers}.
  */
 export function modificationToHits(
-    entries: readonly { readonly uuid: string; readonly name: string; readonly active: boolean; readonly cachedModifiers: ModificationModifiersSource }[],
+    entries: readonly (FittedModificationRef & { readonly name: string })[],
     live: (uuid: string) => ModificationModifiersSource | null = () => null,
 ): Array<{ name: string; toHit: number }> {
     return entries.flatMap((entry) => {
         if (!entry.active) return [];
-        const { toHit } = cacheModificationModifiers(live(entry.uuid) ?? entry.cachedModifiers);
+        const { toHit } = fittedModifiers(entry, live);
         return toHit === 0 ? [] : [{ name: entry.name, toHit }];
     });
 }
 
 /**
- * The summed modifiers of a weapon's active modifications. Deltas add, range
- * multipliers multiply. `live` returns a fitted modification's current authored
- * block when its document is loaded, so an edit made after fitting applies; the
- * cache fitted with it answers otherwise (a compendium source).
+ * The summed modifiers of a weapon's active modifications, each read by
+ * {@link fittedModifiers}. Deltas add, range multipliers multiply.
  */
 export function sumModificationModifiers(
-    entries: readonly { readonly uuid: string; readonly active: boolean; readonly cachedModifiers: ModificationModifiersSource }[],
+    entries: readonly FittedModificationRef[],
     live: (uuid: string) => ModificationModifiersSource | null = () => null,
 ): CachedModificationModifiers {
     const total = cacheModificationModifiers(undefined);
     for (const entry of entries) {
         if (!entry.active) continue;
-        const mods = cacheModificationModifiers(live(entry.uuid) ?? entry.cachedModifiers);
+        const mods = fittedModifiers(entry, live);
         total.damage += mods.damage;
         total.penetration += mods.penetration;
         total.toHit += mods.toHit;
@@ -217,6 +237,36 @@ export function modificationEffectLines(source: ModificationModifiersSource): Mo
     return lines;
 }
 
+/** One editable number of a fitted modification on the weapon sheet: its path under `cachedModifiers`, langpack label, value and input step. */
+export interface ModificationField {
+    readonly path: string;
+    readonly label: string;
+    readonly value: number;
+    readonly step: number;
+}
+
+/** Every number of a modification block, in sheet order, for editing it on a weapon. */
+export function modificationFields(m: CachedModificationModifiers): ModificationField[] {
+    const field = (path: string, label: string, value: number, step = 1): ModificationField => ({
+        path,
+        label: `WH40K.WeaponSheet.ModificationField.${label}`,
+        value,
+        step,
+    });
+    return [
+        field('damage', 'Damage', m.damage),
+        field('penetration', 'Penetration', m.penetration),
+        field('toHit', 'ToHit', m.toHit),
+        field('range', 'Range', m.range),
+        field('rangeMultiplier', 'RangeMultiplier', m.rangeMultiplier, 0.05),
+        field('clip', 'Clip', m.clip),
+        field('rateOfFire.single', 'Single', m.rateOfFire.single),
+        field('rateOfFire.semi', 'Semi', m.rateOfFire.semi),
+        field('rateOfFire.full', 'Full', m.rateOfFire.full),
+        field('weight', 'Weight', m.weight, 0.1),
+    ];
+}
+
 /** A range with its modifications applied: the deltas, then the multipliers, rounded down and never below 0. */
 export function modifiedRange(base: number, mods: Pick<CachedModificationModifiers, 'range' | 'rangeMultiplier'>): number {
     return Math.max(0, Math.floor((base + mods.range) * mods.rangeMultiplier));
@@ -237,6 +287,8 @@ export interface WeaponModificationEntry {
     name: string;
     active: boolean;
     category: string;
+    /** True once the values were edited on the weapon; see {@link fittedModifiers}. */
+    own: boolean;
     cachedModifiers: CachedModificationModifiers;
 }
 
@@ -309,6 +361,7 @@ export function modificationEntry(mod: ModificationSource, sourceUuid: string = 
         name: mod.name,
         active: true,
         category: mod.system.category !== '' ? mod.system.category : 'accessory',
+        own: false,
         cachedModifiers: cacheModificationModifiers(mods),
     };
 }

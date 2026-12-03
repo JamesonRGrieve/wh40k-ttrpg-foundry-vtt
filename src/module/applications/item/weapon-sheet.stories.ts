@@ -480,6 +480,76 @@ export const NoPersonalModification: Story = {
     },
 };
 
+// ── A fitted modification's values edited on the weapon ───────────────────────
+//
+// In edit mode each fitted modification offers "edit on this weapon". Once used,
+// the entry carries the weapon's own values (marked Custom) as named inputs that
+// save into the entry, and a revert button returns it to the modification's own.
+
+const CAPACITOR_FIELDS = [
+    { path: 'damage', label: 'WH40K.WeaponSheet.ModificationField.Damage', value: 0, step: 1 },
+    { path: 'clip', label: 'WH40K.WeaponSheet.ModificationField.Clip', value: 180, step: 1 },
+    { path: 'rateOfFire.full', label: 'WH40K.WeaponSheet.ModificationField.Full', value: 0, step: 1 },
+];
+
+const OWN_VALUE_MODIFICATIONS = [
+    { ...FITTED_MODIFICATIONS[0], own: false, fields: [] },
+    {
+        index: 1,
+        uuid: 'Compendium.wh40k-rpg.dh1-weapon-mods.Item.capacitor',
+        name: 'Hellgun Capacitor',
+        active: true,
+        own: true,
+        category: 'magazine',
+        categoryIcon: 'fa-database',
+        effects: ['Clip +180'],
+        hasEffects: true,
+        fields: CAPACITOR_FIELDS,
+    },
+];
+
+export const ModificationOwnValues: Story = {
+    args: {
+        overrides: { inEditMode: true, bodyCollapsed: false, modificationsData: OWN_VALUE_MODIFICATIONS, personalModification: null },
+    },
+    play: async ({ canvasElement }) => {
+        const clicks = captureActionClicks(canvasElement);
+        // The edited one is marked and shows its numbers as inputs that save into its entry.
+        const own = canvasElement.querySelector<HTMLElement>('[data-mod-row="1"]');
+        await expect(own?.querySelector('[data-mod-own]')).not.toBeNull();
+        const inputs = Array.from(own?.querySelectorAll<HTMLInputElement>('[data-mod-fields] input') ?? []);
+        await expect(inputs.map((i) => i.name)).toEqual([
+            'system.modifications.1.cachedModifiers.damage',
+            'system.modifications.1.cachedModifiers.clip',
+            'system.modifications.1.cachedModifiers.rateOfFire.full',
+        ]);
+        await expect(inputs.at(1)?.value).toBe('180');
+        // The other is not edited: no inputs, its effects as chips, and the button to edit it here.
+        const plain = canvasElement.querySelector<HTMLElement>('[data-mod-row="0"]');
+        await expect(plain?.querySelector('[data-mod-fields]')).toBeNull();
+        await expect(plain?.querySelector('[data-mod-own]')).toBeNull();
+        plain?.querySelector<HTMLElement>('[data-action="customiseModification"]')?.click();
+        own?.querySelector<HTMLElement>('[data-action="revertModification"]')?.click();
+        await expect(clicks.map((c) => [c.action, c.dataset['modIndex']])).toEqual([
+            ['customiseModification', '0'],
+            ['revertModification', '1'],
+        ]);
+    },
+};
+
+export const ModificationOwnValuesPlayMode: Story = {
+    args: {
+        overrides: { inEditMode: false, bodyCollapsed: false, modificationsData: OWN_VALUE_MODIFICATIONS, personalModification: null },
+    },
+    play: async ({ canvasElement }) => {
+        // Out of edit mode nothing edits a modification's values.
+        await expect(canvasElement.querySelector('[data-mod-fields]')).toBeNull();
+        await expect(canvasElement.querySelector('[data-action="customiseModification"]')).toBeNull();
+        await expect(canvasElement.querySelector('[data-action="revertModification"]')).toBeNull();
+        await expect(within(canvasElement).getByText('Hellgun Capacitor')).toBeVisible();
+    },
+};
+
 // ── Per-system homologation (dh2 / dh1 / rt / bc / ow / dw / im) ──────────────
 //
 // One story per game line — the weapon sheet is rendered under each system's

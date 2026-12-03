@@ -4,11 +4,13 @@ import { DH2_ACQUISITION_LADDER, DH2_WEAPON_MODIFICATION_RULES } from '../config
 import { weaponModificationRulesFor } from '../config/game-systems/index.ts';
 import {
     damagedWeaponQualities,
+    fittedModifiers,
     fittingOutcome,
     modificationAvailabilityModifier,
     modificationBlocker,
     modificationEffectLines,
     modificationEntry,
+    modificationFields,
     modificationToHits,
     modifiedRange,
     modifiedRateOfFire,
@@ -92,6 +94,7 @@ describe('modificationEntry', () => {
             name: 'Custom Grip',
             active: true,
             category: 'stock',
+            own: false,
             cachedModifiers: {
                 damage: 0,
                 penetration: 0,
@@ -170,6 +173,39 @@ describe('a modification changes clip, range and rate of fire (#740)', () => {
         expect(modificationToHits([targeter, modificationEntry(capacitor), off])).toEqual([{ name: 'Targeter', toHit: 10 }]);
         const live = (uuid: string): { toHit: number } | null => (uuid === 'Item.targeter' ? { toHit: 15 } : null);
         expect(modificationToHits([targeter], live)).toEqual([{ name: 'Targeter', toHit: 15 }]);
+    });
+
+    it("uses a weapon's own values over both the live and the cached block once they were edited on it", () => {
+        const edited = { ...modificationEntry(capacitor), own: true, cachedModifiers: { ...modificationEntry(capacitor).cachedModifiers, clip: 180 } };
+        const live = (): { clip: number; toHit: number } => ({ clip: 25, toHit: 15 });
+        expect(fittedModifiers(edited, live).clip).toBe(180);
+        expect(sumModificationModifiers([edited], live).clip).toBe(180);
+        expect(modificationToHits([{ ...edited, name: 'Capacitor' }], live)).toEqual([]);
+        expect(fittedModifiers(modificationEntry(capacitor), live).clip).toBe(25);
+        expect(fittedModifiers(modificationEntry(capacitor)).clip).toBe(10);
+    });
+
+    it('lists every number of a block for editing, with its path under cachedModifiers', () => {
+        const fields = modificationFields(modificationEntry(burst).cachedModifiers);
+        expect(fields.map((f) => f.path)).toEqual([
+            'damage',
+            'penetration',
+            'toHit',
+            'range',
+            'rangeMultiplier',
+            'clip',
+            'rateOfFire.single',
+            'rateOfFire.semi',
+            'rateOfFire.full',
+            'weight',
+        ]);
+        expect(fields.find((f) => f.path === 'rateOfFire.full')).toEqual({
+            path: 'rateOfFire.full',
+            label: 'WH40K.WeaponSheet.ModificationField.Full',
+            value: -2,
+            step: 1,
+        });
+        expect(fields.find((f) => f.path === 'rangeMultiplier')?.step).toBe(0.05);
     });
 
     it('applies range deltas, then multipliers, rounding down and never below 0', () => {
