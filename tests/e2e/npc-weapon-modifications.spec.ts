@@ -196,7 +196,7 @@ test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
             firer: scene.tokens['firer'] ?? '',
             target: scene.tokens['target'] ?? '',
             weaponName: 'Lasgun',
-            faces: [[50, 100]],
+            faces: [[50, 100] satisfies [number, number]],
         });
         // Each card the attack posted, shown in the chat log and read as the player sees it.
         const cards: string[] = [];
