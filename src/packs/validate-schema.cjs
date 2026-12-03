@@ -288,6 +288,11 @@ const MODIFIER_SUBFIELDS = new Set([
     'clip',
     'toHit',
     'attack',
+    // Weapon modification effects (WeaponModificationData.modifiers): multipliers
+    // applied after the deltas, and to-hit that applies only to some attacks.
+    'clipMultiplier',
+    'weightMultiplier',
+    'toHitWhen',
 ]);
 
 /* ------------------------------------------------------------------ */
@@ -437,8 +442,8 @@ function validateDocument(doc, relFile, warnings) {
         const integrity = isPlainObject(system.integrity)
             ? Number(system.integrity.max)
             : isPlainObject(system.hullIntegrity)
-              ? Number(system.hullIntegrity.max)
-              : 0;
+            ? Number(system.hullIntegrity.max)
+            : 0;
         if (!anyArmour && !integrity && !isVariant) {
             warn('vehicle-unstatted', 'no armour on any facing and no structural integrity');
         }
@@ -562,7 +567,8 @@ function validateSource(source, warn) {
  * wins (pack names contain a lowercase `actors`/`items`, never the capitalised
  * class token). Ids are `[A-Za-z0-9]` (random or readable), so `{6,}` is safe.
  */
-const COMPENDIUM_UUID_RE = /Compendium\.wh40k-rpg\.([A-Za-z0-9._-]+?)\.(Actor|Item|JournalEntry|RollTable|Scene|Adventure|Cards|Macro|Playlist)\.([A-Za-z0-9]{6,})/g;
+const COMPENDIUM_UUID_RE =
+    /Compendium\.wh40k-rpg\.([A-Za-z0-9._-]+?)\.(Actor|Item|JournalEntry|RollTable|Scene|Adventure|Cards|Macro|Playlist)\.([A-Za-z0-9]{6,})/g;
 
 /** The pack directory name for a repo-relative source path
  *  (`<group>/<pack>/_source/<file>.json` → `<pack>`). */
@@ -667,9 +673,17 @@ function validateReferences(doc, rel, warnings, packIds) {
         const id = ref.slice(sep + 1);
         const set = packIds.get(pack);
         if (set === undefined) {
-            warnings.push({ rule: 'reference-unknown-pack', file: rel, detail: `Compendium.wh40k-rpg.${pack}.*.${id} → pack "${pack}" has no source documents` });
+            warnings.push({
+                rule: 'reference-unknown-pack',
+                file: rel,
+                detail: `Compendium.wh40k-rpg.${pack}.*.${id} → pack "${pack}" has no source documents`,
+            });
         } else if (!set.has(id)) {
-            warnings.push({ rule: 'reference-unresolved', file: rel, detail: `Compendium.wh40k-rpg.${pack}.*.${id} → no document with _id "${id}" in pack "${pack}"` });
+            warnings.push({
+                rule: 'reference-unresolved',
+                file: rel,
+                detail: `Compendium.wh40k-rpg.${pack}.*.${id} → no document with _id "${id}" in pack "${pack}"`,
+            });
         }
     }
 }
