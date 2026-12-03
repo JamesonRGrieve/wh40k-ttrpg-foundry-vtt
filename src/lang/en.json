@@ -8566,6 +8566,14 @@
             "EffectWeight": "Weight {value}kg",
             "EffectClip": "Clip {value}",
             "EffectRangeMultiplier": "Range ×{value}",
+            "EffectClipMultiplier": "Clip ×{value}",
+            "EffectWeightMultiplier": "Weight ×{value}",
+            "EffectToHitWhenSingleShot": "To Hit {value} on a single shot",
+            "EffectToHitWhenBurst": "To Hit {value} on a Semi-Auto or Full Auto burst",
+            "EffectToHitWhenHalfAim": "To Hit {value} after a Half Aim",
+            "EffectToHitWhenFullAim": "To Hit {value} after a Full Aim",
+            "EffectQualityAdded": "Gains {value}",
+            "EffectQualityRemoved": "Loses {value}",
             "EffectRateOfFireSemi": "Semi-auto {value}",
             "EffectRateOfFireFull": "Full auto {value}",
             "EffectSingleShotGained": "Gains single shot",
@@ -8611,6 +8619,8 @@
                 "Range": "Range",
                 "RangeMultiplier": "Range ×",
                 "Clip": "Clip",
+                "ClipMultiplier": "Clip ×",
+                "WeightMultiplier": "Weight ×",
                 "Single": "Single shot",
                 "Semi": "Semi-auto",
                 "Full": "Full auto",
@@ -10305,8 +10315,14 @@
                         "clip": {
                             "label": "Clip Size"
                         },
+                        "clipMultiplier": {
+                            "label": "Clip Multiplier"
+                        },
                         "weight": {
                             "label": "Weight (kg)"
+                        },
+                        "weightMultiplier": {
+                            "label": "Weight Multiplier"
                         },
                         "rateOfFire": {
                             "single": {
@@ -10317,6 +10333,21 @@
                             },
                             "full": {
                                 "label": "Rate of Fire: Full Auto"
+                            }
+                        },
+                        "toHitWhen": {
+                            "label": "To Hit on Some Attacks",
+                            "trigger": {
+                                "label": "When",
+                                "choices": {
+                                    "SingleShot": "Single shot",
+                                    "Burst": "Semi-Auto or Full Auto burst",
+                                    "HalfAim": "After a Half Aim",
+                                    "FullAim": "After a Full Aim"
+                                }
+                            },
+                            "value": {
+                                "label": "To Hit"
                             }
                         }
                     },

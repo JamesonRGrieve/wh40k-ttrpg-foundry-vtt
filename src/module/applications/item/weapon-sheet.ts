@@ -31,6 +31,7 @@ import {
     qualityPickerOptions,
     weaponQualityId,
 } from '../../rules/weapon-quality-edit.ts';
+import { weaponQualityLabel } from '../../rules/weapon-quality-payloads.ts';
 import type { WH40KItemDocument } from '../../types/global.d.ts';
 import { firstSystemId } from '../../utils/chat-system-id.ts';
 import { lineCategoryPack } from '../../utils/line-packs.ts';
@@ -481,7 +482,9 @@ export default class WeaponSheet extends SetFieldActionsMixin(ContainerItemSheet
      * @private
      */
     _getModificationEffects(mod: { cachedModifiers: ModificationModifiersSource }): string[] {
-        return modificationEffectLines(mod.cachedModifiers).map((line) => game.i18n.format(line.key, { value: line.value }));
+        return modificationEffectLines(mod.cachedModifiers).map((line) =>
+            game.i18n.format(line.key, { value: line.quality === true ? weaponQualityLabel(line.value) : line.value }),
+        );
     }
 
     /* -------------------------------------------- */
@@ -957,9 +960,9 @@ export default class WeaponSheet extends SetFieldActionsMixin(ContainerItemSheet
         const mods = foundry.utils.deepClone(this.item.system.modifications);
         const mod = mods.at(index);
         if (Number.isNaN(index) || mod === undefined) return;
-        // eslint-disable-next-line no-restricted-syntax -- boundary: fromUuid returns the broad Foundry document union; only a weaponModification's modifiers are read
-        const source = (await fromUuid(mod.uuid)) as { type?: string; system?: { modifiers?: ModificationModifiersSource } } | null;
-        if (source?.type === 'weaponModification') mod.cachedModifiers = cacheModificationModifiers(source.system?.modifiers);
+        // eslint-disable-next-line no-restricted-syntax -- boundary: fromUuid returns the broad Foundry document union; a weaponModification is read as the fitting reads it
+        const source = (await fromUuid(mod.uuid)) as (ModificationSource & { type?: string }) | null;
+        if (source?.type === 'weaponModification') mod.cachedModifiers = modificationEntry(source, mod.uuid).cachedModifiers;
         mod.own = false;
         await this.item.update({ 'system.modifications': mods });
     }

@@ -26,7 +26,6 @@ import { scatterDirection } from '../rules/scatter.ts';
 import { AIM_STATE, type ActorStateSource, collectActorStates, collectTargetTags, rangeBandOf, type TargetTagSource } from '../rules/situation-tags.ts';
 import { wielderStrengthBonus } from '../rules/strength-bonus-damage.ts';
 import { righteousFuryChartValue, vehicleHitLocation } from '../rules/vehicle-damage.ts';
-import { calculateWeaponModifiersDamageBonuses, calculateWeaponModifiersPenetrationBonuses } from '../rules/weapon-modifiers.ts';
 import {
     applyKeepHighestToDie,
     calculateExoticQualityDamageModifiers,
@@ -873,9 +872,6 @@ export class Hit {
             // name-match here, and no double-count with the base damage roll.
         }
 
-        // eslint-disable-next-line no-restricted-syntax -- boundary: AttackDataLike is a minimal interface; rule functions expect full ActionData which satisfies it at runtime
-        calculateWeaponModifiersDamageBonuses(attackData as unknown as Parameters<typeof calculateWeaponModifiersDamageBonuses>[0], this);
-
         // Exotic quality damage bonuses (Force, Witch-Edge, Daemonbane)
         const exoticModifiers = calculateExoticQualityDamageModifiers({
             // eslint-disable-next-line no-restricted-syntax -- boundary: actionItem is a minimal interface; exotic function expects full weapon type
@@ -984,9 +980,6 @@ export class Hit {
                 this.penetrationModifiers[key] = value;
             }
         }
-
-        // eslint-disable-next-line no-restricted-syntax -- boundary: AttackDataLike is a minimal interface; rule functions expect full ActionData which satisfies it at runtime
-        calculateWeaponModifiersPenetrationBonuses(attackData as unknown as Parameters<typeof calculateWeaponModifiersPenetrationBonuses>[0], this);
     }
 
     // eslint-disable-next-line complexity -- legacy specials calculation method with per-special switch; extracted path requires full refactor tracked separately

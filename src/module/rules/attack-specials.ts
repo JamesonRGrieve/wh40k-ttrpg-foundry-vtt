@@ -1,6 +1,5 @@
 import type { PsychicRollData, RollData, WeaponRollData } from '../rolls/roll-data.ts';
 import { parseQualityLevel } from '../utils/quality-id.ts';
-import { calculateWeaponModifiersAttackSpecials } from './weapon-modifiers.ts';
 import { applyQualityModifiersToRollData } from './weapon-quality-effects.ts';
 import { chosenQualityEffects, getWeaponQualityMechanicsForId } from './weapon-quality-payloads.ts';
 
@@ -210,9 +209,6 @@ export function updateAttackSpecials(rollData: AttackSpecialSourceRollData): voi
             }
         }
     }
-
-    // eslint-disable-next-line no-restricted-syntax -- boundary: runtime-narrowed union; WeaponModifiers accepts WeaponRollData at runtime
-    calculateWeaponModifiersAttackSpecials(mutableRollData as unknown as Parameters<typeof calculateWeaponModifiersAttackSpecials>[0]);
 }
 
 /**

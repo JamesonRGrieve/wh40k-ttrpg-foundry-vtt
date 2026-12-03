@@ -1,3 +1,4 @@
+import { TO_HIT_TRIGGERS, type ToHitTrigger } from '../../rules/weapon-modification.ts';
 import ItemDataModel from '../abstract/item-data-model.ts';
 import { identifierField } from '../fields/identifier-field.ts';
 import DescriptionTemplate from '../shared/description-template.ts';
@@ -21,9 +22,13 @@ export default class WeaponModificationData extends ItemDataModel.mixin(Descript
         range: number;
         rangeMultiplier: number;
         clip: number;
+        clipMultiplier: number;
         toHit: number;
         weight: number;
+        weightMultiplier: number;
         rateOfFire: { single: number; semi: number; full: number };
+        /** To-hit that applies only to some attacks (see `TO_HIT_TRIGGERS`). */
+        toHitWhen: Array<{ trigger: ToHitTrigger; value: number }>;
     };
     declare addedQualities: Set<string>;
     declare removedQualities: Set<string>;
@@ -58,13 +63,25 @@ export default class WeaponModificationData extends ItemDataModel.mixin(Descript
                 range: new fields.NumberField({ required: true, initial: 0, integer: true }),
                 rangeMultiplier: new fields.NumberField({ required: true, initial: 1, min: 0 }),
                 clip: new fields.NumberField({ required: true, initial: 0, integer: true }),
+                // Multiplies the clip after the deltas (a Compact weapon halves it).
+                clipMultiplier: new fields.NumberField({ required: true, initial: 1, min: 0 }),
                 toHit: new fields.NumberField({ required: true, initial: 0, integer: true }),
                 weight: new fields.NumberField({ required: true, initial: 0 }),
+                // Multiplies the weight after the deltas (a Compact weapon halves it).
+                weightMultiplier: new fields.NumberField({ required: true, initial: 1, min: 0 }),
                 rateOfFire: new fields.SchemaField({
                     single: new fields.NumberField({ required: true, initial: 0, integer: true }),
                     semi: new fields.NumberField({ required: true, initial: 0, integer: true }),
                     full: new fields.NumberField({ required: true, initial: 0, integer: true }),
                 }),
+                // To-hit that applies only on some attacks: a single shot, a burst, or after a half / full Aim.
+                toHitWhen: new fields.ArrayField(
+                    new fields.SchemaField({
+                        trigger: new fields.StringField({ required: true, initial: 'singleShot', choices: [...TO_HIT_TRIGGERS] }),
+                        value: new fields.NumberField({ required: true, initial: 0, integer: true }),
+                    }),
+                    { required: true, initial: [] },
+                ),
             }),
 
             // Qualities added

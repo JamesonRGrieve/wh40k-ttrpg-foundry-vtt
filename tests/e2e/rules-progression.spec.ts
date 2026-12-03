@@ -21,12 +21,11 @@ import { test } from './lib/test';
  *   - `weapon-training.ts` — `checkWeaponTraining`,
  *     `getWeaponTrainingModifier`, `getWeaponTrainingDescription`
  *     (no-training / untrained branches against a synthetic actor).
- *   - `weapon-modifiers.ts` — `updateWeaponModifiers`,
- *     `calculateWeaponModifiersAttackBonuses`,
- *     `calculateWeaponModifiersAttackSpecials` driven with a minimal
+ *   - `weapon-modifiers.ts` — `updateWeaponModifiers` and
+ *     `calculateWeaponModifiersAttackBonuses` driven with a minimal
  *     rollData whose actionItem has an empty item collection (the
- *     loop-skip / early-return paths — the mutators complete without
- *     throwing, which is the covered outcome).
+ *     mutators complete without throwing), plus a fitted sight's
+ *     single-shot to-hit that a Standard Attack takes and a burst does not.
  *   - `range.ts` — `calculateWeaponRange` for the melee branch and the
  *     no-weapon guard branch (both side-effect-only on the rollData).
  *
@@ -43,7 +42,7 @@ const RULE_PROGRESSION_FLOWS = [
     'weapon-training-description',
     'weapon-modifiers-update',
     'weapon-modifiers-attackBonuses',
-    'weapon-modifiers-attackSpecials',
+    'weapon-modifiers-conditionalToHit',
     'range-calculateWeaponRange-melee',
     'range-calculateWeaponRange-noWeapon',
 ] as const;
@@ -89,7 +88,14 @@ async function probeRules(page: Page): Promise<{ results: FlowResult[] }> {
             getWeaponTrainingDescription?: (actor: SyntheticActor, weapon: SyntheticWeapon) => string;
         }
         interface WeaponModifierRollData {
-            weapon: { items: never[]; isRanged?: boolean; isMelee?: boolean; system?: Record<string, never> } | undefined;
+            weapon:
+                | {
+                      items: never[];
+                      isRanged?: boolean;
+                      isMelee?: boolean;
+                      system: { _modificationConditionalToHits?: Array<{ name: string; trigger: string; value: number }> };
+                  }
+                | undefined;
             weaponModifications?: never[];
             weaponModifiers?: Record<string, number>;
             modifiers: Record<string, number>;
@@ -99,7 +105,6 @@ async function probeRules(page: Page): Promise<{ results: FlowResult[] }> {
         interface WeaponModifiersModule extends ImportError {
             updateWeaponModifiers?: (rollData: WeaponModifierRollData) => void;
             calculateWeaponModifiersAttackBonuses?: (rollData: WeaponModifierRollData) => void;
-            calculateWeaponModifiersAttackSpecials?: (rollData: WeaponModifierRollData) => void;
         }
         interface RangeRollData {
             weapon: { isMelee?: boolean; system?: Record<string, never> } | undefined;
@@ -212,17 +217,16 @@ async function probeRules(page: Page): Promise<{ results: FlowResult[] }> {
             // ---------- weapon-modifiers ----------
             const wm = await loadModule<WeaponModifiersModule>('weapon-modifiers');
             if (wm.__importError !== undefined) {
-                for (const k of ['weapon-modifiers-update', 'weapon-modifiers-attackBonuses', 'weapon-modifiers-attackSpecials'] as const)
+                for (const k of ['weapon-modifiers-update', 'weapon-modifiers-attackBonuses', 'weapon-modifiers-conditionalToHit'] as const)
                     record(k, false, String(wm.__importError));
             } else {
                 // Minimal rollData whose actionItem (weapon) carries an
                 // empty item collection: the loop bodies short-circuit and
                 // each mutator completes without throwing — the covered
                 // outcome for an actor-bound mutator in headless mode.
-                const actionItem = { items: [] as never[], isRanged: false };
+                const actionItem = { items: [] as never[], isRanged: false, system: {} };
                 const updateWeaponModifiers = wm.updateWeaponModifiers;
                 const calculateWeaponModifiersAttackBonuses = wm.calculateWeaponModifiersAttackBonuses;
-                const calculateWeaponModifiersAttackSpecials = wm.calculateWeaponModifiersAttackSpecials;
                 try {
                     const rollData: WeaponModifierRollData = {
                         weapon: actionItem,
@@ -251,16 +255,36 @@ async function probeRules(page: Page): Promise<{ results: FlowResult[] }> {
                     record('weapon-modifiers-attackBonuses', false, String((err as Error).message));
                 }
                 try {
-                    const rollData: WeaponModifierRollData = {
-                        weapon: actionItem,
+                    // A ranged weapon with a fitted sight that gives +10 on a single shot
+                    // only: a Standard Attack takes it, a burst does not.
+                    const sighted = {
+                        items: [] as never[],
+                        isRanged: true,
+                        system: { _modificationConditionalToHits: [{ name: 'Sight', trigger: 'singleShot', value: 10 }] },
+                    };
+                    const single: WeaponModifierRollData = {
+                        weapon: sighted,
+                        weaponModifiers: {},
                         modifiers: {},
-                        attackSpecials: [{ name: 'Primitive' }],
+                        attackSpecials: [],
                         action: 'Standard Attack',
                     };
-                    calculateWeaponModifiersAttackSpecials?.(rollData);
-                    record('weapon-modifiers-attackSpecials', Array.isArray(rollData.attackSpecials), null);
+                    const burst: WeaponModifierRollData = {
+                        weapon: sighted,
+                        weaponModifiers: {},
+                        modifiers: {},
+                        attackSpecials: [],
+                        action: 'Full Auto Burst',
+                    };
+                    calculateWeaponModifiersAttackBonuses?.(single);
+                    calculateWeaponModifiersAttackBonuses?.(burst);
+                    record(
+                        'weapon-modifiers-conditionalToHit',
+                        single.weaponModifiers?.['Sight'] === 10 && Object.keys(burst.weaponModifiers ?? {}).length === 0,
+                        JSON.stringify({ single: single.weaponModifiers, burst: burst.weaponModifiers }),
+                    );
                 } catch (err) {
-                    record('weapon-modifiers-attackSpecials', false, String((err as Error).message));
+                    record('weapon-modifiers-conditionalToHit', false, String((err as Error).message));
                 }
             }
 

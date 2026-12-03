@@ -187,12 +187,45 @@ export const SchemaFields: Story = {
                 'system.modifiers.range',
                 'system.modifiers.rangeMultiplier',
                 'system.modifiers.clip',
+                'system.modifiers.clipMultiplier',
                 'system.modifiers.rateOfFire.single',
                 'system.modifiers.rateOfFire.semi',
                 'system.modifiers.rateOfFire.full',
                 'system.modifiers.weight',
+                'system.modifiers.weightMultiplier',
             ],
             renderWithSchemaFields,
         );
+    },
+};
+
+function renderWithConditionalToHit(): HTMLFormElement {
+    const source = {
+        modifiers: {
+            toHitWhen: [
+                { trigger: 'halfAim', value: 2 },
+                { trigger: 'fullAim', value: 4 },
+            ],
+        },
+    };
+    const context = { ...makeCtx({ inEditMode: true, editable: true }), schemaSections: mockSchemaSections(WEAPON_MODIFICATION_EXTRA_LAYOUT, source) };
+    return inForm(renderSheet(templateSrc, context));
+}
+
+/**
+ * A modification's to-hit that applies only to some attacks (a modified stock's +2 / +4
+ * on a half / full Aim) is a list in edit mode: each row's trigger and value submit under
+ * its index, and rows can be added and removed. This replaced a name-keyed table in code.
+ */
+export const ConditionalToHitList: Story = {
+    render: () => renderWithConditionalToHit(),
+    play: async ({ canvasElement }) => {
+        const field = (name: string): HTMLInputElement | null => canvasElement.querySelector<HTMLInputElement>(`[name="${name}"]`);
+        await expect(field('system.modifiers.toHitWhen.0.trigger')?.value).toBe('halfAim');
+        await expect(field('system.modifiers.toHitWhen.0.value')?.value).toBe('2');
+        await expect(field('system.modifiers.toHitWhen.1.trigger')?.value).toBe('fullAim');
+        await expect(field('system.modifiers.toHitWhen.1.value')?.value).toBe('4');
+        await expect(canvasElement.querySelector('[data-action="addEntry"][data-path="system.modifiers.toHitWhen"]')).not.toBeNull();
+        await expect(canvasElement.querySelector('[data-action="removeEntry"][data-path="system.modifiers.toHitWhen"][data-index="1"]')).not.toBeNull();
     },
 };

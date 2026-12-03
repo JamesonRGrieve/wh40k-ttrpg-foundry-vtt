@@ -17,6 +17,7 @@
  * content-agnostic math.
  */
 
+import { parseQualityLevel } from '../utils/quality-id.ts';
 import { nonNegInt } from './_num.ts';
 import { type AcquisitionLadder, availabilityTerm, normaliseAvailability } from './acquisition-ladder.ts';
 import type { XenosRepairRules } from './xenos-equipment.ts';
@@ -123,15 +124,46 @@ export interface CachedModificationModifiers {
     weight: number;
     clip: number;
     rangeMultiplier: number;
+    /** Multiplies the clip after the deltas (a Compact weapon's halved clip). */
+    clipMultiplier: number;
+    /** Multiplies the weight after the deltas (a Compact weapon's halved weight). */
+    weightMultiplier: number;
     rateOfFire: ModificationRateOfFire;
+    /** To-hit that applies only to some attacks (a red-dot sight on a single shot, a modified stock when aiming). */
+    toHitWhen: ConditionalToHit[];
+    /** Weapon quality identifiers the modification gives the weapon. */
+    addedQualities: string[];
+    /** Weapon quality identifiers the modification takes away (a mono blade's Primitive). */
+    removedQualities: string[];
+}
+
+/**
+ * When a conditional to-hit applies. Content-agnostic attack kinds, not content:
+ * a single shot (a ranged Standard Attack or Called Shot), a Semi-Auto or Full Auto
+ * burst, or an attack after a Half or a Full Aim action.
+ */
+export const TO_HIT_TRIGGERS = ['singleShot', 'burst', 'halfAim', 'fullAim'] as const;
+export type ToHitTrigger = (typeof TO_HIT_TRIGGERS)[number];
+
+/** A to-hit a modification gives only when its trigger applies. */
+export interface ConditionalToHit {
+    trigger: ToHitTrigger;
+    value: number;
+}
+
+function isToHitTrigger(value: string): value is ToHitTrigger {
+    return (TO_HIT_TRIGGERS as readonly string[]).includes(value);
 }
 
 /** The modifier block of a modification document, as authored (every field optional). */
-export type ModificationModifiersSource = Partial<Omit<CachedModificationModifiers, 'rateOfFire'>> & {
+export type ModificationModifiersSource = Partial<Omit<CachedModificationModifiers, 'rateOfFire' | 'toHitWhen' | 'addedQualities' | 'removedQualities'>> & {
     rateOfFire?: Partial<ModificationRateOfFire> | undefined;
+    toHitWhen?: readonly { readonly trigger: string; readonly value: number }[] | undefined;
+    addedQualities?: Iterable<string> | undefined;
+    removedQualities?: Iterable<string> | undefined;
 };
 
-/** The cached block for an authored one: absent fields take their neutral value. */
+/** The cached block for an authored one: absent fields take their neutral value; an unknown trigger is dropped. */
 export function cacheModificationModifiers(mods: ModificationModifiersSource | undefined): CachedModificationModifiers {
     return {
         damage: mods?.damage ?? 0,
@@ -141,8 +173,38 @@ export function cacheModificationModifiers(mods: ModificationModifiersSource | u
         weight: mods?.weight ?? 0,
         clip: mods?.clip ?? 0,
         rangeMultiplier: mods?.rangeMultiplier ?? 1,
+        clipMultiplier: mods?.clipMultiplier ?? 1,
+        weightMultiplier: mods?.weightMultiplier ?? 1,
         rateOfFire: { single: mods?.rateOfFire?.single ?? 0, semi: mods?.rateOfFire?.semi ?? 0, full: mods?.rateOfFire?.full ?? 0 },
+        toHitWhen: (mods?.toHitWhen ?? []).flatMap(({ trigger, value }) => (isToHitTrigger(trigger) ? [{ trigger, value }] : [])),
+        addedQualities: [...(mods?.addedQualities ?? [])],
+        removedQualities: [...(mods?.removedQualities ?? [])],
     };
+}
+
+/** What an attack is, for {@link toHitTriggerApplies}. `aim` is the Aim action's bonus on the attack (0, +10 half, +20 full). */
+export interface AttackContext {
+    readonly action: string;
+    readonly aim: number;
+    readonly ranged: boolean;
+}
+
+const SINGLE_SHOT_ACTIONS: ReadonlySet<string> = new Set(['Standard Attack', 'Called Shot']);
+const BURST_ACTIONS: ReadonlySet<string> = new Set(['Semi-Auto Burst', 'Full Auto Burst']);
+const HALF_AIM_BONUS = 10;
+const FULL_AIM_BONUS = 20;
+
+/** Each trigger's test against the attack. */
+const TRIGGER_TESTS: Readonly<Record<ToHitTrigger, (attack: AttackContext) => boolean>> = {
+    singleShot: (attack) => attack.ranged && SINGLE_SHOT_ACTIONS.has(attack.action),
+    burst: (attack) => BURST_ACTIONS.has(attack.action),
+    halfAim: (attack) => attack.aim === HALF_AIM_BONUS,
+    fullAim: (attack) => attack.aim === FULL_AIM_BONUS,
+};
+
+/** Whether a conditional to-hit's trigger applies to the attack. */
+export function toHitTriggerApplies(trigger: ToHitTrigger, attack: AttackContext): boolean {
+    return TRIGGER_TESTS[trigger](attack);
 }
 
 /** A fitted modification as the weapon stores it: what the reads below need. */
@@ -202,17 +264,53 @@ export function sumModificationModifiers(
         total.weight += mods.weight;
         total.clip += mods.clip;
         total.rangeMultiplier *= mods.rangeMultiplier;
+        total.clipMultiplier *= mods.clipMultiplier;
+        total.weightMultiplier *= mods.weightMultiplier;
         total.rateOfFire.single += mods.rateOfFire.single;
         total.rateOfFire.semi += mods.rateOfFire.semi;
         total.rateOfFire.full += mods.rateOfFire.full;
+        total.toHitWhen.push(...mods.toHitWhen);
+        total.addedQualities.push(...mods.addedQualities.filter((q) => !total.addedQualities.includes(q)));
+        total.removedQualities.push(...mods.removedQualities.filter((q) => !total.removedQualities.includes(q)));
     }
     return total;
+}
+
+/**
+ * Each active fitted modification's conditional to-hits, by its name, for the
+ * attack to apply where their trigger fits (each read by {@link fittedModifiers}).
+ */
+export function modificationConditionalToHits(
+    entries: readonly (FittedModificationRef & { readonly name: string })[],
+    live: (uuid: string) => ModificationModifiersSource | null = () => null,
+): Array<{ name: string; trigger: ToHitTrigger; value: number }> {
+    return entries.flatMap((entry) => (entry.active ? fittedModifiers(entry, live).toHitWhen.map((row) => ({ name: entry.name, ...row })) : []));
+}
+
+/**
+ * A weapon's qualities with its modifications' added, then removed. A removal
+ * names the quality, so it takes the quality at any rating (`primitive` removes
+ * `primitive-8`).
+ */
+export function modifiedQualities(qualities: Set<string>, mods: Pick<CachedModificationModifiers, 'addedQualities' | 'removedQualities'>): Set<string> {
+    for (const quality of mods.addedQualities) qualities.add(quality);
+    if (mods.removedQualities.length === 0) return qualities;
+    const removed = new Set(mods.removedQualities);
+    for (const quality of [...qualities]) if (removed.has(quality) || removed.has(parseQualityLevel(quality).baseId)) qualities.delete(quality);
+    return qualities;
+}
+
+/** A clip with its modifications applied: the deltas, then the multipliers, rounded down and never below 1. A weapon with no clip gains none. */
+export function modifiedClip(base: number, mods: Pick<CachedModificationModifiers, 'clip' | 'clipMultiplier'>): number {
+    return base > 0 ? Math.max(1, Math.floor((base + mods.clip) * mods.clipMultiplier)) : base;
 }
 
 /** One line of a fitted modification's effects: its langpack key and the `{value}` it formats. */
 export interface ModificationEffectLine {
     readonly key: string;
     readonly value: string;
+    /** The value is a weapon quality identifier, shown by its label. */
+    readonly quality?: true;
 }
 
 /** The effects a modification block has, in sheet order; a neutral field has no line. */
@@ -229,11 +327,19 @@ export function modificationEffectLines(source: ModificationModifiersSource): Mo
     delta('WH40K.WeaponSheet.EffectRange', m.range);
     if (m.rangeMultiplier !== 1) lines.push({ key: 'WH40K.WeaponSheet.EffectRangeMultiplier', value: String(m.rangeMultiplier) });
     delta('WH40K.WeaponSheet.EffectClip', m.clip);
+    if (m.clipMultiplier !== 1) lines.push({ key: 'WH40K.WeaponSheet.EffectClipMultiplier', value: String(m.clipMultiplier) });
+    for (const { trigger, value } of m.toHitWhen) {
+        const pascal = trigger.charAt(0).toUpperCase() + trigger.slice(1);
+        lines.push({ key: `WH40K.WeaponSheet.EffectToHitWhen${pascal}`, value: signed(value) });
+    }
+    for (const quality of m.addedQualities) lines.push({ key: 'WH40K.WeaponSheet.EffectQualityAdded', value: quality, quality: true });
+    for (const quality of m.removedQualities) lines.push({ key: 'WH40K.WeaponSheet.EffectQualityRemoved', value: quality, quality: true });
     if (m.rateOfFire.single > 0) lines.push({ key: 'WH40K.WeaponSheet.EffectSingleShotGained', value: '' });
     if (m.rateOfFire.single < 0) lines.push({ key: 'WH40K.WeaponSheet.EffectSingleShotLost', value: '' });
     delta('WH40K.WeaponSheet.EffectRateOfFireSemi', m.rateOfFire.semi);
     delta('WH40K.WeaponSheet.EffectRateOfFireFull', m.rateOfFire.full);
     delta('WH40K.WeaponSheet.EffectWeight', m.weight);
+    if (m.weightMultiplier !== 1) lines.push({ key: 'WH40K.WeaponSheet.EffectWeightMultiplier', value: String(m.weightMultiplier) });
     return lines;
 }
 
@@ -260,10 +366,12 @@ export function modificationFields(m: CachedModificationModifiers): Modification
         field('range', 'Range', m.range),
         field('rangeMultiplier', 'RangeMultiplier', m.rangeMultiplier, 0.05),
         field('clip', 'Clip', m.clip),
+        field('clipMultiplier', 'ClipMultiplier', m.clipMultiplier, 0.05),
         field('rateOfFire.single', 'Single', m.rateOfFire.single),
         field('rateOfFire.semi', 'Semi', m.rateOfFire.semi),
         field('rateOfFire.full', 'Full', m.rateOfFire.full),
         field('weight', 'Weight', m.weight, 0.1),
+        field('weightMultiplier', 'WeightMultiplier', m.weightMultiplier, 0.05),
     ];
 }
 
@@ -299,6 +407,8 @@ export interface ModificationSource {
     readonly system: {
         readonly category: string;
         readonly modifiers?: ModificationModifiersSource | undefined;
+        readonly addedQualities?: Iterable<string> | undefined;
+        readonly removedQualities?: Iterable<string> | undefined;
         readonly restrictions?:
             | { readonly weaponClasses?: ReadonlySet<string> | undefined; readonly weaponTypes?: ReadonlySet<string> | undefined }
             | undefined;
@@ -355,7 +465,8 @@ export function modificationBlocker(weapon: ModifiableWeaponSystem, mod: Modific
  * used up.
  */
 export function modificationEntry(mod: ModificationSource, sourceUuid: string = mod.uuid): WeaponModificationEntry {
-    const mods = mod.system.modifiers;
+    // The qualities live beside the modifiers on the document; the entry caches them with the numbers.
+    const mods = { ...mod.system.modifiers, addedQualities: mod.system.addedQualities, removedQualities: mod.system.removedQualities };
     return {
         uuid: sourceUuid,
         name: mod.name,

@@ -17,6 +17,9 @@ import { scaledMs } from './lib/timing';
  *   modification's to-hit never reached the attack at all.
  * - A clip modification on the NPC's weapon raises its clip, and a GM's edit to
  *   that modification after fitting reaches the weapon.
+ * - Modification effects are data, not a name-keyed table in code: the DH2 Red-Dot
+ *   Laser Sight adds its +10 to a single shot, the Compact halves a clip, and Mono
+ *   takes the Primitive quality off a blade.
  * - A compendium-fitted modification's values edited on the weapon's own sheet
  *   apply to that weapon only (the compendium entry is unchanged), and reverting
  *   returns the weapon to the modification's values.
@@ -25,7 +28,16 @@ import { scaledMs } from './lib/timing';
  * NPC_WEAPON_MODIFICATION_FLOWS in scripts/e2e-coverage.mjs.
  */
 
-const NPC_WEAPON_MODIFICATION_FLOWS = ['targeter-in-attack', 'clip-raised', 'clip-edit-applies', 'own-values-edited', 'own-values-reverted'] as const;
+const NPC_WEAPON_MODIFICATION_FLOWS = [
+    'targeter-in-attack',
+    'red-dot-single-shot',
+    'clip-raised',
+    'compact-halves-clip',
+    'mono-loses-primitive',
+    'clip-edit-applies',
+    'own-values-edited',
+    'own-values-reverted',
+] as const;
 type FlowName = (typeof NPC_WEAPON_MODIFICATION_FLOWS)[number];
 
 const PREFIX = 'e2e npc mods';
@@ -38,6 +50,9 @@ interface ItemLike {
     type: string;
     system: {
         modifiers: { toHit?: number };
+        addedQualities?: Set<string>;
+        removedQualities?: Set<string>;
+        effectiveSpecial?: Set<string>;
         effectiveClipMax?: number;
         modifications: Array<{ name: string; uuid: string; own?: boolean }>;
         _modificationToHits: Array<{ name: string; toHit: number }>;
@@ -83,8 +98,24 @@ interface Globals {
     };
 }
 
-/** A DH1 NPC with a 20-round hellpistol, the DH1 Targeter fitted from its compendium, and a world clip modification. */
-async function setUp(page: Page): Promise<{ actorId: string; weaponId: string; clipModId: string; targeter: boolean }> {
+interface SetUp {
+    actorId: string;
+    weaponId: string;
+    clipModId: string;
+    knifeId: string;
+    compactId: string;
+    targeter: boolean;
+    /** The DH2 Red-Dot Laser Sight's fitted entry, for the harness lasgun; null when its compendium entry is missing. */
+    redDot: object | null;
+    missing: string[];
+}
+
+/**
+ * A DH1 NPC with a 20-round hellpistol (the DH1 Targeter from its compendium and a
+ * world clip modification fitted), a primitive knife with the DH2 Mono, and a
+ * 20-round pistol with the DH2 Compact.
+ */
+async function setUp(page: Page): Promise<SetUp> {
     return page.evaluate(async (prefix: string) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
         const g = globalThis as unknown as Globals;
@@ -96,18 +127,28 @@ async function setUp(page: Page): Promise<{ actorId: string; weaponId: string; c
             category: 'sight',
             cachedModifiers: modifiers,
         });
-        const findTargeter = async (): Promise<ItemLike | null> => {
+        // A compendium modification's entry: its numbers and quality changes, cached as fitting caches them.
+        const listOf = (set: Set<string> | undefined): string[] => (set === undefined ? [] : [...set]);
+        const entryOf = (doc: ItemLike): object =>
+            makeEntry(doc.uuid, doc.name, {
+                ...doc.system.modifiers,
+                addedQualities: listOf(doc.system.addedQualities),
+                removedQualities: listOf(doc.system.removedQualities),
+            });
+        const findMod = async (line: string, name: string): Promise<ItemLike | null> => {
             for (const pack of g.game.packs) {
                 const flags = pack.metadata.flags?.['wh40k-rpg'];
-                if (pack.metadata.type !== 'Item' || flags?.line !== 'dh1' || flags.category !== 'weapon-mods' || flags.homebrew === true) continue;
-                // eslint-disable-next-line no-await-in-loop -- one pack at a time, stopping at the Targeter
-                const hit = [...(await pack.getIndex())].find((row) => row.name === 'Targeter');
+                if (pack.metadata.type !== 'Item' || flags?.line !== line || flags.category !== 'weapon-mods' || flags.homebrew === true) continue;
+                // eslint-disable-next-line no-await-in-loop -- one pack at a time, stopping at the modification
+                const hit = [...(await pack.getIndex())].find((row) => row.name === name);
                 // eslint-disable-next-line no-await-in-loop -- its document, for the modifiers the fitting caches
                 if (hit !== undefined) return g.fromUuid(hit.uuid);
             }
             return null;
         };
-        const targeter = await findTargeter();
+        const targeter = await findMod('dh1', 'Targeter');
+        const [redDot, mono, compact] = await Promise.all([findMod('dh2', 'Red-Dot Laser Sight'), findMod('dh2', 'Mono'), findMod('dh2', 'Compact')]);
+        const missing = Object.entries({ redDot, mono, compact }).flatMap(([key, doc]) => (doc === null ? [key] : []));
         const clipMod = await g.Item.create({
             name: `${prefix} capacitor`,
             type: 'weaponModification',
@@ -115,21 +156,41 @@ async function setUp(page: Page): Promise<{ actorId: string; weaponId: string; c
         });
         const actor = await g.Actor.create({ name: `${prefix} sergeant`, type: 'dh1-npc' });
         if (actor === null || clipMod === null) throw new Error('probe documents not created');
-        const weapon = (
-            await actor.createEmbeddedDocuments('Item', [
-                {
-                    name: `${prefix} hellpistol`,
-                    type: 'weapon',
-                    system: { class: 'pistol', clip: { max: 20, value: 20 }, damage: { formula: '1d10+3' }, attack: { range: { value: 35 } } },
-                },
-            ])
-        ).at(0);
-        if (weapon === undefined) throw new Error('weapon not created');
+        const created = await actor.createEmbeddedDocuments('Item', [
+            {
+                name: `${prefix} hellpistol`,
+                type: 'weapon',
+                system: { class: 'pistol', clip: { max: 20, value: 20 }, damage: { formula: '1d10+3' }, attack: { range: { value: 35 } } },
+            },
+            {
+                name: `${prefix} knife`,
+                type: 'weapon',
+                system: { class: 'melee', melee: true, special: ['primitive-8'], damage: { formula: '1d5' } },
+            },
+            {
+                name: `${prefix} compact pistol`,
+                type: 'weapon',
+                system: { class: 'pistol', clip: { max: 20, value: 20 }, damage: { formula: '1d10+2' }, attack: { range: { value: 30 } } },
+            },
+        ]);
+        const [weapon, knife, compactPistol] = [created.at(0), created.at(1), created.at(2)];
+        if (weapon === undefined || knife === undefined || compactPistol === undefined) throw new Error('weapons not created');
         const fitted = [makeEntry(clipMod.uuid, clipMod.name, { clip: 10 })];
         if (targeter !== null) fitted.push(makeEntry(targeter.uuid, targeter.name, targeter.system.modifiers));
         await weapon.update({ 'system.modifications': fitted });
+        if (mono !== null) await knife.update({ 'system.modifications': [entryOf(mono)] });
+        if (compact !== null) await compactPistol.update({ 'system.modifications': [entryOf(compact)] });
         await globalThis.wh40kE2E.settle(500);
-        return { actorId: actor.id, weaponId: weapon.id, clipModId: clipMod.id, targeter: targeter !== null };
+        return {
+            actorId: actor.id,
+            weaponId: weapon.id,
+            clipModId: clipMod.id,
+            knifeId: knife.id,
+            compactId: compactPistol.id,
+            targeter: targeter !== null,
+            redDot: redDot === null ? null : entryOf(redDot),
+            missing,
+        };
     }, PREFIX);
 }
 
@@ -164,9 +225,11 @@ test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
         await cleanup(page);
         const ids = await setUp(page);
         expect(ids.targeter, 'the DH1 Targeter is in its compendium').toBe(true);
+        expect(ids.missing, 'the DH2 Red-Dot Laser Sight, Mono and Compact are in their compendium').toEqual([]);
         const results: Array<{ name: FlowName; ok: boolean; detail: string }> = [];
 
-        // A real attack with the NPC's lasgun, the Targeter fitted: its card has a Targeter +10 row.
+        // A real single-shot attack with the NPC's lasgun, the Targeter and the Red-Dot Laser
+        // Sight fitted: its card has a Targeter +10 row and, as a single shot, a Red-Dot +10 row.
         const targeterMods = await page.evaluate((actorId: string) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
             const g = globalThis as unknown as Globals;
@@ -174,7 +237,7 @@ test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
             return fitted.find((m) => m.name === 'Targeter') ?? null;
         }, ids.actorId);
         const scene: HarnessScene = await page.evaluate(
-            async (args: { lasgun: object; targeter: object | null; prefix: string }) =>
+            async (args: { lasgun: object; mods: object[]; prefix: string }) =>
                 globalThis.wh40kAttack.setup({
                     width: 1200,
                     height: 800,
@@ -185,12 +248,12 @@ test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
                             type: 'dh1-npc',
                             x: 300,
                             y: 400,
-                            items: [{ ...args.lasgun, system: { clip: { value: 30 }, modifications: args.targeter === null ? [] : [args.targeter] } }],
+                            items: [{ ...args.lasgun, system: { clip: { value: 30 }, modifications: args.mods } }],
                         },
                         { key: 'target', name: `${args.prefix} target`, type: 'dh1-npc', x: 700, y: 400, disposition: -1 },
                     ],
                 }),
-            { lasgun: leanWeapon('Lasgun', LASGUN, 30), targeter: targeterMods, prefix: PREFIX },
+            { lasgun: leanWeapon('Lasgun', LASGUN, 30), mods: [targeterMods, ids.redDot].filter((m): m is object => m !== null), prefix: PREFIX },
         );
         const attack = await page.evaluate(async (a) => globalThis.wh40kAttack.attack(a), {
             firer: scene.tokens['firer'] ?? '',
@@ -212,12 +275,31 @@ test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
             ok: /Targeter\s*\+?10/.test(card),
             detail: `card: ${card.slice(0, 400)}; notices: ${attack.notices.join(' | ')}`,
         });
+        results.push({ name: 'red-dot-single-shot', ok: /Red-Dot Laser Sight\s*\+?10/.test(card), detail: `card: ${card.slice(0, 400)}` });
         const cardId = attack.messageIds.at(0);
         if (cardId !== undefined) await snap(page, 'npc-weapon-targeter-attack-card', { selector: await popOutChatMessage(page, cardId) });
         await page.evaluate(async () => globalThis.wh40kAttack.teardown());
 
         const raised = await clipMax(page, ids.actorId, ids.weaponId);
         results.push({ name: 'clip-raised', ok: raised === 30, detail: `clip max ${raised}` });
+
+        // The DH2 Compact halves a 20-round clip; the DH2 Mono takes Primitive (8) off a knife.
+        const halved = await clipMax(page, ids.actorId, ids.compactId);
+        results.push({ name: 'compact-halves-clip', ok: halved === 10, detail: `clip max ${halved}` });
+        const knifeQualities = await page.evaluate(
+            (args: { actorId: string; knifeId: string }) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                const knife = (globalThis as unknown as Globals).game.actors.get(args.actorId)?.items.get(args.knifeId);
+                knife?.prepareData();
+                return [...(knife?.system.effectiveSpecial ?? [])];
+            },
+            { actorId: ids.actorId, knifeId: ids.knifeId },
+        );
+        results.push({
+            name: 'mono-loses-primitive',
+            ok: !knifeQualities.some((q) => q.startsWith('primitive')),
+            detail: `knife qualities ${JSON.stringify(knifeQualities)}`,
+        });
         await page.evaluate(async (id: string) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
             const mod = (globalThis as unknown as Globals).game.items.filter((i) => i.id === id).at(0);

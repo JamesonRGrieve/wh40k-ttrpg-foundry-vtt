@@ -47,11 +47,16 @@ import {
 import {
     type CachedModificationModifiers,
     fittedModifiers,
+    modificationConditionalToHits,
     type ModificationModifiersSource,
+    modificationToHits,
+    modifiedClip,
+    modifiedQualities,
     modifiedRange,
     modifiedRateOfFire,
-    modificationToHits,
     sumModificationModifiers,
+    TO_HIT_TRIGGERS,
+    type ToHitTrigger,
 } from '../../rules/weapon-modification.ts';
 import type { RechargeMark } from '../../rules/weapon-recharge.ts';
 import {
@@ -125,8 +130,9 @@ function liveModificationModifiers(uuid: string): ModificationModifiersSource | 
     if (typeof fromUuidSync !== 'function' || uuid === '') return null;
     const doc = fromUuidSync(uuid, { strict: false });
     if (doc === null || !(doc instanceof Item) || doc.type !== 'weaponModification') return null;
-    // A weaponModification's schema requires its modifiers block.
-    return (doc.system as { modifiers: ModificationModifiersSource }).modifiers;
+    // A weaponModification's schema requires its modifiers block and quality sets.
+    const system = doc.system as { modifiers: ModificationModifiersSource; addedQualities: Set<string>; removedQualities: Set<string> };
+    return { ...system.modifiers, addedQualities: system.addedQualities, removedQualities: system.removedQualities };
 }
 
 const reportedMissingDamageProfiles = new Set<string>();
@@ -374,6 +380,8 @@ export default class WeaponData extends ItemDataModel.mixin(
     declare _modificationModifiers: CachedModificationModifiers;
     /** Each active fitted modification's to-hit, by name, for the attack's modifier rows. */
     declare _modificationToHits: Array<{ name: string; toHit: number }>;
+    /** Each active fitted modification's to-hit that applies only to some attacks, by name. */
+    declare _modificationConditionalToHits: Array<{ name: string; trigger: ToHitTrigger; value: number }>;
     /** Each fitted modification's modifiers as this weapon applies them, by index into `modifications`. */
     declare _fittedModifiers: CachedModificationModifiers[];
 
@@ -632,6 +640,8 @@ export default class WeaponData extends ItemDataModel.mixin(
                             // #740: the clip, range-multiplier and rate-of-fire deltas reach the weapon too.
                             clip: new fields.NumberField({ required: true, initial: 0, integer: true }),
                             rangeMultiplier: new fields.NumberField({ required: true, initial: 1, min: 0 }),
+                            clipMultiplier: new fields.NumberField({ required: true, initial: 1, min: 0 }),
+                            weightMultiplier: new fields.NumberField({ required: true, initial: 1, min: 0 }),
                             rateOfFire: new fields.SchemaField(
                                 {
                                     single: new fields.NumberField({ required: true, initial: 0, integer: true }),
@@ -640,6 +650,17 @@ export default class WeaponData extends ItemDataModel.mixin(
                                 },
                                 { required: true },
                             ),
+                            // To-hit that applies only to some attacks, and the qualities the
+                            // modification gives or takes away (cached like the numbers above).
+                            toHitWhen: new fields.ArrayField(
+                                new fields.SchemaField({
+                                    trigger: new fields.StringField({ required: true, initial: 'singleShot', choices: [...TO_HIT_TRIGGERS] }),
+                                    value: new fields.NumberField({ required: true, initial: 0, integer: true }),
+                                }),
+                                { required: true, initial: [] },
+                            ),
+                            addedQualities: new fields.ArrayField(new fields.StringField({ required: true }), { required: true, initial: [] }),
+                            removedQualities: new fields.ArrayField(new fields.StringField({ required: true }), { required: true, initial: [] }),
                         },
                         { required: true },
                     ),
@@ -907,6 +928,7 @@ export default class WeaponData extends ItemDataModel.mixin(
         // Values edited on the weapon itself win over both.
         this._modificationModifiers = sumModificationModifiers(this.modifications, liveModificationModifiers);
         this._modificationToHits = modificationToHits(this.modifications, liveModificationModifiers);
+        this._modificationConditionalToHits = modificationConditionalToHits(this.modifications, liveModificationModifiers);
         this._fittedModifiers = this.modifications.map((entry) => fittedModifiers(entry, liveModificationModifiers));
 
         // Add loaded ammunition modifiers (loadedAmmo may be undefined if the
@@ -1129,6 +1151,9 @@ export default class WeaponData extends ItemDataModel.mixin(
                 qualities.delete('overheats');
             }
         }
+
+        // Fitted modifications' qualities: a mono blade loses Primitive.
+        modifiedQualities(qualities, this._modificationModifiers);
 
         // Apply loaded ammunition quality modifications
         if (this.loadedAmmo?.uuid !== undefined && this.loadedAmmo.uuid !== '') {
@@ -1497,8 +1522,8 @@ export default class WeaponData extends ItemDataModel.mixin(
      */
     get effectiveWeight(): number {
         const baseWeight = this.weight || 0;
-        const modWeight = this._modificationModifiers.weight;
-        return baseWeight + modWeight;
+        const { weight, weightMultiplier } = this._modificationModifiers;
+        return (baseWeight + weight) * weightMultiplier;
     }
 
     /**
@@ -1732,7 +1757,7 @@ export default class WeaponData extends ItemDataModel.mixin(
 
     /** The clip a full load holds: the weapon's clip and its fitted modifications' clip change (#740). A weapon with no clip gains none. */
     get clipCapacity(): number {
-        return this.clip.max > 0 ? Math.max(1, this.clip.max + this._modificationModifiers.clip) : this.clip.max;
+        return modifiedClip(this.clip.max, this._modificationModifiers);
     }
 
     /**

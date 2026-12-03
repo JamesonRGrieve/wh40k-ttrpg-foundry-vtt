@@ -895,6 +895,41 @@ system.careerAdvancement = {
   `origin` / `notOrigin` (`key` an origin document's UUID), and `insanity` /
   `corruption` (`max` the most points allowed, `key` unused).
 
+### Weapon Modification Effects
+
+A `weaponModification`'s effect on the weapon it is fitted to is data on the
+modification. The system holds no table of modifications by name. The weapon reads
+these fields when the modification is fitted:
+
+```json
+system.modifiers = {
+  "damage": -1, "penetration": 2, "toHit": 5, "range": 10, "weight": 0,
+  "clip": 10, "rateOfFire": { "single": 0, "semi": 0, "full": 0 },
+  "rangeMultiplier": 0.5, "clipMultiplier": 0.5, "weightMultiplier": 0.5,
+  "toHitWhen": [ { "trigger": "singleShot", "value": 10 } ]
+}
+system.addedQualities = []
+system.removedQualities = ["primitive"]
+```
+
+- **Deltas add; multipliers multiply after them.** A Compact weapon halves its
+  clip, range and weight, so it uses multipliers of `0.5`. Omitted fields are
+  neutral (0, or 1 for a multiplier).
+- **`toHit`** applies to every attack with the weapon. **`toHitWhen`** applies
+  only when its `trigger` fits the attack:
+  - `singleShot`: a ranged Standard Attack or Called Shot. Example: the Red-Dot
+    Laser Sight's +10.
+  - `burst`: a Semi-Auto or Full Auto Burst. Example: the Motion Predictor's +10.
+  - `halfAim` / `fullAim`: after a Half or Full Aim action. Example: the Modified
+    Stock's +2 / +4, one row each.
+  Each to-hit is shown on the attack card as its own row, named for the
+  modification.
+- **Qualities** are weapon-quality identifiers. A removal names the quality at any
+  rating, so `primitive` takes `primitive-8` off a DH2 blade (Mono).
+- Effects that are not a number on the weapon go in the `effect` prose only. A
+  Compact weapon's −20 to find it hidden is one; a Mono blade having no effect
+  while its power field is on is another.
+
 ---
 
 ## Source & Provenance

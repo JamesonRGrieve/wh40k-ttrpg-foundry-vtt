@@ -3,6 +3,7 @@ import { applyChosenQualityEffects, bridgeWeaponQualities, selectableQualityIds,
 import type { DamageProfileContext, DamageProfileProvenance, ResolvedDamageProfile } from '../rules/damage-profile.ts';
 import type { DynamicModifierItemLike } from '../rules/dynamic-modifiers.ts';
 import { applyModeQualities, type WeaponFiringMode } from '../rules/weapon-modes.ts';
+import { modifiedQualities } from '../rules/weapon-modification.ts';
 import { collectWeaponQualityDieOps } from '../rules/weapon-quality-effects.ts';
 import { chosenQualityEffects, setWeaponQualityPayloadsForTesting } from '../rules/weapon-quality-payloads.ts';
 import { hookScale, makeDynamicHook } from '../testing/dynamic-modifier-hook.ts';
@@ -801,10 +802,12 @@ describe.each(SYSTEMS)('a pack weapon’s quality ids reach the roll’s attack 
     });
 
     // Regression: the die-op merge re-read `effectiveSpecial`, resurrecting a quality a
-    // weapon modification had removed from the roll (Mono strips Primitive).
+    // weapon modification had removed from the roll (Mono strips Primitive). A fitted
+    // modification's removed qualities now leave the weapon's own effective qualities,
+    // as WeaponData derives them, so the roll never sees Primitive at all.
     it('a quality a weapon mod removed contributes no die operation', () => {
-        const mono = { name: 'Mono', isWeaponModification: true, system: { state: { equipped: true } } };
-        const rd = prepared(weapon({ ranged: false, qualities: ['primitive-7'], items: [mono] }));
+        const qualities = modifiedQualities(new Set(['primitive-7']), { addedQualities: [], removedQualities: ['primitive'] });
+        const rd = prepared(weapon({ ranged: false, qualities: [...qualities] }));
         expect(rd.hasAttackSpecial('Primitive')).toBe(false);
         expect(collectWeaponQualityDieOps(rd.attackSpecials)).toEqual([]);
     });
