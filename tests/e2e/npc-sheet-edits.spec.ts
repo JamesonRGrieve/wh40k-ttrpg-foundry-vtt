@@ -19,7 +19,15 @@ import { scaledMs } from './lib/timing';
  * NPC_SHEET_EDIT_FLOWS in scripts/e2e-coverage.mjs.
  */
 
-const NPC_SHEET_EDIT_FLOWS = ['hostile-npc', 'friendly-base-actor-npc', 'dh1-npc', 'owned-item', 'after-reload', 'second-client'] as const;
+const NPC_SHEET_EDIT_FLOWS = [
+    'opens-in-play-mode',
+    'hostile-npc',
+    'friendly-base-actor-npc',
+    'dh1-npc',
+    'owned-item',
+    'after-reload',
+    'second-client',
+] as const;
 type FlowName = (typeof NPC_SHEET_EDIT_FLOWS)[number];
 
 const PREFIX = 'e2e npc edits';
@@ -341,6 +349,30 @@ test.describe.serial('NPC sheet hand edits are saved (Tier B)', () => {
             // In the run's log as each flow ends, so a run that times out still shows how far it got.
             process.stderr.write(`[npc-sheet-edits] ${flow}: ${result.detail}\n`);
         };
+        // A fresh NPC's sheet opens in play mode (operator's choice), its header offering
+        // the edit switch: values show, nothing is an input until the GM switches.
+        const opened = await page.evaluate(async (uuid: string) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+            const doc = await (globalThis as unknown as Globals).fromUuid(uuid);
+            if (doc === null) return { inEditMode: true, pressed: null, inputs: -1 };
+            await doc.sheet.render({ force: true });
+            await globalThis.wh40kE2E.waitFor(() => doc.sheet.rendered, 'sheet render', globalThis.wh40kE2E.scaledMs(10_000));
+            await globalThis.wh40kE2E.settle(400);
+            const toggle = doc.sheet.element.querySelector('.window-header .mode-slider');
+            const result = {
+                inEditMode: doc.sheet.inEditMode,
+                pressed: toggle?.getAttribute('aria-pressed') ?? null,
+                inputs: doc.sheet.element.querySelectorAll('input[name^="system.characteristics."]').length,
+            };
+            await doc.sheet.close();
+            return result;
+        }, ids.hostile);
+        results.push({
+            name: 'opens-in-play-mode',
+            ok: !opened.inEditMode && opened.pressed === 'false' && opened.inputs === 0,
+            detail: JSON.stringify(opened),
+        });
+
         // What a GM sees in edit mode on every tab of a compendium NPC.
         await snapTabsInEditMode(page, ids.friendly, 'npc-sheet-edit-mode');
         await run('hostile-npc', ids.hostile, true);

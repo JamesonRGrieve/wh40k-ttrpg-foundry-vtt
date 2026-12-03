@@ -748,7 +748,7 @@ recordDimension('npc-custom-stats.flow', covered['npc-custom-stats.flow'], NPC_C
 
 // A GM's hand edits on an NPC sheet are saved, tests/e2e/npc-sheet-edits.spec.ts.
 // Keep in sync with NPC_SHEET_EDIT_FLOWS there.
-const NPC_SHEET_EDIT_FLOWS = ['hostile-npc', 'friendly-base-actor-npc', 'dh1-npc', 'owned-item', 'after-reload', 'second-client'];
+const NPC_SHEET_EDIT_FLOWS = ['opens-in-play-mode', 'hostile-npc', 'friendly-base-actor-npc', 'dh1-npc', 'owned-item', 'after-reload', 'second-client'];
 recordDimension('npc-sheet-edits.flow', covered['npc-sheet-edits.flow'], NPC_SHEET_EDIT_FLOWS);
 
 // A DH1 character takes an alternative career, tests/e2e/alternative-careers.spec.ts.
