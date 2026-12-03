@@ -547,7 +547,7 @@ export const ModificationOwnValuesPlayMode: Story = {
         await expect(canvasElement.querySelector('[data-action="customiseModification"]')).toBeNull();
         await expect(canvasElement.querySelector('[data-action="revertModification"]')).toBeNull();
         // The chip slides in from transparent, so its presence is the check, not its visibility.
-        await expect(within(canvasElement).getByText('Hellgun Capacitor')).toBeInTheDocument();
+        await expect(within(canvasElement).getByText('Hellgun Capacitor')).toBeTruthy();
     },
 };
 
