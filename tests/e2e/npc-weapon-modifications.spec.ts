@@ -275,7 +275,7 @@ test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
             ok: /Targeter\s*\+?10/.test(card),
             detail: `card: ${card.slice(0, 400)}; notices: ${attack.notices.join(' | ')}`,
         });
-        results.push({ name: 'red-dot-single-shot', ok: /Red-Dot Laser Sight\s*\+?10/.test(card), detail: `card: ${card.slice(0, 400)}` });
+        results.push({ name: 'red-dot-single-shot', ok: /Red[- ]Dot Laser Sight\s*\+?10/.test(card), detail: `card: ${card.slice(0, 400)}` });
         const cardId = attack.messageIds.at(0);
         if (cardId !== undefined) await snap(page, 'npc-weapon-targeter-attack-card', { selector: await popOutChatMessage(page, cardId) });
         await page.evaluate(async () => globalThis.wh40kAttack.teardown());
