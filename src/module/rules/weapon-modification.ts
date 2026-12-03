@@ -146,7 +146,7 @@ export const TO_HIT_TRIGGERS = ['singleShot', 'burst', 'halfAim', 'fullAim'] as 
 export type ToHitTrigger = (typeof TO_HIT_TRIGGERS)[number];
 
 /** A to-hit a modification gives only when its trigger applies. */
-export interface ConditionalToHit {
+interface ConditionalToHit {
     trigger: ToHitTrigger;
     value: number;
 }
