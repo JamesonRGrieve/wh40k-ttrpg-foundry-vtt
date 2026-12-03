@@ -125,6 +125,19 @@ describe('originGrantFieldFlags', () => {
     });
 });
 
+/** The pack scan, once for every line: it reads every packs-private document. */
+const scans = new Map<'packs', Map<GameSystemId, Set<string>>>();
+function stepsByLine(): Map<GameSystemId, Set<string>> {
+    const cached = scans.get('packs');
+    if (cached !== undefined) return cached;
+    const scanned = packStepsByLine();
+    scans.set('packs', scanned);
+    return scanned;
+}
+
+/** Long enough for the one cold scan of every pack document on a busy shared disk; the other lines reuse it. */
+const PACK_SCAN_TIMEOUT_MS = 180_000;
+
 describe.each(LINES)('%s origin steps', (line) => {
     it('labels every declared step from the langpack', () => {
         const missing = SystemConfigRegistry.get(line)
@@ -133,9 +146,13 @@ describe.each(LINES)('%s origin steps', (line) => {
         expect(missing).toEqual([]);
     });
 
-    it.skipIf(!HAS_PRIVATE_CONTENT || !existsSync(resolve(__dirname, '..', '..', 'packs-private')))("offers every step that occurs in the line's packs", () => {
-        const declared = new Set(SystemConfigRegistry.get(line).getOriginPathStepKeys());
-        const used = [...(packStepsByLine().get(line) ?? [])];
-        expect(used.filter((step) => !declared.has(step))).toEqual([]);
-    });
+    it.skipIf(!HAS_PRIVATE_CONTENT || !existsSync(resolve(__dirname, '..', '..', 'packs-private')))(
+        "offers every step that occurs in the line's packs",
+        () => {
+            const declared = new Set(SystemConfigRegistry.get(line).getOriginPathStepKeys());
+            const used = [...(stepsByLine().get(line) ?? [])];
+            expect(used.filter((step) => !declared.has(step))).toEqual([]);
+        },
+        PACK_SCAN_TIMEOUT_MS,
+    );
 });
