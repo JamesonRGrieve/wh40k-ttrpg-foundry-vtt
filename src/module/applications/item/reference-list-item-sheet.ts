@@ -15,9 +15,9 @@
  *   - **Index-keyed form fields.** The form only carries the element fields it
  *     renders; BaseItemSheet folds them back onto the stored elements before the
  *     submit is validated, as it does for every item sheet.
- *   - **Add / remove.** Rows are removed through the shared `removeEntry`
- *     action; sheets add their own `add…` actions on top and write through
- *     {@link updateSystemPath}, which rewrites a whole array because an
+ *   - **Add / remove.** Rows are removed through the `removeEntry` action every
+ *     item sheet binds (`schema-entry-actions.ts`); sheets add their own `add…`
+ *     actions on top and write through `updateSystemPath`, which rewrites a whole array because an
  *     `ArrayField` cannot be patched by index.
  *
  * Edit mode is inherited unchanged (BaseItemSheet toggle + the freeform gate).
@@ -25,37 +25,10 @@
 
 import type { DropData } from '../../managers/actor-journal-link.ts';
 import type { WH40KItemDocument } from '../../types/global.d.ts';
-import { getMaterializedItemSource } from '../../utils/item-variant-utils.ts';
 import type BaseItemSheet from './base-item-sheet.ts';
 import FreeformGatedItemSheet from './freeform-gated-item-sheet.ts';
-import {
-    acceptsDroppedItem,
-    appendUniqueUuid,
-    buildArrayPathUpdate,
-    type EffectChoice,
-    type FormObject,
-    type FormValueMutation,
-    isFormObject,
-    isFormValue,
-    isReferenceMode,
-    itemUuidFromDropData,
-    removeIndex,
-} from './reference-list-edits.ts';
-
-/** The item's materialized `system` source — what the form shows and what edits start from. */
-function systemSource(sheet: BaseItemSheet): FormObject {
-    const source = getMaterializedItemSource(sheet.item);
-    if (!isFormValue(source) || !isFormObject(source)) throw new Error(`ReferenceListItemSheet: ${sheet.item.uuid} has non-JSON system source`);
-    return source;
-}
-
-/**
- * Replace the value at the `system.`-prefixed `path` with `mutate(current)`,
- * writing the outermost containing array whole.
- */
-export async function updateSystemPath(sheet: BaseItemSheet, path: string, mutate: FormValueMutation): Promise<void> {
-    await sheet.item.update(buildArrayPathUpdate(systemSource(sheet), path, mutate));
-}
+import { acceptsDroppedItem, appendUniqueUuid, type EffectChoice, isReferenceMode, itemUuidFromDropData } from './reference-list-edits.ts';
+import { updateSystemPath } from './schema-entry-actions.ts';
 
 /** Resolve a stored UUID to its document's display name, synchronously; the raw UUID when it no longer resolves. */
 export function resolveReferenceName(uuid: string): string {
@@ -78,7 +51,6 @@ export default class ReferenceListItemSheet<TItem extends WH40KItemDocument = WH
         actions: {
             ...FreeformGatedItemSheet.DEFAULT_OPTIONS.actions,
             viewReference: ReferenceListItemSheet.#viewReference,
-            removeEntry: removeEntryAction,
         },
     };
 
@@ -122,15 +94,4 @@ export default class ReferenceListItemSheet<TItem extends WH40KItemDocument = WH
         if (uuid === undefined) return;
         await this.viewItemByUuid(uuid, game.i18n.format('WH40K.ItemSheet.Reference.NotFound', { uuid }));
     }
-}
-
-/**
- * The shared `removeEntry` action (`templates/item/partial/remove-entry-button.hbs`):
- * remove a list element (`data-index` set) or clear a single reference (no
- * `data-index`) at `data-path`. Bound by every sheet that edits arrays in place.
- */
-export async function removeEntryAction(this: BaseItemSheet, _event: Event, target: HTMLElement): Promise<void> {
-    const { path, index } = target.dataset;
-    if (path === undefined || !this.inEditMode) return;
-    await updateSystemPath(this, path, (current) => (index === undefined ? '' : removeIndex(current, Number(index))));
 }

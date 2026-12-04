@@ -693,8 +693,14 @@
         "No": "No",
         "Ammunition": {
             "Stock": {
-                "Rounds": { "One": "{count} round", "Other": "{count} rounds" },
-                "Magazines": { "One": "{count} magazine", "Other": "{count} magazines" },
+                "Rounds": {
+                    "One": "{count} round",
+                    "Other": "{count} rounds"
+                },
+                "Magazines": {
+                    "One": "{count} magazine",
+                    "Other": "{count} magazines"
+                },
                 "WithMagazines": "{rounds} ({magazines})",
                 "WithLoose": "{rounds} ({magazines} + {loose})"
             },
@@ -1690,11 +1696,11 @@
                 "Power": "Power Protection"
             },
             "AP": "AP",
-        "Mode": {
-            "Label": "Armour Points",
-            "Simple": "One value for every location",
-            "Locations": "Per location"
-        },
+            "Mode": {
+                "Label": "Armour Points",
+                "Simple": "One value for every location",
+                "Locations": "Per location"
+            },
             "Notice": {
                 "None": "This character carries no armour.",
                 "Unequipped": "This character isn't wearing any armour. Equip a piece to count its protection:",
@@ -4186,6 +4192,7 @@
             "AddTrait": "Add Trait",
             "AddEquipment": "Add Equipment",
             "NamePlaceholder": "Name",
+            "UuidPlaceholder": "Compendium UUID",
             "SpecializationPlaceholder": "Specialisation",
             "QuantityPlaceholder": "Qty",
             "TraitLevelPlaceholder": "Level",
@@ -6378,7 +6385,10 @@
                 },
                 "CriticalWounds": "Critical Wounds",
                 "CriticalDamage": "Critical Damage: {value}",
-                "BurstApplied": { "One": "{count} hit applied", "Other": "{count} hits applied" },
+                "BurstApplied": {
+                    "One": "{count} hit applied",
+                    "Other": "{count} hits applied"
+                },
                 "BurstRowDamage": "{damage} wounds",
                 "BurstRowCritical": "{critical} critical",
                 "BurstTotal": "Total",
@@ -6527,6 +6537,7 @@
             "InfluenceFormula": "1d5 + Fel Bonus + {modifier}"
         },
         "ItemSheet": {
+            "InvalidJson": "{field} is not valid JSON, so it was left as it was.",
             "Talent": {
                 "Passive": "Passive",
                 "Active": "Active",
@@ -7835,6 +7846,7 @@
             "Basic": "Basic",
             "Heavy": "Heavy",
             "Thrown": "Thrown",
+            "Launcher": "Launcher",
             "Exotic": "Exotic",
             "Vehicle": "Vehicle",
             "Placed": "Placed Explosive",
@@ -9302,6 +9314,2214 @@
             }
         },
         "ItemFields": {
+            "Common": {
+                "FIELDS": {
+                    "actionLimit": {
+                        "choices": {
+                            "GrappleOnly": "Grapple Only",
+                            "HalfActionOnly": "Half Action Only",
+                            "LoseTurn": "Lose Turn",
+                            "NoActions": "No Actions",
+                            "None": "None"
+                        },
+                        "label": "Action Limit"
+                    },
+                    "activation": {
+                        "activatable": {
+                            "label": "Activatable"
+                        },
+                        "condition": {
+                            "label": "Condition"
+                        },
+                        "cost": {
+                            "label": "Cost"
+                        },
+                        "deactivated": {
+                            "addedQualities": {
+                                "label": "Added Qualities"
+                            },
+                            "damage": {
+                                "label": "Damage"
+                            },
+                            "penetration": {
+                                "label": "Penetration"
+                            },
+                            "removedQualities": {
+                                "label": "Removed Qualities"
+                            }
+                        },
+                        "type": {
+                            "choices": {
+                                "Action": "Action",
+                                "ExtendedAction": "Extended Action",
+                                "FreeAction": "Free Action",
+                                "FullAction": "Full Action",
+                                "HalfAction": "Half Action",
+                                "Passive": "Passive",
+                                "Reaction": "Reaction",
+                                "Special": "Special"
+                            },
+                            "label": "Type"
+                        }
+                    },
+                    "addedProperties": {
+                        "label": "Added Properties"
+                    },
+                    "aptitudes": {
+                        "label": "Aptitudes"
+                    },
+                    "autoFail": {
+                        "label": "Fails Automatically"
+                    },
+                    "awardedFor": {
+                        "label": "Awarded For"
+                    },
+                    "banes": {
+                        "grants": {
+                            "label": "Grants",
+                            "level": {
+                                "label": "Level"
+                            },
+                            "specialization": {
+                                "label": "Specialization"
+                            },
+                            "uuid": {
+                                "label": "UUID"
+                            }
+                        },
+                        "label": "Banes",
+                        "modifiers": {
+                            "label": "Modifiers"
+                        }
+                    },
+                    "benefit": {
+                        "label": "Benefit"
+                    },
+                    "boons": {
+                        "grants": {
+                            "label": "Grants",
+                            "level": {
+                                "label": "Level"
+                            },
+                            "specialization": {
+                                "label": "Specialization"
+                            },
+                            "uuid": {
+                                "label": "UUID"
+                            }
+                        },
+                        "label": "Boons",
+                        "modifiers": {
+                            "label": "Modifiers"
+                        }
+                    },
+                    "bound": {
+                        "label": "Bound"
+                    },
+                    "careerAdvancement": {
+                        "alternativeTo": {
+                            "excludedHostNames": {
+                                "label": "Excluded Host Names"
+                            },
+                            "fromRank": {
+                                "label": "From Rank"
+                            },
+                            "hostNames": {
+                                "label": "Host Names"
+                            },
+                            "hosts": {
+                                "label": "Hosts"
+                            },
+                            "requirements": {
+                                "label": "Requirements"
+                            },
+                            "requirementsText": {
+                                "label": "Requirements Text"
+                            }
+                        },
+                        "characteristicCosts": {
+                            "label": "Characteristic Costs"
+                        },
+                        "rank1Advances": {
+                            "cost": {
+                                "label": "Cost"
+                            },
+                            "label": "Rank 1 Advances",
+                            "level": {
+                                "label": "Level"
+                            },
+                            "multiplier": {
+                                "label": "Multiplier"
+                            },
+                            "name": {
+                                "label": "Name"
+                            },
+                            "prerequisites": {
+                                "label": "Prerequisites"
+                            },
+                            "specialization": {
+                                "label": "Specialization"
+                            },
+                            "type": {
+                                "choices": {
+                                    "Skill": "Skill",
+                                    "Talent": "Talent"
+                                },
+                                "label": "Type"
+                            }
+                        },
+                        "ranks": {
+                            "advances": {
+                                "cost": {
+                                    "label": "Cost"
+                                },
+                                "label": "Advances",
+                                "level": {
+                                    "label": "Level"
+                                },
+                                "multiplier": {
+                                    "label": "Multiplier"
+                                },
+                                "name": {
+                                    "label": "Name"
+                                },
+                                "prerequisites": {
+                                    "label": "Prerequisites"
+                                },
+                                "specialization": {
+                                    "label": "Specialization"
+                                },
+                                "type": {
+                                    "choices": {
+                                        "Skill": "Skill",
+                                        "Talent": "Talent"
+                                    },
+                                    "label": "Type"
+                                }
+                            },
+                            "branch": {
+                                "label": "Branch"
+                            },
+                            "label": "Ranks",
+                            "minXp": {
+                                "label": "Min XP"
+                            },
+                            "rank": {
+                                "label": "Rank"
+                            },
+                            "title": {
+                                "label": "Title"
+                            }
+                        }
+                    },
+                    "category": {
+                        "choices": {
+                            "Accessory": "Accessory",
+                            "Advanced": "Advanced",
+                            "Barrel": "Barrel",
+                            "Clothing": "Clothing",
+                            "Combat": "Combat",
+                            "Command": "Command",
+                            "Communications": "Communications",
+                            "Consumable": "Consumable",
+                            "Contraband": "Contraband",
+                            "Creature": "Creature",
+                            "Custom": "Custom",
+                            "Customisation": "Customisation",
+                            "Daemon": "Daemon",
+                            "Detection": "Detection",
+                            "Distinction": "Distinction",
+                            "Drugs": "Drugs",
+                            "General": "General",
+                            "Gift": "Gift",
+                            "Humanoid": "Humanoid",
+                            "Luxury": "Luxury",
+                            "Magazine": "Magazine",
+                            "Major": "Major",
+                            "Malignancy": "Malignancy",
+                            "Maneuver": "Maneuver",
+                            "Mark": "Mark",
+                            "Medical": "Medical",
+                            "Minor": "Minor",
+                            "Other": "Other",
+                            "Religious": "Religious",
+                            "Sight": "Sight",
+                            "Special": "Special",
+                            "Speciality": "Speciality",
+                            "Stock": "Stock",
+                            "Subsystem": "Subsystem",
+                            "Support": "Support",
+                            "Survival": "Survival",
+                            "Tech": "Tech",
+                            "Tools": "Tools",
+                            "Upgrade": "Upgrade",
+                            "Vehicle": "Vehicle",
+                            "Xenos": "Xenos"
+                        },
+                        "label": "Category"
+                    },
+                    "coverage": {
+                        "label": "Coverage"
+                    },
+                    "craftsmanship": {
+                        "choices": {
+                            "Best": "Best",
+                            "Common": "Common",
+                            "Exceptional": "Exceptional",
+                            "Good": "Good",
+                            "Master": "Master",
+                            "Poor": "Poor"
+                        },
+                        "label": "Craftsmanship"
+                    },
+                    "cue": {
+                        "animations": {
+                            "event": {
+                                "choices": {
+                                    "Blast": "Blast",
+                                    "Critical": "Critical",
+                                    "Dodge": "Dodge",
+                                    "Explode": "Explode",
+                                    "Fire": "Fire",
+                                    "Hit": "Hit",
+                                    "Jam": "Jam",
+                                    "Manifest": "Manifest",
+                                    "MeleeHit": "Melee Hit",
+                                    "MeleeMiss": "Melee Miss",
+                                    "Miss": "Miss",
+                                    "Overheat": "Overheat",
+                                    "Parry": "Parry",
+                                    "Perils": "Perils",
+                                    "Phenomena": "Phenomena",
+                                    "Scatter": "Scatter",
+                                    "Spray": "Spray"
+                                },
+                                "label": "Event"
+                            },
+                            "label": "Animations",
+                            "src": {
+                                "label": "Source"
+                            }
+                        },
+                        "preset": {
+                            "choices": {
+                                "Arc": "Arc",
+                                "Blade": "Blade",
+                                "Blunt": "Blunt",
+                                "Bolt": "Bolt",
+                                "Chain": "Chain",
+                                "Flame": "Flame",
+                                "Las": "Las",
+                                "Launcher": "Launcher",
+                                "Melta": "Melta",
+                                "Plasma": "Plasma",
+                                "Power": "Power",
+                                "Solid": "Solid",
+                                "Tracer": "Tracer",
+                                "Warp": "Warp"
+                            },
+                            "label": "Preset"
+                        },
+                        "sounds": {
+                            "event": {
+                                "choices": {
+                                    "Blast": "Blast",
+                                    "Critical": "Critical",
+                                    "Dodge": "Dodge",
+                                    "Explode": "Explode",
+                                    "Fire": "Fire",
+                                    "Hit": "Hit",
+                                    "Jam": "Jam",
+                                    "Manifest": "Manifest",
+                                    "MeleeHit": "Melee Hit",
+                                    "MeleeMiss": "Melee Miss",
+                                    "Miss": "Miss",
+                                    "Overheat": "Overheat",
+                                    "Parry": "Parry",
+                                    "Perils": "Perils",
+                                    "Phenomena": "Phenomena",
+                                    "Scatter": "Scatter",
+                                    "Spray": "Spray"
+                                },
+                                "label": "Event"
+                            },
+                            "label": "Sounds",
+                            "src": {
+                                "label": "Source"
+                            }
+                        },
+                        "tint": {
+                            "label": "Tint"
+                        }
+                    },
+                    "customWeapons": {
+                        "class": {
+                            "choices": {
+                                "Basic": "Basic",
+                                "Heavy": "Heavy",
+                                "Launcher": "Launcher",
+                                "Melee": "Melee",
+                                "Pistol": "Pistol",
+                                "Thrown": "Thrown"
+                            },
+                            "label": "Class"
+                        },
+                        "clip": {
+                            "label": "Clip"
+                        },
+                        "label": "Custom Weapons",
+                        "reload": {
+                            "label": "Reload"
+                        }
+                    },
+                    "damage": {
+                        "bands": {
+                            "bonus": {
+                                "label": "Bonus"
+                            },
+                            "formula": {
+                                "label": "Formula"
+                            },
+                            "label": "Bands",
+                            "maxRange": {
+                                "label": "Max Range"
+                            },
+                            "penetration": {
+                                "label": "Penetration"
+                            },
+                            "qualities": {
+                                "label": "Qualities"
+                            },
+                            "type": {
+                                "choices": {
+                                    "Cold": "Cold",
+                                    "Energy": "Energy",
+                                    "Explosive": "Explosive",
+                                    "Fire": "Fire",
+                                    "Impact": "Impact",
+                                    "Rending": "Rending",
+                                    "Shock": "Shock",
+                                    "Toxic": "Toxic"
+                                },
+                                "label": "Type"
+                            }
+                        },
+                        "bonus": {
+                            "label": "Bonus"
+                        },
+                        "formula": {
+                            "label": "Formula"
+                        },
+                        "from": {
+                            "choices": {
+                                "Mount": "Mount",
+                                "WielderMelee": "Wielder Melee"
+                            },
+                            "label": "From"
+                        },
+                        "none": {
+                            "label": "No Damage"
+                        },
+                        "penetration": {
+                            "label": "Penetration"
+                        },
+                        "penetrationFormula": {
+                            "label": "Penetration Formula"
+                        },
+                        "table": {
+                            "label": "Table"
+                        },
+                        "type": {
+                            "choices": {
+                                "Cold": "Cold",
+                                "Energy": "Energy",
+                                "Explosive": "Explosive",
+                                "Fire": "Fire",
+                                "Impact": "Impact",
+                                "Rending": "Rending",
+                                "Shock": "Shock",
+                                "Toxic": "Toxic"
+                            },
+                            "label": "Type"
+                        }
+                    },
+                    "description": {
+                        "label": "Description"
+                    },
+                    "drawback": {
+                        "label": "Drawback"
+                    },
+                    "duration": {
+                        "sustained": {
+                            "label": "Sustained"
+                        },
+                        "units": {
+                            "choices": {
+                                "Day": "Day",
+                                "Days": "Days",
+                                "Hour": "Hour",
+                                "Hours": "Hours",
+                                "Instant": "Instant",
+                                "Minute": "Minute",
+                                "Minutes": "Minutes",
+                                "Permanent": "Permanent",
+                                "Round": "Round",
+                                "Rounds": "Rounds",
+                                "Special": "Special",
+                                "Sustained": "Sustained"
+                            },
+                            "label": "Units"
+                        },
+                        "value": {
+                            "label": "Value"
+                        }
+                    },
+                    "effect": {
+                        "label": "Effect"
+                    },
+                    "effects": {
+                        "label": "Effects"
+                    },
+                    "exampleAdditionalUses": {
+                        "description": {
+                            "label": "Description"
+                        },
+                        "label": "Example Additional Uses"
+                    },
+                    "gameSystem": {
+                        "choices": {
+                            "Bc": "Black Crusade",
+                            "Dh1": "Dark Heresy 1e",
+                            "Dh2": "Dark Heresy 2e",
+                            "Dw": "Deathwatch",
+                            "Ow": "Only War",
+                            "Rt": "Rogue Trader"
+                        },
+                        "label": "Game System"
+                    },
+                    "gift": {
+                        "characteristicRolls": {
+                            "characteristic": {
+                                "label": "Characteristic"
+                            },
+                            "direction": {
+                                "choices": {
+                                    "Gain": "Gain",
+                                    "Loss": "Loss"
+                                },
+                                "label": "Direction"
+                            },
+                            "formula": {
+                                "label": "Formula"
+                            },
+                            "label": "Characteristic Rolls"
+                        },
+                        "grants": {
+                            "label": "Grants"
+                        },
+                        "riders": {
+                            "activeEffect": {
+                                "label": "Active Effect"
+                            },
+                            "alignment": {
+                                "choices": {
+                                    "Khorne": "Khorne",
+                                    "Nurgle": "Nurgle",
+                                    "Slaanesh": "Slaanesh",
+                                    "Tzeentch": "Tzeentch"
+                                },
+                                "label": "Alignment"
+                            },
+                            "characteristics": {
+                                "label": "Characteristics"
+                            },
+                            "description": {
+                                "label": "Description"
+                            },
+                            "grants": {
+                                "label": "Grants"
+                            },
+                            "label": "Riders",
+                            "skills": {
+                                "label": "Skills"
+                            }
+                        },
+                        "subTable": {
+                            "choices": {
+                                "Animal": "Animal",
+                                "Limb": "Limb"
+                            },
+                            "label": "Sub Table"
+                        }
+                    },
+                    "grant": {
+                        "activeEffect": {
+                            "label": "Active Effect"
+                        },
+                        "trait": {
+                            "label": "Trait"
+                        }
+                    },
+                    "grantedByDefault": {
+                        "label": "Granted By Default"
+                    },
+                    "grants": {
+                        "activeEffects": {
+                            "durationRounds": {
+                                "label": "Duration Rounds"
+                            },
+                            "durationSeconds": {
+                                "label": "Duration Seconds"
+                            },
+                            "key": {
+                                "label": "Key"
+                            },
+                            "label": "Active Effects",
+                            "mode": {
+                                "label": "Mode"
+                            },
+                            "value": {
+                                "label": "Value"
+                            }
+                        },
+                        "aptitudes": {
+                            "label": "Aptitudes"
+                        },
+                        "choicesField": {
+                            "count": {
+                                "label": "Count"
+                            },
+                            "label": "Choices",
+                            "labelField": {
+                                "label": "Label"
+                            },
+                            "options": {
+                                "label": "Options"
+                            },
+                            "type": {
+                                "label": "Type"
+                            },
+                            "xpCost": {
+                                "label": "XP Cost"
+                            }
+                        },
+                        "elites": {
+                            "label": "Elites"
+                        },
+                        "fateFormula": {
+                            "label": "Fate Formula"
+                        },
+                        "psyRating": {
+                            "label": "Psy Rating"
+                        },
+                        "skills": {
+                            "label": "Skills",
+                            "level": {
+                                "choices": {
+                                    "Experienced": "Experienced",
+                                    "Known": "Known",
+                                    "Plus10": "+10",
+                                    "Plus20": "+20",
+                                    "Plus30": "+30",
+                                    "Trained": "Trained",
+                                    "Veteran": "Veteran"
+                                },
+                                "label": "Level"
+                            },
+                            "name": {
+                                "label": "Name"
+                            },
+                            "specialization": {
+                                "label": "Specialization"
+                            }
+                        },
+                        "specialAbilities": {
+                            "description": {
+                                "label": "Description"
+                            },
+                            "label": "Special Abilities",
+                            "name": {
+                                "label": "Name"
+                            }
+                        },
+                        "startingMutationFormula": {
+                            "label": "Starting Mutation Formula"
+                        },
+                        "talents": {
+                            "label": "Talents",
+                            "name": {
+                                "label": "Name"
+                            },
+                            "specialization": {
+                                "label": "Specialization"
+                            },
+                            "uuid": {
+                                "label": "UUID"
+                            }
+                        },
+                        "traits": {
+                            "label": "Traits",
+                            "level": {
+                                "label": "Level"
+                            },
+                            "name": {
+                                "label": "Name"
+                            },
+                            "uuid": {
+                                "label": "UUID"
+                            }
+                        },
+                        "unlockedTalents": {
+                            "label": "Unlocked Talents",
+                            "name": {
+                                "label": "Name"
+                            },
+                            "uuid": {
+                                "label": "UUID"
+                            }
+                        },
+                        "woundsFormula": {
+                            "label": "Wounds Formula"
+                        }
+                    },
+                    "grantsPsychicPowers": {
+                        "label": "Grants Psychic Powers"
+                    },
+                    "hardpoint": {
+                        "label": "Hardpoint"
+                    },
+                    "helplessTarget": {
+                        "label": "Helpless Target"
+                    },
+                    "hire": {
+                        "subtlety": {
+                            "label": "Subtlety"
+                        },
+                        "threatLevel": {
+                            "label": "Threat Level"
+                        }
+                    },
+                    "honourType": {
+                        "choices": {
+                            "Campaign": "Campaign",
+                            "Imperial": "Imperial",
+                            "Regimental": "Regimental"
+                        },
+                        "label": "Honour Type"
+                    },
+                    "isAttack": {
+                        "label": "Is an Attack"
+                    },
+                    "location": {
+                        "choices": {
+                            "Dorsal": "Dorsal",
+                            "Keel": "Keel",
+                            "Port": "Port",
+                            "Prow": "Prow",
+                            "Starboard": "Starboard"
+                        },
+                        "label": "Location"
+                    },
+                    "marks": {
+                        "label": "Marks"
+                    },
+                    "mechanics": {
+                        "aimBonus": {
+                            "label": "Aim Bonus"
+                        },
+                        "allowsIndirectFire": {
+                            "label": "Allows Indirect Fire"
+                        },
+                        "attackBonus": {
+                            "label": "Attack Bonus"
+                        },
+                        "bonusHitOnTwoDoS": {
+                            "label": "Bonus Hit on Two DoS"
+                        },
+                        "bonusVsDaemons": {
+                            "label": "Bonus Vs Daemons"
+                        },
+                        "cancelsAim": {
+                            "label": "Cancels Aim"
+                        },
+                        "cannotBeParried": {
+                            "label": "Cannot Be Parried"
+                        },
+                        "cannotParry": {
+                            "label": "Cannot Parry"
+                        },
+                        "chosenAddedQualities": {
+                            "label": "Chosen Added Qualities"
+                        },
+                        "chosenAmmoMultiplier": {
+                            "label": "Chosen Ammo Multiplier"
+                        },
+                        "chosenBlastBonus": {
+                            "label": "Chosen Blast Bonus"
+                        },
+                        "chosenRangeBonus": {
+                            "label": "Chosen Range Bonus"
+                        },
+                        "corrosiveArmourDice": {
+                            "label": "Corrosive Armour Dice"
+                        },
+                        "cripplingPenaltyPerActionVariable": {
+                            "label": "Crippling Penalty Per Action Variable"
+                        },
+                        "destroyOnCriticalFail": {
+                            "label": "Destroy On Critical Fail"
+                        },
+                        "dieOps": {
+                            "extraDice": {
+                                "label": "Extra Dice"
+                            },
+                            "label": "Die Ops",
+                            "modifierKey": {
+                                "label": "Modifier Key"
+                            },
+                            "op": {
+                                "choices": {
+                                    "Cap": "Cap",
+                                    "Floor": "Floor",
+                                    "KeepHighest": "Keep Highest"
+                                },
+                                "label": "Op"
+                            },
+                            "phase": {
+                                "choices": {
+                                    "PostEvaluate": "Post Evaluate",
+                                    "PreEvaluate": "Pre Evaluate"
+                                },
+                                "label": "Phase"
+                            },
+                            "threshold": {
+                                "label": "Threshold"
+                            },
+                            "usesLevel": {
+                                "label": "Uses Level"
+                            }
+                        },
+                        "doublesAdditionalHits": {
+                            "label": "Doubles Additional Hits"
+                        },
+                        "enemyParryPenalty": {
+                            "label": "Enemy Parry Penalty"
+                        },
+                        "gravitonAddsArmourAsDamage": {
+                            "label": "Graviton Adds Armour As Damage"
+                        },
+                        "haywireRadiusPerLevel": {
+                            "label": "Haywire Radius Per Level"
+                        },
+                        "hitEffect": {
+                            "failEffect": {
+                                "label": "Fail Effect"
+                            },
+                            "requiresSave": {
+                                "label": "Requires Save"
+                            },
+                            "saveTargetPenaltyPerLevel": {
+                                "label": "Save Target Penalty Per Level"
+                            },
+                            "stunRounds": {
+                                "label": "Stun Rounds"
+                            },
+                            "stunRoundsVariable": {
+                                "label": "Stun Rounds Variable"
+                            }
+                        },
+                        "ignoresDaemonResistance": {
+                            "label": "Ignores Daemon Resistance"
+                        },
+                        "ignoresNonWardedArmor": {
+                            "label": "Ignores Non Warded Armor"
+                        },
+                        "indirectPenaltyVariable": {
+                            "label": "Indirect Penalty Variable"
+                        },
+                        "maximalDamageDice": {
+                            "label": "Maximal Damage Dice"
+                        },
+                        "maximalPenetrationBonus": {
+                            "label": "Maximal Penetration Bonus"
+                        },
+                        "noAttackRoll": {
+                            "label": "No Attack Roll"
+                        },
+                        "overheats": {
+                            "label": "Overheats"
+                        },
+                        "parryBonus": {
+                            "label": "Parry Bonus"
+                        },
+                        "parryPenalty": {
+                            "label": "Parry Penalty"
+                        },
+                        "powerFieldDestroysOnParry": {
+                            "label": "Power Field Destroys On Parry"
+                        },
+                        "rangeBands": {
+                            "extremeRange": {
+                                "label": "Extreme Range"
+                            },
+                            "longRange": {
+                                "label": "Long Range"
+                            },
+                            "pointBlank": {
+                                "label": "Point Blank"
+                            },
+                            "shortRange": {
+                                "label": "Short Range"
+                            },
+                            "standardRange": {
+                                "label": "Standard Range"
+                            }
+                        },
+                        "razorSharpDoubleOnDoS": {
+                            "label": "Razor Sharp: Double on DoS"
+                        },
+                        "recharge": {
+                            "label": "Recharge"
+                        },
+                        "reliable": {
+                            "label": "Reliable"
+                        },
+                        "requiresEldar": {
+                            "label": "Requires Eldar"
+                        },
+                        "requiresPsyker": {
+                            "label": "Requires Psyker"
+                        },
+                        "rfThreshold": {
+                            "label": "Righteous Fury Threshold"
+                        },
+                        "selectable": {
+                            "label": "Selectable"
+                        },
+                        "shockingAppliesFatigue": {
+                            "label": "Shocking Applies Fatigue"
+                        },
+                        "shockingHalfDoFStun": {
+                            "label": "Shocking: Stun for Half DoF"
+                        },
+                        "sprayAvoidanceCharacteristic": {
+                            "label": "Spray Avoidance Characteristic"
+                        },
+                        "template": {
+                            "anchor": {
+                                "choices": {
+                                    "Firer": "Firer",
+                                    "Impact": "Impact"
+                                },
+                                "label": "Anchor"
+                            },
+                            "angle": {
+                                "label": "Angle"
+                            },
+                            "avoidModifier": {
+                                "label": "Avoid Modifier"
+                            },
+                            "avoidUnbracedHeavyBonus": {
+                                "label": "Avoid Unbraced Heavy Bonus"
+                            },
+                            "avoidUntrainedBonus": {
+                                "label": "Avoid Untrained Bonus"
+                            },
+                            "blocksSight": {
+                                "label": "Blocks Sight"
+                            },
+                            "distanceSource": {
+                                "choices": {
+                                    "Formula": "Formula",
+                                    "Level": "Level",
+                                    "Range": "Range"
+                                },
+                                "label": "Distance Source"
+                            },
+                            "duration": {
+                                "label": "Duration"
+                            },
+                            "hitLocation": {
+                                "label": "Hit Location"
+                            },
+                            "measure": {
+                                "choices": {
+                                    "Diameter": "Diameter",
+                                    "Radius": "Radius"
+                                },
+                                "label": "Measure"
+                            },
+                            "resolution": {
+                                "choices": {
+                                    "Avoid": "Avoid",
+                                    "Hit": "Hit"
+                                },
+                                "label": "Resolution"
+                            },
+                            "shape": {
+                                "label": "Shape"
+                            },
+                            "sizeFormula": {
+                                "label": "Size Formula"
+                            }
+                        },
+                        "toxicAdditionalDamageDice": {
+                            "label": "Toxic Additional Damage Dice"
+                        },
+                        "triggersRecharge": {
+                            "label": "Triggers Recharge"
+                        },
+                        "type": {
+                            "label": "Type"
+                        },
+                        "unreliable": {
+                            "label": "Unreliable"
+                        }
+                    },
+                    "mechanicsRef": {
+                        "label": "Mechanics Reference"
+                    },
+                    "modes": {
+                        "addedQualities": {
+                            "label": "Added Qualities"
+                        },
+                        "attackType": {
+                            "label": "Attack Type"
+                        },
+                        "characteristic": {
+                            "label": "Characteristic"
+                        },
+                        "clipMax": {
+                            "label": "Clip Max"
+                        },
+                        "damage": {
+                            "label": "Damage"
+                        },
+                        "damageBonus": {
+                            "label": "Damage Bonus"
+                        },
+                        "damageType": {
+                            "label": "Damage Type"
+                        },
+                        "label": "Modes",
+                        "labelField": {
+                            "label": "Label"
+                        },
+                        "penetration": {
+                            "label": "Penetration"
+                        },
+                        "range": {
+                            "label": "Range"
+                        },
+                        "rateOfFire": {
+                            "full": {
+                                "label": "Full"
+                            },
+                            "semi": {
+                                "label": "Semi"
+                            },
+                            "single": {
+                                "label": "Single"
+                            }
+                        },
+                        "reload": {
+                            "choices": {
+                                "2Full": "2 Full",
+                                "3Full": "3 Full",
+                                "4Full": "4 Full",
+                                "5Full": "5 Full",
+                                "6Full": "6 Full",
+                                "Free": "Free",
+                                "Full": "Full",
+                                "Half": "Half"
+                            },
+                            "label": "Reload"
+                        },
+                        "removedQualities": {
+                            "label": "Removed Qualities"
+                        },
+                        "singleUse": {
+                            "label": "Single Use"
+                        },
+                        "weaponClass": {
+                            "label": "Weapon Class"
+                        }
+                    },
+                    "modifiers": {
+                        "armourPoints": {
+                            "label": "Armour Points"
+                        },
+                        "attack": {
+                            "label": "Attack"
+                        },
+                        "maxAgility": {
+                            "label": "Max Agility"
+                        }
+                    },
+                    "notes": {
+                        "label": "Notes"
+                    },
+                    "prCost": {
+                        "label": "Psy Rating Cost"
+                    },
+                    "prerequisites": {
+                        "alignment": {
+                            "choices": {
+                                "Khorne": "Khorne",
+                                "Nurgle": "Nurgle",
+                                "Slaanesh": "Slaanesh",
+                                "Tzeentch": "Tzeentch",
+                                "Unaligned": "Unaligned"
+                            },
+                            "label": "Alignment"
+                        },
+                        "characteristics": {
+                            "label": "Characteristics"
+                        },
+                        "label": "Prerequisites",
+                        "skills": {
+                            "label": "Skills"
+                        },
+                        "talents": {
+                            "label": "Talents"
+                        },
+                        "talentsAny": {
+                            "label": "Talents Any"
+                        },
+                        "text": {
+                            "label": "Text"
+                        },
+                        "thresholds": {
+                            "label": "Thresholds"
+                        }
+                    },
+                    "properties": {
+                        "label": "Properties"
+                    },
+                    "quantity": {
+                        "label": "Quantity"
+                    },
+                    "reactionHooks": {
+                        "attackModifier": {
+                            "label": "Attack Modifier"
+                        },
+                        "grants": {
+                            "choices": {
+                                "Attack": "Attack"
+                            },
+                            "label": "Grants"
+                        },
+                        "label": "Reaction Hooks",
+                        "limit": {
+                            "choices": {
+                                "None": "None",
+                                "PerRound": "Per Round"
+                            },
+                            "label": "Limit"
+                        },
+                        "trigger": {
+                            "choices": {
+                                "ParrySuccess": "Parry Success"
+                            },
+                            "label": "Trigger"
+                        }
+                    },
+                    "regimentPoints": {
+                        "label": "Regiment Points"
+                    },
+                    "removedProperties": {
+                        "label": "Removed Properties"
+                    },
+                    "renown": {
+                        "choices": {
+                            "Distinguished": "Distinguished",
+                            "Famed": "Famed",
+                            "Hero": "Hero",
+                            "Initiated": "Initiated",
+                            "Respected": "Respected"
+                        },
+                        "label": "Renown"
+                    },
+                    "renownRequired": {
+                        "choices": {
+                            "Distinguished": "Distinguished",
+                            "Famed": "Famed",
+                            "Hero": "Hero",
+                            "Initiated": "Initiated",
+                            "Respected": "Respected"
+                        },
+                        "label": "Renown Required"
+                    },
+                    "renownReward": {
+                        "label": "Renown Reward"
+                    },
+                    "requirements": {
+                        "excludedSteps": {
+                            "label": "Excluded Steps"
+                        },
+                        "previousSteps": {
+                            "label": "Previous Steps"
+                        }
+                    },
+                    "requires": {
+                        "label": "Requires"
+                    },
+                    "restrictions": {
+                        "armourTypes": {
+                            "label": "Armour Types"
+                        }
+                    },
+                    "rider": {
+                        "affects": {
+                            "choices": {
+                                "Psyker": "Psyker"
+                            },
+                            "label": "Affects"
+                        },
+                        "area": {
+                            "measure": {
+                                "choices": {
+                                    "Diameter": "Diameter",
+                                    "Radius": "Radius"
+                                },
+                                "label": "Measure"
+                            },
+                            "size": {
+                                "label": "Size"
+                            }
+                        },
+                        "characteristicDamage": {
+                            "characteristic": {
+                                "choices": {
+                                    "Agility": "Agility",
+                                    "BallisticSkill": "Ballistic Skill",
+                                    "Fellowship": "Fellowship",
+                                    "Intelligence": "Intelligence",
+                                    "Perception": "Perception",
+                                    "Strength": "Strength",
+                                    "Toughness": "Toughness",
+                                    "WeaponSkill": "Weapon Skill",
+                                    "Willpower": "Willpower"
+                                },
+                                "label": "Characteristic"
+                            },
+                            "formula": {
+                                "label": "Formula"
+                            },
+                            "perDegree": {
+                                "label": "Per Degree"
+                            }
+                        },
+                        "condition": {
+                            "label": "Condition"
+                        },
+                        "duration": {
+                            "base": {
+                                "label": "Base"
+                            },
+                            "formula": {
+                                "label": "Formula"
+                            },
+                            "kind": {
+                                "choices": {
+                                    "DegreesOfFailure": "Degrees Of Failure",
+                                    "Encounter": "Encounter",
+                                    "Roll": "Roll"
+                                },
+                                "label": "Kind"
+                            }
+                        },
+                        "effect": {
+                            "label": "Effect"
+                        },
+                        "effectRollShift": {
+                            "max": {
+                                "label": "Max"
+                            },
+                            "perDegree": {
+                                "label": "Per Degree"
+                            }
+                        },
+                        "test": {
+                            "characteristic": {
+                                "choices": {
+                                    "Agility": "Agility",
+                                    "BallisticSkill": "Ballistic Skill",
+                                    "Fellowship": "Fellowship",
+                                    "Intelligence": "Intelligence",
+                                    "Perception": "Perception",
+                                    "Strength": "Strength",
+                                    "Toughness": "Toughness",
+                                    "WeaponSkill": "Weapon Skill",
+                                    "Willpower": "Willpower"
+                                },
+                                "label": "Characteristic"
+                            },
+                            "damagePenalty": {
+                                "label": "Damage Penalty"
+                            },
+                            "modifier": {
+                                "label": "Modifier"
+                            },
+                            "psykerModifier": {
+                                "label": "Psyker Modifier"
+                            }
+                        }
+                    },
+                    "severity": {
+                        "choices": {
+                            "Acute": "Acute",
+                            "Minor": "Minor",
+                            "Severe": "Severe"
+                        },
+                        "label": "Severity"
+                    },
+                    "special": {
+                        "label": "Special"
+                    },
+                    "specialAbilities": {
+                        "label": "Special Abilities"
+                    },
+                    "specialRules": {
+                        "label": "Special Rules"
+                    },
+                    "specialUses": {
+                        "description": {
+                            "label": "Description"
+                        },
+                        "label": "Special Uses"
+                    },
+                    "specialization": {
+                        "label": "Specialization"
+                    },
+                    "specializations": {
+                        "label": "Specializations"
+                    },
+                    "squadBonus": {
+                        "label": "Squad Bonus"
+                    },
+                    "standard": {
+                        "label": "Standard"
+                    },
+                    "tags": {
+                        "label": "Tags"
+                    },
+                    "talents": {
+                        "description": {
+                            "label": "Description"
+                        },
+                        "label": "Talents",
+                        "name": {
+                            "label": "Name"
+                        },
+                        "uuid": {
+                            "label": "UUID"
+                        }
+                    },
+                    "targeted": {
+                        "attack": {
+                            "choices": {
+                                "Any": "Any",
+                                "Melee": "Melee",
+                                "Ranged": "Ranged"
+                            },
+                            "label": "Attack"
+                        },
+                        "exceptRange": {
+                            "label": "Except Range"
+                        },
+                        "label": "Targeted",
+                        "labelField": {
+                            "label": "Label"
+                        },
+                        "value": {
+                            "label": "Value"
+                        }
+                    },
+                    "tick": {
+                        "damage": {
+                            "label": "Damage"
+                        },
+                        "damageType": {
+                            "label": "Damage Type"
+                        },
+                        "fatigue": {
+                            "label": "Fatigue"
+                        },
+                        "ignoresArmour": {
+                            "label": "Ignores Armour"
+                        },
+                        "interval": {
+                            "choices": {
+                                "Minute": "Minute",
+                                "Round": "Round",
+                                "Turn": "Turn"
+                            },
+                            "label": "Interval"
+                        },
+                        "onFail": {
+                            "label": "On Fail"
+                        },
+                        "test": {
+                            "characteristic": {
+                                "label": "Characteristic"
+                            },
+                            "difficulty": {
+                                "label": "Difficulty"
+                            }
+                        }
+                    },
+                    "trainedSkills": {
+                        "characteristic": {
+                            "label": "Characteristic"
+                        },
+                        "key": {
+                            "label": "Key"
+                        },
+                        "label": "Trained Skills",
+                        "name": {
+                            "label": "Name"
+                        }
+                    },
+                    "traits": {
+                        "description": {
+                            "label": "Description"
+                        },
+                        "label": "Traits",
+                        "name": {
+                            "label": "Name"
+                        },
+                        "uuid": {
+                            "label": "UUID"
+                        }
+                    },
+                    "treatment": {
+                        "label": "Treatment"
+                    },
+                    "trigger": {
+                        "label": "Trigger"
+                    },
+                    "type": {
+                        "choices": {
+                            "Augmetic": "Augmetic",
+                            "Bionic": "Bionic",
+                            "Bolt": "Bolt",
+                            "Carapace": "Carapace",
+                            "Ceremony": "Ceremony",
+                            "Chain": "Chain",
+                            "Creature": "Creature",
+                            "Daemon": "Daemon",
+                            "Elite": "Elite",
+                            "Enforcer": "Enforcer",
+                            "Exotic": "Exotic",
+                            "Explosive": "Explosive",
+                            "FeudalWorld": "Feudal World",
+                            "Flak": "Flak",
+                            "Flame": "Flame",
+                            "Force": "Force",
+                            "ForceField": "Force Field",
+                            "Grenade": "Grenade",
+                            "Horde": "Horde",
+                            "HostileEnvironment": "Hostile Environment",
+                            "Implant": "Implant",
+                            "IntegratedWeapon": "Integrated Weapon",
+                            "Invocation": "Invocation",
+                            "Las": "Las",
+                            "Launcher": "Launcher",
+                            "LightPower": "Light Power",
+                            "Master": "Master",
+                            "Mechadendrite": "Mechadendrite",
+                            "Melta": "Melta",
+                            "Mesh": "Mesh",
+                            "Plasma": "Plasma",
+                            "Power": "Power",
+                            "Prayer": "Prayer",
+                            "Primitive": "Primitive",
+                            "Replacement": "Replacement",
+                            "Rite": "Rite",
+                            "Shock": "Shock",
+                            "SolidProjectile": "Solid Projectile",
+                            "StormTrooper": "Storm Trooper",
+                            "Swarm": "Swarm",
+                            "TechRite": "Tech Rite",
+                            "Troop": "Troop",
+                            "Void": "Void",
+                            "Xenos": "Xenos"
+                        },
+                        "label": "Type"
+                    },
+                    "unnaturals": {
+                        "label": "Unnaturals"
+                    },
+                    "uses": {
+                        "label": "Uses",
+                        "max": {
+                            "label": "Max"
+                        },
+                        "per": {
+                            "choices": {
+                                "Day": "Day",
+                                "Encounter": "Encounter",
+                                "LongRest": "Long Rest",
+                                "Round": "Round",
+                                "ShortRest": "Short Rest",
+                                "Turn": "Turn"
+                            },
+                            "label": "Per"
+                        },
+                        "recovery": {
+                            "label": "Recovery"
+                        },
+                        "value": {
+                            "label": "Value"
+                        }
+                    },
+                    "variants": {
+                        "additionalEquipment": {
+                            "label": "Additional Equipment"
+                        },
+                        "additionalTalents": {
+                            "label": "Additional Talents"
+                        },
+                        "additionalTraits": {
+                            "label": "Additional Traits"
+                        },
+                        "blockedBy": {
+                            "label": "Blocked By"
+                        },
+                        "characteristicModifiers": {
+                            "label": "Characteristic Modifiers"
+                        },
+                        "description": {
+                            "label": "Description"
+                        },
+                        "label": "Variants",
+                        "name": {
+                            "label": "Name"
+                        },
+                        "threatModifier": {
+                            "label": "Threat Modifier"
+                        }
+                    },
+                    "visible": {
+                        "label": "Visible"
+                    },
+                    "visual": {
+                        "filter": {
+                            "choices": {
+                                "Blur": "Blur",
+                                "Desaturate": "Desaturate",
+                                "Dim": "Dim"
+                            },
+                            "label": "Filter"
+                        },
+                        "intensity": {
+                            "max": {
+                                "label": "Max"
+                            },
+                            "perStack": {
+                                "label": "Per Stack"
+                            }
+                        },
+                        "overlay": {
+                            "label": "Overlay"
+                        },
+                        "preset": {
+                            "choices": {
+                                "Bleeding": "Bleeding",
+                                "Burning": "Burning",
+                                "Frightened": "Frightened",
+                                "Pinned": "Pinned",
+                                "Poisoned": "Poisoned",
+                                "Prone": "Prone",
+                                "Stunned": "Stunned",
+                                "Warp": "Warp"
+                            },
+                            "label": "Preset"
+                        },
+                        "sounds": {
+                            "event": {
+                                "choices": {
+                                    "Apply": "Apply",
+                                    "Remove": "Remove"
+                                },
+                                "label": "Event"
+                            },
+                            "label": "Sounds",
+                            "src": {
+                                "label": "Source"
+                            }
+                        },
+                        "tint": {
+                            "label": "Tint"
+                        }
+                    },
+                    "weight": {
+                        "label": "Weight"
+                    },
+                    "xpCost": {
+                        "label": "XP Cost"
+                    }
+                },
+                "Sections": {
+                    "activation": "Activation and Duration",
+                    "career": "Career Advancement",
+                    "condition": "Condition Effects",
+                    "cue": "Animation and Sound",
+                    "damage": "Damage Profile",
+                    "details": "Details",
+                    "gift": "Gift of the Gods",
+                    "grants": "Grants",
+                    "hire": "Hire",
+                    "modes": "Firing Modes",
+                    "npcTemplate": "Template Contents",
+                    "pact": "Boons and Banes",
+                    "prerequisites": "Prerequisites",
+                    "qualityMechanics": "Quality Mechanics",
+                    "rider": "Grenade Rider",
+                    "text": "Rules Text"
+                }
+            },
+            "Cost": {
+                "FIELDS": {
+                    "cost": {
+                        "bc": {
+                            "homebrew": {
+                                "throneGelt": {
+                                    "label": "BC Throne Gelt (homebrew)"
+                                }
+                            },
+                            "infamy": {
+                                "label": "BC Infamy"
+                            }
+                        },
+                        "dh1": {
+                            "throneGelt": {
+                                "label": "DH1 Throne Gelt"
+                            }
+                        },
+                        "dh2": {
+                            "homebrew": {
+                                "requisition": {
+                                    "label": "DH2 Requisition (homebrew)"
+                                },
+                                "throneGelt": {
+                                    "label": "DH2 Throne Gelt (homebrew)"
+                                }
+                            },
+                            "influence": {
+                                "label": "DH2 Influence"
+                            }
+                        },
+                        "dw": {
+                            "homebrew": {
+                                "throneGelt": {
+                                    "label": "DW Throne Gelt (homebrew)"
+                                }
+                            },
+                            "requisition": {
+                                "label": "DW Requisition"
+                            }
+                        },
+                        "ow": {
+                            "homebrew": {
+                                "throneGelt": {
+                                    "label": "OW Throne Gelt (homebrew)"
+                                }
+                            },
+                            "logistics": {
+                                "label": "OW Logistics"
+                            }
+                        },
+                        "rt": {
+                            "homebrew": {
+                                "throneGelt": {
+                                    "label": "RT Throne Gelt (homebrew)"
+                                }
+                            },
+                            "profitFactor": {
+                                "label": "RT Profit Factor"
+                            }
+                        }
+                    }
+                },
+                "Sections": {
+                    "cost": "Cost"
+                }
+            },
+            "Modifiers": {
+                "FIELDS": {
+                    "modifiers": {
+                        "characteristics": {
+                            "label": "Characteristics"
+                        },
+                        "combat": {
+                            "attack": {
+                                "label": "Attack"
+                            },
+                            "damage": {
+                                "label": "Damage"
+                            },
+                            "defense": {
+                                "label": "Defense"
+                            },
+                            "initiative": {
+                                "label": "Initiative"
+                            },
+                            "penetration": {
+                                "label": "Penetration"
+                            },
+                            "speed": {
+                                "label": "Speed"
+                            }
+                        },
+                        "craftsmanshipGated": {
+                            "key": {
+                                "label": "Key"
+                            },
+                            "label": "Craftsmanship Gated",
+                            "minCraftsmanship": {
+                                "choices": {
+                                    "Best": "Best",
+                                    "Common": "Common",
+                                    "Good": "Good",
+                                    "Poor": "Poor"
+                                },
+                                "label": "Minimum Craftsmanship"
+                            },
+                            "target": {
+                                "choices": {
+                                    "Characteristic": "Characteristic",
+                                    "Skill": "Skill"
+                                },
+                                "label": "Target"
+                            },
+                            "value": {
+                                "label": "Value"
+                            }
+                        },
+                        "dynamicModifiers": {
+                            "condition": {
+                                "label": "Condition"
+                            },
+                            "conditionValue": {
+                                "label": "Condition Value"
+                            },
+                            "duration": {
+                                "aftereffect": {
+                                    "durationUnit": {
+                                        "choices": {
+                                            "Days": "Days",
+                                            "Encounter": "Encounter",
+                                            "Hours": "Hours",
+                                            "Instant": "Instant",
+                                            "Minutes": "Minutes",
+                                            "Permanent": "Permanent",
+                                            "Rounds": "Rounds",
+                                            "Scene": "Scene",
+                                            "Turns": "Turns"
+                                        },
+                                        "label": "Duration Unit"
+                                    },
+                                    "durationValue": {
+                                        "label": "Duration Value"
+                                    },
+                                    "target": {
+                                        "choices": {
+                                            "AdditionalHits": "Additional Hits",
+                                            "AdditionalReactions": "Additional Reactions",
+                                            "Attack": "Attack",
+                                            "Characteristic": "Characteristic",
+                                            "CritReduction": "Crit Reduction",
+                                            "Damage": "Damage",
+                                            "DamageReduction": "Damage Reduction",
+                                            "Defense": "Defense",
+                                            "Initiative": "Initiative",
+                                            "Penetration": "Penetration",
+                                            "Resource": "Resource",
+                                            "Skill": "Skill",
+                                            "Speed": "Speed",
+                                            "Test": "Test"
+                                        },
+                                        "label": "Target"
+                                    },
+                                    "targetKey": {
+                                        "label": "Target Key"
+                                    },
+                                    "value": {
+                                        "label": "Value"
+                                    },
+                                    "valueFormula": {
+                                        "label": "Value Formula"
+                                    }
+                                },
+                                "save": {
+                                    "characteristic": {
+                                        "label": "Characteristic"
+                                    },
+                                    "difficulty": {
+                                        "label": "Difficulty"
+                                    }
+                                },
+                                "stacking": {
+                                    "choices": {
+                                        "Escalating": "Escalating",
+                                        "None": "None",
+                                        "Refresh": "Refresh",
+                                        "Stack": "Stack"
+                                    },
+                                    "label": "Stacking"
+                                },
+                                "sustained": {
+                                    "label": "Sustained"
+                                },
+                                "unit": {
+                                    "choices": {
+                                        "Days": "Days",
+                                        "Encounter": "Encounter",
+                                        "Hours": "Hours",
+                                        "Instant": "Instant",
+                                        "Minutes": "Minutes",
+                                        "Permanent": "Permanent",
+                                        "Rounds": "Rounds",
+                                        "Scene": "Scene",
+                                        "Turns": "Turns"
+                                    },
+                                    "label": "Unit"
+                                },
+                                "upkeep": {
+                                    "choices": {
+                                        "Free": "Free",
+                                        "Full": "Full",
+                                        "Half": "Half"
+                                    },
+                                    "label": "Upkeep"
+                                },
+                                "uses": {
+                                    "label": "Uses"
+                                },
+                                "value": {
+                                    "label": "Value"
+                                },
+                                "valueFormula": {
+                                    "label": "Value Formula"
+                                }
+                            },
+                            "formula": {
+                                "label": "Formula"
+                            },
+                            "label": "Dynamic Modifiers",
+                            "labelField": {
+                                "label": "Label"
+                            },
+                            "mode": {
+                                "choices": {
+                                    "Add": "Add",
+                                    "Max": "Max",
+                                    "Min": "Min",
+                                    "Multiply": "Multiply",
+                                    "Set": "Set"
+                                },
+                                "label": "Mode"
+                            },
+                            "scale": {
+                                "factor": {
+                                    "label": "Factor"
+                                },
+                                "field": {
+                                    "choices": {
+                                        "Bonus": "Bonus",
+                                        "Total": "Total"
+                                    },
+                                    "label": "Field"
+                                },
+                                "max": {
+                                    "label": "Max"
+                                },
+                                "min": {
+                                    "label": "Min"
+                                },
+                                "multiplier": {
+                                    "choices": {
+                                        "Degrees": "Degrees",
+                                        "Dos": "DoS",
+                                        "Level": "Level"
+                                    },
+                                    "label": "Multiplier"
+                                },
+                                "round": {
+                                    "choices": {
+                                        "Down": "Down",
+                                        "Nearest": "Nearest",
+                                        "None": "None",
+                                        "Up": "Up"
+                                    },
+                                    "label": "Round"
+                                },
+                                "source": {
+                                    "choices": {
+                                        "Ag": "Agility",
+                                        "ArmourPoints": "Armour Points",
+                                        "Bs": "Ballistic Skill",
+                                        "Cb": "Corruption Bonus",
+                                        "Degrees": "Degrees",
+                                        "Dos": "DoS",
+                                        "Fel": "Fellowship",
+                                        "Int": "Intelligence",
+                                        "Level": "Level",
+                                        "Penetration": "Penetration",
+                                        "Per": "Perception",
+                                        "Pr": "Psy Rating",
+                                        "S": "Strength",
+                                        "T": "Toughness",
+                                        "Wp": "Willpower",
+                                        "Ws": "Weapon Skill"
+                                    },
+                                    "label": "Source"
+                                }
+                            },
+                            "side": {
+                                "choices": {
+                                    "Attacker": "Attacker",
+                                    "Defender": "Defender"
+                                },
+                                "label": "Side"
+                            },
+                            "target": {
+                                "choices": {
+                                    "AdditionalHits": "Additional Hits",
+                                    "AdditionalReactions": "Additional Reactions",
+                                    "Attack": "Attack",
+                                    "Characteristic": "Characteristic",
+                                    "CritReduction": "Crit Reduction",
+                                    "Damage": "Damage",
+                                    "DamageReduction": "Damage Reduction",
+                                    "Defense": "Defense",
+                                    "Initiative": "Initiative",
+                                    "Penetration": "Penetration",
+                                    "Resource": "Resource",
+                                    "Skill": "Skill",
+                                    "Speed": "Speed",
+                                    "Test": "Test"
+                                },
+                                "label": "Target"
+                            },
+                            "targetKey": {
+                                "label": "Target Key"
+                            },
+                            "value": {
+                                "label": "Value"
+                            },
+                            "valueFormula": {
+                                "label": "Value Formula"
+                            },
+                            "when": {
+                                "choices": {
+                                    "Always": "Always",
+                                    "AtRangeBand": "At Range Band",
+                                    "OnAction": "On Action",
+                                    "OnCharge": "On Charge",
+                                    "OnCrit": "On Crit",
+                                    "OnDamaged": "On Damaged",
+                                    "OnHit": "On Hit",
+                                    "OnKill": "On Kill",
+                                    "OnParry": "On Parry"
+                                },
+                                "label": "When"
+                            }
+                        },
+                        "grantedEffects": {
+                            "condition": {
+                                "label": "Condition"
+                            },
+                            "conditionValue": {
+                                "label": "Condition Value"
+                            },
+                            "kind": {
+                                "choices": {
+                                    "Condition": "Condition",
+                                    "Immunity": "Immunity",
+                                    "Quality": "Quality",
+                                    "Sense": "Sense",
+                                    "Talent": "Talent",
+                                    "Trait": "Trait",
+                                    "WeaponProfile": "Weapon Profile"
+                                },
+                                "label": "Kind"
+                            },
+                            "label": "Granted Effects",
+                            "level": {
+                                "label": "Level"
+                            },
+                            "name": {
+                                "label": "Name"
+                            },
+                            "uuid": {
+                                "label": "UUID"
+                            },
+                            "when": {
+                                "choices": {
+                                    "Always": "Always",
+                                    "AtRangeBand": "At Range Band",
+                                    "OnAction": "On Action",
+                                    "OnCharge": "On Charge",
+                                    "OnCrit": "On Crit",
+                                    "OnDamaged": "On Damaged",
+                                    "OnHit": "On Hit",
+                                    "OnKill": "On Kill",
+                                    "OnParry": "On Parry"
+                                },
+                                "label": "When"
+                            }
+                        },
+                        "other": {
+                            "key": {
+                                "label": "Key"
+                            },
+                            "label": "Other",
+                            "labelField": {
+                                "label": "Label"
+                            },
+                            "mode": {
+                                "choices": {
+                                    "Add": "Add",
+                                    "Downgrade": "Downgrade",
+                                    "Multiply": "Multiply",
+                                    "Override": "Override",
+                                    "Upgrade": "Upgrade"
+                                },
+                                "label": "Mode"
+                            },
+                            "value": {
+                                "label": "Value"
+                            }
+                        },
+                        "outnumbering": {
+                            "bonus": {
+                                "label": "Bonus"
+                            },
+                            "denies": {
+                                "label": "Denies"
+                            },
+                            "sharedBonus": {
+                                "label": "Shared Bonus"
+                            }
+                        },
+                        "resources": {
+                            "corruption": {
+                                "label": "Corruption"
+                            },
+                            "fate": {
+                                "label": "Fate"
+                            },
+                            "insanity": {
+                                "label": "Insanity"
+                            },
+                            "wounds": {
+                                "label": "Wounds"
+                            }
+                        },
+                        "senses": {
+                            "kind": {
+                                "choices": {
+                                    "Detection": "Detection",
+                                    "Vision": "Vision"
+                                },
+                                "label": "Kind"
+                            },
+                            "label": "Senses",
+                            "mode": {
+                                "label": "Mode"
+                            },
+                            "range": {
+                                "label": "Range"
+                            },
+                            "rangeSource": {
+                                "choices": {
+                                    "Level": "Level",
+                                    "Specialization": "Specialization"
+                                },
+                                "label": "Range Source"
+                            }
+                        },
+                        "situational": {
+                            "characteristics": {
+                                "appliesToVariant": {
+                                    "label": "Applies To Variant"
+                                },
+                                "condition": {
+                                    "label": "Condition"
+                                },
+                                "failureConsequence": {
+                                    "formula": {
+                                        "label": "Formula"
+                                    },
+                                    "minDof": {
+                                        "label": "Minimum DoF"
+                                    },
+                                    "tableUuid": {
+                                        "label": "Table UUID"
+                                    }
+                                },
+                                "icon": {
+                                    "label": "Icon"
+                                },
+                                "key": {
+                                    "label": "Key"
+                                },
+                                "label": "Characteristics",
+                                "oncePerRound": {
+                                    "label": "Once Per Round"
+                                },
+                                "value": {
+                                    "label": "Value"
+                                }
+                            },
+                            "combat": {
+                                "appliesToVariant": {
+                                    "label": "Applies To Variant"
+                                },
+                                "condition": {
+                                    "label": "Condition"
+                                },
+                                "failureConsequence": {
+                                    "formula": {
+                                        "label": "Formula"
+                                    },
+                                    "minDof": {
+                                        "label": "Minimum DoF"
+                                    },
+                                    "tableUuid": {
+                                        "label": "Table UUID"
+                                    }
+                                },
+                                "icon": {
+                                    "label": "Icon"
+                                },
+                                "key": {
+                                    "label": "Key"
+                                },
+                                "label": "Combat",
+                                "oncePerRound": {
+                                    "label": "Once Per Round"
+                                },
+                                "value": {
+                                    "label": "Value"
+                                }
+                            },
+                            "skills": {
+                                "appliesToVariant": {
+                                    "label": "Applies To Variant"
+                                },
+                                "condition": {
+                                    "label": "Condition"
+                                },
+                                "failureConsequence": {
+                                    "formula": {
+                                        "label": "Formula"
+                                    },
+                                    "minDof": {
+                                        "label": "Minimum DoF"
+                                    },
+                                    "tableUuid": {
+                                        "label": "Table UUID"
+                                    }
+                                },
+                                "icon": {
+                                    "label": "Icon"
+                                },
+                                "key": {
+                                    "label": "Key"
+                                },
+                                "label": "Skills",
+                                "oncePerRound": {
+                                    "label": "Once Per Round"
+                                },
+                                "value": {
+                                    "label": "Value"
+                                }
+                            }
+                        },
+                        "skills": {
+                            "label": "Skills"
+                        },
+                        "testSubstitutions": {
+                            "attack": {
+                                "choices": {
+                                    "Any": "Any",
+                                    "BySpecialization": "By Specialization",
+                                    "Melee": "Melee",
+                                    "Ranged": "Ranged"
+                                },
+                                "label": "Attack"
+                            },
+                            "basis": {
+                                "choices": {
+                                    "Skill": "Skill",
+                                    "TrainingOffset": "Training Offset"
+                                },
+                                "label": "Basis"
+                            },
+                            "label": "Test Substitutions",
+                            "requiresSkill": {
+                                "label": "Requires Skill"
+                            },
+                            "requiresSpecialization": {
+                                "label": "Requires Specialization"
+                            },
+                            "skill": {
+                                "label": "Skill"
+                            },
+                            "targetTag": {
+                                "label": "Target Tag"
+                            },
+                            "test": {
+                                "choices": {
+                                    "AreaAvoidance": "Area Avoidance",
+                                    "CalledShot": "Called Shot"
+                                },
+                                "label": "Test"
+                            }
+                        }
+                    }
+                },
+                "Sections": {
+                    "craftsmanshipGated": "Craftsmanship-Gated Modifiers",
+                    "dynamicModifiers": "Dynamic Modifiers",
+                    "grantedEffects": "Granted Effects",
+                    "modifiers": "Modifiers",
+                    "senses": "Senses",
+                    "situational": "Situational Modifiers",
+                    "testSubstitutions": "Test Substitutions"
+                }
+            },
+            "Subtlety": {
+                "FIELDS": {
+                    "subtletyAdjuster": {
+                        "delta": {
+                            "label": "Delta"
+                        },
+                        "kind": {
+                            "choices": {
+                                "Clamp": "Clamp",
+                                "Event": "Event",
+                                "None": "None",
+                                "Passive": "Passive"
+                            },
+                            "label": "Kind"
+                        },
+                        "minAbsoluteDelta": {
+                            "label": "Minimum Absolute Delta"
+                        },
+                        "requiresEquipped": {
+                            "label": "Requires Equipped"
+                        }
+                    }
+                },
+                "Sections": {
+                    "subtletyAdjuster": "Subtlety"
+                }
+            },
             "Backpack": {
                 "FIELDS": {
                     "availability": {
@@ -10463,7 +12683,7 @@
                         "enabled": {
                             "label": "Grants a Re-roll"
                         },
-                        "label": {
+                        "labelField": {
                             "label": "Label"
                         },
                         "condition": {

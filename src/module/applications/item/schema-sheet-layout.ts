@@ -78,12 +78,14 @@ export interface SchemaInputRow {
     readonly choices: Readonly<Record<string, string>> | null;
     /** A plain number: the template gives it a compact box sized to its value, not the full row. */
     readonly numeric: boolean;
+    /** A free-form object, shown as JSON text in a `data-schema-json` text area (`value` is that text). */
+    readonly json: boolean;
 }
 
-/** One entry of a list row: its inputs, and its index for the remove button. */
+/** One entry of a list row: its rows (inputs, or a list inside it), and its index for the remove button. */
 interface SchemaListEntry {
     readonly index: number;
-    readonly rows: readonly SchemaInputRow[];
+    readonly rows: readonly SchemaRow[];
 }
 
 /** An array field: one entry per stored element, plus add / remove controls. */
@@ -111,12 +113,17 @@ interface SchemaMapEntry {
  */
 interface SchemaMapRow {
     readonly kind: 'map';
+    /** The map's `system.` path; each entry's input is named under it. */
+    readonly name: string;
     readonly labelKey: string;
     readonly entries: readonly SchemaMapEntry[];
 }
 
 /** Resolves a map key's display label (`(mapPath, key) => label`), or null to use the langpack key. */
 export type SchemaMapLabel = (mapPath: string, key: string) => string | null;
+
+/** The keys of a named list a map row may hold (`map{@characteristics}`); the sheet supplies them. */
+export type SchemaMapKeys = (listName: string) => readonly string[];
 
 export type SchemaRow = SchemaInputRow | SchemaListRow | SchemaMapRow;
 
@@ -129,21 +136,37 @@ function sectionLabelKey(layout: SchemaSheetLayout, section: SchemaSheetSection)
     return `${prefixOf(layout, section)}.Sections.${section.key}`;
 }
 
+/**
+ * A layout path as a langpack key path: `[]` and a map's `{keys}` dropped, and a
+ * field literally named `label` or `choices` escaped (`labelField`), so it never
+ * collides with a list's own `.label` key or a field's `.choices` namespace (a
+ * grant choice's `label` column sits in a list whose label is `….choices.label`).
+ */
+function keyPath(path: string): string {
+    return path
+        .replaceAll('[]', '')
+        .replace(/\{[^}]*\}$/, '')
+        .split('.')
+        .map((segment) => (segment === 'label' || segment === 'choices' ? `${segment}Field` : segment))
+        .join('.');
+}
+
 /** The label key for a section's path (`importantSkills[].name` → `….FIELDS.importantSkills.name.label`). */
 function fieldLabelKey(layout: SchemaSheetLayout, section: SchemaSheetSection, path: string): string {
-    return `${prefixOf(layout, section)}.FIELDS.${path.replaceAll('[]', '').replace(/\{[^}]*\}$/, '')}.label`;
+    return `${prefixOf(layout, section)}.FIELDS.${keyPath(path)}.label`;
 }
 
 /** The label key for one option of a choice field; the blank option is "None". */
 export function choiceLabelKey(layout: SchemaSheetLayout, section: SchemaSheetSection, path: string, value: string): string {
     if (value === '') return 'WH40K.Common.None';
     const clean = path.replaceAll('[]', '');
-    const namespace = section.choiceLabels?.[clean] ?? `${prefixOf(layout, section)}.FIELDS.${clean}.choices`;
+    const namespace = section.choiceLabels?.[clean] ?? `${prefixOf(layout, section)}.FIELDS.${keyPath(path)}.choices`;
     const pascal = value
         .split(/[-_]/)
         .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
         .join('');
-    return `${namespace}.${pascal}`;
+    // A value with no letters or digits (a reload of `-`) means none.
+    return pascal === '' ? 'WH40K.Common.None' : `${namespace}.${pascal}`;
 }
 
 /** A choice field's allowed values, or [] for a field without choices. */
@@ -167,8 +190,8 @@ export function layoutLabelKeys(layout: SchemaSheetLayout): string[] {
         for (const path of section.paths) {
             keys.add(fieldLabelKey(layout, section, path));
             if (path.includes('{')) continue;
-            const list = path.indexOf('[]');
-            if (list >= 0) keys.add(fieldLabelKey(layout, section, path.slice(0, list)));
+            // Every list on the way down has its own label (a career's ranks, then each rank's advances).
+            for (let list = path.indexOf('[]'); list >= 0; list = path.indexOf('[]', list + 2)) keys.add(fieldLabelKey(layout, section, path.slice(0, list)));
         }
     }
     return [...keys].sort();
@@ -178,7 +201,8 @@ export function layoutLabelKeys(layout: SchemaSheetLayout): string[] {
 export function schemaNodeAt(root: SchemaNode, path: string): SchemaNode | undefined {
     let node: SchemaNode = root;
     for (const key of path.split('.')) {
-        const child = node.fields?.[key];
+        // An index (`ranks.0.advances`) steps into the array's element: a nested list's Add button names one.
+        const child = /^\d+$/.test(key) ? node.element : node.fields?.[key];
         if (child === undefined) return undefined;
         node = child;
     }
@@ -198,6 +222,11 @@ function isHtml(node: SchemaNode): boolean {
     return node.constructor.name === 'HTMLField';
 }
 
+/** An ObjectField of no fixed shape (a boon's modifiers, a career's characteristic costs): edited as JSON text. */
+function isFreeformObject(node: SchemaNode): boolean {
+    return node.constructor.name === 'ObjectField';
+}
+
 /** A number field with no choices: rendered as a compact box (operator, 2026-11-24). */
 function isPlainNumber(node: SchemaNode, choices: Readonly<Record<string, string>> | null): boolean {
     return node.constructor.name === 'NumberField' && choices === null;
@@ -209,9 +238,10 @@ function asEntries(value: FormValue): readonly FormValue[] {
 
 /**
  * The rows for one section, in layout order. Consecutive `list[]…` paths of the
- * same array become one list row whose entries hold an input per sub-path.
- * A path the schema does not have is skipped, so a layout shared across lines
- * shows only the fields the item's own schema stores.
+ * same array become one list row whose entries hold a row per sub-path, a list
+ * inside a list included. A path the schema does not have is skipped, so a
+ * layout shared across types and lines shows only the fields the item's own
+ * schema stores.
  */
 export function buildSectionRows(
     layout: SchemaSheetLayout,
@@ -219,11 +249,34 @@ export function buildSectionRows(
     schema: SchemaNode,
     source: FormValue,
     mapLabel: SchemaMapLabel = () => null,
+    mapKeys: SchemaMapKeys = () => [],
 ): SchemaRow[] {
+    return buildRows({ layout, section, root: source, mapLabel, mapKeys }, section.paths, schema, source, 'system', '');
+}
+
+/** What every level of {@link buildRows} shares. */
+interface RowContext {
+    readonly layout: SchemaSheetLayout;
+    readonly section: SchemaSheetSection;
+    /** The item's whole stored `system`, which a map's key source is read from. */
+    readonly root: FormValue;
+    readonly mapLabel: SchemaMapLabel;
+    readonly mapKeys: SchemaMapKeys;
+}
+
+/**
+ * The rows for `paths` (relative to `node` / `value`), in path order. Consecutive
+ * `list[]…` paths of the same array become one list row; an entry's own paths are
+ * built the same way, so a list inside a list (a career's ranks, each with its
+ * advances) nests. `namePrefix` is the form name so far (`system`,
+ * `system.ranks.2`), `labelPrefix` the layout path so far (`ranks[].`), which
+ * names the row's langpack label.
+ */
+function buildRows(ctx: RowContext, paths: readonly string[], node: SchemaNode, value: FormValue, namePrefix: string, labelPrefix: string): SchemaRow[] {
     const rows: SchemaRow[] = [];
     const lists = new Map<string, string[]>();
     const order: Array<{ kind: 'input' | 'list'; path: string } | { kind: 'map'; path: string; keySource: string }> = [];
-    for (const path of section.paths) {
+    for (const path of paths) {
         const brace = path.indexOf('{');
         if (brace > 0 && path.endsWith('}')) {
             order.push({ kind: 'map', path: path.slice(0, brace), keySource: path.slice(brace + 1, -1) });
@@ -242,65 +295,69 @@ export function buildSectionRows(
             order.push({ kind: 'list', path: listPath });
         } else subs.push(sub);
     }
+    const { layout, section } = ctx;
+    const input = (field: SchemaNode, name: string, labelPath: string, current: FormValue): SchemaInputRow => {
+        const choices = choiceMap(layout, section, labelPath, field);
+        const json = isFreeformObject(field);
+        return {
+            kind: 'input',
+            name,
+            labelKey: fieldLabelKey(layout, section, labelPath),
+            field,
+            // A free-form object is edited as JSON text; the sheet parses it back on submit.
+            value: json ? JSON.stringify(current ?? {}, null, 2) : current,
+            html: isHtml(field),
+            choices,
+            numeric: isPlainNumber(field, choices),
+            json,
+        };
+    };
     for (const item of order) {
-        const node = schemaNodeAt(schema, item.path);
-        if (node === undefined) continue;
+        const field = schemaNodeAt(node, item.path);
+        if (field === undefined) continue;
+        const labelPath = `${labelPrefix}${item.path}`;
         if (item.kind === 'map') {
-            const keySource = valueAt(source, item.keySource);
-            const keys = isFormObject(keySource) ? Object.keys(keySource) : [];
             rows.push({
                 kind: 'map',
-                labelKey: fieldLabelKey(layout, section, item.path),
-                entries: keys.map((key) => ({
-                    name: `system.${item.path}.${key}`,
-                    label: mapLabel(item.path, key),
-                    labelKey: choiceLabelKey(layout, section, item.path, key),
-                    value: valueAt(source, `${item.path}.${key}`),
+                name: `${namePrefix}.${item.path}`,
+                labelKey: fieldLabelKey(layout, section, labelPath),
+                entries: mapKeysFor(ctx, item.keySource).map((key) => ({
+                    name: `${namePrefix}.${item.path}.${key}`,
+                    label: ctx.mapLabel(labelPath, key),
+                    labelKey: choiceLabelKey(layout, section, labelPath, key),
+                    value: valueAt(value, `${item.path}.${key}`),
                 })),
             });
             continue;
         }
         if (item.kind === 'input') {
-            const choices = choiceMap(layout, section, item.path, node);
-            rows.push({
-                kind: 'input',
-                name: `system.${item.path}`,
-                labelKey: fieldLabelKey(layout, section, item.path),
-                field: node,
-                value: valueAt(source, item.path),
-                html: isHtml(node),
-                choices,
-                numeric: isPlainNumber(node, choices),
-            });
+            rows.push(input(field, `${namePrefix}.${item.path}`, labelPath, valueAt(value, item.path)));
             continue;
         }
-        const element = node.element;
+        const element = field.element;
         if (element === undefined) continue;
         const subs = lists.get(item.path) ?? [''];
-        const entries = asEntries(valueAt(source, item.path)).map((entry, index) => ({
+        const listName = `${namePrefix}.${item.path}`;
+        const entries = asEntries(valueAt(value, item.path)).map((entry, index) => ({
             index,
-            rows: subs.flatMap((sub): SchemaInputRow[] => {
-                const field = sub === '' ? element : schemaNodeAt(element, sub);
-                if (field === undefined) return [];
-                const suffix = sub === '' ? '' : `.${sub}`;
-                const choices = choiceMap(layout, section, `${item.path}${suffix}`, field);
-                return [
-                    {
-                        kind: 'input',
-                        name: `system.${item.path}.${index}${suffix}`,
-                        labelKey: fieldLabelKey(layout, section, `${item.path}${suffix}`),
-                        field,
-                        value: sub === '' ? entry : valueAt(entry, sub),
-                        html: isHtml(field),
-                        choices,
-                        numeric: isPlainNumber(field, choices),
-                    },
-                ];
-            }),
+            rows: subs.every((sub) => sub === '')
+                ? [input(element, `${listName}.${index}`, labelPath, entry)]
+                : buildRows(ctx, subs, element, entry, `${listName}.${index}`, `${labelPath}[].`),
         }));
-        rows.push({ kind: 'list', name: `system.${item.path}`, labelKey: fieldLabelKey(layout, section, item.path), entries });
+        rows.push({ kind: 'list', name: listName, labelKey: fieldLabelKey(layout, section, labelPath), entries });
     }
     return rows;
+}
+
+/**
+ * A map row's keys: another stored object's keys (`map{other.path}`), or a list
+ * the sheet supplies by name (`map{@characteristics}`, every characteristic key),
+ * for a map that may hold any key of a fixed set.
+ */
+function mapKeysFor(ctx: RowContext, keySource: string): string[] {
+    if (keySource.startsWith('@')) return [...ctx.mapKeys(keySource.slice(1))];
+    const stored = valueAt(ctx.root, keySource);
+    return isFormObject(stored) ? Object.keys(stored) : [];
 }
 
 /** One section of a schema sheet, ready for `templates/item/partial/schema-sections.hbs`. */
@@ -313,11 +370,17 @@ export interface SchemaSectionView {
 }
 
 /** Every section of a layout as rows against the item's schema and stored source. */
-export function buildSchemaSections(layout: SchemaSheetLayout, schema: SchemaNode, source: FormValue, mapLabel?: SchemaMapLabel): SchemaSectionView[] {
+export function buildSchemaSections(
+    layout: SchemaSheetLayout,
+    schema: SchemaNode,
+    source: FormValue,
+    mapLabel?: SchemaMapLabel,
+    mapKeys?: SchemaMapKeys,
+): SchemaSectionView[] {
     return layout.sections.map((section) => ({
         labelKey: sectionLabelKey(layout, section),
         icon: section.icon,
-        rows: buildSectionRows(layout, section, schema, source, mapLabel),
+        rows: buildSectionRows(layout, section, schema, source, mapLabel, mapKeys),
         inPlay: section.inPlay === true,
     }));
 }

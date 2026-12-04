@@ -33,6 +33,25 @@
                                 value="{{weapon.special}}"
                                 placeholder="{{localize 'WH40K.Weapon.SpecialPlaceholder'}}"
                             />
+                            {{!-- Clip, reload and class on a line of their own under the weapon, across the grid. --}}
+                            <div class="tw-col-span-full tw-order-last tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-text-xs">
+                                <label class="tw-flex tw-items-center tw-gap-1">{{localize "WH40K.Weapon.Clip"}}
+                                    <input class="tw-w-16 tw-p-1 tw-border tw-border-[var(--wh40k-border-color)] tw-rounded-sm" type="number" name="system.customWeapons.{{idx}}.clip" value="{{weapon.clip}}" min="0" />
+                                </label>
+                                <label class="tw-flex tw-items-center tw-gap-1">{{localize "WH40K.Weapon.Reload"}}
+                                    <input class="tw-w-20 tw-p-1 tw-border tw-border-[var(--wh40k-border-color)] tw-rounded-sm" type="text" name="system.customWeapons.{{idx}}.reload" value="{{weapon.reload}}" />
+                                </label>
+                                <label class="tw-flex tw-items-center tw-gap-1">{{localize "WH40K.Weapon.Class"}}
+                                    <select class="tw-p-1 tw-border tw-border-[var(--wh40k-border-color)] tw-rounded-sm" name="system.customWeapons.{{idx}}.class">
+                                        <option value="melee" {{#if (eq weapon.class "melee")}}selected{{/if}}>{{localize "WH40K.WeaponClass.Melee"}}</option>
+                                        <option value="pistol" {{#if (eq weapon.class "pistol")}}selected{{/if}}>{{localize "WH40K.WeaponClass.Pistol"}}</option>
+                                        <option value="basic" {{#if (eq weapon.class "basic")}}selected{{/if}}>{{localize "WH40K.WeaponClass.Basic"}}</option>
+                                        <option value="heavy" {{#if (eq weapon.class "heavy")}}selected{{/if}}>{{localize "WH40K.WeaponClass.Heavy"}}</option>
+                                        <option value="thrown" {{#if (eq weapon.class "thrown")}}selected{{/if}}>{{localize "WH40K.WeaponClass.Thrown"}}</option>
+                                        <option value="launcher" {{#if (eq weapon.class "launcher")}}selected{{/if}}>{{localize "WH40K.WeaponClass.Launcher"}}</option>
+                                    </select>
+                                </label>
+                            </div>
                             <div>
                                 <button type="button" class="tw-inline-flex tw-items-center tw-justify-center tw-w-[22px] tw-h-[22px] tw-p-0 tw-m-0 tw-bg-transparent tw-border-0 tw-text-[color:var(--wh40k-accent-combat)] tw-rounded-[var(--wh40k-radius-sm)] tw-cursor-pointer tw-transition-all hover:tw-bg-[rgba(0,0,0,0.2)]" data-action="removeWeapon" data-index="{{idx}}">
                                     <i class="fas fa-trash"></i>

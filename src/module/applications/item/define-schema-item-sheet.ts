@@ -10,26 +10,10 @@
 import type { OwnedEditGate } from '../../wh40k-rpg-settings.ts';
 import type BaseItemSheet from './base-item-sheet.ts';
 import defineSimpleItemSheet from './define-simple-item-sheet.ts';
-import { removeEntryAction, updateSystemPath } from './reference-list-item-sheet.ts';
-import { schemaNodeAt, type SchemaNode, type SchemaSheetLayout } from './schema-sheet-layout.ts';
+import type { SchemaSheetLayout } from './schema-sheet-layout.ts';
 
 /** The template every schema sheet renders. */
 const SCHEMA_SHEET_TEMPLATE = 'systems/wh40k-rpg/templates/item/item-schema-sheet.hbs';
-
-/** The schema of the sheet's item, read through the structural shape the row builder walks. */
-function itemSchema(sheet: BaseItemSheet): SchemaNode {
-    return sheet.item.system.schema;
-}
-
-/** Append one entry, at the element field's initial value, to the array the button names. */
-async function addEntry(this: BaseItemSheet, _event: Event, target: HTMLElement): Promise<void> {
-    const { path } = target.dataset;
-    if (path === undefined || !this.inEditMode) return;
-    const element = schemaNodeAt(itemSchema(this), path.replace(/^system\./, ''))?.element;
-    if (element === undefined) return;
-    const initial = element.getInitialValue?.({}) ?? '';
-    await updateSystemPath(this, path, (current) => [...(Array.isArray(current) ? current : []), initial]);
-}
 
 /** Build the registered sheet class for one item type's layout. */
 export default function defineSchemaItemSheet(layout: SchemaSheetLayout, className: string, ownedEditGate: OwnedEditGate = 'none'): typeof BaseItemSheet {
@@ -45,7 +29,7 @@ export default function defineSchemaItemSheet(layout: SchemaSheetLayout, classNa
             { tab: 'effects', group: 'primary', label: 'WH40K.Tabs.Effects' },
         ],
         defaultTab: 'details',
-        actions: { addEntry, removeEntry: removeEntryAction },
+        // Add / remove entry come from BaseItemSheet, which every item sheet extends.
         schemaLayout: layout,
         ownedEditGate,
     });

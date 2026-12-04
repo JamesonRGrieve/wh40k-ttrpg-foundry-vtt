@@ -8,6 +8,7 @@ import {
     type SchemaInputRow,
     type SchemaListRow,
     type SchemaNode,
+    type SchemaRow,
     type SchemaSheetLayout,
     type SchemaSheetSection,
 } from './schema-sheet-layout.ts';
@@ -39,6 +40,11 @@ const section: SchemaSheetSection = {
 };
 
 const layout: SchemaSheetLayout = { type: 'test', labelPrefix: 'WH40K.ItemFields.Test', sections: [section] };
+
+/** A list entry's input rows (an entry may also hold a list, as a career rank holds its advances). */
+function inputRows(rows: readonly SchemaRow[] | undefined): SchemaInputRow[] {
+    return (rows ?? []).filter((row): row is SchemaInputRow => row.kind === 'input');
+}
 
 const source = {
     notes: 'n',
@@ -72,7 +78,7 @@ describe('schema sheet rows (#731)', () => {
 
     it('marks a plain number as numeric, so it renders as a compact box, and nothing else', () => {
         expect(inputs.map((row) => row.numeric)).toEqual([false, false, false, false]);
-        expect(lists[1]?.entries[0]?.rows.map((row) => [row.name, row.numeric])).toEqual([
+        expect(inputRows(lists[1]?.entries[0]?.rows).map((row) => [row.name, row.numeric])).toEqual([
             ['system.abilities.0.name', false],
             ['system.abilities.0.bonus', true],
         ]);
@@ -80,13 +86,16 @@ describe('schema sheet rows (#731)', () => {
 
     it('turns an array of scalars into one indexed input per entry', () => {
         expect(lists[0]?.name).toBe('system.tags');
-        expect(lists[0]?.entries.map((entry) => entry.rows.map((row) => [row.name, row.value]))).toEqual([[['system.tags.0', 'a']], [['system.tags.1', 'b']]]);
+        expect(lists[0]?.entries.map((entry) => inputRows(entry.rows).map((row) => [row.name, row.value]))).toEqual([
+            [['system.tags.0', 'a']],
+            [['system.tags.1', 'b']],
+        ]);
     });
 
     it('groups an array of objects into one list whose entries hold each sub-field', () => {
         expect(lists[1]?.name).toBe('system.abilities');
         expect(lists[1]?.labelKey).toBe('WH40K.ItemFields.Test.FIELDS.abilities.label');
-        expect(lists[1]?.entries[0]?.rows.map((row) => [row.name, row.labelKey, row.value])).toEqual([
+        expect(inputRows(lists[1]?.entries[0]?.rows).map((row) => [row.name, row.labelKey, row.value])).toEqual([
             ['system.abilities.0.name', 'WH40K.ItemFields.Test.FIELDS.abilities.name.label', 'Aim'],
             ['system.abilities.0.bonus', 'WH40K.ItemFields.Test.FIELDS.abilities.bonus.label', 10],
         ]);
@@ -170,5 +179,92 @@ describe('schema map rows (#735)', () => {
         const skills = rows.at(1);
         expect(skills?.kind === 'map' ? skills.entries.map((entry) => entry.label) : []).toEqual(['Skill dodge']);
         expect(skills?.labelKey).toBe('WH40K.ActorFields.Test.FIELDS.overrides.skills.label');
+    });
+});
+
+/**
+ * Operator 2026-12-04: every stored field is editable, so a record made in play
+ * works. A career's rank advances are a list inside a list; a modifier map holds
+ * any characteristic; a boon's modifiers are a free-form object.
+ */
+describe('nested lists, registry-keyed maps and free-form objects', () => {
+    const career = field('SchemaField', {
+        fields: {
+            ranks: field('ArrayField', {
+                element: field('SchemaField', {
+                    fields: {
+                        title: field('StringField'),
+                        advances: field('ArrayField', {
+                            element: field('SchemaField', { fields: { name: field('StringField'), cost: field('NumberField') } }),
+                        }),
+                    },
+                }),
+            }),
+            bonuses: field('ObjectField'),
+            costs: field('ObjectField'),
+        },
+    });
+    const careerSection: SchemaSheetSection = {
+        key: 'career',
+        icon: 'fa-stairs',
+        paths: ['ranks[].title', 'ranks[].advances[].name', 'ranks[].advances[].cost', 'bonuses{@characteristics}', 'costs'],
+    };
+    const careerLayout: SchemaSheetLayout = { type: 'test', labelPrefix: 'WH40K.ItemFields.Test', sections: [careerSection] };
+    const stored = {
+        ranks: [
+            { title: 'Novice', advances: [{ name: 'Dodge', cost: 100 }] },
+            { title: 'Adept', advances: [] },
+        ],
+        bonuses: { strength: 5 },
+        costs: { weaponSkill: [100, 250] },
+    };
+    const rows = buildSectionRows(
+        careerLayout,
+        careerSection,
+        career,
+        stored,
+        () => null,
+        (name) => (name === 'characteristics' ? ['strength', 'toughness'] : []),
+    );
+
+    it('builds a list inside each entry of a list, with the full form path and the nested label', () => {
+        const ranks = rows.at(0);
+        expect(ranks?.kind).toBe('list');
+        const first = ranks?.kind === 'list' ? ranks.entries.at(0) : undefined;
+        expect(first?.rows.map((row) => row.kind)).toEqual(['input', 'list']);
+        const advances = first?.rows.at(1);
+        expect(advances?.kind === 'list' ? advances.name : '').toBe('system.ranks.0.advances');
+        expect(advances?.kind === 'list' ? advances.labelKey : '').toBe('WH40K.ItemFields.Test.FIELDS.ranks.advances.label');
+        const cost = advances?.kind === 'list' ? advances.entries.at(0)?.rows.at(1) : undefined;
+        expect(cost?.kind === 'input' ? [cost.name, cost.value, cost.labelKey] : []).toEqual([
+            'system.ranks.0.advances.0.cost',
+            100,
+            'WH40K.ItemFields.Test.FIELDS.ranks.advances.cost.label',
+        ]);
+        // The second rank has no advances yet: its list is there, empty, for the Add button.
+        const second = ranks?.kind === 'list' ? ranks.entries.at(1)?.rows.at(1) : undefined;
+        expect(second?.kind === 'list' ? [second.name, second.entries.length] : []).toEqual(['system.ranks.1.advances', 0]);
+    });
+
+    it('offers every key of a named registry in a map, stored or not', () => {
+        const bonuses = rows.at(1);
+        expect(bonuses?.kind === 'map' ? bonuses.entries.map((entry) => [entry.name, entry.value]) : []).toEqual([
+            ['system.bonuses.strength', 5],
+            ['system.bonuses.toughness', undefined],
+        ]);
+    });
+
+    it('shows a free-form object as JSON text', () => {
+        const costs = rows.at(2);
+        expect(costs?.kind === 'input' && typeof costs.value === 'string' ? [costs.json, JSON.parse(costs.value)] : []).toEqual([
+            true,
+            { weaponSkill: [100, 250] },
+        ]);
+    });
+
+    it('labels every list on the way down', () => {
+        expect(layoutLabelKeys(careerLayout)).toEqual(
+            expect.arrayContaining(['WH40K.ItemFields.Test.FIELDS.ranks.label', 'WH40K.ItemFields.Test.FIELDS.ranks.advances.label']),
+        );
     });
 });

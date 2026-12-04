@@ -7,9 +7,12 @@
   Hash arguments: sections — the `schemaSections` context array.
 --}}
 {{#each sections as |section|}}
+{{!-- A section the sheet's own template already covers is dropped whole (schema-row-support.ts). --}}
+<div class="tw-contents" data-schema-section>
 {{#> systems/wh40k-rpg/templates/item/partial/item-detail-section.hbs icon=section.icon labelKey=section.labelKey}}
     {{#each section.rows as |row|}}
     {{> systems/wh40k-rpg/templates/item/partial/schema-field-row.hbs row=row editing=(or @root.inEditMode (and section.inPlay @root.editable))}}
     {{/each}}
 {{/systems/wh40k-rpg/templates/item/partial/item-detail-section.hbs}}
+</div>
 {{/each}}

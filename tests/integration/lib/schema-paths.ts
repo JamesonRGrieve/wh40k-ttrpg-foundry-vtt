@@ -15,7 +15,8 @@ export function nodeAtLayoutPath(schema: SchemaNode, path: string): SchemaNode |
     if (marker < 0) return schemaNodeAt(schema, path);
     const element = schemaNodeAt(schema, path.slice(0, marker))?.element;
     const sub = path.slice(marker + 3);
-    return sub === '' || element === undefined ? element : schemaNodeAt(element, sub);
+    // A list inside a list (`ranks[].advances[].name`) recurses into the element.
+    return sub === '' || element === undefined ? element : nodeAtLayoutPath(element, sub);
 }
 
 /** Whether one of a sheet's system templates renders the shared schema sections. */

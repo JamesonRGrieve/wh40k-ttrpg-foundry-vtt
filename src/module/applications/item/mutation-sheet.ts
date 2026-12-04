@@ -18,7 +18,8 @@ import type { WH40KItemDocument } from '../../types/global.d.ts';
 import type BaseItemSheet from './base-item-sheet.ts';
 import defineSimpleItemSheet from './define-simple-item-sheet.ts';
 import { buildGiftPanelContext, newCharacteristicRoll, newGiftRider, nextRiderAlignment, showsGiftPanel } from './mutation-gift-panel.ts';
-import ReferenceListItemSheet, { embeddedEffectChoices, resolveReferenceName, updateSystemPath } from './reference-list-item-sheet.ts';
+import ReferenceListItemSheet, { embeddedEffectChoices, resolveReferenceName } from './reference-list-item-sheet.ts';
+import { updateSystemPath } from './schema-entry-actions.ts';
 
 /** The mutation item a MutationSheet renders. */
 type MutationItem = WH40KItemDocument & { system: MutationData };

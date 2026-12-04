@@ -213,6 +213,21 @@
                  type="number"
                  value="{{value}}"
                  placeholder="0" />
+          {{!-- The rest of the bonus: its icon, a variant it is limited to, once per round, and what a failure by enough costs. --}}
+          <input class="tw-w-28 tw-border tw-border-solid tw-border-black/20 tw-rounded-sm tw-px-2 tw-py-0.5 tw-text-sm" name="system.modifiers.situational.characteristics.{{@index}}.icon" type="text" value="{{icon}}"
+                 placeholder="{{localize 'WH40K.ItemFields.Modifiers.FIELDS.modifiers.situational.characteristics.icon.label'}}" />
+          <input class="tw-w-28 tw-border tw-border-solid tw-border-black/20 tw-rounded-sm tw-px-2 tw-py-0.5 tw-text-sm" name="system.modifiers.situational.characteristics.{{@index}}.appliesToVariant" type="text" value="{{appliesToVariant}}"
+                 placeholder="{{localize 'WH40K.ItemFields.Modifiers.FIELDS.modifiers.situational.characteristics.appliesToVariant.label'}}" />
+          <label class="tw-flex tw-items-center tw-gap-1 tw-text-xs">
+            <input name="system.modifiers.situational.characteristics.{{@index}}.oncePerRound" type="checkbox" {{checked oncePerRound}} />
+            {{localize 'WH40K.ItemFields.Modifiers.FIELDS.modifiers.situational.characteristics.oncePerRound.label'}}
+          </label>
+          <input class="tw-w-16 tw-border tw-border-solid tw-border-black/20 tw-rounded-sm tw-px-2 tw-py-0.5 tw-text-sm tw-text-center" name="system.modifiers.situational.characteristics.{{@index}}.failureConsequence.minDof" type="number" value="{{failureConsequence.minDof}}"
+                 title="{{localize 'WH40K.ItemFields.Modifiers.FIELDS.modifiers.situational.characteristics.failureConsequence.minDof.label'}}" />
+          <input class="tw-w-40 tw-border tw-border-solid tw-border-black/20 tw-rounded-sm tw-px-2 tw-py-0.5 tw-text-sm" name="system.modifiers.situational.characteristics.{{@index}}.failureConsequence.tableUuid" type="text" value="{{failureConsequence.tableUuid}}"
+                 placeholder="{{localize 'WH40K.ItemFields.Modifiers.FIELDS.modifiers.situational.characteristics.failureConsequence.tableUuid.label'}}" />
+          <input class="tw-w-28 tw-border tw-border-solid tw-border-black/20 tw-rounded-sm tw-px-2 tw-py-0.5 tw-text-sm" name="system.modifiers.situational.characteristics.{{@index}}.failureConsequence.formula" type="text" value="{{failureConsequence.formula}}"
+                 placeholder="{{localize 'WH40K.ItemFields.Modifiers.FIELDS.modifiers.situational.characteristics.failureConsequence.formula.label'}}" />
           <button type="button"
                   class="tw-inline-flex tw-h-7 tw-w-7 tw-items-center tw-justify-center tw-rounded-md tw-border tw-border-[var(--color-border-secondary)] tw-bg-[var(--wh40k-btn-bg)] tw-text-crimson tw-font-bold tw-cursor-pointer hover:tw-scale-[1.08] hover:tw-shadow-[0_2px_6px_var(--wh40k-shadow-soft)]"
                   data-action="removeSituationalModifier"

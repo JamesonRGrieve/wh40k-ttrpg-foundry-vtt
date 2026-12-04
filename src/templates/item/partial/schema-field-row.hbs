@@ -16,7 +16,7 @@
   live (edit mode, or an editable sheet for an in-play section).
 --}}
 {{#if (eq row.kind "map")}}
-<div class="tw-flex tw-flex-col tw-gap-1 tw-mb-2">
+<div class="tw-flex tw-flex-col tw-gap-1 tw-mb-2" data-schema-row="{{row.name}}">
     <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide">{{localize row.labelKey}}</span>
     <div class="tw-grid tw-grid-cols-2 tw-gap-x-3 tw-gap-y-1">
         {{#each row.entries as |entry|}}
@@ -28,19 +28,28 @@
     </div>
 </div>
 {{else if (eq row.kind "list")}}
-<div class="tw-flex tw-flex-col tw-gap-1 tw-mb-2" data-schema-list="{{row.name}}">
+<div class="tw-flex tw-flex-col tw-gap-1 tw-mb-2" data-schema-list="{{row.name}}" data-schema-row="{{row.name}}">
     <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide">{{localize row.labelKey}}</span>
     {{#each row.entries as |entry|}}
-    <div class="tw-flex tw-items-end tw-gap-2">
+    <div class="tw-flex tw-flex-wrap tw-items-end tw-gap-2" data-schema-entry>
         {{#each entry.rows as |sub|}}
-        <label class="tw-flex tw-flex-1 tw-flex-col tw-gap-0.5 tw-min-w-0">
+        {{#if (eq sub.kind "input")}}
+        <label class="tw-flex tw-flex-1 tw-flex-col tw-gap-0.5 tw-min-w-[8rem]">
             {{#if (gt entry.rows.length 1)}}<span class="tw-text-xs">{{localize sub.labelKey}}</span>{{/if}}
             {{#if sub.html}}
             {{editor sub.value target=sub.name button=true editable=../../editing engine="prosemirror"}}
+            {{else if sub.json}}
+            <textarea class="tw-w-full tw-font-mono tw-text-xs" rows="4" name="{{sub.name}}" data-schema-json {{disabled (not ../../editing)}}>{{sub.value}}</textarea>
             {{else}}
             {{formInput sub.field name=sub.name value=sub.value choices=sub.choices localize=true disabled=(not ../../editing)}}
             {{/if}}
         </label>
+        {{else}}
+        {{!-- A list (or map) inside the entry, such as a career rank's advances: the same row, one level down. --}}
+        <div class="tw-basis-full tw-pl-3 tw-border-l tw-border-[var(--color-border-secondary)]">
+            {{> systems/wh40k-rpg/templates/item/partial/schema-field-row.hbs row=sub editing=../../editing}}
+        </div>
+        {{/if}}
         {{/each}}
         {{#if ../editing}}
         {{> systems/wh40k-rpg/templates/item/partial/remove-entry-button.hbs path=../row.name index=entry.index}}
@@ -55,10 +64,13 @@
     {{/if}}
 </div>
 {{else}}
-<div class="form-group">
+<div class="form-group" data-schema-row="{{row.name}}">
     <label>{{localize row.labelKey}}</label>
     {{#if row.html}}
     {{editor row.value target=row.name button=true editable=editing engine="prosemirror"}}
+    {{else if row.json}}
+    {{!-- A free-form object as JSON text; BaseItemSheet parses it back on submit. --}}
+    <textarea class="tw-w-full tw-font-mono tw-text-xs" rows="4" name="{{row.name}}" data-schema-json {{disabled (not editing)}}>{{row.value}}</textarea>
     {{else}}
     {{!-- A plain number takes a compact box, not the full row. --}}
     {{#if row.numeric}}

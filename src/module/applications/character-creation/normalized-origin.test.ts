@@ -96,3 +96,20 @@ describe('normalizeOrigin officialLines — flattened-source fallback (#295)', (
         expect(normalizeOrigin(doc).officialLines).toEqual(['dh2']);
     });
 });
+
+describe('normalizeOrigin alternativeCareer (playtest: "Becoming a …" careers listed at the Career step)', () => {
+    const career = (alternativeTo: object | null): object => ({
+        name: 'Templar Calix',
+        type: 'originPath',
+        system: { step: 'career', careerAdvancement: { ranks: [], alternativeTo } },
+    });
+
+    it('marks a career that is an alternative to another, which the builder leaves out', () => {
+        expect(normalizeOrigin(career({ hosts: [], hostNames: ['Imperial Psyker'], fromRank: 5 })).alternativeCareer).toBe(true);
+    });
+
+    it('leaves a base career, and an origin with no career table, choosable', () => {
+        expect(normalizeOrigin(career(null)).alternativeCareer).toBe(false);
+        expect(normalizeOrigin({ name: 'Hive World', type: 'originPath', system: { step: 'homeWorld' } }).alternativeCareer).toBe(false);
+    });
+});
