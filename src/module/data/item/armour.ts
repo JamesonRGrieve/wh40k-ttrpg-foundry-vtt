@@ -30,12 +30,14 @@ const ARMOUR_LOCATION_ICONS: ReadonlyArray<{ location: BodyLocationId; icon: str
 
 /**
  * Valid armour `type` choices. Shared between `defineSchema()` and the
- * `_migrateData` coercion so a corrupt/legacy value (e.g. an imported
- * `"basic"`) is normalized to a valid choice instead of failing strict
- * validation — which, for an owned item, drops it from the actor entirely
- * and silently empties the inventory.
+ * `_migrateData` coercion so a corrupt/legacy value is normalized to a valid
+ * choice instead of failing strict validation — which, for an owned item,
+ * drops it from the actor entirely and silently empties the inventory.
+ * `basic` is the printed Basic Armour category (leathers, robes, bodygloves,
+ * chainmail) of the DH2 and IM armour chapters (D234).
  */
 const ARMOUR_TYPE_CHOICES = [
+    'basic',
     'flak',
     'mesh',
     'carapace',
@@ -116,7 +118,7 @@ export default class ArmourData extends ItemDataModel.mixin(DescriptionTemplate,
             delete source['type_im'];
         }
         // Coerce an invalid/legacy `type` to the schema default so a corrupt
-        // value (e.g. an imported "basic") doesn't fail strict validation and
+        // value (e.g. an imported "rags") doesn't fail strict validation and
         // drop the whole item from its owning actor. Runs after super (which
         // flattens any per-line variant container down to a scalar first).
         if (typeof source['type'] === 'string' && !(ARMOUR_TYPE_CHOICES as readonly string[]).includes(source['type'])) {
@@ -509,6 +511,7 @@ export default class ArmourData extends ItemDataModel.mixin(DescriptionTemplate,
      */
     get typeIcon(): string {
         const icons: Record<string, string> = {
+            'basic': 'fa-shirt',
             'flak': 'fa-shield',
             'mesh': 'fa-vest',
             'carapace': 'fa-shield-halved',

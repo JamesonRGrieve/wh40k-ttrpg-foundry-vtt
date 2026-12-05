@@ -528,6 +528,7 @@ WH40K.weaponTypes = {
  * @type {Object<string, {label: string}>}
  */
 WH40K.armourTypes = {
+    'basic': { label: 'WH40K.ArmourType.Basic' },
     'flak': { label: 'WH40K.ArmourType.Flak' },
     'mesh': { label: 'WH40K.ArmourType.Mesh' },
     'carapace': { label: 'WH40K.ArmourType.Carapace' },

@@ -5,7 +5,8 @@ import { expect, test } from './lib/test';
 /**
  * Tier B regression for the 2026-05 "empty inventories" incident on the live
  * Solenne PCs. Owned items had been imported with (a) an invalid `type`/`class`
- * enum (e.g. armour `"basic"`, weapon `"low-tech"`) and (b) raw multi-system
+ * enum (e.g. weapon `"low-tech"`; armour `"basic"` was one until it became a
+ * printed type choice, D234) and (b) raw multi-system
  * compendium blobs (`type: { dh2: "las", … }`). Under V14 strict validation each
  * such item failed `_initialize` and was dropped from the actor — silently
  * emptying the inventory.
@@ -80,6 +81,7 @@ const VALID_WEAPON_TYPES = [
     'xenos',
 ];
 const VALID_ARMOUR_TYPES = [
+    'basic',
     'flak',
     'mesh',
     'carapace',
@@ -105,7 +107,7 @@ async function probe(page: Page): Promise<ProbeResult> {
             // raw per-line variant blob — must be flattened to the active line then validate
             { name: 'Blob Laspistol', type: 'weapon', system: { class: { dh2: 'pistol' }, type: { dh2: 'las' } } },
             // invalid armour type — must be coerced to a valid choice
-            { name: 'Ragged Robes', type: 'armour', system: { type: 'basic' } },
+            { name: 'Ragged Robes', type: 'armour', system: { type: 'rags' } },
             // typographic reload (en-dash) — production token-drop crash, must coerce
             { name: 'EnDash Pistol', type: 'weapon', system: { class: 'ranged', type: 'las', reload: '–' } },
             // title-case psychic discipline — production token-drop crash, must load and keep its printed name
@@ -169,7 +171,7 @@ test('corrupt-enum / multi-system-blob items load and render (not dropped)', asy
     // Per-line blob flattened to the dh2 scalar.
     expect(r.weaponBlobType, 'per-system blob flattened to active line').toBe('las');
     expect(VALID_ARMOUR_TYPES, 'invalid armour type coerced').toContain(r.armourBasicType);
-    expect(r.armourBasicType, 'basic coerced to flak').toBe('flak');
+    expect(r.armourBasicType, 'unlisted armour type coerced to flak').toBe('flak');
     // Typographic reload (en-dash) normalised to the '-' choice, not dropped.
     expect(r.weaponReload, 'en-dash reload coerced to "-"').toBe('-');
     // A title-case psychic discipline is kept as printed, not dropped (content#35,

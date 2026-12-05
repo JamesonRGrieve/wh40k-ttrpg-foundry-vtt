@@ -7433,6 +7433,7 @@
             "Jam": "The weapon jams!"
         },
         "ArmourType": {
+            "Basic": "Basic Armour",
             "Flak": "Flak Armour",
             "Mesh": "Mesh Armour",
             "Carapace": "Carapace Armour",
@@ -10710,6 +10711,7 @@
                     "type": {
                         "choices": {
                             "Augmetic": "Augmetic",
+                            "Basic": "Basic",
                             "Bionic": "Bionic",
                             "Bolt": "Bolt",
                             "Carapace": "Carapace",
