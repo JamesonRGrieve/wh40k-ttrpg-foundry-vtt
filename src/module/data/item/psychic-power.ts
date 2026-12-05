@@ -15,6 +15,7 @@ import {
     psychicDisciplineOptions,
     tidyPsychicDiscipline,
 } from './psychic-discipline.ts';
+import { normalisePsychicSubtypes, printedYesNo } from './psychic-subtype.ts';
 
 /**
  * Data model for Psychic Power items.
@@ -36,6 +37,8 @@ export default class PsychicPowerData extends ItemDataModel.mixin(DescriptionTem
     declare effect: string;
     declare overbleed: string;
     declare isAttack: boolean;
+    /** The printed action subtypes of the Focus Power test ("Attack", "Concentration"). */
+    declare subtype: string[];
     declare narrativeEffect: boolean;
     declare phenomenaModifier: number;
     declare sustained: boolean;
@@ -101,6 +104,9 @@ export default class PsychicPowerData extends ItemDataModel.mixin(DescriptionTem
             // Is this an attack power?
             isAttack: new fields.BooleanField({ required: true, initial: false }),
 
+            // The printed action subtypes of the Focus Power test, one word each.
+            subtype: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }),
+
             // The book prints no mechanical effect (divination, contact, detection,
             // information): the power is resolved by the GM from its text alone.
             narrativeEffect: new fields.BooleanField({ required: true, initial: false }),
@@ -152,6 +158,11 @@ export default class PsychicPowerData extends ItemDataModel.mixin(DescriptionTem
         if ('cost' in source) source['cost'] = psychicPowerXpCost(source['cost']);
         // Pack documents carried a flat prerequisites string before the field existed (#673).
         if ('prerequisites' in source) source['prerequisites'] = toStructuredPrerequisites(source['prerequisites']);
+        // Packs author the subtypes as the printed line ("Attack, Concentration") or as a
+        // list of any case; both load as the printed words.
+        if ('subtype' in source) source['subtype'] = normalisePsychicSubtypes(source['subtype']);
+        // A printed "Yes"/"No" would cast to false either way.
+        if ('sustained' in source) source['sustained'] = printedYesNo(source['sustained']);
     }
 
     /* -------------------------------------------- */

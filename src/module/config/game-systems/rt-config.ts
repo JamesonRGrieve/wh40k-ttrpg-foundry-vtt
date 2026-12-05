@@ -19,7 +19,7 @@ import { type CareerTable, getCareerAdvancementRegistry } from '../advancements/
 import { getCareerKeyFromName } from '../advancements/index.ts';
 import { printedGrappleRules, singleChartVehicleCombat, TRADE_ARMOURER_FITTING_RULES, DRIVE_PILOT_VEHICLE_DRIVING } from './base-system-config.ts';
 import { CareerBasedSystemConfig } from './career-based-system-config.ts';
-import type { DispositionModelDef, FatigueModelDef, OriginStepConfig, SidebarHeaderField, SystemConfigActor } from './types.ts';
+import type { CharacterSheetCapabilities, DispositionModelDef, FatigueModelDef, OriginStepConfig, SidebarHeaderField, SystemConfigActor } from './types.ts';
 
 /**
  * Profit Factor Acquisition Test — the core Acquisition Modifiers table.
@@ -52,6 +52,17 @@ export class RTSystemConfig extends CareerBasedSystemConfig {
     /** Rogue Trader's origin path can be walked backward as well as forward. */
     override readonly dosDamageDie = true;
     override readonly creation = { directionToggle: true };
+    override readonly characterSheet: CharacterSheetCapabilities = {
+        influenceResources: false,
+        subtletyPool: false,
+        shockAndPinning: false,
+        daemonologyRituals: false,
+        blackCrusadePanels: false,
+        deathwatchPanels: false,
+        onlyWarPanels: false,
+        imperiumStatBlock: false,
+        dynastyTab: true,
+    };
     readonly usesMalignancyTest = true;
     readonly maleficCorruptionOnManifest = false;
     readonly acquisitionLadder: AcquisitionLadder = RT_ACQUISITION_LADDER;

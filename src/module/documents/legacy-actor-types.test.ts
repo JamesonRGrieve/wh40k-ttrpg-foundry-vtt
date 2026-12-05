@@ -7,7 +7,14 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import system from '../../system.json';
-import { creatableActorTypes, LEGACY_ACTOR_TYPES, legacyConversionTarget, legacyConversionUpdate, requestedTypes } from './legacy-actor-types.ts';
+import {
+    creatableActorTypes,
+    LEGACY_ACTOR_TYPES,
+    legacyConversionTarget,
+    legacyConversionUpdate,
+    legacyTypesReplacedBy,
+    requestedTypes,
+} from './legacy-actor-types.ts';
 
 const REGISTERED = Object.keys(system.documentTypes.Actor);
 
@@ -17,6 +24,11 @@ describe('legacy actor types (#701)', () => {
         expect(legacyConversionTarget('rt-starship')).toBe('rt-voidcraft');
         expect(legacyConversionTarget('rt-voidcraft')).toBeNull();
         expect(legacyConversionTarget('toString')).toBeNull();
+    });
+
+    it('lists the legacy types a current type replaced, for its sheet to open', () => {
+        expect(legacyTypesReplacedBy('rt-voidcraft')).toEqual(['rt-starship']);
+        expect(legacyTypesReplacedBy('dh2-npc')).toEqual([]);
     });
 
     it('rt-starship stays registered, so existing world ships still load and open', () => {

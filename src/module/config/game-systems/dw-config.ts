@@ -36,6 +36,7 @@ export class DWSystemConfig extends CareerBasedSystemConfig {
         deathwatchPanels: true,
         onlyWarPanels: false,
         imperiumStatBlock: false,
+        dynastyTab: false,
     };
     readonly usesMalignancyTest = false;
     readonly maleficCorruptionOnManifest = false;

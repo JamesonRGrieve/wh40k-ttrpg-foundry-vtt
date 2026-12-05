@@ -499,7 +499,10 @@ export default class CharacterSheet extends BaseActorSheet {
             tooltip: 'WH40K.Tabs.Tooltip.Dynasty',
             group: 'primary',
             cssClass: 'tab-dynasty',
-            condition: (actor) => actor.system.gameSystem === 'rt',
+            condition: (actor) => {
+                const line = actor.system.gameSystem;
+                return line !== undefined && SystemConfigRegistry.getOrNull(line)?.characterSheet.dynastyTab === true;
+            },
         },
         { tab: 'biography', label: 'WH40K.Tabs.Biography', tooltip: 'WH40K.Tabs.Tooltip.Biography', group: 'primary', cssClass: 'tab-biography' },
     ];

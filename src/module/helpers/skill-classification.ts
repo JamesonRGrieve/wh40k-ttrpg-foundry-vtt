@@ -47,3 +47,15 @@ export function skillUntrainedTraits(skillKey: string): { advanced: boolean; has
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- noUncheckedIndexedAccess parser mismatch: tsconfig.test.json (ESLint's parser project) has the flag off so it types this index access as defined, while tsconfig.json has it on and requires the undefined guard.
     return def === undefined ? undefined : { advanced: def.advanced, hasEntries: def.hasEntries };
 }
+
+/** Every canonical skill key, in catalog order. */
+export function skillCatalogKeys(): string[] {
+    return Object.keys(SKILL_DEFINITIONS);
+}
+
+/** A skill's label key from the catalog; `undefined` for a key not in it. */
+export function skillCatalogLabel(skillKey: string): string | undefined {
+    const def = SKILL_DEFINITIONS[skillKey];
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- noUncheckedIndexedAccess parser mismatch: tsconfig.test.json (ESLint's parser project) has the flag off so it types this index access as defined, while tsconfig.json has it on and requires the undefined guard.
+    return def === undefined ? undefined : def.label;
+}

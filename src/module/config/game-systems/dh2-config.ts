@@ -128,6 +128,7 @@ export class DH2eSystemConfig extends AptitudeBasedSystemConfig {
         deathwatchPanels: false,
         onlyWarPanels: false,
         imperiumStatBlock: false,
+        dynastyTab: false,
     };
     readonly usesMalignancyTest = true;
     readonly maleficCorruptionOnManifest = true;

@@ -6942,7 +6942,17 @@
                 "XpCostUnset": "Not set",
                 "ActionLabel": "Action",
                 "SustainedLabel": "Sustained",
+                "SustainedYes": "Yes",
                 "Subtype": "Subtype",
+                "SubtypeOption": {
+                    "Attack": "Attack",
+                    "Concentration": "Concentration",
+                    "Defence": "Defence",
+                    "Melee": "Melee",
+                    "Miscellaneous": "Miscellaneous",
+                    "Movement": "Movement",
+                    "Ranged": "Ranged"
+                },
                 "RangePlaceholder": "e.g., 10m x PR",
                 "FocusTest": "Focus Test",
                 "Bonus": "Bonus",

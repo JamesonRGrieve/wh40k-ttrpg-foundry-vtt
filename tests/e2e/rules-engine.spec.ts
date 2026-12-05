@@ -24,8 +24,6 @@ import { test } from './lib/test';
  *     `loadCriticalDamageTable`, `getCriticalDamage` (needs the table
  *     loaded; tolerates a null return if the table compendium isn't
  *     packed in the test world).
- *   - `config.ts` (0% / 88.7%) — `fieldMatch` (case-insensitive
- *     equality) + `toggleUIExpanded` (UI-state mutator).
  *   - `ammo.ts` (0% / 53.4%) — `ammoText` (the side-effect-free
  *     formatter); the create-* / use-* functions are actor-bound
  *     and live in other specs (modifiers / weapon-attack).
@@ -46,8 +44,6 @@ const RULE_FLOWS = [
     'critical-damage-getFuzzy',
     'critical-damage-loadTable',
     'critical-damage-invalidateCache',
-    'config-fieldMatch',
-    'config-toggleUIExpanded',
     'ammo-ammoText',
 ] as const;
 
@@ -93,10 +89,6 @@ async function probeRules(page: Page): Promise<{ results: FlowResult[] }> {
             // is the public caller that drives both (table load + fuzzy key match).
             getCriticalDamage: (type: string, location: string, amount: number) => Promise<string | null>;
             invalidateCriticalDamageCache: () => void;
-        }
-        interface ConfigModule extends ImportError {
-            fieldMatch: (a: string, b: string) => boolean;
-            toggleUIExpanded: (section: string) => void;
         }
         interface FakeAmmoRollData {
             weapon: {
@@ -268,29 +260,8 @@ async function probeRules(page: Page): Promise<{ results: FlowResult[] }> {
             }
         }
 
-        // ---------- config + ammo ----------
+        // ---------- ammo ----------
         async function probeConfigAndAmmo(): Promise<void> {
-            // ---------- config ----------
-            const cfg = await loadModule<ConfigModule>('config');
-            if (cfg.__importError != null) {
-                for (const k of ['config-fieldMatch', 'config-toggleUIExpanded'] as const) record(k, false, cfg.__importError);
-            } else {
-                try {
-                    const match = cfg.fieldMatch('HEAD', 'head');
-                    const noMatch = cfg.fieldMatch('head', 'body');
-                    record('config-fieldMatch', match && !noMatch, null);
-                } catch (err) {
-                    record('config-fieldMatch', false, err instanceof Error ? err.message : String(err));
-                }
-                try {
-                    cfg.toggleUIExpanded('probe-section');
-                    record('config-toggleUIExpanded', true, null);
-                } catch (err) {
-                    record('config-toggleUIExpanded', false, err instanceof Error ? err.message : String(err));
-                }
-            }
-
-            // ---------- ammo ----------
             const ammo = await loadModule<AmmoModule>('ammo');
             if (ammo.__importError != null) {
                 record('ammo-ammoText', false, ammo.__importError);

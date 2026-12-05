@@ -93,6 +93,8 @@ export interface CharacterSheetCapabilities {
     readonly onlyWarPanels: boolean;
     /** Imperium Maledictum's NPC stat block. */
     readonly imperiumStatBlock: boolean;
+    /** The Dynasty tab: Profit Factor, acquisitions, endeavours and colonies. */
+    readonly dynastyTab: boolean;
 }
 
 /** What a line's character creation offers beyond the shared builder flow (#715). */

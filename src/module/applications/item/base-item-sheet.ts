@@ -18,7 +18,7 @@ import StatBreakdownMixin from '../api/stat-breakdown-mixin.ts';
 import EffectCreationDialog from '../prompts/effect-creation-dialog.ts';
 import { type FormObject, isFormObject, isFormValue, mergeIndexedArrays } from './reference-list-edits.ts';
 import { addEntryAction, removeEntryAction } from './schema-entry-actions.ts';
-import { applyJsonFields, dropDuplicateSchemaRows, schemaMapKeys, schemaMapLabel } from './schema-row-support.ts';
+import { applyCheckboxGroups, applyJsonFields, dropDuplicateSchemaRows, schemaMapKeys, schemaMapLabel } from './schema-row-support.ts';
 import { buildSchemaSections, type SchemaSheetLayout } from './schema-sheet-layout.ts';
 import { ITEM_COMMON_LAYOUT } from './schema-sheet-layouts.ts';
 
@@ -355,6 +355,7 @@ export default class BaseItemSheet<TItem extends WH40KItemDocument = WH40KItemDo
         // A free-form object edited as JSON text becomes an object again; text that does not parse is left out, keeping the stored value.
         const invalid = applyJsonFields(system, form);
         for (const name of invalid) ui.notifications.warn(game.i18n.format('WH40K.ItemSheet.InvalidJson', { field: name }));
+        applyCheckboxGroups(system, form);
         return { ...data, system: mergeIndexedArrays(system, source) };
     }
 

@@ -28,6 +28,7 @@ export class IMSystemConfig extends AptitudeBasedSystemConfig {
         deathwatchPanels: false,
         onlyWarPanels: false,
         imperiumStatBlock: true,
+        dynastyTab: false,
     };
     readonly usesMalignancyTest = false;
     readonly maleficCorruptionOnManifest = false;

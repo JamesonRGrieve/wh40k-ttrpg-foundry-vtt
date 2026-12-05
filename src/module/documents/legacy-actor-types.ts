@@ -19,6 +19,13 @@ export function legacyConversionTarget(type: string): string | null {
     return Object.hasOwn(LEGACY_ACTOR_TYPES, type) ? LEGACY_ACTOR_TYPES[type] ?? null : null;
 }
 
+/** The legacy types that `type` replaced; a sheet registered for `type` opens them too. */
+export function legacyTypesReplacedBy(type: string): string[] {
+    return Object.entries(LEGACY_ACTOR_TYPES)
+        .filter(([, target]) => target === type)
+        .map(([legacy]) => legacy);
+}
+
 /** The `types` restriction a caller passed to `createDialog`, when it passed a list of type ids. */
 export function requestedTypes(options: object | undefined): string[] | undefined {
     if (options === undefined || !('types' in options)) return undefined;

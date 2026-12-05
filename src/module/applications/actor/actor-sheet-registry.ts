@@ -8,6 +8,7 @@
  * only once the game is set up). A type with a data model but no sheet here opens
  * on Foundry's bare fallback (name only, no fields).
  */
+import { legacyTypesReplacedBy } from '../../documents/legacy-actor-types.ts';
 import CraftActorSheet from './craft-sheet.ts';
 import {
     BlackCrusadeCraftSheet,
@@ -71,9 +72,13 @@ export const ACTOR_SHEETS: readonly ActorSheetRegistration[] = [
     { sheet: OnlyWarCraftSheet, types: ['ow-terracraft', 'ow-aircraft', 'ow-vehicle'], label: 'WH40K.Sheet.OnlyWarVehicle' },
     { sheet: DeathwatchCraftSheet, types: ['dw-terracraft', 'dw-aircraft', 'dw-vehicle'], label: 'WH40K.Sheet.DeathwatchVehicle' },
     { sheet: ImperiumMaledictumCraftSheet, types: ['im-terracraft', 'im-vehicle'], label: 'WH40K.Sheet.ImperiumMaledictumVehicle' },
-    // Voidcraft (RT only for now), also covering legacy `rt-starship` and `starship`,
-    // which have its data model.
-    { sheet: RogueTraderVoidcraftSheet, types: ['rt-voidcraft', 'rt-starship', 'starship'], label: 'WH40K.Sheet.RogueTraderStarship' },
+    // Voidcraft (RT only for now), also covering the legacy types it replaced and
+    // `starship`, which have its data model.
+    {
+        sheet: RogueTraderVoidcraftSheet,
+        types: ['rt-voidcraft', ...legacyTypesReplacedBy('rt-voidcraft'), 'starship'],
+        label: 'WH40K.Sheet.RogueTraderStarship',
+    },
     // The generic craft and voidcraft types, made without a line: the base sheets,
     // which read the line from the actor's own gameSystem.
     { sheet: CraftActorSheet, types: ['terracraft', 'aircraft', 'watercraft'], label: 'WH40K.Sheet.Craft' },

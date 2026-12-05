@@ -12,25 +12,22 @@
  */
 
 import { WH40K } from '../../config.ts';
-import { SKILL_DEFINITIONS } from '../../data/shared/skill-definitions.ts';
+import { skillCatalogKeys, skillCatalogLabel } from '../../helpers/skill-classification.ts';
 import { type FormObject, type FormValue, isFormObject, isFormValue } from './reference-list-edits.ts';
 
 /** The keys of a registry a map row may hold. */
 export function schemaMapKeys(listName: string): readonly string[] {
     if (listName === 'characteristics') return Object.keys(WH40K.characteristics);
-    if (listName === 'skills') return Object.keys(SKILL_DEFINITIONS);
+    if (listName === 'skills') return skillCatalogKeys();
     return [];
 }
 
 /** A characteristic's or skill's own label for a map key; null for any other map. */
 export function schemaMapLabel(mapPath: string, key: string): string | null {
-    const labels: Array<[string, { label: string }]> = mapPath.endsWith('characteristics')
-        ? Object.entries(WH40K.characteristics)
-        : mapPath.endsWith('skills')
-        ? Object.entries(SKILL_DEFINITIONS)
-        : [];
-    const entry = labels.find(([registryKey]) => registryKey === key);
-    return entry === undefined ? null : game.i18n.localize(entry[1].label);
+    let label: string | undefined;
+    if (mapPath.endsWith('characteristics')) label = Object.entries(WH40K.characteristics).find(([registryKey]) => registryKey === key)?.[1].label;
+    else if (mapPath.endsWith('skills')) label = skillCatalogLabel(key);
+    return label === undefined ? null : game.i18n.localize(label);
 }
 
 /**
@@ -59,6 +56,30 @@ export function applyJsonFields(system: FormObject, form: HTMLFormElement): stri
         }
     }
     return invalid;
+}
+
+/**
+ * Write each checkbox group (`data-checkbox-group` inputs sharing one `system.` name)
+ * back as the list of its checked values. Foundry's form data gives a value for each
+ * checked box and null for each unchecked one, which a list of strings rejects; an
+ * empty group writes an empty list.
+ */
+export function applyCheckboxGroups(system: FormObject, form: HTMLFormElement): void {
+    const groups = new Map<string, string[]>();
+    for (const box of form.querySelectorAll<HTMLInputElement>('input[type="checkbox"][data-checkbox-group][name^="system."]')) {
+        if (box.disabled) continue;
+        const checked = groups.get(box.name) ?? [];
+        if (box.checked) checked.push(box.value);
+        groups.set(box.name, checked);
+    }
+    for (const [name, values] of groups) {
+        const segments = name.split('.').slice(1);
+        const key = segments.pop();
+        if (key === undefined) continue;
+        let parent: FormValue = system;
+        for (const segment of segments) parent = isFormObject(parent) ? parent[segment] : undefined;
+        if (isFormObject(parent)) parent[key] = values;
+    }
 }
 
 /** Whether a shared row named `rowName` duplicates one of the sheet's own control names. */

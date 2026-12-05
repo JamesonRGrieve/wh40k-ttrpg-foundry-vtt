@@ -19,7 +19,7 @@ import { readRepoFile } from './lib/repo-file.ts';
 const SHEET_FLAGS: Record<string, ReadonlyArray<keyof CharacterSheetCapabilities>> = {
     dh1: [],
     dh2: ['influenceResources', 'subtletyPool', 'shockAndPinning', 'daemonologyRituals'],
-    rt: [],
+    rt: ['dynastyTab'],
     bc: ['blackCrusadePanels'],
     dw: ['deathwatchPanels'],
     ow: ['onlyWarPanels'],

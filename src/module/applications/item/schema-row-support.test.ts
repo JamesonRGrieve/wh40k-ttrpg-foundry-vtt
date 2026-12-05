@@ -3,7 +3,38 @@
  * field editable, so a record made in play works like a compendium one).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyJsonFields, dropDuplicateSchemaRows, duplicatesOwnControl, schemaMapKeys } from './schema-row-support.ts';
+import type { FormObject } from './reference-list-edits.ts';
+import { applyCheckboxGroups, applyJsonFields, dropDuplicateSchemaRows, duplicatesOwnControl, schemaMapKeys } from './schema-row-support.ts';
+
+describe('a checkbox group submits the list of its checked values', () => {
+    function formWith(checked: string[]): HTMLFormElement {
+        const form = document.createElement('form');
+        form.innerHTML = ['Attack', 'Concentration', 'Movement']
+            .map((word) => `<input type="checkbox" name="system.subtype" value="${word}" data-checkbox-group ${checked.includes(word) ? 'checked' : ''} />`)
+            .join('');
+        return form;
+    }
+
+    it('replaces the form data (a value or null per box) with the checked values', () => {
+        const system: FormObject = { subtype: ['Attack', null, 'Movement'] };
+        applyCheckboxGroups(system, formWith(['Attack', 'Movement']));
+        expect(system['subtype']).toEqual(['Attack', 'Movement']);
+    });
+
+    it('writes an empty list when no box is checked', () => {
+        const system: FormObject = { subtype: [null, null, null] };
+        applyCheckboxGroups(system, formWith([]));
+        expect(system['subtype']).toEqual([]);
+    });
+
+    it('leaves a checkbox without the group marker alone', () => {
+        const form = document.createElement('form');
+        form.innerHTML = '<input type="checkbox" name="system.sustained" checked />';
+        const system: FormObject = { sustained: true };
+        applyCheckboxGroups(system, form);
+        expect(system['sustained']).toBe(true);
+    });
+});
 
 beforeEach(() => {
     vi.stubGlobal('game', { i18n: { localize: (key: string): string => key } });

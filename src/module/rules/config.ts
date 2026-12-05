@@ -1,4 +1,5 @@
 import { WH40K as WH40K_BASE } from '../config.ts';
+import { PSYCHIC_SUBTYPE_LABELS } from '../data/item/psychic-subtype.ts';
 
 type OriginPathStep = {
     key: string;
@@ -70,8 +71,7 @@ WH40K['combat'] = {
     psychic_attacks: ['Psychic Bolt', 'Psychic Blast', 'Psychic Barrage', 'Psychic Storm'],
     damage_types: ['Energy', 'Impact', 'Rending', 'Explosive'],
     action_speeds: ['N/A', 'Free Action', 'Half Action', 'Full Action', '2 Full Actions', '3 Full Actions', 'Special'],
-    sustained_speeds: ['No', 'Free Action', 'Half Action', 'Full Action'],
-    psychic_subtypes: ['Concentration', 'Attack', 'Attack, Concentration'],
+    psychic_subtypes: PSYCHIC_SUBTYPE_LABELS,
     weapon_class: ['Pistol', 'Basic', 'Heavy', 'Thrown', 'Melee'],
     weapon_type: [
         'Bolt',
@@ -123,15 +123,3 @@ WH40K.ui = {
     },
     expanded: [],
 };
-
-export function toggleUIExpanded(name: string): void {
-    // eslint-disable-next-line no-restricted-syntax -- boundary: CONFIG.wh40k is untyped in Foundry's global CONFIG; cast to known shape is required
-    (CONFIG.wh40k as unknown as Wh40KRulesConfig).ui.toggleExpanded(name);
-}
-
-export function fieldMatch(val1: string, val2: string): boolean {
-    if (!val1 || !val2) return false;
-    const one = val1.replace(/\s/g, '');
-    const two = val2.replace(/\s/g, '');
-    return one.toUpperCase() === two.toUpperCase();
-}

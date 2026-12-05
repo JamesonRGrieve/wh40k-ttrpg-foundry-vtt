@@ -150,6 +150,7 @@ export class OWSystemConfig extends AptitudeBasedSystemConfig {
         deathwatchPanels: false,
         onlyWarPanels: true,
         imperiumStatBlock: false,
+        dynastyTab: false,
     };
     readonly usesMalignancyTest = true;
     readonly maleficCorruptionOnManifest = false;

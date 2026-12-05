@@ -94,6 +94,7 @@ export class BCSystemConfig extends AptitudeBasedSystemConfig {
         deathwatchPanels: false,
         onlyWarPanels: false,
         imperiumStatBlock: false,
+        dynastyTab: false,
     };
     readonly usesMalignancyTest = false;
     readonly maleficCorruptionOnManifest = false;

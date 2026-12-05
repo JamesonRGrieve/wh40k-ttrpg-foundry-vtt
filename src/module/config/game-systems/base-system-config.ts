@@ -185,6 +185,7 @@ const NO_SHEET_CAPABILITIES: CharacterSheetCapabilities = Object.freeze({
     deathwatchPanels: false,
     onlyWarPanels: false,
     imperiumStatBlock: false,
+    dynastyTab: false,
 });
 
 /** Whether `user` is a GM; false where there is no user yet (a headless test or a story). */

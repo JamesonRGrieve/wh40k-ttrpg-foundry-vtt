@@ -10,6 +10,7 @@ import { initializeStoryHandlebars } from '../../../../stories/template-support'
 import { captureActionClicks, renderSheet } from '../../../../stories/test-helpers';
 import templateSrc from '../../../templates/item/item-psychic-power-sheet.hbs?raw';
 import { PSYCHIC_DISCIPLINE_CHOICES, psychicDisciplineOptions } from '../../data/item/psychic-discipline';
+import { PSYCHIC_SUBTYPE_LABELS } from '../../data/item/psychic-subtype';
 import { attackSpecialItemFromQuality } from '../../rules/attack-specials';
 import { PSYCHIC_POWER_EXTRA_LAYOUT } from './schema-sheet-layouts.ts';
 
@@ -26,6 +27,8 @@ interface PsychicPowerCtx {
     tabs: Record<string, { id: string; tab: string; group: string; active: boolean; cssClass: string }>;
     /** The container sheet's nested items: the power's attack specials. */
     nestedItems?: NestedSpecial[];
+    /** The rules config the sheet reads its option lists from. */
+    dh: { combat: { psychic_subtypes: typeof PSYCHIC_SUBTYPE_LABELS } };
 }
 
 /** A nested attack special as the template reads it. */
@@ -48,7 +51,7 @@ function makeCtx(overrides: Partial<PsychicPowerCtx> = {}): PsychicPowerCtx {
             // The DataModel getters the template reads (#659), as they resolve for 'biomancy'.
             disciplineLabel: 'Biomancy',
             disciplineOptions: psychicDisciplineOptions('biomancy'),
-            subtype: 'Attack',
+            subtype: ['Attack', 'Concentration'],
             action: 'Half',
             focus: 'Willpower',
             range: '20m',
@@ -67,6 +70,7 @@ function makeCtx(overrides: Partial<PsychicPowerCtx> = {}): PsychicPowerCtx {
         inEditMode: false,
         editable: true,
         effects: [],
+        dh: { combat: { psychic_subtypes: PSYCHIC_SUBTYPE_LABELS } },
         tabs: {
             details: { id: 'details', tab: 'details', group: 'primary', active: true, cssClass: 'active' },
             description: { id: 'description', tab: 'description', group: 'primary', active: false, cssClass: '' },
@@ -90,6 +94,19 @@ export const RendersPowerName: Story = {
     play: ({ canvasElement }) => {
         const storyCanvas = within(canvasElement);
         void expect(storyCanvas.getByDisplayValue('Smite')).toBeTruthy();
+    },
+};
+
+// The printed action subtypes (`system.subtype`, a list) show as one line in the
+// header, and edit as one checkbox per subtype with the stored ones checked.
+export const SubtypesShownAndEditable: Story = {
+    render: () => renderSheet(templateSrc, makeCtx({ inEditMode: true })),
+    play: ({ canvasElement }) => {
+        const storyCanvas = within(canvasElement);
+        void expect(storyCanvas.getAllByText('Attack, Concentration').length).toBeGreaterThan(0);
+        const boxes = Array.from(canvasElement.querySelectorAll<HTMLInputElement>('input[name="system.subtype"][data-checkbox-group]'));
+        void expect(boxes.map((b) => b.value)).toEqual(Object.keys(PSYCHIC_SUBTYPE_LABELS));
+        void expect(boxes.filter((b) => b.checked).map((b) => b.value)).toEqual(['Attack', 'Concentration']);
     },
 };
 
