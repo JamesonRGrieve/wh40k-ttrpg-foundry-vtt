@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { type CachedModificationModifiers, cacheModificationModifiers } from '../../src/module/rules/weapon-modification.ts';
 import { bootFoundryOnce, type FoundryRuntime } from './lib/boot';
 import { createActor, createItem } from './lib/fixtures';
 import { requireOrSkip } from './lib/has-foundry';
@@ -21,16 +22,7 @@ interface ToObjectActor {
     toObject?: () => object;
 }
 
-interface WeaponModifierBlock {
-    damage: number;
-    penetration: number;
-    toHit: number;
-    range: number;
-    rangeMultiplier: number;
-    clip: number;
-    rateOfFire: { single: number; semi: number; full: number };
-    weight: number;
-}
+type WeaponModifierBlock = CachedModificationModifiers;
 
 interface ModdedWeapon {
     system: {
@@ -102,17 +94,10 @@ describe.skipIf(skipAll)('document lifecycle (Tier A)', () => {
             },
         })) as ModdedWeapon;
 
-        // The whole cached block since #740: clip, range multiplier and rate of fire too.
-        const zeroed: WeaponModifierBlock = {
-            damage: 0,
-            penetration: 0,
-            toHit: 0,
-            range: 0,
-            rangeMultiplier: 1,
-            clip: 0,
-            rateOfFire: { single: 0, semi: 0, full: 0 },
-            weight: 0,
-        };
+        // The whole neutral cached block, taken from the rules so the test follows
+        // every field the block gains (#740 clip and rate of fire; the multipliers,
+        // conditional to-hit and quality lists that came after).
+        const zeroed: WeaponModifierBlock = cacheModificationModifiers(undefined);
         const cached = item.system.modifications[0]?.cachedModifiers;
         expect(cached).toBeDefined();
         expect(cached).toEqual(zeroed);
