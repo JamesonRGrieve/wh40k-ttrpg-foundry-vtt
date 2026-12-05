@@ -246,4 +246,28 @@ describe('alternative careers (DH1): taken from a rank, they replace the career 
         expect(dh1.getCharacteristicAdvanceCost(taken, 'intelligence', 1)).toEqual({ cost: 250, tier: 'intermediate' });
         expect(dh1.getCharacteristicAdvanceCost(adept(2), 'weaponSkill', 0)).toEqual({ cost: 500, tier: 'simple' });
     });
+    /**
+     * Playtest 2026-12-04: a Factor of the Lathes made at creation, before the builder
+     * left alternative careers out, recorded the alternative itself as its career. No
+     * table carries that key, so every characteristic advance read as blocked.
+     */
+    const recordedAs = (career: string, rank: number): SystemConfigActor => ({
+        system: { originPath: { career }, rankOverride: rank },
+        items: { some: () => false },
+    });
+
+    it('reads a career recorded as an alternative as its host career with the alternative taken', () => {
+        setCareerAdvancementsForTesting({ adept: PSYKER_HOST }, 'dh1');
+        const calix = recordedAs('Templar Calix', 3);
+        expect(dh1.getCharacteristicAdvanceCost(calix, 'weaponSkill', 0)).toEqual({ cost: 100, tier: 'simple' });
+        expect(dh1.getCharacteristicAdvanceCost(calix, 'intelligence', 0)).toEqual({ cost: 100, tier: 'simple' });
+        expect(dh1.getAvailableAdvances(calix).map((a) => a.name)).toEqual(['Literacy', 'Dodge', 'Parry']);
+        expect(dh1.currentAlternativeCareer(calix)).toEqual({ name: 'Templar Calix', rank: 2 });
+        expect(dh1.alternativeCareers(calix)).toEqual([]);
+    });
+
+    it('resolves no host for an alternative that several careers offer', () => {
+        setCareerAdvancementsForTesting({ adept: PSYKER_HOST, guardsman: { ...GUARDSMAN, ALTERNATIVES: [CALIX] } }, 'dh1');
+        expect(dh1.getCharacteristicAdvanceCost(recordedAs('Templar Calix', 2), 'weaponSkill', 0)).toBeNull();
+    });
 });
