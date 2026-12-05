@@ -5,7 +5,50 @@
  * not have is skipped, so one NPC layout serves every line, the Imperium
  * Maledictum NPC's own fields included.
  */
-import type { SchemaSheetLayout } from '../item/schema-sheet-layout.ts';
+import type { SchemaSheetLayout, SchemaSheetSection } from '../item/schema-sheet-layout.ts';
+
+/**
+ * Every actor's token: its footprint in grid squares, and its portrait variants with
+ * the circular bust each one is masked to (`tokenFrame`, centre and zoom as fractions).
+ */
+const TOKEN_SECTION: SchemaSheetSection = {
+    key: 'token',
+    icon: 'fa-chess-pawn',
+    labelPrefix: 'WH40K.ActorFields.Token',
+    paths: [
+        'footprint.length',
+        'footprint.width',
+        'portraits.variants[].img',
+        'portraits.variants[].tokenFrame.cx',
+        'portraits.variants[].tokenFrame.cy',
+        'portraits.variants[].tokenFrame.zoom',
+    ],
+};
+
+/** The nine profile characteristics an animate craft (a Dreadnought, a daemon-engine) may carry. */
+const CRAFT_PROFILE_KEYS = [
+    'weaponSkill',
+    'ballisticSkill',
+    'strength',
+    'toughness',
+    'agility',
+    'intelligence',
+    'perception',
+    'willpower',
+    'fellowship',
+] as const;
+
+/** A craft's and a voidcraft's shared classification: availability, sub-faction, size wording, the lines it shows in, and its weapon hardpoints. */
+const CRAFT_CLASS_PATHS = [
+    'availability',
+    'subfaction',
+    'sizeDescriptor',
+    'gameSystems[]',
+    'hardpoints[].id',
+    'hardpoints[].label',
+    'hardpoints[].capacity',
+    'hardpoints[].accepts[]',
+] as const;
 
 /**
  * A character's elective aptitudes (the swaps for doubled origin aptitudes,
@@ -15,7 +58,25 @@ import type { SchemaSheetLayout } from '../item/schema-sheet-layout.ts';
 export const CHARACTER_EXTRA_LAYOUT: SchemaSheetLayout = {
     type: 'character',
     labelPrefix: 'WH40K.ActorFields.Character',
-    sections: [{ key: 'record', icon: 'fa-dna', paths: ['electiveAptitudes[]', 'mutations'] }],
+    sections: [
+        { key: 'record', icon: 'fa-dna', paths: ['rankOverride', 'aptitudes[]', 'electiveAptitudes[]', 'mutations', 'skills{skills}.notes'] },
+        {
+            key: 'condition',
+            icon: 'fa-heart-pulse',
+            paths: ['fatigue.max', 'initiative.characteristic', 'initiative.base', 'subtlety.value', 'subtlety.max', 'hands', 'psy.defaultPR', 'psy.cost'],
+        },
+        // The regiment's chosen Standard Kit, which nothing else writes.
+        { key: 'regiment', icon: 'fa-flag', gameSystems: ['ow'], paths: ['regimentKit[].id', 'regimentKit[].cost'] },
+        // The colony's kind; the growth dialog keeps its characteristics and last tick.
+        {
+            key: 'colony',
+            icon: 'fa-city',
+            gameSystems: ['rt'],
+            paths: ['rogueTrader.colony.type'],
+            choiceLabels: { 'rogueTrader.colony.type': 'WH40K.RT.Colony.Type' },
+        },
+        TOKEN_SECTION,
+    ],
 };
 
 export const NPC_EXTRA_LAYOUT: SchemaSheetLayout = {
@@ -29,6 +90,7 @@ export const NPC_EXTRA_LAYOUT: SchemaSheetLayout = {
             paths: [
                 'species',
                 'encounter',
+                'speed',
                 'resolve.value',
                 'resolve.max',
                 'criticalWounds.value',
@@ -56,21 +118,111 @@ export const NPC_EXTRA_LAYOUT: SchemaSheetLayout = {
             ],
             choiceLabels: { 'customStats.characteristics': 'WH40K.Characteristic' },
         },
-        { key: 'npc', icon: 'fa-user-secret', paths: ['isReinforcement', 'primaryUse', 'movementManual', 'template', 'specialAbilities'] },
+        {
+            key: 'npc',
+            icon: 'fa-user-secret',
+            paths: ['isReinforcement', 'primaryUse', 'movementManual', 'template', 'specialAbilities', 'description', 'aptitudes[]'],
+        },
+        {
+            key: 'reinforcement',
+            icon: 'fa-people-arrows',
+            paths: [
+                'reinforcement.influenceCost',
+                'reinforcement.influenceMinimum',
+                'reinforcement.caller.skill',
+                'reinforcement.caller.specialization',
+                'reinforcement.caller.rank',
+                'reinforcement.caller.corruption',
+                'reinforcement.peerDiscount.peer',
+                'reinforcement.peerDiscount.amount',
+            ],
+        },
+        {
+            key: 'disposition',
+            icon: 'fa-comments',
+            paths: ['charm', 'command', 'deceive', 'inquiry', 'intimidate', 'scrutiny'].flatMap((skill) =>
+                ['basis', 'effect', 'modifier'].map((part) => `disposition.personality.skills.${skill}.${part}`),
+            ),
+        },
+        {
+            key: 'combat',
+            icon: 'fa-crosshairs',
+            paths: [
+                'initiative.characteristic',
+                'initiative.base',
+                'horde.sizeKeyword',
+                'horde.tierDescriptor',
+                'horde.traits[]',
+                'weapons.simple[].name',
+                'weapons.simple[].class',
+                'weapons.simple[].range',
+                'weapons.simple[].rof',
+                'weapons.simple[].damage',
+                'weapons.simple[].pen',
+                'weapons.simple[].clip',
+                'weapons.simple[].reload',
+                'weapons.simple[].special',
+                'equipment[].name',
+                'equipment[].quantity',
+            ],
+            choiceLabels: { 'weapons.simple.class': 'WH40K.WeaponClass' },
+        },
+        TOKEN_SECTION,
     ],
 };
 
 export const CRAFT_EXTRA_LAYOUT: SchemaSheetLayout = {
     type: 'terracraft',
     labelPrefix: 'WH40K.ActorFields.Craft',
-    sections: [{ key: 'craft', icon: 'fa-truck', paths: ['vehicleClass', 'traitsText'], choiceLabels: { vehicleClass: 'WH40K.VehicleClass' } }],
+    sections: [
+        {
+            key: 'craft',
+            icon: 'fa-truck',
+            paths: [
+                'vehicleClass',
+                'traitsText',
+                ...CRAFT_CLASS_PATHS,
+                'integrity.max',
+                'draught',
+                'speed.band',
+                'speed.notes',
+                'armour.front.descriptor',
+                'armour.side.descriptor',
+                'armour.rear.descriptor',
+            ],
+            choiceLabels: { vehicleClass: 'WH40K.VehicleClass' },
+        },
+        {
+            // Where each profile characteristic comes from: the chassis, the crewing pilot, or not applicable (a Dreadnought's Toughness).
+            key: 'profile',
+            icon: 'fa-robot',
+            paths: CRAFT_PROFILE_KEYS.map((key) => `characteristics.${key}.source`),
+            choiceLabels: Object.fromEntries(
+                CRAFT_PROFILE_KEYS.map((key) => [`characteristics.${key}.source`, 'WH40K.ActorFields.Craft.CharacteristicSource']),
+            ),
+        },
+        TOKEN_SECTION,
+    ],
 };
 
 export const VOIDCRAFT_EXTRA_LAYOUT: SchemaSheetLayout = {
     type: 'voidcraft',
     labelPrefix: 'WH40K.ActorFields.Voidcraft',
     sections: [
-        { key: 'hull', icon: 'fa-rocket', paths: ['mass', 'acceleration', 'complement', 'traitsText'] },
+        {
+            key: 'hull',
+            icon: 'fa-rocket',
+            paths: ['mass', 'acceleration', 'complement', 'traitsText', 'locomotion', 'specialRules', 'shipPoints.budget', ...CRAFT_CLASS_PATHS],
+            choiceLabels: { locomotion: 'WH40K.Vehicle.LocomotionType' },
+        },
         { key: 'components', icon: 'fa-cogs', paths: ['components[].slot', 'components[].itemUuid', 'components[].sp'] },
+        TOKEN_SECTION,
     ],
+};
+
+/** A loot pile's token. */
+export const LOOT_EXTRA_LAYOUT: SchemaSheetLayout = {
+    type: 'loot',
+    labelPrefix: 'WH40K.ActorFields.Loot',
+    sections: [TOKEN_SECTION],
 };

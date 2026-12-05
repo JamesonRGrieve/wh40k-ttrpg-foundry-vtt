@@ -502,6 +502,11 @@ export class ConventionalCraftData extends VehicleData {
     override prepareBaseData(): void {
         super.prepareBaseData();
 
+        // A line-typed craft (`dh1-terracraft`, `rt-voidcraft`) belongs to its line,
+        // as a line-typed character does; only a generic craft keeps the line it stores.
+        const line = (this.constructor as { gameSystem?: string }).gameSystem;
+        if (line !== undefined) this.gameSystem = line as VehicleData['gameSystem'];
+
         // Ensure integrity.value doesn't exceed max
         if (this.integrity.value > this.integrity.max) {
             this.integrity.value = this.integrity.max;

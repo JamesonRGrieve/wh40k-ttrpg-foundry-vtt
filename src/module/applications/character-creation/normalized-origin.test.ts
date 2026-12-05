@@ -98,7 +98,7 @@ describe('normalizeOrigin officialLines — flattened-source fallback (#295)', (
 });
 
 describe('normalizeOrigin alternativeCareer (playtest: "Becoming a …" careers listed at the Career step)', () => {
-    const career = (alternativeTo: object | null): object => ({
+    const career = (alternativeTo: object | null): Parameters<typeof normalizeOrigin>[0] => ({
         name: 'Templar Calix',
         type: 'originPath',
         system: { step: 'career', careerAdvancement: { ranks: [], alternativeTo } },

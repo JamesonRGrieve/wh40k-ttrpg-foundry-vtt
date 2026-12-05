@@ -79,6 +79,17 @@
         </div>
 
         <div class="tw-flex tw-flex-col tw-gap-1">
+          <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-opacity-80">{{localize "WH40K.ItemSheet.Gift.RiderSkills"}}</span>
+          {{#if ../inEditMode}}
+          <textarea data-schema-json name="{{this.skillsPath}}" rows="3" aria-label="{{localize 'WH40K.ItemSheet.Gift.RiderSkills'}}" placeholder="{{localize 'WH40K.ItemSheet.Gift.RiderSkillsHint'}}" class="tw-w-full tw-px-2 tw-py-1 tw-rounded-sm tw-text-sm tw-font-mono">{{this.skillsJson}}</textarea>
+          {{else}}
+          <div class="tw-flex tw-flex-wrap tw-gap-2 tw-text-sm">
+            {{#each this.skillDeltas}}<span>{{this.key}} {{this.value}}</span>{{else}}<span class="tw-italic tw-opacity-70">{{localize "WH40K.ItemSheet.Gift.NoSkillModifiers"}}</span>{{/each}}
+          </div>
+          {{/if}}
+        </div>
+
+        <div class="tw-flex tw-flex-col tw-gap-1">
           <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-opacity-80">{{localize "WH40K.ItemSheet.Gift.RiderGrants"}}</span>
           {{> systems/wh40k-rpg/templates/item/partial/reference-list.hbs ref=this.grants inEditMode=../inEditMode}}
         </div>

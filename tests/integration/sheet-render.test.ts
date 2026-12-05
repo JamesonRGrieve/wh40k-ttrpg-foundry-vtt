@@ -29,6 +29,15 @@ describe.skipIf(skipAll)('sheet render (Tier A)', () => {
         expect(actor).toBeDefined();
     });
 
+    it('registers a system sheet for every actor type, so none opens on the bare fallback', async () => {
+        // Read from the table hooks-manager registers: under V14 registrations reach
+        // CONFIG.Actor.sheetClasses only once the game is set up, which this tier never is.
+        const { ACTOR_SHEETS } = await import('../../src/module/applications/actor/actor-sheet-registry');
+        const cfg = runtime.CONFIG as FoundryConfigSurface;
+        const registered = new Set(ACTOR_SHEETS.flatMap((entry) => entry.types));
+        expect(Object.keys(cfg.Actor?.dataModels ?? {}).filter((type) => !registered.has(type))).toEqual([]);
+    });
+
     it('registers a DataModel for every declared actor type', () => {
         const cfg = runtime.CONFIG as FoundryConfigSurface;
         const models = cfg.Actor?.dataModels;

@@ -515,8 +515,14 @@ export default class BaseActorSheet extends BaseActorSheetBase {
         const layout = (this.constructor as typeof BaseActorSheet).SCHEMA_LAYOUT;
         if (layout === null) return;
         const stored = this.actor.system._source;
-        const sections = buildSchemaSections(layout, this.actor.system.schema, isFormValue(stored) ? stored : undefined, (mapPath, key) =>
-            this.schemaMapLabel(mapPath, key),
+        // A section for some lines only shows on an actor of one of them.
+        const line = this.actor.system.gameSystem;
+        const lineSections = layout.sections.filter((section) => section.gameSystems === undefined || section.gameSystems.includes(line));
+        const sections = buildSchemaSections(
+            { ...layout, sections: lineSections },
+            this.actor.system.schema,
+            isFormValue(stored) ? stored : undefined,
+            (mapPath, key) => this.schemaMapLabel(mapPath, key),
         );
         // Actor sheets have no item-style edit mode (`inEditMode` is never set on
         // them), so a row live only in edit mode could never be edited: an NPC's

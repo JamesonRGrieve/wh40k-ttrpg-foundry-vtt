@@ -20,7 +20,11 @@ export interface SchemaSheetSection {
     readonly key: string;
     /** Font Awesome icon class for the heading (`fa-bolt`). */
     readonly icon: string;
-    /** Leaf paths into `system`, in display order. */
+    /**
+     * Leaf paths into `system`, in display order: `a.b` for a field, `list[]` /
+     * `list[].sub` for a list, `map{keySource}` for a keyed map of numbers, and
+     * `map{keySource}.sub` for one field of each key's record (a skill's notes).
+     */
     readonly paths: readonly string[];
     /** Label prefix for a section shared by several types; defaults to the layout's. */
     readonly labelPrefix?: string;
@@ -37,6 +41,12 @@ export interface SchemaSheetSection {
      * play, as the generic sheet let them before #731).
      */
     readonly inPlay?: boolean;
+    /**
+     * The game lines the section belongs to, when only some do: a field every
+     * character stores but only one line plays (an Only War regiment's kit, a
+     * Rogue Trader colony). Absent means every line.
+     */
+    readonly gameSystems?: readonly string[];
 }
 
 /** The layout of one item type's schema sheet. */
@@ -97,7 +107,7 @@ export interface SchemaListRow {
     readonly entries: readonly SchemaListEntry[];
 }
 
-/** One key of a map row: a number input for the value stored under that key. */
+/** One key of a map row: an input for the value stored under that key (or under its sub-field). */
 interface SchemaMapEntry {
     readonly name: string;
     /** The key's display label when the sheet resolves it (a skill's catalog name); else null. */
@@ -108,8 +118,9 @@ interface SchemaMapEntry {
 }
 
 /**
- * A keyed map of numbers (an ObjectField such as an NPC's per-characteristic
- * overrides), one input per key of another stored object: `map{keySource}`.
+ * A keyed map (an ObjectField such as an NPC's per-characteristic overrides), one
+ * input per key of another stored object: `map{keySource}`. With a sub-field
+ * (`skills{skills}.notes`) each input edits that field of its key's record.
  */
 interface SchemaMapRow {
     readonly kind: 'map';
@@ -117,6 +128,8 @@ interface SchemaMapRow {
     readonly name: string;
     readonly labelKey: string;
     readonly entries: readonly SchemaMapEntry[];
+    /** Whether the values are numbers (a number input) rather than text. */
+    readonly numeric: boolean;
 }
 
 /** Resolves a map key's display label (`(mapPath, key) => label`), or null to use the langpack key. */
@@ -145,7 +158,7 @@ function sectionLabelKey(layout: SchemaSheetLayout, section: SchemaSheetSection)
 function keyPath(path: string): string {
     return path
         .replaceAll('[]', '')
-        .replace(/\{[^}]*\}$/, '')
+        .replace(/\{[^}]*\}/g, '')
         .split('.')
         .map((segment) => (segment === 'label' || segment === 'choices' ? `${segment}Field` : segment))
         .join('.');
@@ -275,11 +288,13 @@ interface RowContext {
 function buildRows(ctx: RowContext, paths: readonly string[], node: SchemaNode, value: FormValue, namePrefix: string, labelPrefix: string): SchemaRow[] {
     const rows: SchemaRow[] = [];
     const lists = new Map<string, string[]>();
-    const order: Array<{ kind: 'input' | 'list'; path: string } | { kind: 'map'; path: string; keySource: string }> = [];
+    const order: Array<{ kind: 'input' | 'list'; path: string } | { kind: 'map'; path: string; keySource: string; sub: string }> = [];
     for (const path of paths) {
+        // A map: `map{keySource}`, or `map{keySource}.sub` for one field of each key's record.
         const brace = path.indexOf('{');
-        if (brace > 0 && path.endsWith('}')) {
-            order.push({ kind: 'map', path: path.slice(0, brace), keySource: path.slice(brace + 1, -1) });
+        const close = path.indexOf('}');
+        if (brace > 0 && close > brace && (close === path.length - 1 || path.charAt(close + 1) === '.')) {
+            order.push({ kind: 'map', path: path.slice(0, brace), keySource: path.slice(brace + 1, close), sub: path.slice(close + 2) });
             continue;
         }
         const marker = path.indexOf('[]');
@@ -317,16 +332,18 @@ function buildRows(ctx: RowContext, paths: readonly string[], node: SchemaNode, 
         if (field === undefined) continue;
         const labelPath = `${labelPrefix}${item.path}`;
         if (item.kind === 'map') {
+            const suffix = item.sub === '' ? '' : `.${item.sub}`;
             rows.push({
                 kind: 'map',
                 name: `${namePrefix}.${item.path}`,
-                labelKey: fieldLabelKey(layout, section, labelPath),
+                labelKey: fieldLabelKey(layout, section, `${labelPath}${suffix}`),
                 entries: mapKeysFor(ctx, item.keySource).map((key) => ({
-                    name: `${namePrefix}.${item.path}.${key}`,
+                    name: `${namePrefix}.${item.path}.${key}${suffix}`,
                     label: ctx.mapLabel(labelPath, key),
                     labelKey: choiceLabelKey(layout, section, labelPath, key),
-                    value: valueAt(value, `${item.path}.${key}`),
+                    value: valueAt(value, `${item.path}.${key}${suffix}`),
                 })),
+                numeric: item.sub === '' || mapSubField(field, item.sub)?.constructor.name === 'NumberField',
             });
             continue;
         }
@@ -347,6 +364,13 @@ function buildRows(ctx: RowContext, paths: readonly string[], node: SchemaNode, 
         rows.push({ kind: 'list', name: listName, labelKey: fieldLabelKey(layout, section, labelPath), entries });
     }
     return rows;
+}
+
+/** The schema of a map's sub-field, read off any key's record (every key has the same shape). */
+function mapSubField(map: SchemaNode, sub: string): SchemaNode | undefined {
+    return Object.values(map.fields ?? {})
+        .map((record) => schemaNodeAt(record, sub))
+        .find((node) => node !== undefined);
 }
 
 /**

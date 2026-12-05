@@ -11,35 +11,7 @@ import { DHBasicActionManager } from './actions/basic-action-manager.ts';
 import { DHCombatActionManager } from './actions/combat-action-manager.ts';
 import { clearComradeFearAtCombatEnd } from './actions/ow-comrade-actions.ts';
 import { DHTargetedActionManager } from './actions/targeted-action-manager.ts';
-import {
-    // Player sheets (default for {system}-character)
-    DarkHeresy1PlayerSheet,
-    DarkHeresy2PlayerSheet,
-    RogueTraderPlayerSheet,
-    BlackCrusadePlayerSheet,
-    OnlyWarPlayerSheet,
-    DeathwatchPlayerSheet,
-    ImperiumMaledictumPlayerSheet,
-    // NPC sheets (default for {system}-npc)
-    DarkHeresy1NPCSheet,
-    DarkHeresy2NPCSheet,
-    RogueTraderNPCSheet,
-    BlackCrusadeNPCSheet,
-    OnlyWarNPCSheet,
-    DeathwatchNPCSheet,
-    ImperiumMaledictumNPCSheet,
-    // Craft sheets (default for {system}-terracraft/aircraft/watercraft)
-    DarkHeresy1CraftSheet,
-    DarkHeresy2CraftSheet,
-    RogueTraderCraftSheet,
-    BlackCrusadeCraftSheet,
-    OnlyWarCraftSheet,
-    DeathwatchCraftSheet,
-    ImperiumMaledictumCraftSheet,
-    // Voidcraft sheet (default for rt-voidcraft)
-    RogueTraderVoidcraftSheet,
-} from './applications/actor/game-system-sheets.ts';
-import LootActorSheet from './applications/actor/loot-sheet.ts';
+import { ACTOR_SHEETS } from './applications/actor/actor-sheet-registry.ts';
 import * as characterCreation from './applications/character-creation/_module.ts';
 import { CogitatorConsole } from './applications/cogitator/cogitator-console.ts';
 import { CogitatorTerminal, type CogitatorTerminalOptions } from './applications/cogitator/cogitator-terminal.ts';
@@ -1341,53 +1313,9 @@ export class HooksManager {
             DocumentSheetConfig.unregisterSheet(Actor, 'core', actorSheetV2 as Parameters<typeof DocumentSheetConfig.unregisterSheet>[2]);
         }
 
-        // Per-type sheet registration — table-driven (#308). Each concrete type
-        // gets exactly one default sheet; the descriptor tables preserve the
-        // original registration ORDER and the legacy-type aliases verbatim.
-        // Sheet choice must not diverge from type.
-        type SheetReg = { sheet: Parameters<typeof DocumentSheetConfig.registerSheet>[2]; types?: string[]; label: string };
-
-        const ACTOR_SHEETS: SheetReg[] = [
-            // Per-system default PC sheets. `character` is also the legacy/generic
-            // fallback type (see CONFIG.Actor.dataModels above, which already maps it
-            // to DH2CharacterData) — without it here, a `character`-typed actor has a
-            // data model but no registered sheet, so it silently rendered with only a
-            // bare core fallback (name only, no fields). Craft sheets already handle
-            // their legacy aliases this way (see DarkHeresy2CraftSheet below); PC/NPC
-            // sheets did not, which was the actual gap, not the craft sheets being
-            // special-cased.
-            { sheet: DarkHeresy2PlayerSheet, types: ['dh2-character', 'character'], label: 'WH40K.Sheet.DarkHeresy2' },
-            { sheet: DarkHeresy1PlayerSheet, types: ['dh1-character'], label: 'WH40K.Sheet.DarkHeresy1' },
-            { sheet: RogueTraderPlayerSheet, types: ['rt-character'], label: 'WH40K.Sheet.RogueTrader' },
-            { sheet: BlackCrusadePlayerSheet, types: ['bc-character'], label: 'WH40K.Sheet.BlackCrusade' },
-            { sheet: OnlyWarPlayerSheet, types: ['ow-character'], label: 'WH40K.Sheet.OnlyWar' },
-            { sheet: DeathwatchPlayerSheet, types: ['dw-character'], label: 'WH40K.Sheet.Deathwatch' },
-            { sheet: ImperiumMaledictumPlayerSheet, types: ['im-character'], label: 'WH40K.Sheet.ImperiumMaledictum' },
-            // Per-system default NPC sheets. `npc` is the same kind of legacy/generic
-            // fallback as `character` above (already mapped to DH2NPCData); same fix.
-            { sheet: DarkHeresy2NPCSheet, types: ['dh2-npc', 'npc'], label: 'WH40K.Sheet.DarkHeresy2NPC' },
-            { sheet: DarkHeresy1NPCSheet, types: ['dh1-npc'], label: 'WH40K.Sheet.DarkHeresy1NPC' },
-            { sheet: RogueTraderNPCSheet, types: ['rt-npc'], label: 'WH40K.Sheet.RogueTraderNPC' },
-            { sheet: BlackCrusadeNPCSheet, types: ['bc-npc'], label: 'WH40K.Sheet.BlackCrusadeNPC' },
-            { sheet: OnlyWarNPCSheet, types: ['ow-npc'], label: 'WH40K.Sheet.OnlyWarNPC' },
-            { sheet: DeathwatchNPCSheet, types: ['dw-npc'], label: 'WH40K.Sheet.DeathwatchNPC' },
-            { sheet: ImperiumMaledictumNPCSheet, types: ['im-npc'], label: 'WH40K.Sheet.ImperiumMaledictumNPC' },
-            // Per-system default Craft sheets — each also covers its legacy `{line}-vehicle`
-            // (+ -aircraft) type so pre-rename world actors keep rendering until migration.
-            { sheet: DarkHeresy2CraftSheet, types: ['dh2-terracraft', 'dh2-aircraft', 'dh2-vehicle'], label: 'WH40K.Sheet.DarkHeresy2Vehicle' },
-            { sheet: DarkHeresy1CraftSheet, types: ['dh1-terracraft', 'dh1-vehicle'], label: 'WH40K.Sheet.DarkHeresy1Vehicle' },
-            { sheet: RogueTraderCraftSheet, types: ['rt-terracraft', 'rt-aircraft', 'rt-vehicle'], label: 'WH40K.Sheet.RogueTraderVehicle' },
-            { sheet: BlackCrusadeCraftSheet, types: ['bc-terracraft', 'bc-vehicle'], label: 'WH40K.Sheet.BlackCrusadeVehicle' },
-            { sheet: OnlyWarCraftSheet, types: ['ow-terracraft', 'ow-aircraft', 'ow-vehicle'], label: 'WH40K.Sheet.OnlyWarVehicle' },
-            { sheet: DeathwatchCraftSheet, types: ['dw-terracraft', 'dw-aircraft', 'dw-vehicle'], label: 'WH40K.Sheet.DeathwatchVehicle' },
-            { sheet: ImperiumMaledictumCraftSheet, types: ['im-terracraft', 'im-vehicle'], label: 'WH40K.Sheet.ImperiumMaledictumVehicle' },
-            // Voidcraft (RT only for now); also covers legacy `rt-starship`
-            { sheet: RogueTraderVoidcraftSheet, types: ['rt-voidcraft', 'rt-starship'], label: 'WH40K.Sheet.RogueTraderStarship' },
-            // Loot pile (content-agnostic, all systems)
-            { sheet: LootActorSheet, types: ['loot'], label: 'WH40K.Sheet.Loot' },
-        ];
+        // Per-type sheet registration, table-driven (#308): actor-sheet-registry.ts.
         for (const { sheet, types, label } of ACTOR_SHEETS) {
-            DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, sheet, { ...(types !== undefined ? { types } : {}), makeDefault: true, label });
+            DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, sheet, { types: [...types], makeDefault: true, label });
         }
 
         // Unregister core V1 item sheet and register V2 item sheets

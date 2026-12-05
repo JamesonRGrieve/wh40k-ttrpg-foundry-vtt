@@ -115,6 +115,13 @@ describe('buildGiftPanelContext', () => {
         expect(ctx.riders[0]?.deltas).toEqual([{ abbreviation: 'S', value: '+5' }]);
     });
 
+    it('edits rider skill modifiers as JSON at their schema path and lists the non-zero ones', () => {
+        const ctx = buildGiftPanelContext({ gift: sampleGift(), characteristics, effects: [], resolveName });
+        expect(ctx.riders[0]?.skillsPath).toBe('system.gift.riders.0.skills');
+        expect(JSON.parse(ctx.riders[0]?.skillsJson ?? '{}')).toEqual({ intimidate: 10 });
+        expect(ctx.riders[0]?.skillDeltas).toEqual([{ key: 'intimidate', value: '+10' }]);
+    });
+
     it('reads a blank delta input for a characteristic the rider leaves alone', () => {
         const gift = sampleGift();
         const ctx = buildGiftPanelContext({

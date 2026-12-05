@@ -119,3 +119,48 @@ export const CareerAdvanceTableReadOnly: Story = {
         await expect(canvasElement.querySelector('[data-action="addEntry"]')).toBeNull();
     },
 };
+
+/** A character's per-skill notes: one text input per skill, named for that skill's record. */
+const notesLayout: SchemaSheetLayout = {
+    type: 'character',
+    labelPrefix: 'WH40K.ActorFields.Character',
+    sections: [{ key: 'record', icon: 'fa-dna', paths: ['skills{skills}.notes'] }],
+};
+const skillRecord = (): SchemaNode => node('SchemaField', { fields: { notes: text(), bonus: node('NumberField') } });
+const notesSchema = node('SchemaField', { fields: { skills: node('SchemaField', { fields: { dodge: skillRecord(), awareness: skillRecord() } }) } });
+const notesSource: FormValue = { skills: { dodge: { notes: 'Rolls under fire', bonus: 0 }, awareness: { notes: '', bonus: 0 } } };
+
+function renderNotes(inEditMode: boolean): HTMLFormElement {
+    const context = {
+        item: { name: 'Skill Notes', img: 'icons/svg/item-bag.svg', type: 'originPath' },
+        system: { description: { value: '' } },
+        source: {},
+        editable: true,
+        isEditable: true,
+        inEditMode,
+        tabGroups: { primary: 'details' },
+        effects: [],
+        schemaSections: buildSchemaSections(notesLayout, notesSchema, notesSource, (mapPath, key) => (mapPath === 'skills' ? key.toUpperCase() : null)),
+    };
+    return inForm(renderSheet(templateSrc, context));
+}
+
+/** Skill notes are text, one per skill, labelled by the skill's own name. */
+export const SkillNotes: Story = {
+    render: () => renderNotes(true),
+    play: async ({ canvasElement }) => {
+        const dodge = canvasElement.querySelector<HTMLInputElement>('[name="system.skills.dodge.notes"]');
+        await expect(dodge?.type).toBe('text');
+        await expect(dodge?.value).toBe('Rolls under fire');
+        await expect(dodge?.disabled).toBe(false);
+        await expect(canvasElement.querySelector('[data-schema-row="system.skills"]')?.textContent).toContain('DODGE');
+    },
+};
+
+/** Out of edit mode the notes read but do not edit. */
+export const SkillNotesReadOnly: Story = {
+    render: () => renderNotes(false),
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector<HTMLInputElement>('[name="system.skills.awareness.notes"]')?.disabled).toBe(true);
+    },
+};

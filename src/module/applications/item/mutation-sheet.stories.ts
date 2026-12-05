@@ -137,7 +137,7 @@ const sampleGift = (): GiftData => ({
             alignment: 'khorne',
             description: '<p>The horns drip with gore: +5 Strength.</p>',
             characteristics: { strength: 5 },
-            skills: {},
+            skills: { intimidate: 10 },
             grants: ['Compendium.wh40k-rpg.bc-traits.Item.frenzy'],
             activeEffect: 'bloodRage',
         },
@@ -179,6 +179,7 @@ export const GiftReadOnly: Story = {
         await expect(panel?.textContent).toContain('Daemonic Horns');
         await expect(panel?.textContent).toContain('Khorne Rider');
         await expect(panel?.textContent).toContain('S +5');
+        await expect(panel?.textContent).toContain('intimidate +10');
         await expect(panel?.textContent).toContain('Frenzy');
         await expect(panel?.textContent).toContain('Blood Rage');
         await expect(panel?.textContent).toContain('Roll on the Limb Table');
@@ -213,6 +214,9 @@ export const GiftEditMode: Story = {
         assertField(canvasElement, 'system.gift.riders.0.characteristics.strength', 5);
         assertField(canvasElement, 'system.gift.riders.0.characteristics.toughness', '');
         assertField(canvasElement, 'system.gift.riders.0.activeEffect', 'bloodRage');
+        // Rider skill modifiers: a JSON text area the sheet parses back on submit.
+        const riderSkills = canvasElement.querySelector<HTMLTextAreaElement>('textarea[data-schema-json][name="system.gift.riders.0.skills"]');
+        await expect(JSON.parse(riderSkills?.value ?? '{}')).toEqual({ intimidate: 10 });
         assertField(canvasElement, 'system.gift.characteristicRolls.0.characteristic', 'intelligence');
         assertField(canvasElement, 'system.gift.characteristicRolls.0.direction', 'loss');
         assertField(canvasElement, 'system.gift.characteristicRolls.0.formula', '1d10+5');

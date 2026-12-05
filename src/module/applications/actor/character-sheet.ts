@@ -90,8 +90,16 @@ import { SIDEBAR_CONTAINER } from './sidebar-container.ts';
  * Actor sheet for Acolyte/Character type actors.
  */
 export default class CharacterSheet extends BaseActorSheet {
-    /** The elective aptitudes and mutations note the templates lack, edited through the shared schema rows (#738). */
+    /** The stored fields the templates lack (aptitudes, skill notes, line records, token), edited through the shared schema rows (#738). */
     static override SCHEMA_LAYOUT: SchemaSheetLayout | null = CHARACTER_EXTRA_LAYOUT;
+
+    /** A skill-notes row names each skill by its catalog label. */
+    override schemaMapLabel(mapPath: string, key: string): string | null {
+        if (mapPath !== 'skills') return null;
+        // A key the catalog lacks (data from another line) falls back to the langpack label.
+        const skill = Object.entries(this.actor.system.skills).find(([skillKey]) => skillKey === key)?.[1];
+        return skill?.label ?? null;
+    }
 
     declare actor: WH40KAcolyte;
     declare document: WH40KAcolyte & BaseActorSheet['document'];
@@ -459,6 +467,11 @@ export default class CharacterSheet extends BaseActorSheet {
             container: { classes: ['wh40k-body'], id: 'tab-body' },
             scrollable: [''],
         },
+        dynasty: {
+            template: 'systems/wh40k-rpg/templates/actor/player/tab-dynasty.hbs',
+            container: { classes: ['wh40k-body'], id: 'tab-body' },
+            scrollable: [''],
+        },
         biography: {
             template: 'systems/wh40k-rpg/templates/actor/player/tab-biography.hbs',
             container: { classes: ['wh40k-body'], id: 'tab-body' },
@@ -479,6 +492,15 @@ export default class CharacterSheet extends BaseActorSheet {
         // talents tab removed — content moved to overview and skills tabs
         { tab: 'combat', label: 'WH40K.Tabs.Combat', tooltip: 'WH40K.Tabs.Tooltip.Combat', group: 'primary', cssClass: 'tab-combat' },
         { tab: 'equipment', label: 'WH40K.Tabs.Equipment', tooltip: 'WH40K.Tabs.Tooltip.Equipment', group: 'primary', cssClass: 'tab-equipment' },
+        // Profit Factor, acquisitions, endeavour and colony: a Rogue Trader character's dynasty.
+        {
+            tab: 'dynasty',
+            label: 'WH40K.Tabs.Dynasty',
+            tooltip: 'WH40K.Tabs.Tooltip.Dynasty',
+            group: 'primary',
+            cssClass: 'tab-dynasty',
+            condition: (actor) => actor.system.gameSystem === 'rt',
+        },
         { tab: 'biography', label: 'WH40K.Tabs.Biography', tooltip: 'WH40K.Tabs.Tooltip.Biography', group: 'primary', cssClass: 'tab-biography' },
     ];
 
@@ -866,7 +888,8 @@ export default class CharacterSheet extends BaseActorSheet {
         const ctx = context as CharacterSheetContext;
         // Tabs use the static TABS configuration
         // eslint-disable-next-line no-restricted-syntax -- boundary: this.constructor is untyped at runtime; double-cast to access static TABS
-        ctx.tabs = (this.constructor as unknown as { TABS: SheetTabConfig[] }).TABS.map((tab: SheetTabConfig) => ({
+        const tabs = (this.constructor as unknown as { TABS: SheetTabConfig[] }).TABS.filter((tab) => tab.condition === undefined || tab.condition(this.actor));
+        ctx.tabs = tabs.map(({ condition: _condition, ...tab }: SheetTabConfig) => ({
             ...tab,
             active: this.tabGroups[tab.group as keyof typeof this.tabGroups] === tab.tab,
             label: game.i18n.localize(tab.label),

@@ -73,6 +73,8 @@ export type SheetTabConfig = {
     group: string;
     cssClass?: string;
     tooltip?: string;
+    /** Whether this actor has the tab at all (Rogue Trader's Dynasty); the mixin drops the part when false. */
+    condition?: (actor: { system: { gameSystem?: string } }) => boolean;
 };
 
 export type CharacterSheetContext = HandlebarsContext & {

@@ -82,4 +82,9 @@
         </div>
         <p class="tw-mt-2 tw-text-[0.68rem] tw-italic tw-text-[color:var(--wh40k-text-muted)]">{{localize "WH40K.Loot.PickUpHint"}}</p>
     </div>
+    {{#if schemaSections.length}}
+    <div class="tw-mt-2">
+        {{> systems/wh40k-rpg/templates/item/partial/schema-sections.hbs sections=schemaSections}}
+    </div>
+    {{/if}}
 </div>

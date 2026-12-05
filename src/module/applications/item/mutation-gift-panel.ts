@@ -63,6 +63,11 @@ interface RiderView {
     characteristics: RiderCharacteristicInput[];
     /** The rider's non-zero deltas, for read-only display. */
     deltas: Array<{ abbreviation: string; value: string }>;
+    /** The rider's skill-test modifiers, edited as JSON (`{ "awareness": 10 }`) in a `data-schema-json` text area. */
+    skillsPath: string;
+    skillsJson: string;
+    /** The rider's non-zero skill modifiers, for read-only display. */
+    skillDeltas: Array<{ key: string; value: string }>;
     grants: ReferenceListContext;
     activeEffectPath: string;
     activeEffectOptions: LiteralOption[];
@@ -92,6 +97,11 @@ export interface GiftPanelContext {
     subTableOptions: SelectOption[];
     subTableLabelKey: string;
     rolls: CharacteristicRollView[];
+}
+
+/** A modifier with its sign (`+5`, `-10`). */
+function signed(value: number): string {
+    return value > 0 ? `+${value}` : String(value);
 }
 
 /** Langpack key of a rider alignment (`khorne` → `WH40K.BC.Gifts.Rider.Khorne`). */
@@ -174,7 +184,12 @@ export function buildGiftPanelContext(args: {
             }),
             deltas: Object.entries(rider.characteristics)
                 .filter(([, value]) => Number.isFinite(value) && value !== 0)
-                .map(([key, value]) => ({ abbreviation: characteristicAbbreviation(key), value: value > 0 ? `+${value}` : String(value) })),
+                .map(([key, value]) => ({ abbreviation: characteristicAbbreviation(key), value: signed(value) })),
+            skillsPath: `${prefix}.skills`,
+            skillsJson: JSON.stringify(rider.skills, null, 2),
+            skillDeltas: Object.entries(rider.skills)
+                .filter(([, value]) => Number.isFinite(value) && value !== 0)
+                .map(([key, value]) => ({ key, value: signed(value) })),
             grants: buildReferenceList({
                 path: `${prefix}.grants`,
                 mode: 'list',

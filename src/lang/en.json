@@ -2220,6 +2220,7 @@
                 "Skills": "Statistics — characteristics, skills & aptitudes",
                 "Combat": "Combat — weapons, attacks & the combat station",
                 "Equipment": "Inventory — weapons, armour, gear & carried items",
+                "Dynasty": "Dynasty — Profit Factor, acquisitions, endeavour & colony",
                 "Biography": "Biography — origin, divination, background & notes"
             },
             "Overview": "Overview",
@@ -2530,6 +2531,8 @@
             "Vehicle": "Vehicle Sheet",
             "Starship": "Starship Sheet",
             "Loot": "Loot Pile Sheet",
+            "Craft": "Craft Sheet",
+            "Voidcraft": "Voidcraft Sheet",
             "Item": "Item Sheet",
             "Weapon": "Weapon Sheet",
             "Armour": "Armour Sheet",
@@ -7032,6 +7035,9 @@
                 "Riders": "Alignment Riders",
                 "RiderAlignment": "Rider alignment",
                 "RiderCharacteristics": "Characteristic changes",
+                "RiderSkills": "Skill test modifiers",
+                "RiderSkillsHint": "{ \"awareness\": 10 }",
+                "NoSkillModifiers": "No skill modifiers",
                 "RiderGrants": "Granted by the rider",
                 "NoGrants": "Grants nothing",
                 "DropGrant": "Drop a trait or talent here",
@@ -12899,7 +12905,8 @@
         "ActorFields": {
             "Craft": {
                 "Sections": {
-                    "craft": "Vehicle"
+                    "craft": "Vehicle",
+                    "profile": "Profile Sources"
                 },
                 "FIELDS": {
                     "vehicleClass": {
@@ -12907,7 +12914,125 @@
                     },
                     "traitsText": {
                         "label": "Printed Traits"
+                    },
+                    "availability": {
+                        "label": "Availability"
+                    },
+                    "subfaction": {
+                        "label": "Sub-faction"
+                    },
+                    "sizeDescriptor": {
+                        "label": "Size Descriptor"
+                    },
+                    "gameSystems": {
+                        "label": "Game Lines"
+                    },
+                    "hardpoints": {
+                        "label": "Hardpoints",
+                        "id": {
+                            "label": "Hardpoint ID"
+                        },
+                        "labelField": {
+                            "label": "Hardpoint Name"
+                        },
+                        "capacity": {
+                            "label": "Capacity"
+                        },
+                        "accepts": {
+                            "label": "Accepts"
+                        }
+                    },
+                    "integrity": {
+                        "max": {
+                            "label": "Structural Integrity"
+                        }
+                    },
+                    "speed": {
+                        "band": {
+                            "label": "Speed Band",
+                            "choices": {
+                                "Slow": "Slow",
+                                "Normal": "Normal",
+                                "Fast": "Fast",
+                                "Swift": "Swift"
+                            }
+                        },
+                        "notes": {
+                            "label": "Speed Notes"
+                        }
+                    },
+                    "armour": {
+                        "front": {
+                            "descriptor": {
+                                "label": "Front Armour Note"
+                            }
+                        },
+                        "side": {
+                            "descriptor": {
+                                "label": "Side Armour Note"
+                            }
+                        },
+                        "rear": {
+                            "descriptor": {
+                                "label": "Rear Armour Note"
+                            }
+                        }
+                    },
+                    "characteristics": {
+                        "weaponSkill": {
+                            "source": {
+                                "label": "Weapon Skill Source"
+                            }
+                        },
+                        "ballisticSkill": {
+                            "source": {
+                                "label": "Ballistic Skill Source"
+                            }
+                        },
+                        "strength": {
+                            "source": {
+                                "label": "Strength Source"
+                            }
+                        },
+                        "toughness": {
+                            "source": {
+                                "label": "Toughness Source"
+                            }
+                        },
+                        "agility": {
+                            "source": {
+                                "label": "Agility Source"
+                            }
+                        },
+                        "intelligence": {
+                            "source": {
+                                "label": "Intelligence Source"
+                            }
+                        },
+                        "perception": {
+                            "source": {
+                                "label": "Perception Source"
+                            }
+                        },
+                        "willpower": {
+                            "source": {
+                                "label": "Willpower Source"
+                            }
+                        },
+                        "fellowship": {
+                            "source": {
+                                "label": "Fellowship Source"
+                            }
+                        }
+                    },
+                    "draught": {
+                        "label": "Draught"
                     }
+                },
+                "CharacteristicSource": {
+                    "Fixed": "Chassis",
+                    "Pilot": "Pilot",
+                    "Na": "Not Applicable"
                 }
             },
             "Npc": {
@@ -12915,7 +13040,10 @@
                     "personality": "Personality",
                     "imperiumMaledictum": "Stat Block",
                     "customStats": "Custom Stat Overrides",
-                    "npc": "NPC"
+                    "npc": "NPC",
+                    "reinforcement": "Reinforcement",
+                    "disposition": "Disposition Skills",
+                    "combat": "Combat & Gear"
                 },
                 "FIELDS": {
                     "personality": {
@@ -13022,6 +13150,201 @@
                     },
                     "specialAbilities": {
                         "label": "Special Abilities"
+                    },
+                    "description": {
+                        "label": "Description"
+                    },
+                    "aptitudes": {
+                        "label": "Aptitudes"
+                    },
+                    "reinforcement": {
+                        "influenceCost": {
+                            "label": "Influence Cost"
+                        },
+                        "influenceMinimum": {
+                            "label": "Minimum Influence"
+                        },
+                        "caller": {
+                            "skill": {
+                                "label": "Caller Skill"
+                            },
+                            "specialization": {
+                                "label": "Caller Skill Specialisation"
+                            },
+                            "rank": {
+                                "label": "Caller Skill Rank"
+                            },
+                            "corruption": {
+                                "label": "Corruption Gained by Caller"
+                            }
+                        },
+                        "peerDiscount": {
+                            "peer": {
+                                "label": "Peer Discount Group"
+                            },
+                            "amount": {
+                                "label": "Peer Discount"
+                            }
+                        }
+                    },
+                    "initiative": {
+                        "characteristic": {
+                            "label": "Initiative Characteristic"
+                        },
+                        "base": {
+                            "label": "Initiative Base Roll"
+                        }
+                    },
+                    "horde": {
+                        "sizeKeyword": {
+                            "label": "Horde Size Keyword"
+                        },
+                        "tierDescriptor": {
+                            "label": "Horde Tier"
+                        },
+                        "traits": {
+                            "label": "Horde Traits"
+                        }
+                    },
+                    "weapons": {
+                        "simple": {
+                            "label": "Simple Weapons",
+                            "name": {
+                                "label": "Name"
+                            },
+                            "class": {
+                                "label": "Class"
+                            },
+                            "range": {
+                                "label": "Range"
+                            },
+                            "rof": {
+                                "label": "Rate of Fire"
+                            },
+                            "damage": {
+                                "label": "Damage"
+                            },
+                            "pen": {
+                                "label": "Penetration"
+                            },
+                            "clip": {
+                                "label": "Clip"
+                            },
+                            "reload": {
+                                "label": "Reload"
+                            },
+                            "special": {
+                                "label": "Special"
+                            }
+                        }
+                    },
+                    "equipment": {
+                        "label": "Equipment",
+                        "name": {
+                            "label": "Name"
+                        },
+                        "quantity": {
+                            "label": "Quantity"
+                        }
+                    },
+                    "disposition": {
+                        "personality": {
+                            "skills": {
+                                "charm": {
+                                    "basis": {
+                                        "label": "Charm: Scales With",
+                                        "choices": {
+                                            "Dos": "Degrees of Success",
+                                            "Dof": "Degrees of Failure"
+                                        }
+                                    },
+                                    "effect": {
+                                        "label": "Charm: Effect"
+                                    },
+                                    "modifier": {
+                                        "label": "Charm: Modifier"
+                                    }
+                                },
+                                "command": {
+                                    "basis": {
+                                        "label": "Command: Scales With",
+                                        "choices": {
+                                            "Dos": "Degrees of Success",
+                                            "Dof": "Degrees of Failure"
+                                        }
+                                    },
+                                    "effect": {
+                                        "label": "Command: Effect"
+                                    },
+                                    "modifier": {
+                                        "label": "Command: Modifier"
+                                    }
+                                },
+                                "deceive": {
+                                    "basis": {
+                                        "label": "Deceive: Scales With",
+                                        "choices": {
+                                            "Dos": "Degrees of Success",
+                                            "Dof": "Degrees of Failure"
+                                        }
+                                    },
+                                    "effect": {
+                                        "label": "Deceive: Effect"
+                                    },
+                                    "modifier": {
+                                        "label": "Deceive: Modifier"
+                                    }
+                                },
+                                "inquiry": {
+                                    "basis": {
+                                        "label": "Inquiry: Scales With",
+                                        "choices": {
+                                            "Dos": "Degrees of Success",
+                                            "Dof": "Degrees of Failure"
+                                        }
+                                    },
+                                    "effect": {
+                                        "label": "Inquiry: Effect"
+                                    },
+                                    "modifier": {
+                                        "label": "Inquiry: Modifier"
+                                    }
+                                },
+                                "intimidate": {
+                                    "basis": {
+                                        "label": "Intimidate: Scales With",
+                                        "choices": {
+                                            "Dos": "Degrees of Success",
+                                            "Dof": "Degrees of Failure"
+                                        }
+                                    },
+                                    "effect": {
+                                        "label": "Intimidate: Effect"
+                                    },
+                                    "modifier": {
+                                        "label": "Intimidate: Modifier"
+                                    }
+                                },
+                                "scrutiny": {
+                                    "basis": {
+                                        "label": "Scrutiny: Scales With",
+                                        "choices": {
+                                            "Dos": "Degrees of Success",
+                                            "Dof": "Degrees of Failure"
+                                        }
+                                    },
+                                    "effect": {
+                                        "label": "Scrutiny: Effect"
+                                    },
+                                    "modifier": {
+                                        "label": "Scrutiny: Modifier"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "speed": {
+                        "label": "Speed"
                     }
                 }
             },
@@ -13054,12 +13377,53 @@
                         "sp": {
                             "label": "Ship Points"
                         }
+                    },
+                    "availability": {
+                        "label": "Availability"
+                    },
+                    "subfaction": {
+                        "label": "Sub-faction"
+                    },
+                    "sizeDescriptor": {
+                        "label": "Size Descriptor"
+                    },
+                    "gameSystems": {
+                        "label": "Game Lines"
+                    },
+                    "hardpoints": {
+                        "label": "Hardpoints",
+                        "id": {
+                            "label": "Hardpoint ID"
+                        },
+                        "labelField": {
+                            "label": "Hardpoint Name"
+                        },
+                        "capacity": {
+                            "label": "Capacity"
+                        },
+                        "accepts": {
+                            "label": "Accepts"
+                        }
+                    },
+                    "locomotion": {
+                        "label": "Locomotion"
+                    },
+                    "specialRules": {
+                        "label": "Special Rules"
+                    },
+                    "shipPoints": {
+                        "budget": {
+                            "label": "Ship Point Budget"
+                        }
                     }
                 }
             },
             "Character": {
                 "Sections": {
-                    "record": "Character Record"
+                    "record": "Character Record",
+                    "condition": "Condition & Psyker",
+                    "regiment": "Regiment Kit",
+                    "colony": "Colony"
                 },
                 "FIELDS": {
                     "electiveAptitudes": {
@@ -13067,8 +13431,108 @@
                     },
                     "mutations": {
                         "label": "Mutations (Notes)"
+                    },
+                    "aptitudes": {
+                        "label": "Aptitudes"
+                    },
+                    "fatigue": {
+                        "max": {
+                            "label": "Fatigue Threshold"
+                        }
+                    },
+                    "initiative": {
+                        "characteristic": {
+                            "label": "Initiative Characteristic"
+                        },
+                        "base": {
+                            "label": "Initiative Base Roll"
+                        }
+                    },
+                    "subtlety": {
+                        "value": {
+                            "label": "Subtlety"
+                        },
+                        "max": {
+                            "label": "Subtlety Maximum"
+                        }
+                    },
+                    "hands": {
+                        "label": "Hands"
+                    },
+                    "psy": {
+                        "defaultPR": {
+                            "label": "Default Power Rating"
+                        },
+                        "cost": {
+                            "label": "Psy Rating XP Spent"
+                        }
+                    },
+                    "regimentKit": {
+                        "label": "Standard Kit",
+                        "id": {
+                            "label": "Kit Entry"
+                        },
+                        "cost": {
+                            "label": "Logistics Cost"
+                        }
+                    },
+                    "rogueTrader": {
+                        "colony": {
+                            "type": {
+                                "label": "Colony Type"
+                            }
+                        }
+                    },
+                    "skills": {
+                        "notes": {
+                            "label": "Skill Notes"
+                        }
+                    },
+                    "rankOverride": {
+                        "label": "Rank Override (GM)"
                     }
                 }
+            },
+            "Token": {
+                "Sections": {
+                    "token": "Token"
+                },
+                "FIELDS": {
+                    "footprint": {
+                        "label": "Footprint",
+                        "length": {
+                            "label": "Footprint Length (squares)"
+                        },
+                        "width": {
+                            "label": "Footprint Width (squares)"
+                        }
+                    },
+                    "portraits": {
+                        "label": "Portraits",
+                        "variants": {
+                            "label": "Portrait Variants",
+                            "img": {
+                                "label": "Image"
+                            },
+                            "tokenFrame": {
+                                "label": "Token Frame",
+                                "cx": {
+                                    "label": "Bust Centre X (0–1)"
+                                },
+                                "cy": {
+                                    "label": "Bust Centre Y (0–1)"
+                                },
+                                "zoom": {
+                                    "label": "Bust Zoom"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "Loot": {
+                "Sections": {},
+                "FIELDS": {}
             }
         }
     }

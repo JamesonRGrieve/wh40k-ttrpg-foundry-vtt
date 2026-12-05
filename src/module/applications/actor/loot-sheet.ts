@@ -12,6 +12,7 @@
 import type { WH40KBaseActor } from '../../documents/base-actor.ts';
 import { t } from '../../i18n/t.ts';
 import { ItemDropManager } from '../../managers/item-drop-manager.ts';
+import { LOOT_EXTRA_LAYOUT } from './actor-schema-layouts.ts';
 import BaseActorSheet from './base-actor-sheet.ts';
 
 interface LootItemRow {
@@ -52,6 +53,9 @@ export default class LootActorSheet extends BaseActorSheet {
             scrollable: ['[data-wh40k-hook="loot-list"]'],
         },
     };
+
+    /** A loot pile's token footprint and portrait framing (`actor-schema-layouts.ts`). */
+    static override SCHEMA_LAYOUT = LOOT_EXTRA_LAYOUT;
 
     /** @override */
     static TABS: HandlebarsApplicationV14.TabDescriptor[] = [];

@@ -180,6 +180,28 @@ describe('schema map rows (#735)', () => {
         expect(skills?.kind === 'map' ? skills.entries.map((entry) => entry.label) : []).toEqual(['Skill dodge']);
         expect(skills?.labelKey).toBe('WH40K.ActorFields.Test.FIELDS.overrides.skills.label');
     });
+
+    it("edits one field of each key's record as text when the field is a string (a character's skill notes)", () => {
+        const notesSection: SchemaSheetSection = { key: 'record', icon: 'fa-dna', paths: ['skills{skills}.notes', 'skills{skills}.bonus'] };
+        const skillRecord = field('SchemaField', { fields: { notes: field('StringField'), bonus: field('NumberField') } });
+        const notesSchema = field('SchemaField', { fields: { skills: field('SchemaField', { fields: { dodge: skillRecord, awareness: skillRecord } }) } });
+        const notesRows = buildSectionRows(
+            { type: 'character', labelPrefix: 'WH40K.ActorFields.Test', sections: [notesSection] },
+            notesSection,
+            notesSchema,
+            { skills: { dodge: { notes: 'Rolls under fire', bonus: 0 }, awareness: { notes: '', bonus: 5 } } },
+            (mapPath, key) => (mapPath === 'skills' ? `Skill ${key}` : null),
+        );
+        const notes = notesRows.at(0);
+        const bonus = notesRows.at(1);
+        expect(notes?.kind === 'map' ? [notes.numeric, notes.labelKey] : []).toEqual([false, 'WH40K.ActorFields.Test.FIELDS.skills.notes.label']);
+        expect(notes?.kind === 'map' ? notes.entries.map((entry) => [entry.name, entry.value, entry.label]) : []).toEqual([
+            ['system.skills.dodge.notes', 'Rolls under fire', 'Skill dodge'],
+            ['system.skills.awareness.notes', '', 'Skill awareness'],
+        ]);
+        // A number sub-field keeps the number input.
+        expect(bonus?.kind === 'map' ? bonus.numeric : undefined).toBe(true);
+    });
 });
 
 /**
