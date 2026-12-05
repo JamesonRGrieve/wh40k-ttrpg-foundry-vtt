@@ -2153,12 +2153,17 @@
             "ChooseBranchTitle": "Rank {rank}: choose your path",
             "ChooseBranchHint": "Your career branches here. Pick the path your character takes; its advances, and its later ranks', open up.",
             "Alternative": {
-                "Title": "Alternative careers",
-                "Hint": "Your career can switch to one of these. From the rank you take it at, its advances replace your career's.",
+                "Title": "Alternate ranks",
+                "Hint": "Your career offers these. An alternate rank takes the place of the rank you take it at; your career then goes on as normal. An alternative career replaces your career from that rank on.",
                 "Take": "Take",
                 "OpensAtRank": "Opens at rank {rank}",
-                "Taken": "Alternative career: {name}, taken at rank {rank}.",
-                "Confirm": "Take {name} as your career from rank {rank}? From this rank on, its advances replace your career's."
+                "RankSwapped": "Your current rank is already an alternate rank",
+                "Taken": "Alternate rank: {name}, in place of rank {rank}.",
+                "TakenCareer": "Alternative career: {name}, from rank {rank}.",
+                "ConfirmRank": "Take {name} in place of rank {rank}? Its advances replace this rank's; your career goes on as normal from the next rank.",
+                "ConfirmCareer": "Take {name} as your career from rank {rank}? From this rank on, its advances replace your career's.",
+                "MissedRank": "Rank {rank}",
+                "MissedRankHint": "From rank {rank}, which an alternate rank replaced: an Elite Advance at its listed cost +{surcharge} xp, with the GM's approval."
             },
             "NoCareerTitle": "No Career Selected",
             "NoCareerMessage": "You must complete your Origin Path and select a career before you can purchase advancements.",
@@ -9442,6 +9447,13 @@
                             },
                             "fromRank": {
                                 "label": "From Rank"
+                            },
+                            "span": {
+                                "choices": {
+                                    "Career": "Every rank from there (Alternative Career)",
+                                    "Rank": "One rank (Alternate Rank)"
+                                },
+                                "label": "Replaces"
                             },
                             "hostNames": {
                                 "label": "Host Names"

@@ -67,9 +67,12 @@ interface CareerInfo {
 }
 
 /**
- * An alternative career a host career can switch to (DH1): from the rank the
- * character takes it at, its ranks' advances replace the host's, and its
- * characteristic costs replace the host's for the characteristics it lists.
+ * An alternate rank or alternative career a host career offers (DH1), taken at a
+ * rank of the host's. An Alternate Rank (`span: 'rank'`) is swapped for that one
+ * rank: its advance scheme stands in for the host's at that rank and the career
+ * then goes on as normal. An Alternative Career (`span: 'career'`) replaces the
+ * host's advances for every rank from there, and its characteristic costs replace
+ * the host's for the characteristics it lists.
  */
 interface AlternativeCareer {
     /** The alternative's identifier, stored on the actor when taken. */
@@ -77,6 +80,8 @@ interface AlternativeCareer {
     name: string;
     /** The first host rank it can be taken at. */
     fromRank: number;
+    /** How much of the career it replaces: the one rank it is taken at, or every rank from there. */
+    span: AlternativeSpan;
     requirements: Prerequisite[];
     /** The requirements as printed, for any the structured list does not hold. */
     requirementsText: string;
@@ -84,6 +89,9 @@ interface AlternativeCareer {
     ranks: CareerRank[];
     costs: CareerCharacteristicCostTable;
 }
+
+/** How much of a career an alternative replaces. */
+type AlternativeSpan = 'rank' | 'career';
 
 /** Full advancement configuration for one career. */
 export interface CareerTable {
@@ -171,6 +179,7 @@ interface RawAlternativeTo {
     hostNames?: string[];
     excludedHostNames?: string[];
     fromRank?: number;
+    span?: string;
     requirements?: Array<RawRequirement | null>;
     requirementsText?: string;
 }
@@ -188,8 +197,39 @@ interface CareerPackDoc {
     name?: string;
     system?: { identifier?: string | null; careerAdvancement?: RawCareerAdvancement | null };
 }
+/** A world item, as far as the career index reads one: an origin path made in the world (In-Game Record Creation). */
+export interface WorldCareerItemLike {
+    type: string;
+    uuid?: string;
+    name?: string;
+    /** The owning actor of an embedded item; null or absent for the world's item directory. */
+    parent?: object | null;
+    system?: { gameSystem?: string; identifier?: string | null; careerAdvancement?: RawCareerAdvancement | null };
+}
 interface PackGameLike {
     packs?: Iterable<IndexablePack<CareerPackDoc>>;
+    items?: Iterable<WorldCareerItemLike>;
+}
+
+/**
+ * Whether a world item feeds the career index: an origin path in the world's item
+ * directory (not owned by an actor) that carries an advancement table. Creating,
+ * changing or deleting one rebuilds the index, so a career or alternate rank made
+ * in play is offered like a compendium one.
+ */
+export function isWorldCareerItem(item: WorldCareerItemLike): boolean {
+    return item.type === 'originPath' && item.parent == null && item.system?.careerAdvancement != null;
+}
+
+/** The world's career items of `line`, as index rows. */
+function worldCareerRows(items: Iterable<WorldCareerItemLike> | undefined, line: string): CareerPackDoc[] {
+    return [...(items ?? [])]
+        .filter((item) => isWorldCareerItem(item) && item.system?.gameSystem === line)
+        .map((item) => ({
+            ...(item.uuid === undefined ? {} : { uuid: item.uuid }),
+            ...(item.name === undefined ? {} : { name: item.name }),
+            system: { identifier: item.system?.identifier ?? null, careerAdvancement: item.system?.careerAdvancement ?? null },
+        }));
 }
 
 /* -------------------------------------------- */
@@ -369,6 +409,8 @@ function buildAlternative(key: string, name: string, raw: RawCareerAdvancement, 
         key,
         name,
         fromRank: fromRank !== undefined && Number.isInteger(fromRank) && fromRank >= 1 ? fromRank : 1,
+        // The books' general rule is the Alternate Rank; an Alternative Career says so.
+        span: alternativeTo.span === 'career' ? 'career' : 'rank',
         requirements: (alternativeTo.requirements ?? []).map(normalizeRequirement).filter((entry): entry is Prerequisite => entry !== null),
         requirementsText: alternativeTo.requirementsText ?? '',
         ranks: normalizeRanks(raw),
@@ -377,10 +419,11 @@ function buildAlternative(key: string, name: string, raw: RawCareerAdvancement, 
 }
 
 /**
- * Build the career-advancement index from RT's career origin packs.
- * Call once on `ready`; idempotent (rebuilds the cache). Careers with no
- * authored `careerAdvancement` payload are skipped; where two packs carry the
- * same career, the first pack's copy wins.
+ * Build the career-advancement index from each career line's origin packs and the
+ * world's own career items. Runs on `ready` and again whenever a world career item
+ * changes; idempotent (rebuilds the cache). Careers with no authored
+ * `careerAdvancement` payload are skipped; where two sources carry the same career,
+ * the first pack's copy wins, and a world copy only fills a key no pack holds.
  */
 export async function buildCareerAdvancementIndex(): Promise<void> {
     const next: Record<string, Record<string, CareerTable>> = {};
@@ -392,6 +435,8 @@ export async function buildCareerAdvancementIndex(): Promise<void> {
             const packs = categories.flatMap((category) => lineBookPacks(allPacks, line, category));
             // Index rows, not documents (#706): the shared request carries `system.careerAdvancement`.
             const loaded = await Promise.all(packs.map(async (pack) => [...(await readPackIndex(pack))]));
+            // Careers made in the world come after the packs: a compendium career keeps its key.
+            loaded.push(worldCareerRows(packGame?.items, line));
             const careers: Record<string, CareerTable> = {};
             const indexed: IndexedCareer[] = [];
             const alternatives: Array<{ key: string; name: string; raw: RawCareerAdvancement; alternativeTo: RawAlternativeTo }> = [];

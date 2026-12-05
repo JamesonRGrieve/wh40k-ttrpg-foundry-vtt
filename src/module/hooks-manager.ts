@@ -54,7 +54,7 @@ import { refreshAllStatusVisuals, registerStatusVisuals } from './canvas/status-
 import { onRefreshToken, onTokenArtActorUpdate, onTokenArtTokenUpdate } from './canvas/token-mask.ts';
 import { onRefreshRoundedToken } from './canvas/token-rounded-ring.ts';
 import { hydrateActorInMemory, hydrateCreatedItemInMemory } from './compendium-hydrate.ts';
-import { buildCareerAdvancementIndex } from './config/advancements/career-advancement-cache.ts';
+import { buildCareerAdvancementIndex, isWorldCareerItem, type WorldCareerItemLike } from './config/advancements/career-advancement-cache.ts';
 import type { WH40KSystemConfig } from './config.ts';
 import { DEAD_STATUS_ID, SYSTEM_ID } from './constants.ts';
 import * as dataModels from './data/_module.ts';
@@ -498,6 +498,18 @@ export class HooksManager {
                 console.error('compendium-hydrate: createItem hydration failed', err);
             });
         });
+
+        // A career or alternate rank made in the world (In-Game Record Creation) is offered
+        // like a compendium one: changing one rebuilds the career index on every client.
+        for (const hook of ['createItem', 'updateItem', 'deleteItem'] as const) {
+            hooksOn(hook, (item: WorldCareerItemLike) => {
+                if (!isWorldCareerItem(item)) return;
+                // eslint-disable-next-line no-restricted-syntax -- boundary: a Promise rejection reason is untyped; it is logged, never propagated
+                buildCareerAdvancementIndex().catch((err: unknown) => {
+                    console.error('career-advancement-cache: rebuild after a world career change failed', err);
+                });
+            });
+        }
 
         // Portrait pool (#567): when an actor is spawned into the world (compendium
         // import, or dropped as a linked world actor), pick a portrait from its

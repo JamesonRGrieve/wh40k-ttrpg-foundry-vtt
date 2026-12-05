@@ -3,6 +3,7 @@
  * (operator ruling 2026-11-14), read from the line's own career registry.
  */
 import { afterEach, describe, expect, it } from 'vitest';
+import { MISSED_RANK_SURCHARGE } from '../../rules/career-rank.ts';
 import { resetCareerAdvancementIndexForTesting, setCareerAdvancementsForTesting, type CareerTable } from '../advancements/career-advancement-cache.ts';
 import { CareerBasedSystemConfig } from './career-based-system-config.ts';
 import { SystemConfigRegistry } from './index.ts';
@@ -187,6 +188,7 @@ describe('alternative careers (DH1): taken from a rank, they replace the career 
         key: 'templar-calix',
         name: 'Templar Calix',
         fromRank: 2,
+        span: 'career' as const,
         requirements: [],
         requirementsText: '',
         ranks: [
@@ -213,7 +215,7 @@ describe('alternative careers (DH1): taken from a rank, they replace the career 
         setCareerAdvancementsForTesting({ adept: PSYKER_HOST }, 'dh1');
         expect(dh1.alternativeCareers(adept(1)).map((a) => [a.alternative.key, a.rankReached])).toEqual([['templar-calix', false]]);
         expect(dh1.alternativeCareers(adept(2)).map((a) => a.rankReached)).toEqual([true]);
-        expect(dh1.currentAlternativeCareer(adept(2))).toBeNull();
+        expect(dh1.takenAlternativeCareers(adept(2))).toEqual([]);
     });
 
     it("replaces the career's advances from the rank it was taken at, and offers no other", () => {
@@ -221,7 +223,7 @@ describe('alternative careers (DH1): taken from a rank, they replace the career 
         const taken = adept(3, [{ identifier: 'templar-calix', rank: 2 }]);
         expect(dh1.getAvailableAdvances(taken).map((a) => a.name)).toEqual(['Literacy', 'Dodge', 'Parry']);
         expect(dh1.alternativeCareers(taken)).toEqual([]);
-        expect(dh1.currentAlternativeCareer(taken)).toEqual({ name: 'Templar Calix', rank: 2 });
+        expect(dh1.takenAlternativeCareers(taken)).toEqual([{ name: 'Templar Calix', rank: 2, wholeCareer: true }]);
     });
 
     it('keeps the career before the rank it was taken at, when taken late', () => {
@@ -262,12 +264,135 @@ describe('alternative careers (DH1): taken from a rank, they replace the career 
         expect(dh1.getCharacteristicAdvanceCost(calix, 'weaponSkill', 0)).toEqual({ cost: 100, tier: 'simple' });
         expect(dh1.getCharacteristicAdvanceCost(calix, 'intelligence', 0)).toEqual({ cost: 100, tier: 'simple' });
         expect(dh1.getAvailableAdvances(calix).map((a) => a.name)).toEqual(['Literacy', 'Dodge', 'Parry']);
-        expect(dh1.currentAlternativeCareer(calix)).toEqual({ name: 'Templar Calix', rank: 2 });
+        expect(dh1.takenAlternativeCareers(calix)).toEqual([{ name: 'Templar Calix', rank: 2, wholeCareer: true }]);
         expect(dh1.alternativeCareers(calix)).toEqual([]);
     });
 
     it('resolves no host for an alternative that several careers offer', () => {
         setCareerAdvancementsForTesting({ adept: PSYKER_HOST, guardsman: { ...GUARDSMAN, ALTERNATIVES: [CALIX] } }, 'dh1');
         expect(dh1.getCharacteristicAdvanceCost(recordedAs('Templar Calix', 2), 'weaponSkill', 0)).toBeNull();
+    });
+});
+
+/**
+ * The books' Alternate Ranks (the Inquisitor's Handbook and The Lathe Worlds): one is
+ * swapped for the rank it is taken at, its scheme stands in for that rank's, and the
+ * career then goes on along its normal path (operator report 2026-12-05: a
+ * Tech-Priest could take Factor of the Lathes only at creation, never at rank 3).
+ */
+describe('alternate ranks (DH1): swapped for one rank, then the career goes on', () => {
+    const dh1 = careerConfig('dh1');
+    const FACTOR = {
+        key: 'factor-of-the-lathes',
+        name: 'Factor of the Lathes',
+        fromRank: 1,
+        span: 'rank' as const,
+        requirements: [],
+        requirementsText: 'Tech-Priest',
+        ranks: [{ rank: 1, branch: '', title: 'Factor', minXp: null, advances: [advance('Blather'), advance('Carouse')] }],
+        costs: { fellowship: { simple: 100, intermediate: 250, trained: 500, expert: 750 } },
+    };
+    const MALATEK = {
+        ...FACTOR,
+        key: 'malatek',
+        name: 'Malatek',
+        fromRank: 2,
+        ranks: [{ rank: 1, branch: '', title: 'Malatek', minXp: null, advances: [advance('Deceive')] }],
+        costs: {},
+    };
+    const TECH_PRIEST: CareerTable = {
+        ...ADEPT,
+        CHARACTERISTIC_COSTS: { fellowship: { simple: 500, intermediate: 750, trained: 1000, expert: 2500 } },
+        ALTERNATIVES: [FACTOR, MALATEK],
+    };
+    const techPriest = (rank: number, alternativeCareers: Array<{ identifier: string; rank: number }> = []): SystemConfigActor => ({
+        system: { originPath: { career: 'Adept' }, rankOverride: rank, alternativeCareers },
+        items: { some: () => false },
+    });
+
+    it('can be taken at rank 3, the opening rank or any after it', () => {
+        setCareerAdvancementsForTesting({ adept: TECH_PRIEST }, 'dh1');
+        expect(dh1.alternativeCareers(techPriest(3)).map((a) => [a.alternative.key, a.rankReached, a.rankSwapped])).toEqual([
+            ['factor-of-the-lathes', true, false],
+            ['malatek', true, false],
+        ]);
+    });
+
+    it('stands in for the one rank it was taken at; the ranks after it are the career again', () => {
+        setCareerAdvancementsForTesting({ adept: TECH_PRIEST }, 'dh1');
+        expect(dh1.getAvailableAdvances(techPriest(3, [{ identifier: 'factor-of-the-lathes', rank: 1 }])).map((a) => a.name)).toEqual([
+            'Blather',
+            'Carouse',
+            'Inquiry',
+            'Scrutiny',
+            'Literacy',
+        ]);
+        expect(dh1.getAvailableAdvances(techPriest(3, [{ identifier: 'factor-of-the-lathes', rank: 3 }])).map((a) => a.name)).toEqual([
+            'Literacy',
+            'Inquiry',
+            'Blather',
+            'Carouse',
+        ]);
+    });
+
+    it('keeps offering the others, but only one alternate rank per rank', () => {
+        setCareerAdvancementsForTesting({ adept: TECH_PRIEST }, 'dh1');
+        const tookFactorAt3 = techPriest(3, [{ identifier: 'factor-of-the-lathes', rank: 3 }]);
+        expect(dh1.alternativeCareers(tookFactorAt3).map((a) => [a.alternative.key, a.rankSwapped])).toEqual([['malatek', true]]);
+        const both = techPriest(3, [
+            { identifier: 'factor-of-the-lathes', rank: 1 },
+            { identifier: 'malatek', rank: 2 },
+        ]);
+        expect(dh1.getAvailableAdvances(both).map((a) => a.name)).toEqual(['Blather', 'Carouse', 'Deceive', 'Scrutiny', 'Literacy', 'Inquiry']);
+        expect(dh1.takenAlternativeCareers(both)).toEqual([
+            { name: 'Factor of the Lathes', rank: 1, wholeCareer: false },
+            { name: 'Malatek', rank: 2, wholeCareer: false },
+        ]);
+    });
+
+    it('offers the replaced rank as Elite Advances from the next rank on, at its cost plus 50 (Missed Career Ranks)', () => {
+        setCareerAdvancementsForTesting({ adept: TECH_PRIEST }, 'dh1');
+        const atRank = (rank: number): ReturnType<typeof dh1.getAvailableAdvances> =>
+            dh1.getAvailableAdvances(techPriest(rank, [{ identifier: 'factor-of-the-lathes', rank: 1 }]));
+        expect(atRank(1).some((a) => a.missedRank !== undefined)).toBe(false);
+        const missed = atRank(2).filter((a) => a.missedRank !== undefined);
+        expect(missed.map((a) => [a.name, a.missedRank])).toEqual([['Literacy', 1]]);
+        const listed = TECH_PRIEST.RANKS.find((entry) => entry.rank === 1)?.advances.find((a) => a.name === 'Literacy')?.cost;
+        expect(missed[0]?.cost).toBe((listed ?? Number.NaN) + MISSED_RANK_SURCHARGE);
+    });
+
+    it("prices a characteristic at the cheaper of the career's and the alternate rank's, both being open", () => {
+        setCareerAdvancementsForTesting({ adept: TECH_PRIEST }, 'dh1');
+        expect(dh1.getCharacteristicAdvanceCost(techPriest(3), 'fellowship', 0)).toEqual({ cost: 500, tier: 'simple' });
+        expect(dh1.getCharacteristicAdvanceCost(techPriest(3, [{ identifier: 'factor-of-the-lathes', rank: 1 }]), 'fellowship', 0)).toEqual({
+            cost: 100,
+            tier: 'simple',
+        });
+    });
+
+    it('stands in for the branch choice at its rank; a later branch point is still asked', () => {
+        const branching: CareerTable = {
+            ...TECH_PRIEST,
+            RANKS: [
+                ...TECH_PRIEST.RANKS,
+                { rank: 3, branch: 'genetor', title: 'Genetor', minXp: 1000, advances: [advance('Medicae')] },
+                { rank: 3, branch: 'logis', title: 'Logis', minXp: 1000, advances: [advance('Logic')] },
+                { rank: 4, branch: 'genetor', title: 'Biologis', minXp: 2000, advances: [advance('Chem-Use')] },
+                { rank: 4, branch: 'logis', title: 'Lexmechanic', minXp: 2000, advances: [advance('Tech-Use')] },
+            ],
+        };
+        setCareerAdvancementsForTesting({ adept: branching }, 'dh1');
+        expect(dh1.pendingCareerBranch(techPriest(3, [{ identifier: 'factor-of-the-lathes', rank: 3 }]))).toBeNull();
+        expect(dh1.pendingCareerBranch(techPriest(4, [{ identifier: 'factor-of-the-lathes', rank: 3 }]))?.rank).toBe(4);
+    });
+
+    it('holds a character created as a Factor of the Lathes in place of rank 1, then goes on as a Tech-Priest', () => {
+        setCareerAdvancementsForTesting({ adept: TECH_PRIEST }, 'dh1');
+        const createdAsFactor: SystemConfigActor = {
+            system: { originPath: { career: 'Factor of the Lathes' }, rankOverride: 2 },
+            items: { some: () => false },
+        };
+        expect(dh1.getAvailableAdvances(createdAsFactor).map((a) => a.name)).toEqual(['Blather', 'Carouse', 'Inquiry', 'Literacy']);
+        expect(dh1.takenAlternativeCareers(createdAsFactor)).toEqual([{ name: 'Factor of the Lathes', rank: 1, wholeCareer: false }]);
     });
 });

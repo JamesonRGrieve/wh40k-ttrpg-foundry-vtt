@@ -50,10 +50,11 @@
   </section>
   {{/if}}
 
-  {{!-- Alternative careers (DH1): the one the character took, or the ones its career can switch to. --}}
-  {{#if alternativeCareer}}
-  <p data-wh40k-hook="adv__alternative-taken" class="tw-shrink-0 tw-mx-1 tw-my-1 tw-text-[0.75rem] tw-text-[color:var(--color-text-secondary)]">{{localize "WH40K.Advancement.Alternative.Taken" name=alternativeCareer.name rank=alternativeCareer.rank}}</p>
-  {{else if alternatives.length}}
+  {{!-- Alternate ranks and alternative careers (DH1): the ones the character took, and the ones its career still offers. --}}
+  {{#each takenAlternatives}}
+  <p data-wh40k-hook="adv__alternative-taken" class="tw-shrink-0 tw-mx-1 tw-my-1 tw-text-[0.75rem] tw-text-[color:var(--color-text-secondary)]">{{#if this.wholeCareer}}{{localize "WH40K.Advancement.Alternative.TakenCareer" name=this.name rank=this.rank}}{{else}}{{localize "WH40K.Advancement.Alternative.Taken" name=this.name rank=this.rank}}{{/if}}</p>
+  {{/each}}
+  {{#if alternatives.length}}
   <section data-wh40k-hook="adv__alternatives" class="tw-shrink-0 tw-flex tw-flex-col tw-gap-2 tw-mx-1 tw-my-1 tw-p-2.5 tw-rounded-md tw-border tw-border-[var(--wh40k-border-color)] tw-bg-[rgba(0,0,0,0.12)]">
     <h3 class="tw-m-0 tw-text-[0.85rem] tw-font-semibold tw-text-[color:var(--wh40k-color-gold-light)]">{{localize "WH40K.Advancement.Alternative.Title"}}</h3>
     <p class="tw-m-0 tw-text-[0.75rem] tw-text-[color:var(--color-text-secondary)]">{{localize "WH40K.Advancement.Alternative.Hint"}}</p>
@@ -164,6 +165,7 @@
             <span class="tw-text-[0.6rem] tw-font-mono tw-uppercase tw-tracking-wider tw-py-[0.1rem] tw-px-[0.3rem] tw-rounded tw-bg-[rgba(0,0,0,0.2)] tw-text-[color:var(--color-text-tertiary)]" title="{{localize 'WH40K.Dialog.Advancement.CurrentRank'}}">{{this.currentLabel}}</span>
             {{/if}}
             <span class="tw-font-semibold tw-truncate">{{this.displayName}}</span>
+            {{> systems/wh40k-rpg/templates/dialogs/partial/advancement-missed-rank-badge.hbs missedRank=this.missedRank missedRankSurcharge=@root.missedRankSurcharge}}
             <a class="tw-text-[color:var(--color-text-tertiary)] hover:tw-text-[color:var(--wh40k-color-gold)]"
                data-action="openCompendiumItem"
                data-name="{{this.name}}"
@@ -285,6 +287,7 @@
         <div class="tw-flex tw-items-center tw-flex-wrap tw-justify-between tw-gap-2 tw-py-1 tw-px-2.5 tw-rounded-md {{#if this.owned}}tw-bg-[rgba(45,80,22,0.18)] tw-border tw-border-[rgba(124,179,66,0.4)]{{else if this.blocked}}tw-bg-[rgba(0,0,0,0.08)] tw-text-[color:var(--color-text-secondary)]{{else}}tw-bg-[var(--color-bg-option,rgba(0,0,0,0.03))] tw-border tw-border-[var(--wh40k-border-color-light)]{{/if}} {{#if this.recentlyPurchased}}tw-animate-purchasePulse{{/if}}">
           <div class="tw-flex tw-items-center tw-gap-2 tw-min-w-0 tw-flex-[1_1_14rem]">
             <span class="tw-font-semibold tw-truncate">{{this.displayName}}</span>
+            {{> systems/wh40k-rpg/templates/dialogs/partial/advancement-missed-rank-badge.hbs missedRank=this.missedRank missedRankSurcharge=@root.missedRankSurcharge}}
             <a class="tw-text-[color:var(--color-text-tertiary)] hover:tw-text-[color:var(--wh40k-color-gold)]"
                data-action="openCompendiumItem"
                data-name="{{this.name}}"

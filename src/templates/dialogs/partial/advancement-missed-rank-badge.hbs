@@ -1,0 +1,6 @@
+{{!-- An advance bought from a rank an Alternate Rank replaced (DH1 Missed Career Ranks): an Elite Advance at its listed cost plus the surcharge, with the GM's approval. --}}
+{{#if missedRank}}
+<span class="tw-text-[0.6rem] tw-font-mono tw-uppercase tw-tracking-wider tw-py-[0.1rem] tw-px-[0.3rem] tw-rounded tw-bg-[rgba(0,0,0,0.2)] tw-text-[color:var(--wh40k-color-warning)]"
+      data-missed-rank="{{missedRank}}"
+      title="{{localize 'WH40K.Advancement.Alternative.MissedRankHint' rank=missedRank surcharge=missedRankSurcharge}}">{{localize "WH40K.Advancement.Alternative.MissedRank" rank=missedRank}}</span>
+{{/if}}

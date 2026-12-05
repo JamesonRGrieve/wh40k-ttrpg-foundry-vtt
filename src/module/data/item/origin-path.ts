@@ -134,6 +134,8 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
             hostNames: string[];
             excludedHostNames: string[];
             fromRank: number;
+            /** 'rank': an Alternate Rank, swapped for the one rank it is taken at. 'career': an Alternative Career, replacing the career from that rank on. */
+            span: 'rank' | 'career';
             requirements: Array<{ type: string; key: string; value?: number; max?: number }>;
             requirementsText: string;
         } | null;
@@ -422,10 +424,12 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
                         }),
                         { required: false, initial: [] },
                     ),
-                    // An alternative career (DH1): a career a character can switch to
-                    // from a host career's rank on, replacing that career's advances
-                    // for every rank it then gains. Its own `ranks` are numbered on the
-                    // host's scale. Null on every normal career.
+                    // An alternate rank or alternative career (DH1) a character can take
+                    // from a host career's rank on. An Alternate Rank (`span: 'rank'`) is
+                    // swapped for the one rank it is taken at, and the career then goes
+                    // on as normal; an Alternative Career (`span: 'career'`) replaces the
+                    // career's advances for every rank from there, its own `ranks`
+                    // numbered on the host's scale. Null on every normal career.
                     alternativeTo: new fields.SchemaField(
                         {
                             // Host careers by compendium UUID (hand-authored packs).
@@ -440,6 +444,8 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
                             }),
                             // The first host rank a character can take it at.
                             fromRank: new fields.NumberField({ required: true, initial: 1, min: 1, integer: true }),
+                            // How much of the career it replaces: one rank, or every rank from the one it is taken at.
+                            span: new fields.StringField({ required: true, initial: 'rank', choices: ['rank', 'career'] }),
                             // Entry requirements, in the advance prerequisite shape.
                             requirements: new fields.ArrayField(new fields.ObjectField({ required: true }), { required: false, initial: [] }),
                             // The requirements as printed, for any the structured list can't hold.

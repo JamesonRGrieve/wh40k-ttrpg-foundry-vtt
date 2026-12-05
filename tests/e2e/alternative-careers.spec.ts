@@ -25,7 +25,19 @@ import { scaledMs } from './lib/timing';
 const ALTERNATIVE_CAREER_FLOWS = ['listed-for-host', 'closed-by-requirement', 'taken-at-rank', 'advances-replaced'] as const;
 type FlowName = (typeof ALTERNATIVE_CAREER_FLOWS)[number];
 
+/**
+ * The books' Alternate Rank (operator report 2026-12-05: a Tech-Priest could take
+ * Factor of the Lathes only at creation, never at rank 3). An alternate rank made in
+ * the world is offered to a rank-3 Tech-Priest, who takes it in place of rank 3 and
+ * keeps the advances of ranks 1 and 2. Keys MUST match ALTERNATE_RANK_FLOWS in
+ * scripts/e2e-coverage.mjs.
+ */
+const ALTERNATE_RANK_FLOWS = ['world-alternate-offered', 'taken-in-place-of-rank', 'career-goes-on'] as const;
+type AlternateRankFlow = (typeof ALTERNATE_RANK_FLOWS)[number];
+
 const GUARDSMAN = compendiumUuid({ line: 'dh1', category: 'origins' }, '50246daaaf45cce5');
+const TECH_PRIEST = compendiumUuid({ line: 'dh1', category: 'origins' }, '52aab98382185c88');
+const WORLD_ALTERNATE = 'e2e-factor';
 const ALTERNATIVE = 'e2e-templar';
 
 interface CareerTableLike {
@@ -49,6 +61,8 @@ async function addAlternative(page: Page): Promise<boolean> {
             key,
             name: 'E2E Templar',
             fromRank: 5,
+            // An Alternative Career: it replaces the Guardsman from the rank it is taken at.
+            span: 'career',
             requirements: [{ type: 'corruption', key: 'corruption', max: 9 }],
             requirementsText: 'Guardsman, rank 5 or higher, fewer than 10 Corruption Points',
             ranks: [{ rank: 6, branch: '', title: 'Templar', minXp: 6000, advances: [advance('Psyniscience')] }],
@@ -56,6 +70,55 @@ async function addAlternative(page: Page): Promise<boolean> {
         });
         return true;
     }, ALTERNATIVE);
+}
+
+/**
+ * Make an Alternate Rank in the world, as In-Game Record Creation does, and wait
+ * until the career index (rebuilt on the item's creation) offers it to the
+ * Tech-Priest. Returns the world item's id, or null when it never appeared.
+ */
+async function createWorldAlternate(page: Page): Promise<string | null> {
+    return page.evaluate(async (key: string) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+        const g = globalThis as unknown as { Item: { create: (data: object) => Promise<{ id: string } | null> } };
+        const advance = (name: string): object => ({ name, cost: 100, type: 'skill', prerequisites: [] });
+        const item = await g.Item.create({
+            name: 'E2E Factor',
+            type: 'originPath',
+            system: {
+                step: 'career',
+                gameSystem: 'dh1',
+                identifier: key,
+                careerAdvancement: {
+                    ranks: [{ rank: 1, title: 'Factor', minXp: null, advances: [advance('Blather')] }],
+                    alternativeTo: { hostNames: ['Tech-Priest'], fromRank: 1, span: 'rank', requirementsText: 'Tech-Priest, rank 1 or higher' },
+                },
+            },
+        });
+        if (item === null) return null;
+        const url = '/systems/wh40k-rpg/module/config/advancements/career-advancement-cache.js';
+        const cache = (await import(/* @vite-ignore */ url)) as {
+            getCareerAdvancementRegistry: (line: string) => Record<string, { CAREER_INFO: { name: string }; ALTERNATIVES: Array<{ key: string }> }>;
+        };
+        const offered = (): boolean =>
+            Object.values(cache.getCareerAdvancementRegistry('dh1')).some(
+                (table) => table.CAREER_INFO.name === 'Tech-Priest' && table.ALTERNATIVES.some((alternative) => alternative.key === key),
+            );
+        try {
+            await globalThis.wh40kE2E.waitFor(offered, 'the world alternate rank in the career index', 10_000);
+        } catch {
+            return null;
+        }
+        return item.id;
+    }, WORLD_ALTERNATE);
+}
+
+async function deleteWorldItem(page: Page, itemId: string): Promise<void> {
+    await page.evaluate(async (id: string) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+        const g = globalThis as unknown as { game: { items: { get: (i: string) => { delete: () => Promise<unknown> } | undefined } } };
+        await g.game.items.get(id)?.delete();
+    }, itemId);
 }
 
 async function takenAlternatives(page: Page, actorId: string): Promise<Array<{ identifier: string; rank: number }>> {
@@ -121,6 +184,64 @@ test.describe.serial('DH1 alternative careers (Tier B)', () => {
         for (const flow of ALTERNATIVE_CAREER_FLOWS) {
             const result = results.find((r) => r.name === flow);
             if (result?.ok === true) recordCoverage('alternative-careers.flow', flow);
+            else failures.push(`flow ${flow}: ${result?.detail ?? 'flow did not run'}`);
+        }
+        expect(failures, failures.join('\n')).toEqual([]);
+    });
+
+    test('a rank-3 Tech-Priest takes an alternate rank made in the world in place of rank 3, and keeps ranks 1 and 2', async ({ page }) => {
+        await joinOrSkip(page);
+        const results: Array<{ name: AlternateRankFlow; ok: boolean; detail: string }> = [];
+        const record = (name: AlternateRankFlow, ok: boolean, detail: string): void => {
+            results.push({ name, ok, detail });
+        };
+        const actors: string[] = [];
+        const itemId = await createWorldAlternate(page);
+        try {
+            record(
+                'world-alternate-offered',
+                itemId !== null,
+                itemId === null ? 'the world alternate rank never reached the career index' : `world item ${itemId}`,
+            );
+            // 1000 XP is the Tech-Priest's rank 3.
+            const priest = await dh1Character(page, 'e2e-alt-rank-priest', 1000, [TECH_PRIEST]);
+            actors.push(priest);
+            const appId = await openAdvancement(page, priest);
+            const before = await listed(page, appId, 'skills');
+            const take = page.locator(`#${appId} [data-action="takeAlternativeCareer"][data-alternative="${WORLD_ALTERNATE}"]`);
+            await snap(page, 'dh1-alternate-rank-offered', { selector: `#${appId}`, closeWindows: true, keepWindow: appId });
+            const offered = (await take.count()) === 1 && !(await take.isDisabled());
+            if (offered) {
+                await take.click(STEP);
+                await page.locator('.confirmation-dialog').last().locator('[data-action="confirm"]').click(STEP);
+                await expect.poll(async () => takenAlternatives(page, priest)).toEqual([{ identifier: WORLD_ALTERNATE, rank: 3 }]);
+            }
+            const stored = await takenAlternatives(page, priest);
+            const takenNote = await page.locator(`#${appId} [data-wh40k-hook="adv__alternative-taken"]`).count();
+            record(
+                'taken-in-place-of-rank',
+                offered && stored.length === 1 && stored[0]?.rank === 3 && takenNote === 1,
+                `offer ${offered ? 'open' : 'missing or closed'}; stored ${JSON.stringify(stored)}; note ${takenNote}`,
+            );
+
+            // Its scheme stands in for rank 3; ranks 1 and 2 (Demolition is rank 2's) stay the career's.
+            const after = await listed(page, appId, 'skills');
+            await snap(page, 'dh1-alternate-rank-taken', { selector: `#${appId}`, closeWindows: true, keepWindow: appId });
+            const goesOn =
+                after.some((name) => name.startsWith('Blather')) &&
+                !before.some((name) => name.startsWith('Blather')) &&
+                after.some((name) => name.startsWith('Demolition'));
+            record('career-goes-on', goesOn, `before [${before.join(', ')}]; after [${after.join(', ')}]`);
+        } finally {
+            await closeAllWindows(page);
+            await deleteProbeActors(page, actors);
+            if (itemId !== null) await deleteWorldItem(page, itemId);
+        }
+
+        const failures: string[] = [];
+        for (const flow of ALTERNATE_RANK_FLOWS) {
+            const result = results.find((r) => r.name === flow);
+            if (result?.ok === true) recordCoverage('alternate-ranks.flow', flow);
             else failures.push(`flow ${flow}: ${result?.detail ?? 'flow did not run'}`);
         }
         expect(failures, failures.join('\n')).toEqual([]);

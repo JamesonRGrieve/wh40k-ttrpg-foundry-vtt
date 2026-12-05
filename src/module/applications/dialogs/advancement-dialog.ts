@@ -17,6 +17,7 @@ import type { WH40KItem } from '../../documents/item.ts';
 import { characteristicLabel } from '../../helpers/characteristic-labels.ts';
 import { SkillKeyHelper } from '../../helpers/skill-key-helper.ts';
 import { t as localizeKey } from '../../i18n/t.ts';
+import { MISSED_RANK_SURCHARGE } from '../../rules/career-rank.ts';
 import { eliteCharge, eliteEntries, grantedEliteSources, type LineOriginEntry, lineHasEliteAdvances, ownedEliteSources } from '../../rules/elite-advances.ts';
 import {
     type PrerequisiteActorView,
@@ -145,6 +146,8 @@ interface PreparedAdvance {
     type: 'skill' | 'talent';
     cost: number;
     specialization: string | null;
+    /** The rank an Alternate Rank replaced, when this is bought from it as an Elite Advance; null otherwise. */
+    missedRank: number | null;
     prerequisites: Prerequisite[];
     prereqDisplay: string[];
     owned: boolean;
@@ -285,11 +288,13 @@ interface PreparedTraitPanel {
     elites: PreparedEliteAdvance[];
 }
 
-/** One alternative career as the dialog lists it. */
+/** One alternate rank or alternative career as the dialog lists it. */
 interface AlternativeCareerView {
     key: string;
     name: string;
     fromRank: number;
+    /** It replaces the career from the rank it is taken at (an Alternative Career), not one rank. */
+    wholeCareer: boolean;
     requirementsText: string;
     /** Why it can't be taken yet: the rank not reached, and each unmet requirement. */
     unmet: string[];
@@ -301,10 +306,12 @@ interface AdvancementContext extends Record<string, unknown> {
     systemConfig: BaseSystemConfig | null;
     /** A branch point the character reached without choosing its path (career lines). */
     branchChoice?: CareerBranchChoice | null;
-    /** The alternative careers the character's career can switch to, with why each is closed. */
+    /** The alternate ranks and alternative careers the character's career offers, with why each is closed. */
     alternatives?: AlternativeCareerView[];
-    /** The alternative career the character took, with the rank it took it at. */
-    alternativeCareer?: { name: string; rank: number } | null;
+    /** The ones the character took, in rank order, each with the rank it took it at. */
+    takenAlternatives?: Array<{ name: string; rank: number; wholeCareer: boolean }>;
+    /** The XP an advance from a replaced rank costs over its listed price (shown on its badge). */
+    missedRankSurcharge?: number;
     _gameSystemId: string;
     usesAptitudes: boolean;
     usesCareerTables: boolean;
@@ -437,15 +444,17 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
         return getCareerKeyFromName(this.#getActorSystem().originPath?.career ?? '');
     }
 
-    /** The alternative careers open to the actor's career, each with what still stands in its way. */
+    /** The alternatives open to the actor's career, each with what still stands in its way. */
     #alternativeCareerViews(careerConfig: CareerBasedSystemConfig): AlternativeCareerView[] {
-        return careerConfig.alternativeCareers(this.actor).map(({ alternative, rankReached }) => {
+        return careerConfig.alternativeCareers(this.actor).map(({ alternative, rankReached, rankSwapped }) => {
             const unmet = rankReached ? [] : [game.i18n.format('WH40K.Advancement.Alternative.OpensAtRank', { rank: String(alternative.fromRank) })];
+            if (rankSwapped) unmet.push(game.i18n.localize('WH40K.Advancement.Alternative.RankSwapped'));
             unmet.push(...checkPrerequisites(this.actor, alternative.requirements).unmet);
             return {
                 key: alternative.key,
                 name: alternative.name,
                 fromRank: alternative.fromRank,
+                wholeCareer: alternative.span === 'career',
                 requirementsText: alternative.requirementsText,
                 unmet,
                 canTake: unmet.length === 0,
@@ -567,7 +576,8 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
             const careerConfig = this.#getCareerConfig(systemConfig);
             context.branchChoice = careerConfig?.pendingCareerBranch(this.actor) ?? null;
             context.alternatives = careerConfig === null ? [] : this.#alternativeCareerViews(careerConfig);
-            context.alternativeCareer = careerConfig?.currentAlternativeCareer(this.actor) ?? null;
+            context.takenAlternatives = careerConfig?.takenAlternativeCareers(this.actor) ?? [];
+            context.missedRankSurcharge = MISSED_RANK_SURCHARGE;
         } else {
             context.hasCareer = true;
             context.originCareerName = null;
@@ -736,7 +746,10 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
         const available = getAvailableXP(this.actor);
 
         return advances.map((advance, index) => {
-            const id = `${advance.type}:${advance.name}:${advance.specialization ?? ''}`;
+            // A missed rank's copy is its own row: the same advance at its normal cost may be listed too.
+            const id = `${advance.type}:${advance.name}:${advance.specialization ?? ''}${
+                advance.missedRank === undefined ? '' : `:missed${advance.missedRank}`
+            }`;
             const owned = this.#checkOwnership(advance);
             const prereqResult = checkPrerequisites(this.actor, advance.prerequisites ?? []);
             const canPurchase = !owned && prereqResult.valid && available >= advance.cost;
@@ -755,6 +768,7 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
                 displayName,
                 cost: advance.cost,
                 type: advance.type,
+                missedRank: advance.missedRank ?? null,
                 prerequisites: advance.prerequisites ?? [],
                 prereqDisplay: prereqResult.unmet,
                 owned,
@@ -1532,9 +1546,10 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
     }
 
     /**
-     * Switch to an alternative career at the character's current rank: from that rank
-     * on its advances replace the career's. Asks first, since it changes every later
-     * rank's advances.
+     * Take an alternate rank or alternative career at the character's current rank.
+     * An Alternate Rank's scheme stands in for that one rank; an Alternative Career's
+     * advances replace the career's from that rank on. Asks first, since either
+     * changes the advances the rank offers.
      */
     static async #takeAlternativeCareer(this: AdvancementDialog, _event: Event, target: HTMLElement): Promise<void> {
         const key = target.dataset['alternative'];
@@ -1545,7 +1560,10 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
         const rank = careerConfig.effectiveRank(this.actor);
         const confirmed = await ConfirmationDialog.confirm({
             title: game.i18n.localize('WH40K.Advancement.Title'),
-            content: game.i18n.format('WH40K.Advancement.Alternative.Confirm', { name: view.name, rank: String(rank) }),
+            content: game.i18n.format(view.wholeCareer ? 'WH40K.Advancement.Alternative.ConfirmCareer' : 'WH40K.Advancement.Alternative.ConfirmRank', {
+                name: view.name,
+                rank: String(rank),
+            }),
         });
         if (!confirmed) return;
         const taken = this.#getActorSystem().alternativeCareers ?? [];

@@ -8,6 +8,13 @@
  * so the caller can fall back to a stored rank.
  */
 
+/**
+ * The XP added to an advance bought as an Elite Advance from a rank an Alternate Rank
+ * replaced (DH1's Missed Career Ranks rule, the same in every book that prints
+ * alternate ranks): its listed cost in the missed rank, plus this.
+ */
+export const MISSED_RANK_SURCHARGE = 50;
+
 /** One rank entry as the career tables carry it. */
 export interface RankThreshold {
     rank: number;

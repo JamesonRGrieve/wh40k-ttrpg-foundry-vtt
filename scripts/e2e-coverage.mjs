@@ -756,6 +756,11 @@ recordDimension('npc-sheet-edits.flow', covered['npc-sheet-edits.flow'], NPC_SHE
 const ALTERNATIVE_CAREER_FLOWS = ['listed-for-host', 'closed-by-requirement', 'taken-at-rank', 'advances-replaced'];
 recordDimension('alternative-careers.flow', covered['alternative-careers.flow'], ALTERNATIVE_CAREER_FLOWS);
 
+// The books' Alternate Rank: one made in the world, taken in place of one rank, the career going on
+// (tests/e2e/alternative-careers.spec.ts). Keep in sync with ALTERNATE_RANK_FLOWS there.
+const ALTERNATE_RANK_FLOWS = ['world-alternate-offered', 'taken-in-place-of-rank', 'career-goes-on'];
+recordDimension('alternate-ranks.flow', covered['alternate-ranks.flow'], ALTERNATE_RANK_FLOWS);
+
 // Modifications fitted to an NPC's own weapon take effect, tests/e2e/npc-weapon-modifications.spec.ts.
 // Keep in sync with NPC_WEAPON_MODIFICATION_FLOWS there.
 const NPC_WEAPON_MODIFICATION_FLOWS = [

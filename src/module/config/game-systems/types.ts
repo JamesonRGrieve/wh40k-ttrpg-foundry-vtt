@@ -122,6 +122,8 @@ export interface AdvanceOption {
     /** A skill advance's rank: 1 trained, 2 +10, 3 +20, 4 +30 (1 when absent). */
     level?: number;
     prerequisites?: Prerequisite[];
+    /** Set on an advance of a rank an Alternate Rank replaced: that rank. It is bought as an Elite Advance, with the GM's approval, at its listed cost plus the missed-rank surcharge. */
+    missedRank?: number;
 }
 
 /**

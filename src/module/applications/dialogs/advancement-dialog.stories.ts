@@ -41,19 +41,38 @@ interface CharacteristicRow {
 interface Args {
     _gameSystemId: string;
     branchChoice?: { rank: number; options: Array<{ branch: string; title: string }> } | null;
-    alternatives?: Array<{ key: string; name: string; fromRank: number; requirementsText: string; unmet: string[]; canTake: boolean }>;
-    alternativeCareer?: { name: string; rank: number } | null;
+    alternatives?: Array<{ key: string; name: string; fromRank: number; wholeCareer: boolean; requirementsText: string; unmet: string[]; canTake: boolean }>;
+    takenAlternatives?: Array<{ name: string; rank: number; wholeCareer: boolean }>;
     hasCareer: boolean;
     originCareerName: string | null;
     xp: { total: number; used: number; available: number; usedPercent: number };
     activeTab: string;
     tabs: Tab[];
     characteristics: CharacteristicRow[];
-    skills: never[];
+    skills: CareerAdvanceRow[];
     talents: never[];
+    missedRankSurcharge?: number;
     recentPurchases: string[];
     isPsyker?: boolean;
     psychic?: PsychicPanel;
+}
+
+/** A career skill row, as the dialog prepares one. */
+interface CareerAdvanceRow {
+    id: string;
+    index: number;
+    name: string;
+    displayName: string;
+    type: 'skill';
+    cost: number;
+    missedRank: number | null;
+    specialization: string | null;
+    prereqDisplay: string[];
+    owned: boolean;
+    canPurchase: boolean;
+    cantAfford: boolean;
+    blocked: boolean;
+    recentlyPurchased: boolean;
 }
 
 interface PsychicRow {
@@ -167,11 +186,20 @@ export const AlternativeCareers: Story = {
         _gameSystemId: 'dh1',
         originCareerName: 'Imperial Psyker',
         alternatives: [
-            { key: 'templar-calix', name: 'Templar Calix', fromRank: 4, requirementsText: 'Imperial Psyker, rank 4 or higher', unmet: [], canTake: true },
+            {
+                key: 'templar-calix',
+                name: 'Templar Calix',
+                fromRank: 4,
+                wholeCareer: true,
+                requirementsText: 'Imperial Psyker, rank 4 or higher',
+                unmet: [],
+                canTake: true,
+            },
             {
                 key: 'primaris-psyker',
                 name: 'Primaris Psyker',
                 fromRank: 6,
+                wholeCareer: false,
                 requirementsText: '',
                 unmet: ['Opens at rank 6', 'Requires Corruption of 9 or less (current: 12)'],
                 canTake: false,
@@ -189,17 +217,95 @@ export const AlternativeCareers: Story = {
     },
 };
 
-/** Once one is taken, the dialog names it and the rank it was taken at, and offers no others. */
+/** Once an Alternative Career is taken, the dialog names it and the rank it took over from, and offers no others. */
 export const AlternativeCareerTaken: Story = {
     args: {
         _gameSystemId: 'dh1',
         originCareerName: 'Imperial Psyker',
         alternatives: [],
-        alternativeCareer: { name: 'Templar Calix', rank: 4 },
+        takenAlternatives: [{ name: 'Templar Calix', rank: 4, wholeCareer: true }],
     },
     play: async ({ canvasElement }) => {
         await expect(canvasElement.querySelectorAll('[data-action="takeAlternativeCareer"]').length).toBe(0);
-        await expect(canvasElement.querySelector('[data-wh40k-hook="adv__alternative-taken"]')).not.toBeNull();
+        const taken = canvasElement.querySelectorAll('[data-wh40k-hook="adv__alternative-taken"]');
+        await expect(taken.length).toBe(1);
+        // localize() returns the raw key when no langpack is mounted.
+        await expect(taken.item(0).textContent).toMatch(/Alternative career: Templar Calix, from rank 4\.|WH40K\.Advancement\.Alternative\.TakenCareer/);
+    },
+};
+
+/**
+ * A Tech-Priest at rank 3 who took Factor of the Lathes in place of rank 1 (the
+ * Lathe Worlds' Alternate Rank): the dialog names that detour, and still offers
+ * the other alternate ranks at rank 3, since the career went on as normal.
+ */
+export const AlternateRankTaken: Story = {
+    args: {
+        _gameSystemId: 'dh1',
+        originCareerName: 'Tech-Priest',
+        takenAlternatives: [{ name: 'Factor of the Lathes', rank: 1, wholeCareer: false }],
+        alternatives: [{ key: 'malatek', name: 'Malatek', fromRank: 2, wholeCareer: false, requirementsText: '', unmet: [], canTake: true }],
+    },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector('[data-wh40k-hook="adv__alternative-taken"]')?.textContent).toMatch(
+            /Alternate rank: Factor of the Lathes, in place of rank 1\.|WH40K\.Advancement\.Alternative\.Taken(?!Career)/,
+        );
+        await expect(canvasElement.querySelector<HTMLButtonElement>('[data-action="takeAlternativeCareer"][data-alternative="malatek"]')?.disabled).toBe(false);
+    },
+};
+
+/**
+ * The rank an alternate rank replaced stays buyable from the next rank on, as Elite
+ * Advances at the listed cost plus 50 (Missed Career Ranks): its rows carry a badge
+ * naming the rank; the career's own rows do not.
+ */
+export const MissedRankAdvance: Story = {
+    args: {
+        _gameSystemId: 'dh1',
+        originCareerName: 'Tech-Priest',
+        activeTab: 'skills',
+        missedRankSurcharge: 50,
+        takenAlternatives: [{ name: 'Factor of the Lathes', rank: 1, wholeCareer: false }],
+        skills: [
+            {
+                id: 'skill:Blather:',
+                index: 0,
+                name: 'Blather',
+                displayName: 'Blather',
+                type: 'skill',
+                cost: 100,
+                missedRank: null,
+                specialization: null,
+                prereqDisplay: [],
+                owned: false,
+                canPurchase: true,
+                cantAfford: false,
+                blocked: false,
+                recentlyPurchased: false,
+            },
+            {
+                id: 'skill:Literacy::missed1',
+                index: 1,
+                name: 'Literacy',
+                displayName: 'Literacy',
+                type: 'skill',
+                cost: 150,
+                missedRank: 1,
+                specialization: null,
+                prereqDisplay: [],
+                owned: false,
+                canPurchase: true,
+                cantAfford: false,
+                blocked: false,
+                recentlyPurchased: false,
+            },
+        ],
+    },
+    play: async ({ canvasElement }) => {
+        const badges = canvasElement.querySelectorAll('[data-missed-rank]');
+        await expect(badges.length).toBe(1);
+        await expect(badges.item(0).getAttribute('data-missed-rank')).toBe('1');
+        await expect(badges.item(0).closest('div')?.textContent).toContain('Literacy');
     },
 };
 

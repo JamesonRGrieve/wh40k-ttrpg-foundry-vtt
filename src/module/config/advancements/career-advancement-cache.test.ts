@@ -8,9 +8,11 @@ import {
     careerMatchKey,
     getCareerAdvancementRegistry,
     isCareerAdvancementIndexReady,
+    isWorldCareerItem,
     resetCareerAdvancementIndexForTesting,
     setCareerAdvancementsForTesting,
     type CareerTable,
+    type WorldCareerItemLike,
 } from './career-advancement-cache.ts';
 
 /**
@@ -45,6 +47,7 @@ interface StubDoc {
                 hostNames?: string[];
                 excludedHostNames?: string[];
                 fromRank?: number;
+                span?: string;
                 requirements?: Array<{ type?: string; key?: string; value?: number; max?: number } | null>;
                 requirementsText?: string;
             } | null;
@@ -360,6 +363,72 @@ describe('alternative careers (DH1)', () => {
             { type: 'insanity', key: 'insanity', max: 9 },
             { type: 'talent', key: 'Psy Rating' },
         ]);
+    });
+});
+
+describe('how much of the career an alternative replaces', () => {
+    const host: StubDoc = { uuid: '', name: 'Tech-Priest', system: { identifier: 'tech-priest', careerAdvancement: { ranks: [{ rank: 1, advances: [] }] } } };
+    const alternateOf = (identifier: string, span?: string): StubDoc => ({
+        name: identifier,
+        system: {
+            identifier,
+            careerAdvancement: {
+                ranks: [{ rank: 1, advances: [] }],
+                alternativeTo: { hostNames: ['Tech-Priest'], fromRank: 1, ...(span === undefined ? {} : { span }) },
+            },
+        },
+    });
+
+    it("reads one rank unless it says it is an Alternative Career (the books' general rule)", async () => {
+        vi.stubGlobal('game', {
+            packs: [packWith([host, alternateOf('factor-of-the-lathes'), alternateOf('templar', 'career'), alternateOf('odd', 'bogus')], 'dh1')],
+        });
+        await buildCareerAdvancementIndex();
+        expect(careerOf('tech-priest', 'dh1').ALTERNATIVES.map((a) => [a.key, a.span])).toEqual([
+            ['factor-of-the-lathes', 'rank'],
+            ['templar', 'career'],
+            ['odd', 'rank'],
+        ]);
+    });
+});
+
+describe('careers made in the world', () => {
+    const worldItem = (overrides: Partial<WorldCareerItemLike>): WorldCareerItemLike => ({
+        type: 'originPath',
+        uuid: 'Item.factor0000000001',
+        name: 'Factor of the Lathes',
+        system: {
+            gameSystem: 'dh1',
+            identifier: 'factor-of-the-lathes',
+            careerAdvancement: { ranks: [{ rank: 1, advances: [] }], alternativeTo: { hostNames: ['Tech-Priest'], fromRank: 1 } },
+        },
+        ...overrides,
+    });
+    const host: StubDoc = { uuid: '', name: 'Tech-Priest', system: { identifier: 'tech-priest', careerAdvancement: { ranks: [{ rank: 1, advances: [] }] } } };
+
+    it('offers an alternate rank made in the world from its compendium host (operator report 2026-12-05)', async () => {
+        vi.stubGlobal('game', { packs: [packWith([host], 'dh1')], items: [worldItem({})] });
+        await buildCareerAdvancementIndex();
+        expect(careerOf('tech-priest', 'dh1').ALTERNATIVES.map((a) => a.key)).toEqual(['factor-of-the-lathes']);
+    });
+
+    it('lists a career made in the world, but a compendium career keeps its key', async () => {
+        const worldCareer = worldItem({
+            name: 'Hive Ganger',
+            system: { gameSystem: 'dh1', identifier: 'hive-ganger', careerAdvancement: { ranks: [{ rank: 1, advances: [] }] } },
+        });
+        const worldTechPriest = worldItem({ name: 'Tech-Priest', system: { gameSystem: 'dh1', identifier: 'tech-priest', careerAdvancement: { ranks: [] } } });
+        vi.stubGlobal('game', { packs: [packWith([host], 'dh1')], items: [worldCareer, worldTechPriest] });
+        await buildCareerAdvancementIndex();
+        expect(Object.keys(getCareerAdvancementRegistry('dh1')).sort()).toEqual(['hive-ganger', 'tech-priest']);
+        expect(careerOf('tech-priest', 'dh1').RANKS.map((r) => r.rank)).toEqual([1]);
+    });
+
+    it("reads only the line's own origin paths with a table, from the item directory", () => {
+        expect(isWorldCareerItem(worldItem({}))).toBe(true);
+        expect(isWorldCareerItem(worldItem({ type: 'talent' }))).toBe(false);
+        expect(isWorldCareerItem(worldItem({ parent: { id: 'actor' } }))).toBe(false);
+        expect(isWorldCareerItem(worldItem({ system: { gameSystem: 'dh1', careerAdvancement: null } }))).toBe(false);
     });
 });
 
