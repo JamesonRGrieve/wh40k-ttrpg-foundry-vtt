@@ -1,7 +1,5 @@
-import { SYSTEM_ID } from '../constants.ts';
+import { DH_CONTAINER_ID, SYSTEM_ID } from '../constants.ts';
 import type ItemDataModel from '../data/abstract/item-data-model.ts';
-
-export const DH_CONTAINER_ID = 'nested';
 
 /* eslint-disable no-restricted-syntax -- boundary: these utility interfaces extend Record<string, unknown> to allow index access on opaque flag/system data */
 /** Minimal shape of a raw nested item record stored in flags. */

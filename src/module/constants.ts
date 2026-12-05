@@ -4,6 +4,13 @@
 export const SYSTEM_ID = 'wh40k-rpg';
 
 /**
+ * The `flags[SYSTEM_ID]` key under which an item stores the items nested inside it
+ * (a psychic power's attack specials, a container's contents). Lives here so the
+ * compendium join can read it without importing the Item document class.
+ */
+export const DH_CONTAINER_ID = 'nested';
+
+/**
  * The status id for "this creature is dead" — Foundry core's own `dead`, which
  * `CONFIG.specialStatusEffects.DEFEATED` maps to, so the token defeated overlay
  * and the combat-tracker defeated marker follow the same state the rules engine

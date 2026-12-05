@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DH_CONTAINER_ID } from '../constants.ts';
 import { importModelOrSkip } from '../testing/model-import.ts';
 
 describe('WH40KItemContainer', () => {
@@ -9,11 +10,8 @@ describe('WH40KItemContainer', () => {
         expect(mod.WH40KItemContainer).toBeTruthy();
     });
 
-    it('exports DH_CONTAINER_ID constant', async () => {
-        const mod = await importModelOrSkip(import('./item-container.ts'));
-        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
-        if (mod === undefined) return;
-        expect(mod.DH_CONTAINER_ID).toBe('nested');
+    it('stores nested items under the shared DH_CONTAINER_ID flag key', () => {
+        expect(DH_CONTAINER_ID).toBe('nested');
     });
 
     it('isNestedItem returns true when parent is an Item', async () => {

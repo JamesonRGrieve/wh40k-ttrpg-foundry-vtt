@@ -33,6 +33,7 @@
  * because it never persists.
  */
 
+import { DH_CONTAINER_ID, SYSTEM_ID } from './constants.ts';
 import { pluralKey } from './i18n/plural.ts';
 import { recoverOwnedItemLink } from './utils/compendium-query.ts';
 import {
@@ -44,6 +45,9 @@ import {
     sameSourceValue,
 } from './utils/item-variant-utils.ts';
 
+/** The one slice of an item's `flags` the join reads: the items nested inside it. */
+type NestedItemFlags = Record<string, SourceRecord | undefined>;
+
 /* eslint-disable no-restricted-syntax -- boundary: Foundry item/actor types carry open-ended Record<string,unknown> at framework boundaries */
 type HydratableItem = {
     id: string | null;
@@ -51,7 +55,7 @@ type HydratableItem = {
     img: string | null;
     type: string;
     system: Record<string, unknown>;
-    _source?: { system?: Record<string, unknown>; img?: string | null };
+    _source?: { system?: Record<string, unknown>; img?: string | null; flags?: NestedItemFlags };
     _stats?: { compendiumSource?: string | null };
     updateSource?: (changes: Record<string, unknown>, options?: SourceReplaceOptions) => void;
 };
@@ -82,7 +86,7 @@ type SourceLike = {
     /** The item type, naming the system DataModel the owner-line resolution cleans through. */
     type: string;
     system: Record<string, unknown>;
-    _source?: { system?: Record<string, unknown> };
+    _source?: { system?: Record<string, unknown>; flags?: NestedItemFlags };
 };
 
 /** The `updateSource` option the join passes: replace root keys wholesale (see {@link REPLACE_SYSTEM}). */
@@ -481,13 +485,15 @@ async function buildHydration(actor: HydratableActor): Promise<HydrationResult> 
             ownedLine === null
                 ? buildHydratedSystem(materializeItemVariants(structuredClone(source.system), lineKey), persisted, defaults)
                 : buildHydratedSystem(ownedLine.base, ownedLine.overlay, defaults);
+        const nested = joinedNestedItems(source, item);
         // Order-insensitive no-op check (as the actor path uses), so a re-render of
         // an already-hydrated item does not needlessly re-patch and `reset()`.
-        if (recoveredLink === null && sameSourceValue(merged, persisted)) continue; // already full — no-op
+        if (recoveredLink === null && nested === null && sameSourceValue(merged, persisted)) continue; // already full — no-op
 
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry update payload
         const patch: Record<string, unknown> = { _id: item.id, system: merged };
         if (recoveredLink !== null) patch['compendiumSource'] = recoveredLink;
+        if (nested !== null) patch['nested'] = nested;
         const persistedImg = item._source?.img ?? item.img;
         if (source.img !== null && persistedImg !== source.img) patch['img'] = source.img;
         patches.push(patch);
@@ -517,6 +523,21 @@ export function carryLateChanges(merged: SourceRecord, snapshot: SourceRecord, c
         out[key] = isRecord(value) && isRecord(before) && isRecord(base) ? carryLateChanges(base, before, value) : structuredClone(value);
     }
     return out;
+}
+
+/**
+ * The canonical item's nested items (a psychic power's attack specials), when the
+ * owned item has none of its own. Nested items live in `flags`, not `system`, so the
+ * system join never carried them and a lean owned power rolled without its Concussive.
+ * An owned item that stores its own nested list keeps it: persisted wins, as for
+ * `system`. Null when there is nothing to join.
+ */
+function joinedNestedItems(source: SourceLike, item: HydratableItem): Array<SourceRecord[string]> | null {
+    const canonical = source._source?.flags?.[SYSTEM_ID]?.[DH_CONTAINER_ID];
+    if (!Array.isArray(canonical) || canonical.length === 0) return null;
+    const own = item._source?.flags?.[SYSTEM_ID]?.[DH_CONTAINER_ID];
+    if (Array.isArray(own) && own.length > 0) return null;
+    return structuredClone(canonical);
 }
 
 /** A plain object (not an array or null): a nested {@link SourceRecord}. */
@@ -603,6 +624,18 @@ export async function hydrateCreatedItemInMemory(item: CreatedItem): Promise<num
 const REPLACE_SYSTEM: SourceReplaceOptions = { recursive: false };
 
 /**
+ * The join's writes outside `system`, both merged (recursive) rather than replaced:
+ * a recovered compendium link merges INTO `_stats`, keeping the item's other
+ * document stats, and the canonical nested items (a power's attack specials) merge
+ * INTO the item's flags, keeping every other flag it carries.
+ */
+// eslint-disable-next-line no-restricted-syntax -- boundary: patch is the Foundry updateEmbeddedDocuments payload built by buildHydration
+function applyLinkAndNested(item: HydratableItem | undefined, patch: Record<string, unknown>): void {
+    if (typeof patch['compendiumSource'] === 'string') item?.updateSource?.({ _stats: { compendiumSource: patch['compendiumSource'] } });
+    if (Array.isArray(patch['nested'])) item?.updateSource?.({ flags: { [SYSTEM_ID]: { [DH_CONTAINER_ID]: patch['nested'] } } });
+}
+
+/**
  * As {@link hydrateActorInMemory}, but also reports the join keys that did not
  * resolve so the caller can surface them. A silent drop is what made #499 read
  * as "the hybrid was authored without claws" instead of "the claws didn't load".
@@ -624,9 +657,7 @@ async function hydrateActorReporting(actor: HydratableActor): Promise<{ patched:
         // system's `ready` before conditions, caches and the event graph loaded.
         try {
             item?.updateSource?.({ system, ...(patch['img'] !== undefined ? { img: patch['img'] } : {}) }, REPLACE_SYSTEM);
-            // A recovered link merges INTO `_stats` (recursive) — replacing it
-            // wholesale would drop the item's other document stats.
-            if (typeof patch['compendiumSource'] === 'string') item?.updateSource?.({ _stats: { compendiumSource: patch['compendiumSource'] } });
+            applyLinkAndNested(item, patch);
             patched += 1;
         } catch (err) {
             console.error(
