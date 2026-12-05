@@ -1060,6 +1060,8 @@ What it checks (each a separate warning rule):
 - **provenance** — `system.source.<line>` entries match the *Source & Provenance*
   shape.
 - **variants** — `system.variantOf`, when set, is a Foundry UUID (or empty).
+- **career ranks** — every `system.careerAdvancement.ranks[].rank` is a whole number from
+  1 (`career-rank-out-of-range`); Foundry rejects the whole career on load otherwise.
 - **reference graph** — every `Compendium.wh40k-rpg.<pack>.<Class>.<id>` UUID a
   document references (a structured field, an embedded item's
   `_stats.compendiumSource`, an adventure scenario UUID, or an inline `@UUID[…]` /

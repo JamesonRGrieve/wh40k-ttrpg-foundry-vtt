@@ -456,6 +456,18 @@ function validateDocument(doc, relFile, warnings) {
         }
     }
 
+    // A career rank is numbered from 1 (the origin-path schema's `min: 1`); Foundry
+    // rejects the whole career on load when any rank is 0, negative or fractional.
+    const careerRanks = isPlainObject(system.careerAdvancement) ? system.careerAdvancement.ranks : undefined;
+    if (Array.isArray(careerRanks)) {
+        careerRanks.forEach((entry, index) => {
+            const rank = isPlainObject(entry) ? entry.rank : undefined;
+            if (!Number.isInteger(rank) || rank < 1) {
+                warn('career-rank-out-of-range', `system.careerAdvancement.ranks[${index}].rank = ${JSON.stringify(rank)} is not a whole number from 1`);
+            }
+        });
+    }
+
     if (!XP_COST_TYPES.has(doc.type) && !NO_COST_TYPES.has(doc.type)) validateCost(system.cost, warn);
     validateSource(system.source, warn);
 }
