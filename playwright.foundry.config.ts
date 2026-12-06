@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+
 import { defineConfig } from '@playwright/test';
 
 import { foundryTestDataDir } from './tests/e2e/lib/data-dir';
@@ -16,6 +18,13 @@ const REQUIRED = process.env.FOUNDRY_INTEGRATION === 'required';
 // for targeted runs and to the box's chosen fan-out for full runs.
 const WORKERS = Math.max(1, Number(process.env.E2E_WORKERS ?? 1));
 const FOUNDRY_NODE = process.env.FOUNDRY_NODE ?? 'node';
+
+// GPU rendering is used only where a GPU device node exists (E2E_GPU=1 forces it
+// on, E2E_GPU=0 off). On a GPU-less runner the ANGLE-on-Vulkan flags do NOT fall
+// back cleanly: chromium gets a context that rejects GLSL ES 3.00, PIXI logs
+// "unsupported shader version 300" and the console guard fails the spec.
+const HAS_GPU_DEVICE = existsSync('/dev/dri') || existsSync('/dev/nvidia0');
+const USE_GPU = process.env.E2E_GPU === undefined ? HAS_GPU_DEVICE : process.env.E2E_GPU !== '0';
 
 // One webServer per worker: provision its isolated data dir (idempotent), then
 // boot Foundry against it. Playwright starts all concurrently and waits for
@@ -70,18 +79,16 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
         launchOptions: {
             executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
-            // GPU acceleration (default ON; set E2E_GPU=0 to force software):
-            // render Foundry's PIXI canvas on the host GPU via ANGLE-on-Vulkan
-            // instead of software SwiftShader, which otherwise burns ~10 CPU
-            // cores per worker. Validated: a 4-worker run dropped CPU load from
-            // ~41 to ~14 and finished ~2x faster (15.6m vs 30m) with no
-            // regressions. The angle-vulkan backend is the only one that reaches
-            // the NVIDIA device headlessly here; on a GPU-less box chromium
-            // falls back to SwiftShader automatically, so this stays safe in CI.
+            // GPU acceleration (USE_GPU above): render Foundry's PIXI canvas on
+            // the host GPU via ANGLE-on-Vulkan instead of software SwiftShader,
+            // which otherwise burns ~10 CPU cores per worker. Validated: a
+            // 4-worker run dropped CPU load from ~41 to ~14 and finished ~2x
+            // faster (15.6m vs 30m) with no regressions. The angle-vulkan
+            // backend is the only one that reaches the NVIDIA device headlessly.
             args: [
                 '--no-sandbox',
                 '--disable-dev-shm-usage',
-                ...(process.env.E2E_GPU !== '0'
+                ...(USE_GPU
                     ? ['--ignore-gpu-blocklist', '--enable-features=Vulkan', '--use-gl=angle', '--use-angle=vulkan', '--enable-gpu-rasterization']
                     : []),
             ],
