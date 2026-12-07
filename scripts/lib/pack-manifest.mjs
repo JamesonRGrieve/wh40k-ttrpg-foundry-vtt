@@ -22,7 +22,10 @@ export const PRIVATE_PACK_MANIFEST = 'src/packs-private/system.packs.json';
 /**
  * Merge a private `{ packs, packFolders }` fragment into a system manifest. Packs
  * are appended by `name` (a public pack of the same name wins); folders are
- * appended after the public ones. Pure — returns a new manifest.
+ * appended after the public ones, and a fragment folder replaces any folder of the
+ * same `name` already there. So merging twice into one built manifest (a deploy
+ * that re-runs the private pack build) leaves one copy of each folder, carrying the
+ * fragment's current pack list. Pure — returns a new manifest.
  * @param {{packs?: Array<{name: string}>, packFolders?: Array<object>}} system  The public manifest.
  * @param {{packs?: Array<{name: string}>, packFolders?: Array<object>} | null} fragment  The private fragment.
  */
@@ -36,7 +39,10 @@ export function mergePackManifest(system, fragment) {
             names.add(pack.name);
         }
     }
-    return { ...system, packs, packFolders: [...(system.packFolders ?? []), ...(fragment.packFolders ?? [])] };
+    const fragmentFolders = fragment.packFolders ?? [];
+    const replaced = new Set(fragmentFolders.map((f) => f.name));
+    const kept = (system.packFolders ?? []).filter((f) => !replaced.has(f.name));
+    return { ...system, packs, packFolders: [...kept, ...fragmentFolders] };
 }
 
 /** Read the private fragment, or null when the private content repo is not checked out. */

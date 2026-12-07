@@ -27,6 +27,17 @@ describe('mergePackManifest', () => {
         expect(merged.packs).toEqual([pack('dup', 'packs/public/dup')]);
     });
 
+    it('leaves one copy of each folder when merged twice into the same manifest', () => {
+        const fragment = { packs: [pack('priv')], packFolders: [{ name: 'Private', packs: ['priv'] }] };
+        const once = mergePackManifest({ packs: [pack('pub')], packFolders: [{ name: 'Public', packs: ['pub'] }] }, fragment);
+        const twice = mergePackManifest(once, { ...fragment, packFolders: [{ name: 'Private', packs: ['priv', 'priv2'] }] });
+        expect(twice.packFolders).toEqual([
+            { name: 'Public', packs: ['pub'] },
+            { name: 'Private', packs: ['priv', 'priv2'] },
+        ]);
+        expect(twice.packs.map((p) => p.name)).toEqual(['pub', 'priv']);
+    });
+
     it('is the public manifest unchanged without a fragment', () => {
         expect(mergePackManifest({ packs: [pack('pub')] }, null).packs).toEqual([pack('pub')]);
     });
