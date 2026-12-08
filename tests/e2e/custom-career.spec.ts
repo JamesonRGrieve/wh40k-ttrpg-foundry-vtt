@@ -55,17 +55,24 @@ interface Globals {
 }
 
 /**
- * Type `text` into `input` and leave it, until `saved` reads back containing `expected`.
- * Adding an entry re-renders the sheet more than once: text typed into an input the
- * next render replaces is lost (its change never reaches the form), so the typing is
- * repeated until the save shows. A failure reports what was stored.
+ * Wait until `input` is the element the sheet keeps: adding an entry re-renders the sheet
+ * more than once, and text typed into an input a later render replaces never reaches the
+ * form. The element is marked, and the wait ends once a mark survives a quiet spell.
  */
-async function typeUntilSaved(input: Locator, text: string, saved: () => Promise<string>, expected: string): Promise<void> {
+async function settled(input: Locator): Promise<void> {
     await expect(async () => {
-        await input.fill(text, { timeout: scaledMs(5_000) });
-        await input.press('Tab');
-        await expect.poll(saved, { timeout: scaledMs(5_000) }).toContain(expected);
+        await input.evaluate((element) => element.setAttribute('data-e2e-settle', '1'));
+        await new Promise((resolve) => setTimeout(resolve, scaledMs(1_500)));
+        expect(await input.getAttribute('data-e2e-settle')).toBe('1');
     }).toPass(STEP);
+}
+
+/** Type `text` into `input` once and leave it; that one typing must save (`saved` comes to contain `expected`). */
+async function typeOnce(input: Locator, text: string, saved: () => Promise<string>, expected: string): Promise<void> {
+    await settled(input);
+    await input.fill(text, STEP);
+    await input.press('Tab');
+    await expect.poll(saved, STEP).toContain(expected);
 }
 
 /** A DH1 hand-made career, an alternative career for the Guardsman, and a gear item, as world items. */
@@ -157,8 +164,8 @@ test.describe.serial('a record made in play fully functions (Tier B)', () => {
             await addAdvance.click(STEP);
             const firstAdvance = async (): Promise<string> =>
                 JSON.stringify((await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0) ?? null);
-            await typeUntilSaved(career.locator('[name="system.careerAdvancement.ranks.0.advances.0.name"]'), 'Dodge', firstAdvance, '"name":"Dodge"');
-            await typeUntilSaved(career.locator('[name="system.careerAdvancement.ranks.0.advances.0.cost"]'), '100', firstAdvance, '"cost":100');
+            await typeOnce(career.locator('[name="system.careerAdvancement.ranks.0.advances.0.name"]'), 'Dodge', firstAdvance, '"name":"Dodge"');
+            await typeOnce(career.locator('[name="system.careerAdvancement.ranks.0.advances.0.cost"]'), '100', firstAdvance, '"cost":100');
             const advance = (await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0);
             results.push({ name: 'advance-table-saved', ok: advance?.name === 'Dodge' && advance.cost === 100, detail: JSON.stringify(advance) });
             await snap(page, 'custom-career-advance-table', { selector: `#${(await career.getAttribute('id')) ?? ''}` });
