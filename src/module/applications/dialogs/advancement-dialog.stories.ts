@@ -235,6 +235,29 @@ export const AlternativeCareerTaken: Story = {
 };
 
 /**
+ * A Guardsman created straight into an Alternate Rank Structure (the Lathe Worlds'
+ * Crimson Guard Soldier): the alternative holds the whole career from rank 1, so the
+ * dialog names it from rank 1 and offers no other alternative.
+ */
+export const AlternateRankStructureFromCreation: Story = {
+    args: {
+        _gameSystemId: 'dh1',
+        originCareerName: 'Guardsman',
+        alternatives: [],
+        takenAlternatives: [{ name: 'Crimson Guard Soldier', rank: 1, wholeCareer: true }],
+    },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelectorAll('[data-action="takeAlternativeCareer"]').length).toBe(0);
+        const taken = canvasElement.querySelectorAll('[data-wh40k-hook="adv__alternative-taken"]');
+        await expect(taken.length).toBe(1);
+        // localize() returns the raw key when no langpack is mounted.
+        await expect(taken.item(0).textContent).toMatch(
+            /Alternative career: Crimson Guard Soldier, from rank 1\.|WH40K\.Advancement\.Alternative\.TakenCareer/,
+        );
+    },
+};
+
+/**
  * A Tech-Priest at rank 3 who took Factor of the Lathes in place of rank 1 (the
  * Lathe Worlds' Alternate Rank): the dialog names that detour, and still offers
  * the other alternate ranks at rank 3, since the career went on as normal.

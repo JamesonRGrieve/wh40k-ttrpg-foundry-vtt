@@ -82,6 +82,8 @@ interface AlternativeCareer {
     fromRank: number;
     /** How much of the career it replaces: the one rank it is taken at, or every rank from there. */
     span: AlternativeSpan;
+    /** An Alternate Starting Rank: chosen only at creation, never offered in play. */
+    startingOnly: boolean;
     requirements: Prerequisite[];
     /** The requirements as printed, for any the structured list does not hold. */
     requirementsText: string;
@@ -180,6 +182,7 @@ interface RawAlternativeTo {
     excludedHostNames?: string[];
     fromRank?: number;
     span?: string;
+    startingOnly?: boolean;
     requirements?: Array<RawRequirement | null>;
     requirementsText?: string;
 }
@@ -411,6 +414,7 @@ function buildAlternative(key: string, name: string, raw: RawCareerAdvancement, 
         fromRank: fromRank !== undefined && Number.isInteger(fromRank) && fromRank >= 1 ? fromRank : 1,
         // The books' general rule is the Alternate Rank; an Alternative Career says so.
         span: alternativeTo.span === 'career' ? 'career' : 'rank',
+        startingOnly: alternativeTo.startingOnly === true,
         requirements: (alternativeTo.requirements ?? []).map(normalizeRequirement).filter((entry): entry is Prerequisite => entry !== null),
         requirementsText: alternativeTo.requirementsText ?? '',
         ranks: normalizeRanks(raw),

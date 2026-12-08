@@ -128,8 +128,12 @@ export interface NormalizedOrigin {
      *  the builder derives official / adapted-homebrew / pure-homebrew from
      *  this against the active system. */
     officialLines: string[];
-    /** An alternative career (`careerAdvancement.alternativeTo`): offered by the Advancement dialog, not the builder. */
-    alternativeCareer: boolean;
+    /**
+     * An alternative career taken in play (`careerAdvancement.alternativeTo`): offered by
+     * the Advancement dialog, not the builder. One that replaces its host's whole career
+     * from rank 1 (an Alternate Rank Structure) is a starting career instead.
+     */
+    takenInPlay: boolean;
     /** Raw system data preserved for compatibility */
     // eslint-disable-next-line no-restricted-syntax -- boundary: system holds raw Foundry compendium data with no schema; consumers cast to specific shapes they need
     system: Record<string, unknown>;
@@ -343,18 +347,23 @@ export function normalizeOrigin(doc: Record<string, unknown>): NormalizedOrigin 
         gameSystem: asString(system['gameSystem']),
         fromWorld: doc['fromWorld'] === true,
         officialLines: collectOfficialLines(doc, system),
-        alternativeCareer: isAlternativeCareer(system),
+        takenInPlay: isTakenInPlay(system),
         system: system,
     };
 }
 
 /**
  * Whether an origin is an alternative career (`careerAdvancement.alternativeTo`
- * set): taken later from the Advancement dialog at the rank it opens, never
- * chosen at character creation.
+ * set) taken later from the Advancement dialog at the rank it opens. Two kinds are
+ * chosen at creation in their host's place instead, with their own starting
+ * package: one replacing the host's whole career from rank 1 (an Alternate Rank
+ * Structure: `span: 'career'`, `fromRank: 1`), and an Alternate Starting Rank
+ * (`startingOnly`).
  */
 // eslint-disable-next-line no-restricted-syntax -- boundary: the origin's raw compendium `system` (NormalizedOrigin.system), read structurally like normalizeOrigin's own input
-function isAlternativeCareer(system: Record<string, unknown>): boolean {
-    const advancement = asRecord(system['careerAdvancement']);
-    return typeof advancement['alternativeTo'] === 'object' && advancement['alternativeTo'] !== null;
+function isTakenInPlay(system: Record<string, unknown>): boolean {
+    const alternativeTo = asRecord(asRecord(system['careerAdvancement'])['alternativeTo']);
+    if (Object.keys(alternativeTo).length === 0) return false;
+    if (alternativeTo['startingOnly'] === true) return false;
+    return !(alternativeTo['span'] === 'career' && asNumber(alternativeTo['fromRank'], 1) <= 1);
 }

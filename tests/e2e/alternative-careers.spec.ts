@@ -35,10 +35,60 @@ type FlowName = (typeof ALTERNATIVE_CAREER_FLOWS)[number];
 const ALTERNATE_RANK_FLOWS = ['world-alternate-offered', 'taken-in-place-of-rank', 'career-goes-on'] as const;
 type AlternateRankFlow = (typeof ALTERNATE_RANK_FLOWS)[number];
 
+/**
+ * The books' Alternate Rank Structure (PDF Parser 2026-12-08: the Crimson Guard
+ * Soldier and the Lathesmaster replace their host's whole career, starting package
+ * included, from rank 1). One made in the world is offered by the builder in its
+ * host's place, and a character created into it advances from its own table. Keys
+ * MUST match ALTERNATE_STRUCTURE_FLOWS in scripts/e2e-coverage.mjs.
+ */
+const ALTERNATE_STRUCTURE_FLOWS = ['offered-at-creation', 'starting-rank-offered-at-creation', 'created-into-structure'] as const;
+type AlternateStructureFlow = (typeof ALTERNATE_STRUCTURE_FLOWS)[number];
+
 const GUARDSMAN = compendiumUuid({ line: 'dh1', category: 'origins' }, '50246daaaf45cce5');
 const TECH_PRIEST = compendiumUuid({ line: 'dh1', category: 'origins' }, '52aab98382185c88');
 const WORLD_ALTERNATE = 'e2e-factor';
+const WORLD_STRUCTURE = 'e2e-crimson';
 const ALTERNATIVE = 'e2e-templar';
+
+/** A world alternative career, as In-Game Record Creation makes one. */
+interface WorldAlternative {
+    key: string;
+    name: string;
+    host: string;
+    span: 'rank' | 'career';
+    startingOnly: boolean;
+    title: string;
+    skill: string;
+}
+
+const FACTOR: WorldAlternative = {
+    key: WORLD_ALTERNATE,
+    name: 'E2E Factor',
+    host: 'Tech-Priest',
+    span: 'rank',
+    startingOnly: false,
+    title: 'Factor',
+    skill: 'Blather',
+};
+const SISTER: WorldAlternative = {
+    key: 'e2e-sister',
+    name: 'E2E Sister',
+    host: 'Adept',
+    span: 'rank',
+    startingOnly: true,
+    title: 'Sister',
+    skill: 'Logic',
+};
+const CRIMSON: WorldAlternative = {
+    key: WORLD_STRUCTURE,
+    name: 'E2E Crimson Guard',
+    host: 'Guardsman',
+    span: 'career',
+    startingOnly: false,
+    title: 'Crimson Guard',
+    skill: 'Psyniscience',
+};
 
 interface CareerTableLike {
     CAREER_INFO: { name: string };
@@ -73,25 +123,26 @@ async function addAlternative(page: Page): Promise<boolean> {
 }
 
 /**
- * Make an Alternate Rank in the world, as In-Game Record Creation does, and wait
- * until the career index (rebuilt on the item's creation) offers it to the
- * Tech-Priest. Returns the world item's id, or null when it never appeared.
+ * Make an alternative career opening at rank 1 in the world, as In-Game Record
+ * Creation does, and wait until the career index (rebuilt on the item's creation)
+ * offers it to its host. Returns the world item's id, or null when it never appeared.
  */
-async function createWorldAlternate(page: Page): Promise<string | null> {
-    return page.evaluate(async (key: string) => {
+async function createWorldAlternate(page: Page, alternative: WorldAlternative): Promise<string | null> {
+    return page.evaluate(async ({ key, name, host, span, startingOnly, title, skill }: WorldAlternative) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
         const g = globalThis as unknown as { Item: { create: (data: object) => Promise<{ id: string } | null> } };
-        const advance = (name: string): object => ({ name, cost: 100, type: 'skill', prerequisites: [] });
+        const advance = (advanceName: string): object => ({ name: advanceName, cost: 100, type: 'skill', prerequisites: [] });
         const item = await g.Item.create({
-            name: 'E2E Factor',
+            name,
             type: 'originPath',
             system: {
                 step: 'career',
+                stepIndex: 1,
                 gameSystem: 'dh1',
                 identifier: key,
                 careerAdvancement: {
-                    ranks: [{ rank: 1, title: 'Factor', minXp: null, advances: [advance('Blather')] }],
-                    alternativeTo: { hostNames: ['Tech-Priest'], fromRank: 1, span: 'rank', requirementsText: 'Tech-Priest, rank 1 or higher' },
+                    ranks: [{ rank: 1, title, minXp: null, advances: [advance(skill)] }],
+                    alternativeTo: { hostNames: [host], fromRank: 1, span, startingOnly, requirementsText: `${host}, rank 1 or higher` },
                 },
             },
         });
@@ -102,15 +153,42 @@ async function createWorldAlternate(page: Page): Promise<string | null> {
         };
         const offered = (): boolean =>
             Object.values(cache.getCareerAdvancementRegistry('dh1')).some(
-                (table) => table.CAREER_INFO.name === 'Tech-Priest' && table.ALTERNATIVES.some((alternative) => alternative.key === key),
+                (table) => table.CAREER_INFO.name === host && table.ALTERNATIVES.some((entry) => entry.key === key),
             );
         try {
-            await globalThis.wh40kE2E.waitFor(offered, 'the world alternate rank in the career index', 10_000);
+            await globalThis.wh40kE2E.waitFor(offered, 'the world alternative in the career index', 10_000);
         } catch {
             return null;
         }
         return item.id;
-    }, WORLD_ALTERNATE);
+    }, alternative);
+}
+
+/** The origin names the Origin Path Builder offers a fresh DH1 character, among those starting with `prefix`. */
+async function builderOffers(page: Page, actorId: string, prefix: string): Promise<string[]> {
+    return page.evaluate(
+        async (args: { actorId: string; prefix: string }) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+            const g = globalThis as unknown as {
+                game: {
+                    actors: { get: (i: string) => object | undefined };
+                    wh40k: {
+                        OriginPathBuilder: new (actor: object) => {
+                            allOrigins: Array<{ name: string }>;
+                            lineageOrigins: Array<{ name: string }>;
+                            _loadOrigins: () => Promise<void>;
+                        };
+                    };
+                };
+            };
+            const actor = g.game.actors.get(args.actorId);
+            if (actor === undefined) return [];
+            const builder = new g.game.wh40k.OriginPathBuilder(actor);
+            await builder._loadOrigins();
+            return [...builder.allOrigins, ...builder.lineageOrigins].map((o) => o.name).filter((n) => n.startsWith(args.prefix));
+        },
+        { actorId, prefix },
+    );
 }
 
 async function deleteWorldItem(page: Page, itemId: string): Promise<void> {
@@ -196,7 +274,7 @@ test.describe.serial('DH1 alternative careers (Tier B)', () => {
             results.push({ name, ok, detail });
         };
         const actors: string[] = [];
-        const itemId = await createWorldAlternate(page);
+        const itemId = await createWorldAlternate(page, FACTOR);
         try {
             record(
                 'world-alternate-offered',
@@ -242,6 +320,56 @@ test.describe.serial('DH1 alternative careers (Tier B)', () => {
         for (const flow of ALTERNATE_RANK_FLOWS) {
             const result = results.find((r) => r.name === flow);
             if (result?.ok === true) recordCoverage('alternate-ranks.flow', flow);
+            else failures.push(`flow ${flow}: ${result?.detail ?? 'flow did not run'}`);
+        }
+        expect(failures, failures.join('\n')).toEqual([]);
+    });
+
+    test('an Alternate Rank Structure is offered at creation in its host’s place, and a character created into it advances from its table', async ({
+        page,
+    }) => {
+        await joinOrSkip(page);
+        const results: Array<{ name: AlternateStructureFlow; ok: boolean; detail: string }> = [];
+        const record = (name: AlternateStructureFlow, ok: boolean, detail: string): void => {
+            results.push({ name, ok, detail });
+        };
+        const actors: string[] = [];
+        const structureId = await createWorldAlternate(page, CRIMSON);
+        const rankId = await createWorldAlternate(page, FACTOR);
+        const sisterId = await createWorldAlternate(page, SISTER);
+        try {
+            expect(structureId, 'the world Alternate Rank Structure reached the career index').not.toBeNull();
+            // The builder lists the structure as a starting career; the one-rank Alternate Rank stays for play.
+            const fresh = await dh1Character(page, 'e2e-alt-structure-fresh', 0, []);
+            actors.push(fresh);
+            const offered = await builderOffers(page, fresh, 'E2E ');
+            record('offered-at-creation', offered.includes(CRIMSON.name) && !offered.includes(FACTOR.name), `builder offers [${offered.join(', ')}]`);
+            record('starting-rank-offered-at-creation', sisterId !== null && offered.includes(SISTER.name), `builder offers [${offered.join(', ')}]`);
+
+            // Created into it: its own rank-1 advance is listed, and it is not offered again.
+            const created = await dh1Character(page, 'e2e-alt-structure-created', 0, [`Item.${structureId ?? ''}`]);
+            actors.push(created);
+            const appId = await openAdvancement(page, created);
+            const skills = await listed(page, appId, 'skills');
+            const reoffered = await page.locator(`#${appId} [data-action="takeAlternativeCareer"][data-alternative="${WORLD_STRUCTURE}"]`).count();
+            await snap(page, 'dh1-alternate-structure-created', { selector: `#${appId}`, closeWindows: true, keepWindow: appId });
+            record(
+                'created-into-structure',
+                skills.some((name) => name.startsWith(CRIMSON.skill)) && reoffered === 0,
+                `skills [${skills.join(', ')}]; offered again ${reoffered}`,
+            );
+        } finally {
+            await closeAllWindows(page);
+            await deleteProbeActors(page, actors);
+            if (structureId !== null) await deleteWorldItem(page, structureId);
+            if (rankId !== null) await deleteWorldItem(page, rankId);
+            if (sisterId !== null) await deleteWorldItem(page, sisterId);
+        }
+
+        const failures: string[] = [];
+        for (const flow of ALTERNATE_STRUCTURE_FLOWS) {
+            const result = results.find((r) => r.name === flow);
+            if (result?.ok === true) recordCoverage('alternate-structures.flow', flow);
             else failures.push(`flow ${flow}: ${result?.detail ?? 'flow did not run'}`);
         }
         expect(failures, failures.join('\n')).toEqual([]);

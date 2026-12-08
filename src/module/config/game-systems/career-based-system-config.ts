@@ -27,6 +27,8 @@ interface CareerAlternative {
     name: string;
     fromRank: number;
     span: 'rank' | 'career';
+    /** An Alternate Starting Rank: held only by a character created into it, never offered in play. */
+    startingOnly?: boolean;
     requirements: Prerequisite[];
     requirementsText: string;
     ranks: readonly CareerRankEntry[];
@@ -315,7 +317,8 @@ export abstract class CareerBasedSystemConfig extends BaseSystemConfig {
         const takenKeys = new Set(context.taken.map((entry) => entry.alternative.key));
         const rankSwapped = context.detours.swapped.has(rank);
         return (context.career?.ALTERNATIVES ?? [])
-            .filter((alternative) => !takenKeys.has(alternative.key))
+            // An Alternate Starting Rank is chosen at creation only, never taken in play.
+            .filter((alternative) => !takenKeys.has(alternative.key) && alternative.startingOnly !== true)
             .map((alternative) => ({ alternative, rankReached: rank >= alternative.fromRank, rankSwapped }));
     }
 

@@ -136,6 +136,8 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
             fromRank: number;
             /** 'rank': an Alternate Rank, swapped for the one rank it is taken at. 'career': an Alternative Career, replacing the career from that rank on. */
             span: 'rank' | 'career';
+            /** An Alternate Starting Rank: chosen only at creation in the host's place, never taken later in play. */
+            startingOnly: boolean;
             requirements: Array<{ type: string; key: string; value?: number; max?: number }>;
             requirementsText: string;
         } | null;
@@ -446,6 +448,10 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
                             fromRank: new fields.NumberField({ required: true, initial: 1, min: 1, integer: true }),
                             // How much of the career it replaces: one rank, or every rank from the one it is taken at.
                             span: new fields.StringField({ required: true, initial: 'rank', choices: ['rank', 'career'] }),
+                            // An Alternate Starting Rank ("Starting Rank: Rank 1 (Replaces …)"):
+                            // chosen only at creation, in its host's place, never from the
+                            // Advancement dialog later.
+                            startingOnly: new fields.BooleanField({ required: false, initial: false }),
                             // Entry requirements, in the advance prerequisite shape.
                             requirements: new fields.ArrayField(new fields.ObjectField({ required: true }), { required: false, initial: [] }),
                             // The requirements as printed, for any the structured list can't hold.

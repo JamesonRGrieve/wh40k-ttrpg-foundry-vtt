@@ -768,8 +768,9 @@ export default class OriginPathBuilder extends HandlebarsApplicationMixin(Applic
         }
 
         // An alternative career is taken from the Advancement dialog at the rank it opens,
-        // never at creation, so the builder's steps leave it out.
-        const choosable = allOriginPaths.filter((o) => !o.alternativeCareer);
+        // so the builder's steps leave it out; one replacing its host's whole career from
+        // rank 1 is a starting career and stays.
+        const choosable = allOriginPaths.filter((o) => !o.takenInPlay);
         // Separate optional step origins from core origins
         this.allOrigins = choosable.filter((o) => o.stepIndex !== optionalStepIndex);
         this.lineageOrigins = choosable.filter((o) => o.stepIndex === optionalStepIndex);

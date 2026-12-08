@@ -188,6 +188,10 @@ const STORY_MATRIX: ReadonlyArray<{ title: string; exports: readonly string[] }>
         exports: ['Default', 'Acquisition', 'ConfirmFlow'],
     },
     {
+        title: 'Dialogs/AdvancementDialog',
+        exports: ['AlternativeCareerTaken', 'AlternateRankTaken', 'AlternateRankStructureFromCreation'],
+    },
+    {
         title: 'Dialogs/InventoryGeneratorDialog',
         exports: ['Generate', 'Browse', 'EmptyStaging', 'PoolEmpty', 'ImperiumMaledictumVariant'],
     },

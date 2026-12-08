@@ -191,6 +191,11 @@ export class DH1eSystemConfig extends CareerBasedSystemConfig {
     }
 
     resolveCareerKey(actor: SystemConfigActor): string | null {
+        // The owned career item's identifier first: the career index keys careers and
+        // alternatives by identifier, which need not follow the name (a world career,
+        // a book-prefixed one). The recorded name is the fallback.
+        const owned = this.ownedOriginIdentifiers(actor, 'career').at(0);
+        if (owned !== undefined) return owned;
         const career = actor.system.originPath?.['career'];
         return typeof career === 'string' && career !== '' ? identifierFromName(career) : null;
     }

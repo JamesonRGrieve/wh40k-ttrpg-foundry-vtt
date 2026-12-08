@@ -323,8 +323,8 @@ type TestOrigin = {
     };
     modifiers: { characteristics: Record<string, number> };
     isAdvanced: boolean;
-    /** An alternative career (DH1): switched to from a host career, never chosen at creation. */
-    alternativeCareer: boolean;
+    /** An alternative career (DH1) switched to in play from a host career, never chosen at creation. */
+    takenInPlay: boolean;
     xpCost: number;
     hasChoices: boolean;
     fromWorld: boolean;
@@ -371,7 +371,7 @@ function makeOrigin(overrides: Partial<TestOrigin> = {}): TestOrigin {
         },
         modifiers: { characteristics: { agility: 5 } },
         isAdvanced: false,
-        alternativeCareer: false,
+        takenInPlay: false,
         xpCost: 0,
         hasChoices: false,
         fromWorld: false,

@@ -761,6 +761,11 @@ recordDimension('alternative-careers.flow', covered['alternative-careers.flow'],
 const ALTERNATE_RANK_FLOWS = ['world-alternate-offered', 'taken-in-place-of-rank', 'career-goes-on'];
 recordDimension('alternate-ranks.flow', covered['alternate-ranks.flow'], ALTERNATE_RANK_FLOWS);
 
+// The books' Alternate Rank Structure: a career replacing its host from rank 1, chosen at creation
+// (tests/e2e/alternative-careers.spec.ts). Keep in sync with ALTERNATE_STRUCTURE_FLOWS there.
+const ALTERNATE_STRUCTURE_FLOWS = ['offered-at-creation', 'starting-rank-offered-at-creation', 'created-into-structure'];
+recordDimension('alternate-structures.flow', covered['alternate-structures.flow'], ALTERNATE_STRUCTURE_FLOWS);
+
 // Modifications fitted to an NPC's own weapon take effect, tests/e2e/npc-weapon-modifications.spec.ts.
 // Keep in sync with NPC_WEAPON_MODIFICATION_FLOWS there.
 const NPC_WEAPON_MODIFICATION_FLOWS = [

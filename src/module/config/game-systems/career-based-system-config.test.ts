@@ -268,6 +268,67 @@ describe('alternative careers (DH1): taken from a rank, they replace the career 
         expect(dh1.alternativeCareers(calix)).toEqual([]);
     });
 
+    /**
+     * An Alternate Rank Structure (the Lathe Worlds' Crimson Guard Soldier): it holds
+     * the whole career from rank 1, so a character created into it buys from its
+     * table and never from its host's.
+     */
+    it("gives a character created into a rank-1 Alternative Career that career's advances and costs from the start", () => {
+        const crimson = {
+            ...CALIX,
+            key: 'crimson-guard',
+            name: 'Crimson Guard',
+            fromRank: 1,
+            ranks: [
+                { rank: 1, branch: '', title: 'Crimson Guard', minXp: 0, advances: [advance('Psyniscience')] },
+                { rank: 2, branch: '', title: 'Crimson Sergeant', minXp: 500, advances: [advance('Command')] },
+            ],
+        };
+        setCareerAdvancementsForTesting({ adept: { ...PSYKER_HOST, ALTERNATIVES: [crimson] } }, 'dh1');
+        const created = recordedAs('Crimson Guard', 2);
+        expect(dh1.getAvailableAdvances(created).map((a) => a.name)).toEqual(['Psyniscience', 'Command']);
+        expect(dh1.getCharacteristicAdvanceCost(created, 'weaponSkill', 0)).toEqual({ cost: 100, tier: 'simple' });
+        expect(dh1.takenAlternativeCareers(created)).toEqual([{ name: 'Crimson Guard', rank: 1, wholeCareer: true }]);
+        expect(dh1.alternativeCareers(created)).toEqual([]);
+    });
+
+    it('finds the career an owned career item names by its identifier, which need not follow its name', () => {
+        setCareerAdvancementsForTesting({ adept: PSYKER_HOST }, 'dh1');
+        const careerItem = { name: 'Templar of the Calixian Order', isOriginPath: true, system: { step: 'career', identifier: 'templar-calix' } };
+        const created: SystemConfigActor = {
+            system: { originPath: { career: careerItem.name }, rankOverride: 3 },
+            items: { some: (predicate) => [careerItem].some(predicate) },
+        };
+        expect(dh1.getAvailableAdvances(created).map((a) => a.name)).toEqual(['Literacy', 'Dodge', 'Parry']);
+        expect(dh1.takenAlternativeCareers(created)).toEqual([{ name: 'Templar Calix', rank: 2, wholeCareer: true }]);
+    });
+
+    /**
+     * An Alternate Starting Rank (the Blood of Martyrs Sisters): it stands in for the
+     * host's rank 1 only, is never offered in play, and the career goes on from rank 2.
+     */
+    it('gives a character created into an Alternate Starting Rank its rank-1 table, then the career, and never offers it in play', () => {
+        const dialogous = {
+            ...CALIX,
+            key: 'sister-dialogous',
+            name: 'Sister Dialogous',
+            fromRank: 1,
+            span: 'rank' as const,
+            startingOnly: true,
+            ranks: [{ rank: 1, branch: '', title: 'Sister Dialogous', minXp: 0, advances: [advance('Logic')] }],
+        };
+        setCareerAdvancementsForTesting({ adept: { ...PSYKER_HOST, ALTERNATIVES: [dialogous] } }, 'dh1');
+        expect(dh1.alternativeCareers(adept(1))).toEqual([]);
+        const sister = recordedAs('Sister Dialogous', 2);
+        // Rank 1's own advances stay buyable from rank 2 as Missed Career Ranks, like any Alternate Rank's.
+        expect(dh1.getAvailableAdvances(sister).map((a) => [a.name, a.missedRank ?? null])).toEqual([
+            ['Logic', null],
+            ['Inquiry', null],
+            ['Literacy', 1],
+        ]);
+        expect(dh1.takenAlternativeCareers(sister)).toEqual([{ name: 'Sister Dialogous', rank: 1, wholeCareer: false }]);
+    });
+
     it('resolves no host for an alternative that several careers offer', () => {
         setCareerAdvancementsForTesting({ adept: PSYKER_HOST, guardsman: { ...GUARDSMAN, ALTERNATIVES: [CALIX] } }, 'dh1');
         expect(dh1.getCharacteristicAdvanceCost(recordedAs('Templar Calix', 2), 'weaponSkill', 0)).toBeNull();

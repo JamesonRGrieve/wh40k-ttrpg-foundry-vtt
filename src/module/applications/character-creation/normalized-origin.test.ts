@@ -97,7 +97,7 @@ describe('normalizeOrigin officialLines — flattened-source fallback (#295)', (
     });
 });
 
-describe('normalizeOrigin alternativeCareer (playtest: "Becoming a …" careers listed at the Career step)', () => {
+describe('normalizeOrigin takenInPlay (playtest: "Becoming a …" careers listed at the Career step)', () => {
     const career = (alternativeTo: object | null): Parameters<typeof normalizeOrigin>[0] => ({
         name: 'Templar Calix',
         type: 'originPath',
@@ -105,11 +105,27 @@ describe('normalizeOrigin alternativeCareer (playtest: "Becoming a …" careers 
     });
 
     it('marks a career that is an alternative to another, which the builder leaves out', () => {
-        expect(normalizeOrigin(career({ hosts: [], hostNames: ['Imperial Psyker'], fromRank: 5 })).alternativeCareer).toBe(true);
+        expect(normalizeOrigin(career({ hosts: [], hostNames: ['Imperial Psyker'], fromRank: 5 })).takenInPlay).toBe(true);
+    });
+
+    it('marks an Alternate Rank opening at rank 1, which only stands in for one rank, as taken in play', () => {
+        expect(normalizeOrigin(career({ hostNames: ['Tech-Priest'], fromRank: 1, span: 'rank' })).takenInPlay).toBe(true);
+    });
+
+    it('offers at creation an alternative replacing its host from rank 1 (an Alternate Rank Structure)', () => {
+        expect(normalizeOrigin(career({ hostNames: ['Guardsman'], fromRank: 1, span: 'career' })).takenInPlay).toBe(false);
+    });
+
+    it('offers at creation an Alternate Starting Rank, which replaces only rank 1', () => {
+        expect(normalizeOrigin(career({ hostNames: ['Adept'], fromRank: 1, span: 'rank', startingOnly: true })).takenInPlay).toBe(false);
+    });
+
+    it('keeps an Alternative Career opening past rank 1 for play', () => {
+        expect(normalizeOrigin(career({ hostNames: ['Guardsman'], fromRank: 3, span: 'career' })).takenInPlay).toBe(true);
     });
 
     it('leaves a base career, and an origin with no career table, choosable', () => {
-        expect(normalizeOrigin(career(null)).alternativeCareer).toBe(false);
-        expect(normalizeOrigin({ name: 'Hive World', type: 'originPath', system: { step: 'homeWorld' } }).alternativeCareer).toBe(false);
+        expect(normalizeOrigin(career(null)).takenInPlay).toBe(false);
+        expect(normalizeOrigin({ name: 'Hive World', type: 'originPath', system: { step: 'homeWorld' } }).takenInPlay).toBe(false);
     });
 });
