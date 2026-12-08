@@ -70,46 +70,55 @@ async function settled(input: Locator): Promise<void> {
 }
 
 /**
- * What the sheet's own submit preparation makes of its live form: `ok`, or the error it
- * throws. A save that never lands is a submit core rejected, and its notice fades long
- * before a poll gives up, so the failure is reproduced and reported.
+ * Record, in the page, every change event on a career-advance input (its value and
+ * whether the input was still in the document) and every update sent for the item,
+ * so a save that never lands shows where the value was lost: never submitted, or
+ * submitted and not stored.
  */
-async function submitVerdict(page: Page, itemId: string): Promise<string> {
-    return page.evaluate((id: string) => {
-        type SubmittingSheet = { form: HTMLFormElement | null; _prepareSubmitData: (e: null, f: HTMLFormElement, fd: object) => object };
-        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals (game, FormDataExtended) are injected by the licensed app
+async function logCareerEdits(page: Page, itemId: string): Promise<void> {
+    await page.evaluate((id: string) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime global Hooks is injected by the licensed app
         const g = globalThis as unknown as {
-            game: { items: { get: (i: string) => { sheet: SubmittingSheet } | undefined } };
-            foundry: { applications: { ux: { FormDataExtended: new (form: HTMLFormElement) => object } } };
+            Hooks: { on: (hook: string, fn: (doc: { id: string }, changed: { system?: { careerAdvancement?: unknown } }) => void) => number };
+            e2eCareerLog?: string[];
         };
-        const sheet = g.game.items.get(id)?.sheet;
-        if (sheet?.form == null) return 'no sheet form';
-        try {
-            const data = sheet._prepareSubmitData(null, sheet.form, new g.foundry.applications.ux.FormDataExtended(sheet.form));
-            return `ok ${JSON.stringify(data).slice(0, 600)}`;
-        } catch (error) {
-            return error instanceof Error ? error.message : String(error);
-        }
+        if (g.e2eCareerLog !== undefined) return;
+        const log: string[] = [];
+        g.e2eCareerLog = log;
+        document.addEventListener(
+            'change',
+            (event) => {
+                const target = event.target;
+                if (target instanceof HTMLInputElement && target.name.includes('careerAdvancement.ranks')) {
+                    log.push(`change ${target.name}=${JSON.stringify(target.value)} connected=${String(target.isConnected)}`);
+                }
+            },
+            true,
+        );
+        g.Hooks.on('preUpdateItem', (doc, changed) => {
+            if (doc.id === id) log.push(`update ${JSON.stringify(changed.system?.careerAdvancement ?? null).slice(0, 400)}`);
+        });
     }, itemId);
 }
 
+/** The page's career edit log (see {@link logCareerEdits}). */
+async function careerLog(page: Page): Promise<string[]> {
+    return page.evaluate(() => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: the log is a page global this spec installs
+        return (globalThis as unknown as { e2eCareerLog?: string[] }).e2eCareerLog ?? [];
+    });
+}
+
 /** Type `text` into `input` once and leave it; that one typing must save (`saved` comes to contain `expected`). */
-async function typeOnce(
-    page: Page,
-    itemId: string,
-    input: Locator,
-    text: string,
-    saved: () => Promise<string>,
-    expected: string,
-): Promise<void> {
+async function typeOnce(page: Page, input: Locator, text: string, saved: () => Promise<string>, expected: string): Promise<void> {
     await settled(input);
     await input.fill(text, STEP);
     await input.press('Tab');
     try {
         await expect.poll(saved, STEP).toContain(expected);
     } catch (error) {
-        const verdict = await submitVerdict(page, itemId);
-        throw new Error(`"${text}" did not save: stored ${await saved()}; the sheet's submit: ${verdict}`, { cause: error });
+        const log = JSON.stringify(await careerLog(page));
+        throw new Error(`"${text}" did not save: stored ${await saved()}; edits ${log}`, { cause: error });
     }
 }
 
@@ -203,8 +212,9 @@ test.describe.serial('a record made in play fully functions (Tier B)', () => {
             const firstAdvance = async (): Promise<string> =>
                 JSON.stringify((await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0) ?? null);
             const advanceInput = (field: string): Locator => career.locator(`[name="system.careerAdvancement.ranks.0.advances.0.${field}"]`);
-            await typeOnce(page, ids.careerId, advanceInput('name'), 'Dodge', firstAdvance, '"name":"Dodge"');
-            await typeOnce(page, ids.careerId, advanceInput('cost'), '100', firstAdvance, '"cost":100');
+            await logCareerEdits(page, ids.careerId);
+            await typeOnce(page, advanceInput('name'), 'Dodge', firstAdvance, '"name":"Dodge"');
+            await typeOnce(page, advanceInput('cost'), '100', firstAdvance, '"cost":100');
             const advance = (await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0);
             results.push({ name: 'advance-table-saved', ok: advance?.name === 'Dodge' && advance.cost === 100, detail: JSON.stringify(advance) });
             await snap(page, 'custom-career-advance-table', { selector: `#${(await career.getAttribute('id')) ?? ''}` });
