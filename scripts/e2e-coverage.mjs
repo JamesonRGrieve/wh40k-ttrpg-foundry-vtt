@@ -1016,6 +1016,7 @@ recordDimension('exploration.flow', covered['exploration.flow'], EXPLORATION_FLO
 const COMBAT_BURST_FLOWS = [
     'standard-attack-plus-ten',
     'evasion-buttons-size-to-labels',
+    'evasion-warns-reaction-loses-full-aim',
     'burst-damage-on-attack-card',
     'apply-all-hits-one-card',
     'apply-all-hits-wounds',

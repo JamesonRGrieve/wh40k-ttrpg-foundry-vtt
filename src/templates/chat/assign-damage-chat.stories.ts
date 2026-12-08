@@ -67,6 +67,10 @@ interface AssignDamageCardCtx {
     criticalEffect: string;
     hasCriticalSideEffects: boolean;
     criticalSideEffects: SideEffectsCtx;
+    /** The hit got through its cover (that cover loses 1 AP). */
+    coverOverrun?: boolean;
+    /** The cover's AP, named in the overrun note. */
+    coverAP?: number;
 }
 
 // ── Localized strings the play functions assert against (src/lang/en.json) ────
@@ -79,6 +83,7 @@ const L = {
     itemDropped: 'Dropped from hand',
     weaponDestroyed: 'Weapon destroyed — unusable until repaired',
     munitionsTitle: 'Carried munitions detonate!',
+    coverOverrun: 'The hit got through its cover (4 AP): that cover loses 1 AP.',
 } as const;
 
 /** MunitionDamage: "{name}: {damage} {type} damage — GM distributes the blast". */
@@ -257,6 +262,26 @@ export const CombinedReport: Story = {
         );
         await expect(text).toContain(munitionDamageText({ name: 'Frag Grenade', damage: 12, type: 'explosive' }));
         await expect(text).toContain(munitionGmResolveText('Krak Missile'));
+    },
+};
+
+// ── Cover overrun ─────────────────────────────────────────────────────────────
+
+export const CoverOverrun: Story = {
+    name: 'Cover overrun (the hit got through its cover)',
+    render: () => renderCard(cardContext({}, { hasCriticalSideEffects: false, coverOverrun: true, coverAP: 4 })),
+    play: async ({ canvasElement }) => {
+        const note = canvasElement.querySelector<HTMLElement>('[data-cover-overrun]');
+        await expect(note).toBeTruthy();
+        await expect(note?.textContent.trim()).toBe(L.coverOverrun);
+    },
+};
+
+export const NoCoverOverrun: Story = {
+    name: 'No cover overrun note when the hit stayed in cover',
+    render: () => renderCard(cardContext({}, { hasCriticalSideEffects: false, coverOverrun: false, coverAP: 4 })),
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector('[data-cover-overrun]')).toBeNull();
     },
 };
 

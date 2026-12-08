@@ -18,6 +18,7 @@ import { scaledMs } from './lib/timing';
  * - **Undo** on that result card puts the target's wounds back and strikes the card
  *   through as Undone.
  * - The evasion prompt's buttons size to their labels (no squeezed, wrapped labels).
+ * - The evasion prompt warns that a Reaction loses a carried Full Aim.
  *
  * Grid: 100 px = 1 m. The shooter stands at (300, 500); the target 3 m east.
  *
@@ -27,6 +28,7 @@ import { scaledMs } from './lib/timing';
 const COMBAT_BURST_FLOWS = [
     'standard-attack-plus-ten',
     'evasion-buttons-size-to-labels',
+    'evasion-warns-reaction-loses-full-aim',
     'burst-damage-on-attack-card',
     'apply-all-hits-one-card',
     'apply-all-hits-wounds',
@@ -147,6 +149,17 @@ test.describe.serial('burst damage, Apply all hits and Undo (Tier B)', () => {
                 bases.length === 3 && bases.every((b) => b === 'auto'),
                 `prompt ${String(promptId)}; bases ${JSON.stringify(bases)}`,
             );
+            // Taking a Reaction loses a carried Full Aim: the prompt says so before the player picks.
+            const aimWarning =
+                promptId === null
+                    ? null
+                    : await page.evaluate(
+                          (id) =>
+                              document.querySelector<HTMLElement>(`#sidebar .chat-log .message[data-message-id="${id}"] [data-aim-warning]`)?.innerText.trim() ??
+                              null,
+                          promptId,
+                      );
+            pass('evasion-warns-reaction-loses-full-aim', aimWarning?.includes('Full Aim') === true, `warning ${String(aimWarning)}`);
             if (promptId !== null) {
                 await snapMessage(page, 'combat-evasion-prompt', promptId);
                 await page.evaluate(async (a) => globalThis.wh40kAttack.clickInMessage(a), {
