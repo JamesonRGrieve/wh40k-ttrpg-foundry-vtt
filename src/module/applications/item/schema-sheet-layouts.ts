@@ -541,6 +541,7 @@ const COMMON_CONCEPT_SECTIONS: readonly SchemaSheetSection[] = [
         key: 'details',
         icon: 'fa-list',
         labelPrefix: COMMON_PREFIX,
+        choiceLabels: { coverage: 'WH40K.Coverage' },
         paths: [
             'type',
             'gameSystem',

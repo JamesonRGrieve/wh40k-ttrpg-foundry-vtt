@@ -182,9 +182,14 @@ export function choiceLabelKey(layout: SchemaSheetLayout, section: SchemaSheetSe
     return pascal === '' ? 'WH40K.Common.None' : `${namespace}.${pascal}`;
 }
 
-/** A choice field's allowed values, or [] for a field without choices. */
+/**
+ * A choice field's allowed values, or [] for a field without choices. A set of
+ * choices (an armour's coverage) keeps them on its element; without them here the
+ * row fell back to Foundry reading that bare array, which keyed every option by its
+ * index (`0`…`6`), so the stored value was never selected and a save sent none.
+ */
 export function choiceValues(node: SchemaNode): readonly string[] {
-    const { choices } = node;
+    const choices = node.choices ?? (node.constructor.name === 'SetField' ? node.element?.choices : undefined);
     if (choices === undefined) return [];
     return typeof choices === 'function' ? choices() : choices;
 }
@@ -237,9 +242,9 @@ function isHtml(node: SchemaNode): boolean {
 
 /**
  * An object edited as JSON text: an ObjectField of no fixed shape (a boon's
- * modifiers, a career's characteristic costs), or a SchemaField a layout names
- * whole (an origin's list of structured entries). Foundry's `formInput` has no
- * input for a SchemaField and throws, so one never reaches it.
+ * modifiers, a career's characteristic costs), or the structured element of a
+ * list named with no columns. Foundry's `formInput` has no input for a
+ * SchemaField and throws, so one never reaches it.
  */
 function isFreeformObject(node: SchemaNode): boolean {
     return node.constructor.name === 'ObjectField' || node.constructor.name === 'SchemaField';
@@ -353,6 +358,10 @@ function buildRows(ctx: RowContext, paths: readonly string[], node: SchemaNode, 
             continue;
         }
         if (item.kind === 'input') {
+            // A structured field named whole (an item's `description` {value, chat, summary}) is
+            // edited by its own controls (`system.description.value`), never as one row: a
+            // second control named for the whole object breaks the form's expansion on submit.
+            if (field.constructor.name === 'SchemaField') continue;
             rows.push(input(field, `${namePrefix}.${item.path}`, labelPath, valueAt(value, item.path)));
             continue;
         }

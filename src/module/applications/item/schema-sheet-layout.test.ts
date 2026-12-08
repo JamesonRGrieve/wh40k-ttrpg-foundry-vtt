@@ -295,6 +295,33 @@ describe('nested lists, registry-keyed maps and free-form objects', () => {
         expect(entry?.kind === 'input' && typeof entry.value === 'string' ? [entry.json, JSON.parse(entry.value)] : []).toEqual([true, { name: 'Hive World' }]);
     });
 
+    it("offers a set's element choices by value, so the stored ones are selected", () => {
+        const armour = field('SchemaField', {
+            fields: { coverage: field('SetField', { element: field('StringField', { choices: ['head', 'leftArm', 'all'] }) }) },
+        });
+        const coverageSection: SchemaSheetSection = { key: 'details', icon: 'fa-list', paths: ['coverage'], choiceLabels: { coverage: 'WH40K.Coverage' } };
+        const coverageLayout: SchemaSheetLayout = { type: 'test', labelPrefix: 'WH40K.ItemFields.Test', sections: [coverageSection] };
+        const coverage = buildSectionRows(coverageLayout, coverageSection, armour, { coverage: ['all'] }).at(0);
+        expect(coverage?.kind === 'input' ? coverage.choices : null).toEqual({
+            head: 'WH40K.Coverage.Head',
+            leftArm: 'WH40K.Coverage.LeftArm',
+            all: 'WH40K.Coverage.All',
+        });
+    });
+
+    it('leaves out a structured field named whole, which its own controls edit', () => {
+        const withDescription = field('SchemaField', {
+            fields: {
+                description: field('SchemaField', { fields: { value: field('HTMLField'), chat: field('StringField') } }),
+                notes: field('StringField'),
+            },
+        });
+        const textSection: SchemaSheetSection = { key: 'text', icon: 'fa-align-left', paths: ['description', 'notes'] };
+        const textLayout: SchemaSheetLayout = { type: 'test', labelPrefix: 'WH40K.ItemFields.Test', sections: [textSection] };
+        const textRows = buildSectionRows(textLayout, textSection, withDescription, { description: { value: '<p>x</p>', chat: '' }, notes: 'n' });
+        expect(textRows.map((row) => row.name)).toEqual(['system.notes']);
+    });
+
     it('labels every list on the way down', () => {
         expect(layoutLabelKeys(careerLayout)).toEqual(
             expect.arrayContaining(['WH40K.ItemFields.Test.FIELDS.ranks.label', 'WH40K.ItemFields.Test.FIELDS.ranks.advances.label']),

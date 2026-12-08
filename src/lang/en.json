@@ -7488,7 +7488,11 @@
             "Head": "Head",
             "Body": "Body",
             "Arms": "Arms",
-            "Legs": "Legs"
+            "Legs": "Legs",
+            "LeftArm": "Left Arm",
+            "RightArm": "Right Arm",
+            "LeftLeg": "Left Leg",
+            "RightLeg": "Right Leg"
         },
         "BodyLocation": {
             "Head": "Head",
