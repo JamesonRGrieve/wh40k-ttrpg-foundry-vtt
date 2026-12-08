@@ -28,7 +28,8 @@ interface StubAdvance {
     cost: number;
     type: string;
     specialization?: string;
-    multiplier?: number;
+    multiplier?: number | null;
+    chooseSpecialization?: boolean;
     level?: number;
     prerequisites: Array<{ type: string; key: string; value?: number }>;
 }
@@ -48,6 +49,8 @@ interface StubDoc {
                 excludedHostNames?: string[];
                 fromRank?: number;
                 span?: string;
+                startingOnly?: boolean;
+                costsScope?: string;
                 requirements?: Array<{ type?: string; key?: string; value?: number; max?: number } | null>;
                 requirementsText?: string;
             } | null;
@@ -388,6 +391,57 @@ describe('how much of the career an alternative replaces', () => {
             ['factor-of-the-lathes', 'rank'],
             ['templar', 'career'],
             ['odd', 'rank'],
+        ]);
+    });
+
+    it("reads how long its cost table applies, alongside the host's unless it says otherwise (operator ruling #132)", async () => {
+        const scoped = (identifier: string, costsScope?: string): StubDoc => ({
+            name: identifier,
+            system: {
+                identifier,
+                careerAdvancement: {
+                    ranks: [{ rank: 1, advances: [] }],
+                    alternativeTo: { hostNames: ['Tech-Priest'], fromRank: 1, startingOnly: true, ...(costsScope === undefined ? {} : { costsScope }) },
+                },
+            },
+        });
+        vi.stubGlobal('game', {
+            packs: [packWith([host, scoped('plain'), scoped('lathesmaster', 'career'), scoped('one-rank', 'rank'), scoped('odd', 'bogus')], 'dh1')],
+        });
+        await buildCareerAdvancementIndex();
+        expect(careerOf('tech-priest', 'dh1').ALTERNATIVES.map((a) => [a.key, a.costsScope, a.startingOnly])).toEqual([
+            ['plain', 'alongside', true],
+            ['lathesmaster', 'career', true],
+            ['one-rank', 'rank', true],
+            ['odd', 'alongside', true],
+        ]);
+    });
+
+    it('marks an advance whose specialisation is picked on purchase, and reads an unset multiplier as once', async () => {
+        const doc: StubDoc = {
+            name: 'Lathesmaster',
+            system: {
+                identifier: 'lathesmaster',
+                careerAdvancement: {
+                    ranks: [
+                        {
+                            rank: 1,
+                            advances: [
+                                { name: 'Trade', cost: 100, type: 'skill', specialization: 'Any One', multiplier: 4, chooseSpecialization: true, prerequisites: [] },
+                                { name: 'Intimidate', cost: 100, type: 'skill', multiplier: null, chooseSpecialization: false, prerequisites: [] },
+                            ],
+                        },
+                    ],
+                    alternativeTo: { hostNames: ['Tech-Priest'], fromRank: 1 },
+                },
+            },
+        };
+        vi.stubGlobal('game', { packs: [packWith([host, doc], 'dh1')] });
+        await buildCareerAdvancementIndex();
+        const advances = careerOf('tech-priest', 'dh1').ALTERNATIVES[0]?.ranks[0]?.advances ?? [];
+        expect(advances.map((a) => [a.name, a.chooseSpecialization ?? false, a.multiplier ?? null])).toEqual([
+            ['Trade', true, 4],
+            ['Intimidate', false, null],
         ]);
     });
 });

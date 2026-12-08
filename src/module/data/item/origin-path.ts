@@ -59,6 +59,8 @@ interface CareerAdvanceEntry {
     type: string;
     specialization?: string;
     multiplier?: number;
+    /** The player picks the specialisation on purchase; `specialization` is the printed prompt. */
+    chooseSpecialization?: boolean;
     prerequisites: CareerAdvancePrerequisite[];
 }
 
@@ -70,7 +72,10 @@ function careerAdvanceField(fields: typeof foundry.data.fields): foundry.data.fi
         // Initial 'skill': an advance added from the sheet must validate before its type is picked.
         type: new fields.StringField({ required: true, initial: 'skill', choices: ['skill', 'talent'] }),
         specialization: new fields.StringField({ required: false, blank: true }),
+        // How many times it may be taken ("may be taken up to N times"); once when unset.
         multiplier: new fields.NumberField({ required: false, initial: null, min: 1, integer: true }),
+        // The player picks the specialisation when buying it ("Trade (Any One)"): `specialization` holds the printed prompt.
+        chooseSpecialization: new fields.BooleanField({ required: false, initial: false }),
         // A skill advance's rank: 1 trained, 2 +10, 3 +20, 4 +30. The book prints a
         // +10 advance as its own entry ("Carouse +10"); the name stays the bare skill.
         level: new fields.NumberField({ required: false, nullable: true, initial: null, min: 1, max: 4, integer: true }),
@@ -139,6 +144,8 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
             span: 'rank' | 'career';
             /** An Alternate Starting Rank: chosen only at creation in the host's place, never taken later in play. */
             startingOnly: boolean;
+            /** How long its cost table applies: 'alongside' the host's (cheaper wins), in its place for the whole 'career', or only at its 'rank'. */
+            costsScope: 'alongside' | 'career' | 'rank';
             requirements: Array<{ type: string; key: string; value?: number; max?: number }>;
             requirementsText: string;
         } | null;
@@ -453,6 +460,9 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
                             // chosen only at creation, in its host's place, never from the
                             // Advancement dialog later.
                             startingOnly: new fields.BooleanField({ required: false, initial: false }),
+                            // How long its characteristic-cost table applies (operator ruling #132: an
+                            // Alternate Starting Rank's own table stands in for the host's all career).
+                            costsScope: new fields.StringField({ required: false, initial: 'alongside', choices: ['alongside', 'career', 'rank'] }),
                             // Entry requirements, in the advance prerequisite shape.
                             requirements: new fields.ArrayField(new fields.ObjectField({ required: true }), { required: false, initial: [] }),
                             // The requirements as printed, for any the structured list can't hold.

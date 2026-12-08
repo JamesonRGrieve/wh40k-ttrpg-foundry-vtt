@@ -42,7 +42,10 @@ interface CareerRankAdvance {
     cost: number;
     type: 'skill' | 'talent';
     specialization?: string;
+    /** How many times it may be taken (the books' "may be taken up to N times"); once when absent. */
     multiplier?: number;
+    /** The player picks the specialisation when buying it ("Trade (Any One)"); `specialization` is the printed prompt. */
+    chooseSpecialization?: boolean;
     /** A skill advance's rank: 1 trained, 2 +10, 3 +20, 4 +30. */
     level?: number;
     prerequisites: Prerequisite[];
@@ -84,6 +87,13 @@ interface AlternativeCareer {
     span: AlternativeSpan;
     /** An Alternate Starting Rank: chosen only at creation, never offered in play. */
     startingOnly: boolean;
+    /**
+     * How long its characteristic-cost table applies: open alongside the host's for the
+     * whole career, the cheaper price winning (an Alternate Rank); in place of the host's
+     * for the whole career (operator ruling #132: an Alternate Starting Rank's own table);
+     * or in place of the host's only while at the rank it was taken at.
+     */
+    costsScope: AlternativeCostsScope;
     requirements: Prerequisite[];
     /** The requirements as printed, for any the structured list does not hold. */
     requirementsText: string;
@@ -94,6 +104,15 @@ interface AlternativeCareer {
 
 /** How much of a career an alternative replaces. */
 type AlternativeSpan = 'rank' | 'career';
+
+/** How long an alternative's characteristic-cost table applies (see {@link AlternativeCareer.costsScope}). */
+export type AlternativeCostsScope = 'alongside' | 'career' | 'rank';
+
+const COSTS_SCOPES: ReadonlySet<string> = new Set<AlternativeCostsScope>(['alongside', 'career', 'rank']);
+
+function isCostsScope(value: string | undefined): value is AlternativeCostsScope {
+    return value !== undefined && COSTS_SCOPES.has(value);
+}
 
 /** Full advancement configuration for one career. */
 export interface CareerTable {
@@ -162,7 +181,8 @@ type RawAdvance = {
     cost?: number;
     type?: string;
     specialization?: string;
-    multiplier?: number;
+    multiplier?: number | null;
+    chooseSpecialization?: boolean;
     level?: number | null;
     prerequisites?: Prerequisite[];
 };
@@ -183,6 +203,7 @@ interface RawAlternativeTo {
     fromRank?: number;
     span?: string;
     startingOnly?: boolean;
+    costsScope?: string;
     requirements?: Array<RawRequirement | null>;
     requirementsText?: string;
 }
@@ -295,7 +316,9 @@ function normalizeAdvances(raw: readonly RawAdvance[] | undefined): CareerRankAd
             prerequisites: entry.prerequisites ?? [],
         };
         if (entry.specialization !== undefined) advance.specialization = entry.specialization;
-        if (entry.multiplier !== undefined) advance.multiplier = entry.multiplier;
+        // The schema stores an unset multiplier as null.
+        if (typeof entry.multiplier === 'number') advance.multiplier = entry.multiplier;
+        if (entry.chooseSpecialization === true) advance.chooseSpecialization = true;
         if (entry.level != null) advance.level = entry.level;
         out.push(advance);
     }
@@ -416,6 +439,7 @@ function buildAlternative(key: string, name: string, raw: RawCareerAdvancement, 
         // The books' general rule is the Alternate Rank; an Alternative Career says so.
         span: alternativeTo.span === 'career' ? 'career' : 'rank',
         startingOnly: alternativeTo.startingOnly === true,
+        costsScope: isCostsScope(alternativeTo.costsScope) ? alternativeTo.costsScope : 'alongside',
         requirements: (alternativeTo.requirements ?? []).map(normalizeRequirement).filter((entry): entry is Prerequisite => entry !== null),
         requirementsText: alternativeTo.requirementsText ?? '',
         ranks: normalizeRanks(raw),

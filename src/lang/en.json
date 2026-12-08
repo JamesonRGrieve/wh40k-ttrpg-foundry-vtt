@@ -2216,6 +2216,7 @@
                 "Purchase": "Purchase",
                 "Note": "The new {skill} specialisation will be purchased at Known (rank 1).",
                 "Duplicate": "{skill} ({name}) already exists on this character.",
+                "NeedsRank": "{skill} ({name}) must already be held at the rank below to take this advance.",
                 "Missing": "{name} is no longer on this character — nothing was purchased."
             }
         },
@@ -9463,6 +9464,14 @@
                             "startingOnly": {
                                 "label": "Starting Rank Only"
                             },
+                            "costsScope": {
+                                "choices": {
+                                    "Alongside": "Alongside the host's, cheaper wins",
+                                    "Career": "In place of the host's, whole career",
+                                    "Rank": "In place of the host's, at its rank only"
+                                },
+                                "label": "Its Cost Table Applies"
+                            },
                             "hostNames": {
                                 "label": "Host Names"
                             },
@@ -9484,6 +9493,9 @@
                                 "label": "Cost"
                             },
                             "label": "Rank 1 Advances",
+                            "chooseSpecialization": {
+                                "label": "Specialisation Chosen on Purchase"
+                            },
                             "level": {
                                 "label": "Level"
                             },
@@ -9513,6 +9525,9 @@
                                     "label": "Cost"
                                 },
                                 "label": "Advances",
+                                "chooseSpecialization": {
+                                    "label": "Specialisation Chosen on Purchase"
+                                },
                                 "level": {
                                     "label": "Level"
                                 },

@@ -189,6 +189,8 @@ describe('alternative careers (DH1): taken from a rank, they replace the career 
         name: 'Templar Calix',
         fromRank: 2,
         span: 'career' as const,
+        startingOnly: false,
+        costsScope: 'alongside' as const,
         requirements: [],
         requirementsText: '',
         ranks: [
@@ -329,6 +331,36 @@ describe('alternative careers (DH1): taken from a rank, they replace the career 
         expect(dh1.takenAlternativeCareers(sister)).toEqual([{ name: 'Sister Dialogous', rank: 1, wholeCareer: false }]);
     });
 
+    /**
+     * Operator ruling #132: an Alternate Starting Rank's own cost table (Lathesmaster,
+     * Crimson Guard) lasts the whole career, in place of the host's; a characteristic it
+     * prints N/A cannot be advanced. `rank` holds only at its rank; `alongside` (an
+     * Alternate Rank's default) keeps the cheaper of the two.
+     */
+    it("applies a starting rank's cost table for its costsScope", () => {
+        const starting = (costsScope: 'alongside' | 'career' | 'rank') => ({
+            ...CALIX,
+            key: 'lathe-start',
+            name: 'Lathe Start',
+            fromRank: 1,
+            span: 'rank' as const,
+            startingOnly: true,
+            costsScope,
+            ranks: [{ rank: 1, branch: '', title: 'Lathe Start', minXp: 0, advances: [advance('Logic')] }],
+            costs: { weaponSkill: { simple: 1000, intermediate: 1250, trained: 1500, expert: 1750 } },
+        });
+        const cost = (costsScope: 'alongside' | 'career' | 'rank', rank: number, key: string): number | null => {
+            setCareerAdvancementsForTesting({ adept: { ...PSYKER_HOST, ALTERNATIVES: [starting(costsScope)] } }, 'dh1');
+            return dh1.getCharacteristicAdvanceCost(recordedAs('Lathe Start', rank), key, 0)?.cost ?? null;
+        };
+        // Whole career: its price stands even where the host's is cheaper, and what it leaves out is closed.
+        expect([cost('career', 1, 'weaponSkill'), cost('career', 4, 'weaponSkill'), cost('career', 4, 'intelligence')]).toEqual([1000, 1000, null]);
+        // Its rank only: from rank 2 the host's table is back.
+        expect([cost('rank', 1, 'weaponSkill'), cost('rank', 1, 'intelligence'), cost('rank', 2, 'weaponSkill')]).toEqual([1000, null, 500]);
+        // Alongside: the cheaper of the two, every characteristic the host prices still open.
+        expect([cost('alongside', 4, 'weaponSkill'), cost('alongside', 4, 'intelligence')]).toEqual([500, 100]);
+    });
+
     it('resolves no host for an alternative that several careers offer', () => {
         setCareerAdvancementsForTesting({ adept: PSYKER_HOST, guardsman: { ...GUARDSMAN, ALTERNATIVES: [CALIX] } }, 'dh1');
         expect(dh1.getCharacteristicAdvanceCost(recordedAs('Templar Calix', 2), 'weaponSkill', 0)).toBeNull();
@@ -348,6 +380,8 @@ describe('alternate ranks (DH1): swapped for one rank, then the career goes on',
         name: 'Factor of the Lathes',
         fromRank: 1,
         span: 'rank' as const,
+        startingOnly: false,
+        costsScope: 'alongside' as const,
         requirements: [],
         requirementsText: 'Tech-Priest',
         ranks: [{ rank: 1, branch: '', title: 'Factor', minXp: null, advances: [advance('Blather'), advance('Carouse')] }],

@@ -1429,11 +1429,14 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
     }
 
     #checkOwnership(advance: AdvanceOption): boolean {
+        // A "choose one" advance stays open: each purchase picks a specialisation not yet held.
+        if (advance.chooseSpecialization === true) return false;
         if (advance.type === 'skill') {
             return this.#skillRank(advance.name, advance.specialization ?? '') >= (advance.level ?? 1);
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- AdvanceOption.type union may grow; exhaustive guard is defensive
         } else if (advance.type === 'talent') {
-            return this.#hasTalent(advance.name, advance.specialization ?? '');
+            // "May be taken up to N times": owned once every take is held.
+            return this.#talentCount(advance.name, advance.specialization ?? '') >= (advance.multiplier ?? 1);
         }
         return false;
     }
@@ -1452,8 +1455,49 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
     }
 
     #hasTalent(talentName: string, specialization: string): boolean {
+        return this.#talentCount(talentName, specialization) > 0;
+    }
+
+    /** How many copies of a talent (with that specialisation) the actor holds. */
+    #talentCount(talentName: string, specialization: string): number {
         const searchName = specialization ? `${talentName} (${specialization})`.toLowerCase() : talentName.toLowerCase();
-        return this.actor.items.some((item) => item.type === 'talent' && item.name.toLowerCase() === searchName);
+        return this.actor.items.filter((item) => item.type === 'talent' && item.name.toLowerCase() === searchName).length;
+    }
+
+    /**
+     * A "choose one" career advance ("Trade (Any One)") with the specialisation the
+     * player picks, or null when they cancel or the pick cannot be bought: a skill must
+     * be held at the rank below the advance's, a talent's specialisation not held yet.
+     */
+    async #chooseAdvanceSpecialization(advance: AdvanceOption): Promise<AdvanceOption | null> {
+        const level = advance.level ?? 1;
+        let specialization: string | null;
+        if (advance.type === 'skill') {
+            const skillKey = SkillKeyHelper.nameToKey(advance.name);
+            // A specialisation already past the rank below cannot be taken again.
+            const unavailable = this.#liveSkillEntries(skillKey)
+                .filter((entry) => rankOf(entry) !== level - 1)
+                .map((entry) => entry.name ?? '')
+                .filter((name) => name !== '');
+            specialization = await this.#promptForSpecialization(skillKey, advance.name, unavailable);
+            if (specialization === null || specialization === '') return null;
+            if (this.#skillRank(advance.name, specialization) !== level - 1) {
+                const key = level > 1 ? 'WH40K.Advancement.Specialization.NeedsRank' : 'WH40K.Advancement.Specialization.Duplicate';
+                ui.notifications.warn(game.i18n.format(key, { skill: advance.name, name: specialization }));
+                return null;
+            }
+        } else {
+            const owned = this.actor.items
+                .filter((item) => item.type === 'talent' && item.name.toLowerCase().startsWith(`${advance.name.toLowerCase()} (`))
+                .map((item) => specializationOf(item.system));
+            specialization = await this.#promptForTalentSpecialization(advance.name, owned);
+            if (specialization === null || specialization === '') return null;
+            if (this.#hasTalent(advance.name, specialization)) {
+                ui.notifications.warn(game.i18n.format('WH40K.Advancement.Specialization.Duplicate', { skill: advance.name, name: specialization }));
+                return null;
+            }
+        }
+        return { ...advance, specialization, chooseSpecialization: false };
     }
 
     static #switchTab(this: AdvancementDialog, _event: Event, target: HTMLElement): void {
@@ -1647,17 +1691,17 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
         }
 
         const typeAdvances = this.#careerAdvances(systemConfig).filter((a) => a.type === advanceType);
-        const advance = typeAdvances[advanceIndex];
+        const listed = typeAdvances[advanceIndex];
 
         /* eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, @typescript-eslint/strict-boolean-expressions -- noUncheckedIndexedAccess: typeAdvances is an array; index may be out of bounds */
-        if (!advance) return;
+        if (!listed) return;
 
-        if (!canAfford(this.actor, advance.cost)) {
+        if (!canAfford(this.actor, listed.cost)) {
             ui.notifications.warn(game.i18n.localize('WH40K.Advancement.Error.CannotAfford'));
             return;
         }
 
-        const prereqResult = checkPrerequisites(this.actor, advance.prerequisites ?? []);
+        const prereqResult = checkPrerequisites(this.actor, listed.prerequisites ?? []);
         if (!prereqResult.valid) {
             ui.notifications.warn(
                 game.i18n.format('WH40K.Advancement.Error.PrerequisitesNotMet', {
@@ -1667,10 +1711,14 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
             return;
         }
 
+        // A "choose one" advance is bought for the specialisation the player picks.
+        const advance = listed.chooseSpecialization === true ? await this.#chooseAdvanceSpecialization(listed) : listed;
+        if (advance === null) return;
+
         const displayName =
             advance.specialization !== undefined && advance.specialization.length > 0 ? `${advance.name} (${advance.specialization})` : advance.name;
 
-        const id = `${advance.type}:${advance.name}:${advance.specialization ?? ''}`;
+        const id = `${listed.type}:${listed.name}:${listed.specialization ?? ''}`;
         await this.#confirmAndSpend({
             cost: advance.cost,
             displayName,
@@ -2169,24 +2217,34 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry Document#toObject() returns a plain data payload
         let talentData: (Record<string, unknown> & { system: Record<string, unknown> }) | null = null;
 
-        /* eslint-disable no-await-in-loop -- sequential compendium pack scan: each pack must be awaited before deciding whether to continue or break */
-        for (const pack of game.packs.filter((p) => p.documentName === 'Item')) {
-            const index = await pack.getIndex({ fields: ['name', 'type'] });
-            const match = index.find((rawI) => {
-                const i = rawI as CompendiumIndexEntry;
-                return i.type === 'talent' && i.name.toLowerCase() === talentName.toLowerCase();
-            });
-
-            if (match) {
+        // The actor's own line's talent packs only: Hatred exists in six lines with six bodies.
+        const packs = game.packs.filter((p) => p.documentName === 'Item' && isLineBookPack(p.metadata, this.#getGameSystemId(), 'talents'));
+        // A specialised talent is one document taken per specialisation: find it by its full
+        // name first (a book that prints one per specialisation), then by its base name.
+        const wanted = talentName === advance.name ? [talentName] : [talentName, advance.name];
+        for (const name of wanted) {
+            for (const pack of packs) {
+                // eslint-disable-next-line no-await-in-loop -- sequential compendium pack scan: the first pack holding the talent wins
+                const index = await pack.getIndex({ fields: ['name', 'type'] });
+                const match = index.find((rawI) => {
+                    const i = rawI as CompendiumIndexEntry;
+                    return i.type === 'talent' && i.name.toLowerCase() === name.toLowerCase();
+                });
+                if (!match) continue;
+                // eslint-disable-next-line no-await-in-loop -- sequential compendium pack scan: the first pack holding the talent wins
                 const doc = await pack.getDocument(match._id);
                 if (doc) {
                     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry Document#toObject() returns a plain data payload
                     talentData = doc.toObject() as Record<string, unknown> & { system: Record<string, unknown> };
+                    if (name !== talentName) {
+                        talentData['name'] = talentName;
+                        talentData.system['specialization'] = advance.specialization ?? '';
+                    }
                 }
                 break;
             }
+            if (talentData !== null) break;
         }
-        /* eslint-enable no-await-in-loop */
 
         /* eslint-disable-next-line no-restricted-syntax -- dialog state: talentData is null when no compendium match found; ??= initializes inline default */
         talentData ??= {

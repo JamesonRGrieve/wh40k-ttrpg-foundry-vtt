@@ -189,7 +189,7 @@ const STORY_MATRIX: ReadonlyArray<{ title: string; exports: readonly string[] }>
     },
     {
         title: 'Dialogs/AdvancementDialog',
-        exports: ['AlternativeCareerTaken', 'AlternateRankTaken', 'AlternateRankStructureFromCreation'],
+        exports: ['AlternativeCareerTaken', 'AlternateRankTaken', 'AlternateRankStructureFromCreation', 'ChooseSpecializationAdvance'],
     },
     {
         title: 'Dialogs/InventoryGeneratorDialog',

@@ -119,6 +119,10 @@ export interface AdvanceOption {
     cost: number;
     type: 'skill' | 'talent';
     specialization?: string;
+    /** How many times it may be taken (the books' "may be taken up to N times"); once when absent. */
+    multiplier?: number;
+    /** The player picks the specialisation when buying it; `specialization` is then the printed prompt ("Any One"). */
+    chooseSpecialization?: boolean;
     /** A skill advance's rank: 1 trained, 2 +10, 3 +20, 4 +30 (1 when absent). */
     level?: number;
     prerequisites?: Prerequisite[];

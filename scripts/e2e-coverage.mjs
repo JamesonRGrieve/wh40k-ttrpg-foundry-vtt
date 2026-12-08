@@ -766,6 +766,10 @@ recordDimension('alternate-ranks.flow', covered['alternate-ranks.flow'], ALTERNA
 const ALTERNATE_STRUCTURE_FLOWS = ['offered-at-creation', 'starting-rank-offered-at-creation', 'created-into-structure'];
 recordDimension('alternate-structures.flow', covered['alternate-structures.flow'], ALTERNATE_STRUCTURE_FLOWS);
 
+// An Alternate Starting Rank's own cost table, a "choose one" advance and a repeatable one, tests/e2e/alternative-careers.spec.ts.
+const STARTING_RANK_FLOWS = ['own-cost-table', 'specialisation-picked', 'taken-twice'];
+recordDimension('starting-ranks.flow', covered['starting-ranks.flow'], STARTING_RANK_FLOWS);
+
 // Modifications fitted to an NPC's own weapon take effect, tests/e2e/npc-weapon-modifications.spec.ts.
 // Keep in sync with NPC_WEAPON_MODIFICATION_FLOWS there.
 const NPC_WEAPON_MODIFICATION_FLOWS = [

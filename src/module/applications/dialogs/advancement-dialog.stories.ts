@@ -332,6 +332,43 @@ export const MissedRankAdvance: Story = {
     },
 };
 
+/**
+ * A "choose one" advance (Lathesmaster's "Trade (Any One)", taken up to four times)
+ * stays buyable while the character holds a Trade: each purchase asks which one.
+ */
+export const ChooseSpecializationAdvance: Story = {
+    args: {
+        _gameSystemId: 'dh1',
+        originCareerName: 'Scum',
+        activeTab: 'skills',
+        takenAlternatives: [{ name: 'Lathesmaster', rank: 1, wholeCareer: false }],
+        skills: [
+            {
+                id: 'skill:Trade:Any One',
+                index: 0,
+                name: 'Trade',
+                displayName: 'Trade (Any One)',
+                type: 'skill',
+                cost: 100,
+                missedRank: null,
+                specialization: 'Any One',
+                prereqDisplay: [],
+                owned: false,
+                canPurchase: true,
+                cantAfford: false,
+                blocked: false,
+                recentlyPurchased: false,
+            },
+        ],
+    },
+    play: async ({ canvasElement }) => {
+        const buy = canvasElement.querySelector<HTMLButtonElement>('[data-action="purchaseAdvance"][data-type="skill"][data-index="0"]');
+        await expect(buy).not.toBeNull();
+        await expect(buy?.disabled ?? true).toBe(false);
+        await expect(canvasElement.textContent).toContain('Trade (Any One)');
+    },
+};
+
 /** No branch point pending: no path picker. */
 export const NoBranchChoice: Story = {
     play: async ({ canvasElement }) => {

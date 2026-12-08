@@ -45,8 +45,18 @@ type AlternateRankFlow = (typeof ALTERNATE_RANK_FLOWS)[number];
 const ALTERNATE_STRUCTURE_FLOWS = ['offered-at-creation', 'starting-rank-offered-at-creation', 'created-into-structure'] as const;
 type AlternateStructureFlow = (typeof ALTERNATE_STRUCTURE_FLOWS)[number];
 
+/**
+ * A character created as a Lathesmaster (an Alternate Starting Rank of the Scum, with its own
+ * cost table for the whole career, operator ruling #132) prices characteristics from that
+ * table, buys a "choose one" advance for the Trade it picks, and takes an advance printed
+ * "may be taken up to 2 times" twice. MUST match STARTING_RANK_FLOWS in scripts/e2e-coverage.mjs.
+ */
+const STARTING_RANK_FLOWS = ['own-cost-table', 'specialisation-picked', 'taken-twice'] as const;
+type StartingRankFlow = (typeof STARTING_RANK_FLOWS)[number];
+
 const GUARDSMAN = compendiumUuid({ line: 'dh1', category: 'origins' }, '50246daaaf45cce5');
 const TECH_PRIEST = compendiumUuid({ line: 'dh1', category: 'origins' }, '52aab98382185c88');
+const LATHESMASTER = compendiumUuid({ line: 'dh1', category: 'origins' }, 'LathesmasterDh1A');
 const WORLD_ALTERNATE = 'e2e-factor';
 const WORLD_STRUCTURE = 'e2e-crimson';
 const ALTERNATIVE = 'e2e-templar';
@@ -370,6 +380,94 @@ test.describe.serial('DH1 alternative careers (Tier B)', () => {
         for (const flow of ALTERNATE_STRUCTURE_FLOWS) {
             const result = results.find((r) => r.name === flow);
             if (result?.ok === true) recordCoverage('alternate-structures.flow', flow);
+            else failures.push(`flow ${flow}: ${result?.detail ?? 'flow did not run'}`);
+        }
+        expect(failures, failures.join('\n')).toEqual([]);
+    });
+
+    test('a Lathesmaster prices characteristics from its own table, picks a Trade, and takes Sound Constitution twice', async ({ page }) => {
+        await joinOrSkip(page);
+        const results: Array<{ name: StartingRankFlow; ok: boolean; detail: string }> = [];
+        const record = (name: StartingRankFlow, ok: boolean, detail: string): void => {
+            results.push({ name, ok, detail });
+        };
+        const actors: string[] = [];
+        try {
+            const lathesmaster = await dh1Character(page, 'e2e-lathesmaster', 1000, [LATHESMASTER]);
+            actors.push(lathesmaster);
+            const appId = await openAdvancement(page, lathesmaster);
+
+            // Agility costs 500 at Simple on the Lathesmaster's table; the Scum's would be 100.
+            const agility = await page.locator(`#${appId} [data-action="purchaseCharacteristic"][data-characteristic="agility"]`).evaluate((el) => el.parentElement?.textContent ?? '');
+            record('own-cost-table', /\b500\b/u.test(agility) && !/\b100\b/u.test(agility), `agility row: ${agility.replace(/\s+/gu, ' ').trim()}`);
+
+            // "Trade (Any One)": the purchase asks which Trade, and that one is bought.
+            await page.locator(`#${appId} [data-action="switchTab"][data-tab="skills"]`).click(STEP);
+            await page.waitForTimeout(scaledMs(400));
+            const tradeRow = page.locator(`#${appId} [data-action="openCompendiumItem"][data-name="Trade"]`).first().locator('xpath=../..');
+            await tradeRow.locator('[data-action="purchaseAdvance"]').click(STEP);
+            const prompt = page.locator('.application.dialog').last();
+            const canonical = prompt.locator('select[name="canonical"]');
+            let trade = 'Armourer';
+            if ((await canonical.count()) > 0) {
+                trade = (await canonical.locator('option').first().getAttribute('value')) ?? trade;
+                await canonical.selectOption(trade);
+            } else await prompt.locator('input[name="custom"]').fill(trade);
+            await snap(page, 'dh1-lathesmaster-trade-picker', { selector: '.application.dialog' });
+            await prompt.locator('button[data-action="ok"]').click(STEP);
+            await page.locator('.confirmation-dialog').last().locator('[data-action="confirm"]').click(STEP);
+            const tradeEntries = async (): Promise<Array<{ name: string; advance: number }>> =>
+                page.evaluate((id) => {
+                    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                    const g = globalThis as unknown as {
+                        game: { actors: { get: (i: string) => { system: { skills: Record<string, { entries?: Array<{ name: string; advance: number }> }> } } | undefined } };
+                    };
+                    return g.game.actors.get(id)?.system.skills['trade']?.entries ?? [];
+                }, lathesmaster);
+            await expect.poll(async () => (await tradeEntries()).some((entry) => entry.name === trade)).toBe(true);
+            const entries = await tradeEntries();
+            record(
+                'specialisation-picked',
+                entries.some((entry) => entry.name === trade && entry.advance === 1) && !entries.some((entry) => entry.name === 'Any One'),
+                `trade entries ${JSON.stringify(entries)}`,
+            );
+
+            // Sound Constitution, "may be taken up to 2 times": still for sale after one, owned after two.
+            const buySoundConstitution = async (): Promise<number> => {
+                await page.locator(`#${appId} [data-action="switchTab"][data-tab="talents"]`).click(STEP);
+                await page.waitForTimeout(scaledMs(400));
+                const row = page.locator(`#${appId} [data-action="openCompendiumItem"][data-name="Sound Constitution"]`).first().locator('xpath=../..');
+                const buy = row.locator('[data-action="purchaseAdvance"]');
+                const forSale = await buy.count();
+                if (forSale > 0) {
+                    await buy.click(STEP);
+                    await page.locator('.confirmation-dialog').last().locator('[data-action="confirm"]').click(STEP);
+                    await page.waitForTimeout(scaledMs(800));
+                }
+                return forSale;
+            };
+            const first = await buySoundConstitution();
+            const second = await buySoundConstitution();
+            const third = await buySoundConstitution();
+            const held = await page.evaluate(
+                (id) =>
+                    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                    (globalThis as unknown as { game: { actors: { get: (i: string) => { items: Array<{ type: string; name: string }> } | undefined } } }).game.actors
+                        .get(id)
+                        ?.items.filter((item) => item.type === 'talent' && item.name === 'Sound Constitution').length ?? 0,
+                lathesmaster,
+            );
+            await snap(page, 'dh1-lathesmaster-taken-twice', { selector: `#${appId}`, closeWindows: true, keepWindow: appId });
+            record('taken-twice', first === 1 && second === 1 && third === 0 && held === 2, `for sale ${first}/${second}/${third}; held ${held}`);
+        } finally {
+            await closeAllWindows(page);
+            await deleteProbeActors(page, actors);
+        }
+
+        const failures: string[] = [];
+        for (const flow of STARTING_RANK_FLOWS) {
+            const result = results.find((r) => r.name === flow);
+            if (result?.ok === true) recordCoverage('starting-ranks.flow', flow);
             else failures.push(`flow ${flow}: ${result?.detail ?? 'flow did not run'}`);
         }
         expect(failures, failures.join('\n')).toEqual([]);

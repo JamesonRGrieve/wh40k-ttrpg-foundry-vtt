@@ -15,6 +15,7 @@
  * its sheet's templates (following partials) has a control named for it.
  */
 import { describe, expect, it } from 'vitest';
+import type { FormValue } from '../../src/module/applications/item/reference-list-edits';
 import { choiceLabelKey, choiceValues, layoutLabelKeys, type SchemaNode, type SchemaSheetLayout } from '../../src/module/applications/item/schema-sheet-layout';
 import { ITEM_COMMON_LAYOUT, SCHEMA_SHEET_LAYOUTS, SUPPLEMENTARY_LAYOUTS } from '../../src/module/applications/item/schema-sheet-layouts';
 import { buildLangStub } from '../../src/module/testing/lang-stub';
@@ -29,7 +30,7 @@ const skipAll = !ok || !bootResult.booted;
 const runtime: FoundryRuntime = bootResult.runtime ?? ({} as FoundryRuntime);
 
 interface ItemConfigSurface {
-    Item: { dataModels: Record<string, { schema: SchemaNode }> };
+    Item: { dataModels: Record<string, { schema: ValidatingNode }> };
 }
 
 /** Fields every item sheet edits through shared panels, or the system writes itself (as in schema-item-sheets). */
@@ -151,7 +152,7 @@ describe.skipIf(skipAll)('every item type can edit every field it stores (Tier A
     it("starts every list's new entry at a value that validates", () => {
         const failures: string[] = [];
         for (const [type, model] of Object.entries(config.Item.dataModels)) {
-            for (const { path, element } of listElements(model.schema as ValidatingNode, '')) {
+            for (const { path, element } of listElements(model.schema, '')) {
                 const initial = element.getInitialValue?.({});
                 const failure = element.validate?.(initial);
                 if (failure !== undefined) failures.push(`${type}: ${path}[] starts at ${JSON.stringify(initial)}`);
@@ -165,7 +166,7 @@ describe.skipIf(skipAll)('every item type can edit every field it stores (Tier A
 interface ValidatingNode extends SchemaNode {
     readonly fields?: Readonly<Record<string, ValidatingNode>>;
     readonly element?: ValidatingNode;
-    validate?: (value: unknown) => object | undefined;
+    validate?: (value: FormValue) => object | undefined;
 }
 
 /** Every array's element under `node`, nested lists included, with its layout path. */

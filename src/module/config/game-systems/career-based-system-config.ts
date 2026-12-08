@@ -29,6 +29,8 @@ interface CareerAlternative {
     span: 'rank' | 'career';
     /** An Alternate Starting Rank: held only by a character created into it, never offered in play. */
     startingOnly?: boolean;
+    /** How long its cost table applies: alongside the host's (the default), in its place for the whole career, or only at its rank. */
+    costsScope?: 'alongside' | 'career' | 'rank';
     requirements: Prerequisite[];
     requirementsText: string;
     ranks: readonly CareerRankEntry[];
@@ -198,14 +200,19 @@ export abstract class CareerBasedSystemConfig extends BaseSystemConfig {
         const tierKey = tiers[currentTier];
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- noUncheckedIndexedAccess guard: tiers[currentTier] is string | undefined at runtime
         if (tierKey === undefined) return null;
+        const rank = this.effectiveRank(actor);
+        const swaps = [...detours.swapped.entries()];
+        // An Alternate Rank whose table stands in for the career's, for the whole career or while at its rank.
+        // A characteristic that table leaves out (printed N/A) cannot be advanced.
+        const replacing = swaps.find(([at, alternative]) => alternative.costsScope === 'career' || (alternative.costsScope === 'rank' && at === rank))?.[1];
         // A taken Alternative Career's costs replace the career's for the characteristics it lists.
         const alternativeCosts = detours.career?.alternative.costs[charKey];
-        const base = (alternativeCosts ?? career?.CHARACTERISTIC_COSTS?.[charKey])?.[tierKey];
-        // An Alternate Rank's scheme stays open alongside the career's: the cheaper price is the one to pay.
+        const base = (replacing === undefined ? alternativeCosts ?? career?.CHARACTERISTIC_COSTS?.[charKey] : replacing.costs[charKey])?.[tierKey];
+        if (replacing !== undefined && base === undefined) return null;
+        // An Alternate Rank's scheme that stays open alongside the career's: the cheaper price is the one to pay.
+        const alongside = swaps.filter(([, alternative]) => (alternative.costsScope ?? 'alongside') === 'alongside');
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- noUncheckedIndexedAccess parser mismatch: tsc (flag on) types costs[charKey] as possibly undefined, the ESLint project (flag off) does not
-        const prices = [base, ...[...detours.swapped.values()].map((alternative) => alternative.costs[charKey]?.[tierKey])].filter(
-            (price): price is number => price !== undefined,
-        );
+        const prices = [base, ...alongside.map(([, alternative]) => alternative.costs[charKey]?.[tierKey])].filter((price): price is number => price !== undefined);
         if (prices.length === 0) return null;
 
         return { cost: Math.min(...prices), tier: tierKey };
@@ -316,10 +323,9 @@ export abstract class CareerBasedSystemConfig extends BaseSystemConfig {
         const rank = this.effectiveRank(actor);
         const takenKeys = new Set(context.taken.map((entry) => entry.alternative.key));
         const rankSwapped = context.detours.swapped.has(rank);
-        return (context.career?.ALTERNATIVES ?? [])
-            // An Alternate Starting Rank is chosen at creation only, never taken in play.
-            .filter((alternative) => !takenKeys.has(alternative.key) && alternative.startingOnly !== true)
-            .map((alternative) => ({ alternative, rankReached: rank >= alternative.fromRank, rankSwapped }));
+        // An Alternate Starting Rank is chosen at creation only, never taken in play.
+        const offered = (context.career?.ALTERNATIVES ?? []).filter((alternative) => !takenKeys.has(alternative.key) && alternative.startingOnly !== true);
+        return offered.map((alternative) => ({ alternative, rankReached: rank >= alternative.fromRank, rankSwapped }));
     }
 
     /** The alternatives the actor took, in rank order, each with the rank it took it at and whether it replaced the career from there. */
