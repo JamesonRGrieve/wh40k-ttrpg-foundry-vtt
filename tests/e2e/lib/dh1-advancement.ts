@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { clearTransientOverlays } from './screenshot';
 import { createProbeActor, openProbeSheet } from './sheet-probe';
 import { scaledMs } from './timing';
 
@@ -42,6 +43,8 @@ export async function dh1Character(page: Page, name: string, total: number, orig
 export async function openAdvancement(page: Page, actorId: string): Promise<string> {
     const sheet = await openProbeSheet(page, actorId);
     if (sheet === null) throw new Error('the sheet did not open');
+    // Core can start its welcome tour after the join's clear; its overlay would take the click.
+    await clearTransientOverlays(page);
     await page.locator(`#${sheet.appId} [data-action="openAdvancement"]`).first().click(STEP);
     return page.evaluate(async (id) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types

@@ -62,17 +62,55 @@ interface Globals {
 async function settled(input: Locator): Promise<void> {
     await expect(async () => {
         await input.evaluate((element) => element.setAttribute('data-e2e-settle', '1'));
-        await new Promise((resolve) => setTimeout(resolve, scaledMs(1_500)));
+        await new Promise((resolve) => {
+            setTimeout(resolve, scaledMs(1_500));
+        });
         expect(await input.getAttribute('data-e2e-settle')).toBe('1');
     }).toPass(STEP);
 }
 
+/**
+ * What the sheet's own submit preparation makes of its live form: `ok`, or the error it
+ * throws. A save that never lands is a submit core rejected, and its notice fades long
+ * before a poll gives up, so the failure is reproduced and reported.
+ */
+async function submitVerdict(page: Page, itemId: string): Promise<string> {
+    return page.evaluate((id: string) => {
+        type SubmittingSheet = { form: HTMLFormElement | null; _prepareSubmitData: (e: null, f: HTMLFormElement, fd: object) => object };
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals (game, FormDataExtended) are injected by the licensed app
+        const g = globalThis as unknown as {
+            game: { items: { get: (i: string) => { sheet: SubmittingSheet } | undefined } };
+            foundry: { applications: { ux: { FormDataExtended: new (form: HTMLFormElement) => object } } };
+        };
+        const sheet = g.game.items.get(id)?.sheet;
+        if (sheet?.form == null) return 'no sheet form';
+        try {
+            const data = sheet._prepareSubmitData(null, sheet.form, new g.foundry.applications.ux.FormDataExtended(sheet.form));
+            return `ok ${JSON.stringify(data).slice(0, 600)}`;
+        } catch (error) {
+            return error instanceof Error ? error.message : String(error);
+        }
+    }, itemId);
+}
+
 /** Type `text` into `input` once and leave it; that one typing must save (`saved` comes to contain `expected`). */
-async function typeOnce(input: Locator, text: string, saved: () => Promise<string>, expected: string): Promise<void> {
+async function typeOnce(
+    page: Page,
+    itemId: string,
+    input: Locator,
+    text: string,
+    saved: () => Promise<string>,
+    expected: string,
+): Promise<void> {
     await settled(input);
     await input.fill(text, STEP);
     await input.press('Tab');
-    await expect.poll(saved, STEP).toContain(expected);
+    try {
+        await expect.poll(saved, STEP).toContain(expected);
+    } catch (error) {
+        const verdict = await submitVerdict(page, itemId);
+        throw new Error(`"${text}" did not save: stored ${await saved()}; the sheet's submit: ${verdict}`, { cause: error });
+    }
 }
 
 /** A DH1 hand-made career, an alternative career for the Guardsman, and a gear item, as world items. */
@@ -164,8 +202,9 @@ test.describe.serial('a record made in play fully functions (Tier B)', () => {
             await addAdvance.click(STEP);
             const firstAdvance = async (): Promise<string> =>
                 JSON.stringify((await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0) ?? null);
-            await typeOnce(career.locator('[name="system.careerAdvancement.ranks.0.advances.0.name"]'), 'Dodge', firstAdvance, '"name":"Dodge"');
-            await typeOnce(career.locator('[name="system.careerAdvancement.ranks.0.advances.0.cost"]'), '100', firstAdvance, '"cost":100');
+            const advanceInput = (field: string): Locator => career.locator(`[name="system.careerAdvancement.ranks.0.advances.0.${field}"]`);
+            await typeOnce(page, ids.careerId, advanceInput('name'), 'Dodge', firstAdvance, '"name":"Dodge"');
+            await typeOnce(page, ids.careerId, advanceInput('cost'), '100', firstAdvance, '"cost":100');
             const advance = (await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0);
             results.push({ name: 'advance-table-saved', ok: advance?.name === 'Dodge' && advance.cost === 100, detail: JSON.stringify(advance) });
             await snap(page, 'custom-career-advance-table', { selector: `#${(await career.getAttribute('id')) ?? ''}` });
