@@ -212,7 +212,9 @@ export abstract class CareerBasedSystemConfig extends BaseSystemConfig {
         // An Alternate Rank's scheme that stays open alongside the career's: the cheaper price is the one to pay.
         const alongside = swaps.filter(([, alternative]) => (alternative.costsScope ?? 'alongside') === 'alongside');
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- noUncheckedIndexedAccess parser mismatch: tsc (flag on) types costs[charKey] as possibly undefined, the ESLint project (flag off) does not
-        const prices = [base, ...alongside.map(([, alternative]) => alternative.costs[charKey]?.[tierKey])].filter((price): price is number => price !== undefined);
+        const prices = [base, ...alongside.map(([, alternative]) => alternative.costs[charKey]?.[tierKey])].filter(
+            (price): price is number => price !== undefined,
+        );
         if (prices.length === 0) return null;
 
         return { cost: Math.min(...prices), tier: tierKey };

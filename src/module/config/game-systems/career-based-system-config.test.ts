@@ -338,7 +338,7 @@ describe('alternative careers (DH1): taken from a rank, they replace the career 
      * Alternate Rank's default) keeps the cheaper of the two.
      */
     it("applies a starting rank's cost table for its costsScope", () => {
-        const starting = (costsScope: 'alongside' | 'career' | 'rank') => ({
+        const starting = (costsScope: 'alongside' | 'career' | 'rank'): CareerTable['ALTERNATIVES'][number] => ({
             ...CALIX,
             key: 'lathe-start',
             name: 'Lathe Start',

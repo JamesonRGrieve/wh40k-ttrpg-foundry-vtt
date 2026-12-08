@@ -148,25 +148,28 @@ describe.skipIf(skipAll)('every item type can edit every field it stores (Tier A
      * A list's Add button appends its element's initial value (schema-entry-actions):
      * an initial value the element rejects makes the update fail, and the entry never
      * appears (a career advance's `type` had no initial, so no advance could be added).
+     * The update cleans the value first and refuses only a failure it cannot resolve, so
+     * the check does the same.
      */
     it("starts every list's new entry at a value that validates", () => {
         const failures: string[] = [];
         for (const [type, model] of Object.entries(config.Item.dataModels)) {
             for (const { path, element } of listElements(model.schema, '')) {
                 const initial = element.getInitialValue?.({});
-                const failure = element.validate?.(initial);
-                if (failure !== undefined) failures.push(`${type}: ${path}[] starts at ${JSON.stringify(initial)}`);
+                const cleaned = element.clean === undefined ? initial : element.clean(initial, {});
+                if (element.validate?.(cleaned)?.unresolved === true) failures.push(`${type}: ${path}[] starts at ${JSON.stringify(initial)}`);
             }
         }
         expect(failures).toEqual([]);
     });
 });
 
-/** A schema node with Foundry's DataField#validate, which returns a failure or nothing. */
+/** A schema node with Foundry's DataField#clean, and #validate, which returns a failure or nothing. */
 interface ValidatingNode extends SchemaNode {
     readonly fields?: Readonly<Record<string, ValidatingNode>>;
     readonly element?: ValidatingNode;
-    validate?: (value: FormValue) => object | undefined;
+    clean?: (value: FormValue, options: object) => FormValue;
+    validate?: (value: FormValue) => { readonly unresolved?: boolean } | undefined;
 }
 
 /** Every array's element under `node`, nested lists included, with its layout path. */

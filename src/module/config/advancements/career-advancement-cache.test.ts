@@ -427,7 +427,15 @@ describe('how much of the career an alternative replaces', () => {
                         {
                             rank: 1,
                             advances: [
-                                { name: 'Trade', cost: 100, type: 'skill', specialization: 'Any One', multiplier: 4, chooseSpecialization: true, prerequisites: [] },
+                                {
+                                    name: 'Trade',
+                                    cost: 100,
+                                    type: 'skill',
+                                    specialization: 'Any One',
+                                    multiplier: 4,
+                                    chooseSpecialization: true,
+                                    prerequisites: [],
+                                },
                                 { name: 'Intimidate', cost: 100, type: 'skill', multiplier: null, chooseSpecialization: false, prerequisites: [] },
                             ],
                         },

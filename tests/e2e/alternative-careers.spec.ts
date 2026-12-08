@@ -398,7 +398,9 @@ test.describe.serial('DH1 alternative careers (Tier B)', () => {
             const appId = await openAdvancement(page, lathesmaster);
 
             // Agility costs 500 at Simple on the Lathesmaster's table; the Scum's would be 100.
-            const agility = await page.locator(`#${appId} [data-action="purchaseCharacteristic"][data-characteristic="agility"]`).evaluate((el) => el.parentElement?.textContent ?? '');
+            const agility = await page
+                .locator(`#${appId} [data-action="purchaseCharacteristic"][data-characteristic="agility"]`)
+                .evaluate((el) => el.parentElement?.textContent ?? '');
             record('own-cost-table', /\b500\b/u.test(agility) && !/\b100\b/u.test(agility), `agility row: ${agility.replace(/\s+/gu, ' ').trim()}`);
 
             // "Trade (Any One)": the purchase asks which Trade, and that one is bought.
@@ -420,7 +422,11 @@ test.describe.serial('DH1 alternative careers (Tier B)', () => {
                 page.evaluate((id) => {
                     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
                     const g = globalThis as unknown as {
-                        game: { actors: { get: (i: string) => { system: { skills: Record<string, { entries?: Array<{ name: string; advance: number }> }> } } | undefined } };
+                        game: {
+                            actors: {
+                                get: (i: string) => { system: { skills: Record<string, { entries?: Array<{ name: string; advance: number }> }> } } | undefined;
+                            };
+                        };
                     };
                     return g.game.actors.get(id)?.system.skills['trade']?.entries ?? [];
                 }, lathesmaster);
@@ -451,8 +457,10 @@ test.describe.serial('DH1 alternative careers (Tier B)', () => {
             const third = await buySoundConstitution();
             const held = await page.evaluate(
                 (id) =>
-                    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
-                    (globalThis as unknown as { game: { actors: { get: (i: string) => { items: Array<{ type: string; name: string }> } | undefined } } }).game.actors
+                    (
+                        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                        globalThis as unknown as { game: { actors: { get: (i: string) => { items: Array<{ type: string; name: string }> } | undefined } } }
+                    ).game.actors
                         .get(id)
                         ?.items.filter((item) => item.type === 'talent' && item.name === 'Sound Constitution').length ?? 0,
                 lathesmaster,
