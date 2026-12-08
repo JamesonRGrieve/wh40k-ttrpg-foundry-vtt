@@ -17,7 +17,7 @@ import { ITEM_SHEET_TABS } from '../api/sheet-tabs.ts';
 import StatBreakdownMixin from '../api/stat-breakdown-mixin.ts';
 import EffectCreationDialog from '../prompts/effect-creation-dialog.ts';
 import { type FormObject, isFormObject, isFormValue, mergeIndexedArrays } from './reference-list-edits.ts';
-import { addEntryAction, removeEntryAction } from './schema-entry-actions.ts';
+import { addEntryAction, removeEntryAction, toggleGroupAction } from './schema-entry-actions.ts';
 import { applyCheckboxGroups, applyJsonFields, dropDuplicateSchemaRows, schemaMapKeys, schemaMapLabel } from './schema-row-support.ts';
 import { buildSchemaSections, type SchemaSheetLayout } from './schema-sheet-layout.ts';
 import { ITEM_COMMON_LAYOUT } from './schema-sheet-layouts.ts';
@@ -113,9 +113,10 @@ export default class BaseItemSheet<TItem extends WH40KItemDocument = WH40KItemDo
             effectDelete: EffectActions.effectDelete,
             effectToggle: EffectActions.effectToggle,
             toggleSection: BaseItemSheet.#toggleSection,
-            // The shared schema rows' list controls, on every item sheet (a hand-built one included).
+            // The shared schema rows' list and group controls, on every item sheet (a hand-built one included).
             addEntry: addEntryAction,
             removeEntry: removeEntryAction,
+            toggleGroup: toggleGroupAction,
         },
         tabs: ITEM_SHEET_TABS.map((config) => ({ ...config })),
         classes: ['wh40k-rpg', 'sheet', 'item', 'wh40k-item-sheet'],

@@ -764,6 +764,7 @@ const COMMON_CONCEPT_SECTIONS: readonly SchemaSheetSection[] = [
                 'level',
                 'prerequisites[]',
             ]),
+            'careerAdvancement.alternativeTo?',
             'careerAdvancement.alternativeTo.hostNames[]',
             'careerAdvancement.alternativeTo.hosts[]',
             'careerAdvancement.alternativeTo.excludedHostNames[]',

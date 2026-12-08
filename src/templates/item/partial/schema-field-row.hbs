@@ -13,10 +13,23 @@
     key's record, such as a character's skill notes). A number input that is
     left empty submits null, which clears the override.
 
+  - optional: a nullable group (a career's alternative-career block) as an
+    on/off switch (`toggleGroup`). Its fields are rows of their own, present
+    only while it is on.
+
   Hash arguments: row — the row object; editing — whether its inputs are
   live (edit mode, or an editable sheet for an in-play section).
 --}}
-{{#if (eq row.kind "map")}}
+{{#if (eq row.kind "optional")}}
+<div class="form-group" data-schema-row="{{row.name}}">
+    <label>{{localize row.labelKey}}</label>
+    <button type="button" class="tw-inline-flex tw-items-center tw-gap-1 tw-rounded-md tw-border tw-border-[var(--color-border-secondary)] tw-bg-[var(--wh40k-btn-bg)] tw-px-2 tw-py-0.5 tw-text-xs tw-cursor-pointer"
+            data-action="toggleGroup" data-path="{{row.name}}" aria-pressed="{{#if row.enabled}}true{{else}}false{{/if}}" {{disabled (not editing)}}>
+        <i class="fas {{#if row.enabled}}fa-toggle-on{{else}}fa-toggle-off{{/if}}" aria-hidden="true"></i>
+        {{#if row.enabled}}{{localize "WH40K.Common.On"}}{{else}}{{localize "WH40K.Common.Off"}}{{/if}}
+    </button>
+</div>
+{{else if (eq row.kind "map")}}
 <div class="tw-flex tw-flex-col tw-gap-1 tw-mb-2" data-schema-row="{{row.name}}">
     <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide">{{localize row.labelKey}}</span>
     <div class="tw-grid tw-grid-cols-2 tw-gap-x-3 tw-gap-y-1">

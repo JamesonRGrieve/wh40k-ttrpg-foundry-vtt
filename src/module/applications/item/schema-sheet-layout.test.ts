@@ -328,3 +328,52 @@ describe('nested lists, registry-keyed maps and free-form objects', () => {
         );
     });
 });
+
+describe('a nullable group behind a switch (`group?`)', () => {
+    const groupSchema = field('SchemaField', {
+        fields: {
+            notes: field('StringField'),
+            alternativeTo: field('SchemaField', {
+                fields: { fromRank: field('NumberField'), hostNames: field('ArrayField', { element: field('StringField') }) },
+            }),
+        },
+    });
+    const groupSection: SchemaSheetSection = {
+        key: 'career',
+        icon: 'fa-stairs',
+        paths: ['notes', 'alternativeTo?', 'alternativeTo.fromRank', 'alternativeTo.hostNames[]'],
+    };
+    const groupLayout: SchemaSheetLayout = { type: 'test', labelPrefix: 'WH40K.ItemFields.Test', sections: [groupSection] };
+
+    it('shows only the switch, off, while the group is null, so a save never sends its defaults', () => {
+        const rows = buildSectionRows(groupLayout, groupSection, groupSchema, { notes: 'n', alternativeTo: null });
+        expect(rows.map((row) => [row.kind, row.name])).toEqual([
+            ['input', 'system.notes'],
+            ['optional', 'system.alternativeTo'],
+        ]);
+        expect(rows.find((row) => row.kind === 'optional')).toMatchObject({ enabled: false, labelKey: 'WH40K.ItemFields.Test.FIELDS.alternativeTo.label' });
+    });
+
+    it("shows the switch, on, and the group's fields once it is set", () => {
+        const rows = buildSectionRows(groupLayout, groupSection, groupSchema, { alternativeTo: { fromRank: 2, hostNames: ['Guardsman'] } });
+        expect(rows.map((row) => [row.kind, row.name])).toEqual([
+            ['input', 'system.notes'],
+            ['optional', 'system.alternativeTo'],
+            ['input', 'system.alternativeTo.fromRank'],
+            ['list', 'system.alternativeTo.hostNames'],
+        ]);
+        expect(rows.find((row) => row.kind === 'optional')).toMatchObject({ enabled: true });
+    });
+
+    it('labels the switch without its marker', () => {
+        expect(layoutLabelKeys(groupLayout)).toContain('WH40K.ItemFields.Test.FIELDS.alternativeTo.label');
+        expect(layoutLabelKeys(groupLayout).some((key) => key.includes('?'))).toBe(false);
+    });
+
+    it("puts the career's alternative-career block behind a switch", () => {
+        const paths = ITEM_COMMON_LAYOUT.sections.flatMap((entry) => entry.paths);
+        const toggle = paths.indexOf('careerAdvancement.alternativeTo?');
+        expect(toggle).toBeGreaterThanOrEqual(0);
+        expect(paths.findIndex((path) => path.startsWith('careerAdvancement.alternativeTo.'))).toBeGreaterThan(toggle);
+    });
+});

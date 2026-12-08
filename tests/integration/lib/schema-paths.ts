@@ -5,10 +5,12 @@ import { schemaNodeAt, type SchemaNode } from '../../../src/module/applications/
 import { readRepoFile } from '../../lib/repo-file';
 
 /**
- * The node a layout path names: through `[]` array elements, and for a map path
- * (`map{keySource}`) the map field itself.
+ * The node a layout path names: through `[]` array elements, for a map path
+ * (`map{keySource}`) the map field itself, and for a group's switch (`group?`) the group.
  */
 export function nodeAtLayoutPath(schema: SchemaNode, path: string): SchemaNode | undefined {
+    // A nullable group's switch (`group?`) names the group itself.
+    if (path.endsWith('?')) return schemaNodeAt(schema, path.slice(0, -1));
     const brace = path.indexOf('{');
     if (brace > 0) return schemaNodeAt(schema, path.slice(0, brace));
     const marker = path.indexOf('[]');

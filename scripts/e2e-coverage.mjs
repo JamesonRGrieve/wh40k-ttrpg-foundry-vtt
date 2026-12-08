@@ -787,7 +787,14 @@ recordDimension('npc-weapon-modifications.flow', covered['npc-weapon-modificatio
 // A record made in play works like a compendium one: a hand-made career's advance table,
 // its place in the builder, and the shared field sections, tests/e2e/custom-career.spec.ts.
 // Keep in sync with CUSTOM_CAREER_FLOWS there.
-const CUSTOM_CAREER_FLOWS = ['advance-table-saved', 'characteristic-costs-saved', 'offered-in-builder', 'alternative-not-offered', 'gear-cost-saved'];
+const CUSTOM_CAREER_FLOWS = [
+    'advance-table-saved',
+    'characteristic-costs-saved',
+    'alternative-switch',
+    'offered-in-builder',
+    'alternative-not-offered',
+    'gear-cost-saved',
+];
 recordDimension('custom-career.flow', covered['custom-career.flow'], CUSTOM_CAREER_FLOWS);
 
 // Every ringed token draws its ring on the bust's edge, tests/e2e/ring-subject-scale.spec.ts.

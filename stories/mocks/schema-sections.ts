@@ -38,6 +38,8 @@ function storySchema(layout: SchemaSheetLayout): SchemaNode {
     const fields: Record<string, SchemaNode> = {};
     const elements = new Map<string, Record<string, SchemaNode>>();
     for (const path of layout.sections.flatMap((section) => section.paths)) {
+        // A group's switch (`group?`): the group's node is built from its own paths.
+        if (path.endsWith('?')) continue;
         const brace = path.indexOf('{');
         if (brace > 0) {
             insert(fields, path.slice(0, brace), storyNode('ObjectField'));

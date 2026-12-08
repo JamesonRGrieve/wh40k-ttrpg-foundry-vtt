@@ -13,6 +13,9 @@ import { scaledMs } from './lib/timing';
  * - A hand-made career's advance table is filled in on its own sheet: a rank, then
  *   an advance inside that rank, both saved to the item.
  * - Its characteristic costs, a free-form object, save from their JSON box.
+ * - Saving it leaves it a normal career: its alternative-career block stays off
+ *   (null) until the author turns the switch on, which shows the block's fields,
+ *   and back off.
  * - The Origin Path Builder offers the hand-made career, and leaves out an
  *   alternative career (one taken later from the Advancement dialog).
  * - A gear item's per-line cost saves through the shared cost section, which its
@@ -22,7 +25,14 @@ import { scaledMs } from './lib/timing';
  * in scripts/e2e-coverage.mjs.
  */
 
-const CUSTOM_CAREER_FLOWS = ['advance-table-saved', 'characteristic-costs-saved', 'offered-in-builder', 'alternative-not-offered', 'gear-cost-saved'] as const;
+const CUSTOM_CAREER_FLOWS = [
+    'advance-table-saved',
+    'characteristic-costs-saved',
+    'alternative-switch',
+    'offered-in-builder',
+    'alternative-not-offered',
+    'gear-cost-saved',
+] as const;
 type FlowName = (typeof CUSTOM_CAREER_FLOWS)[number];
 
 const PREFIX = 'e2e custom career';
@@ -33,7 +43,11 @@ interface ItemLike {
     name: string;
     type: string;
     system: {
-        careerAdvancement?: { characteristicCosts: object; ranks: Array<{ advances: Array<{ name: string; cost: number }> }> };
+        careerAdvancement?: {
+            characteristicCosts: object;
+            ranks: Array<{ advances: Array<{ name: string; cost: number }> }>;
+            alternativeTo: { fromRank: number } | null;
+        };
         cost?: { dh2?: { influence: number | null } };
     };
     sheet: { id: string; rendered: boolean; inEditMode: boolean; render: (o: { force: boolean }) => Promise<object>; close: () => Promise<object> };
@@ -71,15 +85,16 @@ async function settled(input: Locator): Promise<void> {
 
 /**
  * Record, in the page, every change event on a career-advance input (its value and
- * whether the input was still in the document) and every update sent for the item,
- * so a save that never lands shows where the value was lost: never submitted, or
- * submitted and not stored.
+ * whether the input was still in the document), every update sent for the item and
+ * every one that came back, and every error Foundry reports, so a save that never
+ * lands shows where the value was lost: never submitted, refused, or stored and lost.
  */
 async function logCareerEdits(page: Page, itemId: string): Promise<void> {
     await page.evaluate((id: string) => {
+        type CareerChange = { system?: { careerAdvancement?: object | null } };
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime global Hooks is injected by the licensed app
         const g = globalThis as unknown as {
-            Hooks: { on: (hook: string, fn: (doc: { id: string }, changed: { system?: { careerAdvancement?: unknown } }) => void) => number };
+            Hooks: { on: (hook: string, fn: (...args: never[]) => void) => number };
             e2eCareerLog?: string[];
         };
         if (g.e2eCareerLog !== undefined) return;
@@ -95,9 +110,26 @@ async function logCareerEdits(page: Page, itemId: string): Promise<void> {
             },
             true,
         );
-        g.Hooks.on('preUpdateItem', (doc, changed) => {
-            if (doc.id === id) log.push(`update ${JSON.stringify(changed.system?.careerAdvancement ?? null).slice(0, 400)}`);
+        const career = (changed: CareerChange): string => JSON.stringify(changed.system?.careerAdvancement ?? null).slice(0, 2_000);
+        g.Hooks.on('preUpdateItem', (doc: { id: string }, changed: CareerChange) => {
+            if (doc.id === id) log.push(`update ${career(changed)}`);
         });
+        g.Hooks.on('updateItem', (doc: { id: string }, changed: CareerChange) => {
+            if (doc.id === id) log.push(`updated ${career(changed)}`);
+        });
+        g.Hooks.on('error', (location: string, error: Error) => {
+            log.push(`error ${location}: ${error.message}`);
+        });
+    }, itemId);
+}
+
+/** The item's stored `system.careerAdvancement` source, as JSON. */
+async function storedCareerSource(page: Page, itemId: string): Promise<string> {
+    return page.evaluate((id: string) => {
+        type Stored = { _source: { system: { careerAdvancement?: object | null } } };
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+        const item = (globalThis as unknown as { game: { items: { get: (key: string) => Stored | undefined } } }).game.items.get(id);
+        return JSON.stringify(item?._source.system.careerAdvancement ?? null);
     }, itemId);
 }
 
@@ -110,7 +142,7 @@ async function careerLog(page: Page): Promise<string[]> {
 }
 
 /** Type `text` into `input` once and leave it; that one typing must save (`saved` comes to contain `expected`). */
-async function typeOnce(page: Page, input: Locator, text: string, saved: () => Promise<string>, expected: string): Promise<void> {
+async function typeOnce(page: Page, input: Locator, text: string, saved: () => Promise<string>, expected: string, itemId: string): Promise<void> {
     await settled(input);
     await input.fill(text, STEP);
     await input.press('Tab');
@@ -118,7 +150,7 @@ async function typeOnce(page: Page, input: Locator, text: string, saved: () => P
         await expect.poll(saved, STEP).toContain(expected);
     } catch (error) {
         const log = JSON.stringify(await careerLog(page));
-        throw new Error(`"${text}" did not save: stored ${await saved()}; edits ${log}`, { cause: error });
+        throw new Error(`"${text}" did not save: stored ${await saved()}; source ${await storedCareerSource(page, itemId)}; edits ${log}`, { cause: error });
     }
 }
 
@@ -213,8 +245,8 @@ test.describe.serial('a record made in play fully functions (Tier B)', () => {
                 JSON.stringify((await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0) ?? null);
             const advanceInput = (field: string): Locator => career.locator(`[name="system.careerAdvancement.ranks.0.advances.0.${field}"]`);
             await logCareerEdits(page, ids.careerId);
-            await typeOnce(page, advanceInput('name'), 'Dodge', firstAdvance, '"name":"Dodge"');
-            await typeOnce(page, advanceInput('cost'), '100', firstAdvance, '"cost":100');
+            await typeOnce(page, advanceInput('name'), 'Dodge', firstAdvance, '"name":"Dodge"', ids.careerId);
+            await typeOnce(page, advanceInput('cost'), '100', firstAdvance, '"cost":100', ids.careerId);
             const advance = (await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0);
             results.push({ name: 'advance-table-saved', ok: advance?.name === 'Dodge' && advance.cost === 100, detail: JSON.stringify(advance) });
             await snap(page, 'custom-career-advance-table', { selector: `#${(await career.getAttribute('id')) ?? ''}` });
@@ -227,6 +259,20 @@ test.describe.serial('a record made in play fully functions (Tier B)', () => {
                 .poll(async () => JSON.stringify((await stored(page, ids.careerId))?.careerAdvancement?.characteristicCosts ?? {}), STEP)
                 .toBe('{"weaponSkill":[100,250,500,750]}');
             results.push({ name: 'characteristic-costs-saved', ok: true, detail: 'saved' });
+
+            // Every save so far left it a normal career; the switch turns the alternative block on, then off.
+            const alternative = async (): Promise<string> => JSON.stringify((await stored(page, ids.careerId))?.careerAdvancement?.alternativeTo ?? null);
+            const stayedOff = await alternative();
+            const toggle = career.locator('[data-action="toggleGroup"][data-path="system.careerAdvancement.alternativeTo"]');
+            await toggle.click(STEP);
+            await expect.poll(alternative, STEP).toContain('"fromRank":1');
+            await expect(career.locator('[name="system.careerAdvancement.alternativeTo.fromRank"]')).toBeVisible(STEP);
+            await expect(toggle).toHaveAttribute('aria-pressed', 'true', STEP);
+            await snap(page, 'custom-career-alternative-switch-on', { selector: `#${(await career.getAttribute('id')) ?? ''}` });
+            await toggle.click(STEP);
+            await expect.poll(alternative, STEP).toBe('null');
+            await expect(career.locator('[name="system.careerAdvancement.alternativeTo.fromRank"]')).toHaveCount(0, STEP);
+            results.push({ name: 'alternative-switch', ok: stayedOff === 'null', detail: `before the switch: ${stayedOff}` });
 
             // The builder offers the hand-made career and leaves out the alternative one.
             const offered = await page.evaluate(

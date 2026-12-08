@@ -23,6 +23,7 @@ import templateSrc from '../../../templates/item/item-origin-path-sheet.hbs?raw'
 import { SystemConfigRegistry } from '../../config/game-systems/index.ts';
 import { type OriginGrantFieldFlags, type OriginStepOption, originSheetLine, originSheetLineContext } from '../../rules/origin-step-options.ts';
 import { originStepLabelKey } from '../../rules/origin-steps.ts';
+import type { FormObject } from './reference-list-edits.ts';
 import { ITEM_COMMON_LAYOUT, ORIGIN_PATH_EXTRA_LAYOUT } from './schema-sheet-layouts.ts';
 
 initializeStoryHandlebars();
@@ -489,5 +490,52 @@ export const SchemaFields: StoryObj = {
             ['system.isAdvancedOrigin', 'system.positions.0', 'system.replacesOrigins.0', 'system.acquired'],
             renderWithSchemaFields,
         );
+    },
+};
+
+/** The career section over `careerAdvancement`, in edit mode. */
+function renderCareerSection(careerAdvancement: FormObject): HTMLFormElement {
+    const ctx = {
+        ...{ ...makeCtx({ inEditMode: true }), editable: true },
+        schemaSections: mockSchemaSections(ITEM_COMMON_LAYOUT, { careerAdvancement }),
+    };
+    return inForm(renderSheet(templateSrc, ctx));
+}
+
+/** The alternative-career block's form fields, by name. */
+function alternativeFieldNames(form: HTMLFormElement): string[] {
+    return [...new FormData(form).keys()].filter((name) => name.startsWith('system.careerAdvancement.alternativeTo'));
+}
+
+/**
+ * A normal career: the alternative-career block is a switch, off, and none of its
+ * fields are in the form, so saving the career never makes it an Alternate Rank.
+ */
+export const AlternativeCareerOff: StoryObj = {
+    render: () => renderCareerSection({ ranks: [] }),
+    play: async ({ canvasElement }) => {
+        const form = canvasElement.querySelector('form');
+        await expect(form).not.toBeNull();
+        if (form === null) return;
+        const toggle = canvasElement.querySelector<HTMLButtonElement>('[data-action="toggleGroup"][data-path="system.careerAdvancement.alternativeTo"]');
+        await expect(toggle?.getAttribute('aria-pressed')).toBe('false');
+        await expect(toggle?.textContent.trim()).toBe('Off');
+        await expect(toggle?.closest('[data-schema-row]')?.querySelector('label')?.textContent.trim()).toBe('Alternative Career or Rank');
+        await expect(alternativeFieldNames(form)).toEqual([]);
+    },
+};
+
+/** An alternative career: the switch is on and the block's fields follow it. */
+export const AlternativeCareerOn: StoryObj = {
+    render: () => renderCareerSection({ ranks: [], alternativeTo: { hostNames: ['Guardsman'], fromRank: 2, span: 'rank' } }),
+    play: async ({ canvasElement }) => {
+        const form = canvasElement.querySelector('form');
+        await expect(form).not.toBeNull();
+        if (form === null) return;
+        const toggle = canvasElement.querySelector<HTMLButtonElement>('[data-action="toggleGroup"][data-path="system.careerAdvancement.alternativeTo"]');
+        await expect(toggle?.getAttribute('aria-pressed')).toBe('true');
+        await expect(toggle?.textContent.trim()).toBe('On');
+        await expect(alternativeFieldNames(form)).toContain('system.careerAdvancement.alternativeTo.fromRank');
+        await expect(form.querySelector<HTMLInputElement>('[name="system.careerAdvancement.alternativeTo.hostNames.0"]')?.value).toBe('Guardsman');
     },
 };

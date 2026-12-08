@@ -8532,6 +8532,8 @@
             "Roll": "Roll",
             "Apply": "Apply",
             "Add": "Add",
+            "Off": "Off",
+            "On": "On",
             "AddArmour": "Add Armour",
             "AddShipWeapon": "Add Ship Weapon",
             "AddShipComponent": "Add Component",
@@ -9448,6 +9450,7 @@
                     },
                     "careerAdvancement": {
                         "alternativeTo": {
+                            "label": "Alternative Career or Rank",
                             "excludedHostNames": {
                                 "label": "Excluded Host Names"
                             },

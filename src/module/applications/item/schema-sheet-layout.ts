@@ -23,7 +23,9 @@ export interface SchemaSheetSection {
     /**
      * Leaf paths into `system`, in display order: `a.b` for a field, `list[]` /
      * `list[].sub` for a list, `map{keySource}` for a keyed map of numbers, and
-     * `map{keySource}.sub` for one field of each key's record (a skill's notes).
+     * `map{keySource}.sub` for one field of each key's record (a skill's notes),
+     * and `group?` for a nullable group (a career's alternative-career block), shown
+     * as an on/off switch whose own paths (`group.sub`) appear only while it is on.
      */
     readonly paths: readonly string[];
     /** Label prefix for a section shared by several types; defaults to the layout's. */
@@ -138,7 +140,21 @@ export type SchemaMapLabel = (mapPath: string, key: string) => string | null;
 /** The keys of a named list a map row may hold (`map{@characteristics}`); the sheet supplies them. */
 export type SchemaMapKeys = (listName: string) => readonly string[];
 
-export type SchemaRow = SchemaInputRow | SchemaListRow | SchemaMapRow;
+/**
+ * A nullable group (`group?` in a layout): an on/off switch. Off, the group is
+ * stored as null and none of its fields are in the form, so a save never turns
+ * it on by submitting their defaults (a hand-made career became an Alternate
+ * Rank on its first save). On, its fields follow as rows of their own.
+ */
+export interface SchemaOptionalRow {
+    readonly kind: 'optional';
+    /** The group's `system.` path, which the toggle action sets to its defaults or to null. */
+    readonly name: string;
+    readonly labelKey: string;
+    readonly enabled: boolean;
+}
+
+export type SchemaRow = SchemaInputRow | SchemaListRow | SchemaMapRow | SchemaOptionalRow;
 
 function prefixOf(layout: SchemaSheetLayout, section: SchemaSheetSection): string {
     return section.labelPrefix ?? layout.labelPrefix;
@@ -150,7 +166,7 @@ function sectionLabelKey(layout: SchemaSheetLayout, section: SchemaSheetSection)
 }
 
 /**
- * A layout path as a langpack key path: `[]` and a map's `{keys}` dropped, and a
+ * A layout path as a langpack key path: `[]`, a map's `{keys}` and a group's `?` dropped, and a
  * field literally named `label` or `choices` escaped (`labelField`), so it never
  * collides with a list's own `.label` key or a field's `.choices` namespace (a
  * grant choice's `label` column sits in a list whose label is `….choices.label`).
@@ -159,6 +175,7 @@ function keyPath(path: string): string {
     return path
         .replaceAll('[]', '')
         .replace(/\{[^}]*\}/g, '')
+        .replace(/\?$/, '')
         .split('.')
         .map((segment) => (segment === 'label' || segment === 'choices' ? `${segment}Field` : segment))
         .join('.');
@@ -298,8 +315,17 @@ interface RowContext {
 function buildRows(ctx: RowContext, paths: readonly string[], node: SchemaNode, value: FormValue, namePrefix: string, labelPrefix: string): SchemaRow[] {
     const rows: SchemaRow[] = [];
     const lists = new Map<string, string[]>();
-    const order: Array<{ kind: 'input' | 'list'; path: string } | { kind: 'map'; path: string; keySource: string; sub: string }> = [];
+    const order: Array<{ kind: 'input' | 'list' | 'optional'; path: string } | { kind: 'map'; path: string; keySource: string; sub: string }> = [];
+    // Nullable groups that are off: their own paths have no row.
+    const offGroups: string[] = [];
     for (const path of paths) {
+        if (path.endsWith('?')) {
+            const group = path.slice(0, -1);
+            order.push({ kind: 'optional', path: group });
+            if (valueAt(value, group) == null) offGroups.push(group);
+            continue;
+        }
+        if (offGroups.some((group) => path.startsWith(`${group}.`))) continue;
         // A map: `map{keySource}`, or `map{keySource}.sub` for one field of each key's record.
         const brace = path.indexOf('{');
         const close = path.indexOf('}');
@@ -355,6 +381,11 @@ function buildRows(ctx: RowContext, paths: readonly string[], node: SchemaNode, 
                 })),
                 numeric: item.sub === '' || mapSubField(field, item.sub)?.constructor.name === 'NumberField',
             });
+            continue;
+        }
+        if (item.kind === 'optional') {
+            const enabled = valueAt(value, item.path) != null;
+            rows.push({ kind: 'optional', name: `${namePrefix}.${item.path}`, labelKey: fieldLabelKey(layout, section, labelPath), enabled });
             continue;
         }
         if (item.kind === 'input') {
