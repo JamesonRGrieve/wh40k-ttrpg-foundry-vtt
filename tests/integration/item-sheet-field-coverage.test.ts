@@ -142,4 +142,40 @@ describe.skipIf(skipAll)('every item type can edit every field it stores (Tier A
         writeReport('FIELD_COVERAGE_LABELS', missing);
         expect(missing).toEqual([]);
     });
+
+    /**
+     * A list's Add button appends its element's initial value (schema-entry-actions):
+     * an initial value the element rejects makes the update fail, and the entry never
+     * appears (a career advance's `type` had no initial, so no advance could be added).
+     */
+    it("starts every list's new entry at a value that validates", () => {
+        const failures: string[] = [];
+        for (const [type, model] of Object.entries(config.Item.dataModels)) {
+            for (const { path, element } of listElements(model.schema as ValidatingNode, '')) {
+                const initial = element.getInitialValue?.({});
+                const failure = element.validate?.(initial);
+                if (failure !== undefined) failures.push(`${type}: ${path}[] starts at ${JSON.stringify(initial)}`);
+            }
+        }
+        expect(failures).toEqual([]);
+    });
 });
+
+/** A schema node with Foundry's DataField#validate, which returns a failure or nothing. */
+interface ValidatingNode extends SchemaNode {
+    readonly fields?: Readonly<Record<string, ValidatingNode>>;
+    readonly element?: ValidatingNode;
+    validate?: (value: unknown) => object | undefined;
+}
+
+/** Every array's element under `node`, nested lists included, with its layout path. */
+function listElements(node: ValidatingNode, path: string): Array<{ path: string; element: ValidatingNode }> {
+    const found: Array<{ path: string; element: ValidatingNode }> = [];
+    for (const [key, child] of Object.entries(node.fields ?? {})) {
+        const childPath = path === '' ? key : `${path}.${key}`;
+        if (child.element !== undefined && child.constructor.name === 'ArrayField') {
+            found.push({ path: childPath, element: child.element }, ...listElements(child.element, `${childPath}[]`));
+        } else found.push(...listElements(child, childPath));
+    }
+    return found;
+}

@@ -349,6 +349,7 @@ const REQUIREMENT_TYPES: ReadonlySet<string> = new Set([
     'characteristic',
     'skill',
     'talent',
+    'trait',
     'influence',
     'psyRating',
     'origin',

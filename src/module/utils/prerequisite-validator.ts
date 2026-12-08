@@ -60,7 +60,7 @@ type SkillLike = WH40KSkill | WH40KSkillEntry;
 
 /**
  * @typedef {Object} Prerequisite  (see `Prerequisite` in config/game-systems/types.ts)
- * @property {'characteristic'|'skill'|'talent'|'influence'|'psyRating'|'origin'|'notOrigin'|'insanity'|'corruption'} type - Type of prerequisite
+ * @property {'characteristic'|'skill'|'talent'|'trait'|'influence'|'psyRating'|'origin'|'notOrigin'|'insanity'|'corruption'} type - Type of prerequisite
  * @property {string} key - Characteristic key, skill or talent name, or an origin's compendium UUID
  * @property {number} [value] - Required value (characteristic total, Influence, Psy Rating)
  * @property {number} [max] - Highest value allowed (Insanity, Corruption)
@@ -111,7 +111,15 @@ function checkSinglePrerequisite(actor: PrereqActorView, prereq: Prerequisite): 
     if (prereq.type === 'psyRating') return checkPsyRatingPrereq(actor, prereq);
     if (prereq.type === 'insanity' || prereq.type === 'corruption') return checkCeilingPrereq(actor, prereq.type, prereq);
     if (prereq.type === 'origin' || prereq.type === 'notOrigin') return checkOriginPrereq(actor, prereq);
+    if (prereq.type === 'trait') return checkTraitPrereq(actor, prereq);
     return checkTalentPrereq(actor, prereq);
+}
+
+/** Trait prerequisite: the character owns a trait of that name (Mechanicus Implants). */
+function checkTraitPrereq(actor: PrereqActorView, prereq: Prerequisite): SinglePrerequisiteResult {
+    const traitName = prereq.key.toLowerCase();
+    if (actor.items.some((item) => item.type === 'trait' && item.name.toLowerCase() === traitName)) return { valid: true };
+    return { valid: false, reason: game.i18n.format('WH40K.Advancement.Prereq.TraitMissing', { trait: prereq.key }) };
 }
 
 /** Influence prerequisite: the character's Influence is at least `value`. */

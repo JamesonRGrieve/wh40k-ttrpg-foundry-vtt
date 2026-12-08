@@ -67,7 +67,8 @@ function careerAdvanceField(fields: typeof foundry.data.fields): foundry.data.fi
     return new fields.SchemaField({
         name: new fields.StringField({ required: true }),
         cost: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
-        type: new fields.StringField({ required: true, choices: ['skill', 'talent'] }),
+        // Initial 'skill': an advance added from the sheet must validate before its type is picked.
+        type: new fields.StringField({ required: true, initial: 'skill', choices: ['skill', 'talent'] }),
         specialization: new fields.StringField({ required: false, blank: true }),
         multiplier: new fields.NumberField({ required: false, initial: null, min: 1, integer: true }),
         // A skill advance's rank: 1 trained, 2 +10, 3 +20, 4 +30. The book prints a

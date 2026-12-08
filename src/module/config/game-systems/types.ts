@@ -129,7 +129,8 @@ export interface AdvanceOption {
 /**
  * Prerequisite structure.
  * - `characteristic`: `key` a characteristic, `value` its minimum total.
- * - `skill` / `talent`: `key` the skill or talent name.
+ * - `skill` / `talent` / `trait`: `key` the skill, talent or trait name (a DH1
+ *   advance that needs Mechanicus Implants).
  * - `influence`: `value` the minimum Influence (`key` unused).
  * - `origin` / `notOrigin`: `key` the compendium UUID of an origin-path document
  *   (an elite advance, a background) the character must, or must not, own.
@@ -137,7 +138,7 @@ export interface AdvanceOption {
  *   character may hold (`key` unused).
  */
 export interface Prerequisite {
-    type: 'characteristic' | 'skill' | 'talent' | 'influence' | 'psyRating' | 'origin' | 'notOrigin' | 'insanity' | 'corruption';
+    type: 'characteristic' | 'skill' | 'talent' | 'trait' | 'influence' | 'psyRating' | 'origin' | 'notOrigin' | 'insanity' | 'corruption';
     key: string;
     value?: number;
     /** The highest value allowed, for a ceiling (`insanity`, `corruption`). */

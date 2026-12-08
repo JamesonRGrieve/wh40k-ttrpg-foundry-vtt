@@ -150,6 +150,17 @@ describe('checkPrerequisites', () => {
         expect(checkPrerequisites(older, gate).unmet).toEqual(['Requires Corruption of 9 or less (current: 10)']);
     });
 
+    it('passes an owned trait and fails one held only as a same-named talent (a Crimson Guard advance needs Mechanicus Implants)', () => {
+        const holding = (items: PrereqItemView[]): PrereqActorView => ({
+            system: { characteristics: {}, skills: {} },
+            items: { some: (predicate) => items.some(predicate) },
+        });
+        const gate = [{ type: 'trait' as const, key: 'Mechanicus Implants' }];
+        expect(checkPrerequisites(holding([{ type: 'trait', name: 'Mechanicus Implants' }]), gate).valid).toBe(true);
+        expect(checkPrerequisites(holding([{ type: 'talent', name: 'Mechanicus Implants' }]), gate).valid).toBe(false);
+        expect(checkPrerequisites(holding([]), gate).unmet).toEqual(['Requires the Mechanicus Implants trait']);
+    });
+
     describe('origin prerequisites (an elite that needs, or rules out, another origin)', () => {
         const PSYKER = 'Compendium.wh40k-rpg.elites.Item.psyker';
         const UNTOUCHABLE = 'Compendium.wh40k-rpg.elites.Item.untouchable';
