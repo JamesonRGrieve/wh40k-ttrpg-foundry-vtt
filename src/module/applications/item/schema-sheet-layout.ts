@@ -235,9 +235,14 @@ function isHtml(node: SchemaNode): boolean {
     return node.constructor.name === 'HTMLField';
 }
 
-/** An ObjectField of no fixed shape (a boon's modifiers, a career's characteristic costs): edited as JSON text. */
+/**
+ * An object edited as JSON text: an ObjectField of no fixed shape (a boon's
+ * modifiers, a career's characteristic costs), or a SchemaField a layout names
+ * whole (an origin's list of structured entries). Foundry's `formInput` has no
+ * input for a SchemaField and throws, so one never reaches it.
+ */
 function isFreeformObject(node: SchemaNode): boolean {
-    return node.constructor.name === 'ObjectField';
+    return node.constructor.name === 'ObjectField' || node.constructor.name === 'SchemaField';
 }
 
 /** A number field with no choices: rendered as a compact box (operator, 2026-11-24). */

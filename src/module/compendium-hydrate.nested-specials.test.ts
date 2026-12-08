@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { hydrateActorInMemory } from './compendium-hydrate.ts';
 
-const SHRIEK = 'Compendium.wh40k-rpg.dh2-core-items-psychic-powers.Item.Xr8tGnK4wPbY6mJq';
+const SHRIEK = 'Compendium.wh40k-rpg.dh2-psychic-powers.Item.Xr8tGnK4wPbY6mJq';
 const CONCUSSIVE = { _id: 'PsyShriekConc001', name: 'Concussive', type: 'attackSpecial', system: { enabled: true, hasLevel: true, level: 1 } };
 
 type NestedFlags = { 'wh40k-rpg'?: { nested?: object[] } };

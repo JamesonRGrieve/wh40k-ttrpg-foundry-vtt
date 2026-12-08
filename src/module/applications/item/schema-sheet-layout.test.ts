@@ -284,6 +284,17 @@ describe('nested lists, registry-keyed maps and free-form objects', () => {
         ]);
     });
 
+    it('shows a structured object named whole as JSON text, never as a bare input', () => {
+        const nested = field('SchemaField', {
+            fields: { entries: field('ArrayField', { element: field('SchemaField', { fields: { name: field('StringField') } }) }) },
+        });
+        const wholeSection: SchemaSheetSection = { key: 'whole', icon: 'fa-list', paths: ['entries[]'] };
+        const wholeLayout: SchemaSheetLayout = { type: 'test', labelPrefix: 'WH40K.ItemFields.Test', sections: [wholeSection] };
+        const list = buildSectionRows(wholeLayout, wholeSection, nested, { entries: [{ name: 'Hive World' }] }).at(0);
+        const entry = list?.kind === 'list' ? list.entries.at(0)?.rows.at(0) : undefined;
+        expect(entry?.kind === 'input' && typeof entry.value === 'string' ? [entry.json, JSON.parse(entry.value)] : []).toEqual([true, { name: 'Hive World' }]);
+    });
+
     it('labels every list on the way down', () => {
         expect(layoutLabelKeys(careerLayout)).toEqual(
             expect.arrayContaining(['WH40K.ItemFields.Test.FIELDS.ranks.label', 'WH40K.ItemFields.Test.FIELDS.ranks.advances.label']),

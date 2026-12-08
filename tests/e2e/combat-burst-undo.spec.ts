@@ -155,8 +155,9 @@ test.describe.serial('burst damage, Apply all hits and Undo (Tier B)', () => {
                     ? null
                     : await page.evaluate(
                           (id) =>
-                              document.querySelector<HTMLElement>(`#sidebar .chat-log .message[data-message-id="${id}"] [data-aim-warning]`)?.innerText.trim() ??
-                              null,
+                              document
+                                  .querySelector<HTMLElement>(`#sidebar .chat-log .message[data-message-id="${id}"] [data-aim-warning]`)
+                                  ?.innerText.trim() ?? null,
                           promptId,
                       );
             pass('evasion-warns-reaction-loses-full-aim', aimWarning?.includes('Full Aim') === true, `warning ${String(aimWarning)}`);

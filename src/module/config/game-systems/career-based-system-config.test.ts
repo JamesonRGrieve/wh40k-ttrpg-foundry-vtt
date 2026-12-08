@@ -275,7 +275,7 @@ describe('alternative careers (DH1): taken from a rank, they replace the career 
 });
 
 /**
- * The books' Alternate Ranks (the Inquisitor's Handbook and The Lathe Worlds): one is
+ * The DH1 Alternate Ranks (printed in two supplements): one is
  * swapped for the rank it is taken at, its scheme stands in for that rank's, and the
  * career then goes on along its normal path (operator report 2026-12-05: a
  * Tech-Priest could take Factor of the Lathes only at creation, never at rank 3).
