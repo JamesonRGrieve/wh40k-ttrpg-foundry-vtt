@@ -341,6 +341,14 @@ function normalizeDiscipline(raw: unknown): string {
     return printed === '' ? game.i18n.localize('WH40K.Advancement.NoDiscipline') : printed;
 }
 
+/** What DialogV2 hands its `render` and button callbacks: the dialog application (V14), or its element. */
+type PromptDialog = { readonly element?: HTMLElement } | HTMLElement;
+
+/** The element a prompt's callbacks read their inputs from. */
+function promptRoot(dialog: PromptDialog): HTMLElement | null {
+    return dialog instanceof HTMLElement ? dialog : dialog.element ?? null;
+}
+
 export default class AdvancementDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     /* -------------------------------------------- */
     /*  Configuration                               */
@@ -1933,8 +1941,8 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
             content,
             ok: {
                 label: game.i18n.localize('WH40K.Advancement.Specialization.Purchase'),
-                callback: (_event: Event, _button: HTMLButtonElement, dialog: { element?: HTMLElement } | HTMLElement): string => {
-                    const root = dialog instanceof HTMLElement ? dialog : dialog.element ?? null;
+                callback: (_event: Event, _button: HTMLButtonElement, dialog: PromptDialog): string => {
+                    const root = promptRoot(dialog);
                     if (root === null) return '';
                     const select = root.querySelector<HTMLSelectElement>('select[name="canonical"]');
                     const custom = root.querySelector<HTMLInputElement>('input[name="custom"]');
@@ -1943,11 +1951,12 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
                 },
             },
             rejectClose: false,
-            render: (_event: Event, dialog: HTMLElement): void => {
+            render: (_event: Event, dialog: PromptDialog): void => {
                 // Reveal the free-text row only when "Other…" is chosen, so the
                 // custom path stays visible-on-purpose rather than always present.
-                const select = dialog.querySelector<HTMLSelectElement>('select[name="canonical"]');
-                const row = dialog.querySelector<HTMLElement>('[data-other-row]');
+                const root = promptRoot(dialog);
+                const select = root?.querySelector<HTMLSelectElement>('select[name="canonical"]') ?? null;
+                const row = root?.querySelector<HTMLElement>('[data-other-row]') ?? null;
                 if (select === null || row === null) return;
                 select.addEventListener('change', () => {
                     row.style.display = select.value === '__other' ? '' : 'none';

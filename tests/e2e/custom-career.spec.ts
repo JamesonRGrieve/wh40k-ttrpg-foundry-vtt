@@ -142,12 +142,18 @@ test.describe.serial('a record made in play fully functions (Tier B)', () => {
             const addAdvance = career.locator('[data-action="addEntry"][data-path="system.careerAdvancement.ranks.0.advances"]');
             await addAdvance.click(STEP);
             const name = career.locator('[name="system.careerAdvancement.ranks.0.advances.0.name"]');
+            const firstAdvance = async (): Promise<string> =>
+                JSON.stringify((await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0) ?? null);
             await name.fill('Dodge', STEP);
             await name.press('Tab');
+            // Each change saves and re-renders the sheet: type the next field only once the last has saved,
+            // or the re-render replaces the input under the typing.
+            await expect.poll(async () => (await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0)?.name ?? null, STEP).toBe('Dodge');
             const cost = career.locator('[name="system.careerAdvancement.ranks.0.advances.0.cost"]');
             await cost.fill('100', STEP);
             await cost.press('Tab');
-            await expect.poll(async () => (await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0)?.cost ?? null, STEP).toBe(100);
+            // Polled as the whole stored advance, so a failure shows what did save.
+            await expect.poll(firstAdvance, STEP).toContain('"cost":100');
             const advance = (await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0);
             results.push({ name: 'advance-table-saved', ok: advance?.name === 'Dodge' && advance.cost === 100, detail: JSON.stringify(advance) });
             await snap(page, 'custom-career-advance-table', { selector: `#${(await career.getAttribute('id')) ?? ''}` });
