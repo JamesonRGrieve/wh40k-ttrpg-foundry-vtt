@@ -54,6 +54,20 @@ interface Globals {
     };
 }
 
+/**
+ * Type `text` into `input` and leave it, until `saved` reads back containing `expected`.
+ * Adding an entry re-renders the sheet more than once: text typed into an input the
+ * next render replaces is lost (its change never reaches the form), so the typing is
+ * repeated until the save shows. A failure reports what was stored.
+ */
+async function typeUntilSaved(input: Locator, text: string, saved: () => Promise<string>, expected: string): Promise<void> {
+    await expect(async () => {
+        await input.fill(text, { timeout: scaledMs(5_000) });
+        await input.press('Tab');
+        await expect.poll(saved, { timeout: scaledMs(5_000) }).toContain(expected);
+    }).toPass(STEP);
+}
+
 /** A DH1 hand-made career, an alternative career for the Guardsman, and a gear item, as world items. */
 async function setUp(page: Page): Promise<{ careerId: string; gearId: string; actorId: string }> {
     return page.evaluate(async (prefix: string) => {
@@ -141,29 +155,10 @@ test.describe.serial('a record made in play fully functions (Tier B)', () => {
             await career.locator('[data-action="addEntry"][data-path="system.careerAdvancement.ranks"]').click(STEP);
             const addAdvance = career.locator('[data-action="addEntry"][data-path="system.careerAdvancement.ranks.0.advances"]');
             await addAdvance.click(STEP);
-            const name = career.locator('[name="system.careerAdvancement.ranks.0.advances.0.name"]');
             const firstAdvance = async (): Promise<string> =>
                 JSON.stringify((await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0) ?? null);
-            await name.fill('Dodge', STEP);
-            await name.press('Tab');
-            // Each change saves and re-renders the sheet: type the next field only once the last has saved,
-            // or the re-render replaces the input under the typing.
-            try {
-                await expect
-                    .poll(async () => (await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0)?.name ?? null, STEP)
-                    .toBe('Dodge');
-            } catch (error) {
-                // What the sheet shows against what was stored, and anything it told the user, so a failure explains itself.
-                const shown = await name.evaluate((input: HTMLInputElement) => ({ value: input.value, inForm: input.form !== null, name: input.name }));
-                const notices = await page.locator('#notifications li').allTextContents();
-                const detail = `stored ${await firstAdvance()}; input ${JSON.stringify(shown)}; notices ${JSON.stringify(notices)}`;
-                throw new Error(`the advance's name did not save: ${detail}`, { cause: error });
-            }
-            const cost = career.locator('[name="system.careerAdvancement.ranks.0.advances.0.cost"]');
-            await cost.fill('100', STEP);
-            await cost.press('Tab');
-            // Polled as the whole stored advance, so a failure shows what did save.
-            await expect.poll(firstAdvance, STEP).toContain('"cost":100');
+            await typeUntilSaved(career.locator('[name="system.careerAdvancement.ranks.0.advances.0.name"]'), 'Dodge', firstAdvance, '"name":"Dodge"');
+            await typeUntilSaved(career.locator('[name="system.careerAdvancement.ranks.0.advances.0.cost"]'), '100', firstAdvance, '"cost":100');
             const advance = (await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0);
             results.push({ name: 'advance-table-saved', ok: advance?.name === 'Dodge' && advance.cost === 100, detail: JSON.stringify(advance) });
             await snap(page, 'custom-career-advance-table', { selector: `#${(await career.getAttribute('id')) ?? ''}` });

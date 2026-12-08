@@ -455,16 +455,13 @@ test.describe.serial('DH1 alternative careers (Tier B)', () => {
             const first = await buySoundConstitution();
             const second = await buySoundConstitution();
             const third = await buySoundConstitution();
-            const held = await page.evaluate(
-                (id) => {
-                    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
-                    const g = globalThis as unknown as {
-                        game: { actors: { get: (i: string) => { items: Array<{ type: string; name: string }> } | undefined } };
-                    };
-                    return g.game.actors.get(id)?.items.filter((item) => item.type === 'talent' && item.name === 'Sound Constitution').length ?? 0;
-                },
-                lathesmaster,
-            );
+            const held = await page.evaluate((id) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                const g = globalThis as unknown as {
+                    game: { actors: { get: (i: string) => { items: Array<{ type: string; name: string }> } | undefined } };
+                };
+                return g.game.actors.get(id)?.items.filter((item) => item.type === 'talent' && item.name === 'Sound Constitution').length ?? 0;
+            }, lathesmaster);
             await snap(page, 'dh1-lathesmaster-taken-twice', { selector: `#${appId}`, closeWindows: true, keepWindow: appId });
             record('taken-twice', first === 1 && second === 1 && third === 0 && held === 2, `for sale ${first}/${second}/${third}; held ${held}`);
         } finally {

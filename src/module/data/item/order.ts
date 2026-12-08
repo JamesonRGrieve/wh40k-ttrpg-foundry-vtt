@@ -104,7 +104,10 @@ export default class OrderData extends ItemDataModel.mixin(DescriptionTemplate) 
             shipEffect: new fields.SchemaField(
                 {
                     kind: new fields.StringField({ required: false, initial: '', blank: true, choices: ['', ...SHIP_EFFECT_KINDS] }),
-                    targets: new fields.ArrayField(new fields.StringField({ required: true, blank: false, choices: [...SHIP_EFFECT_TARGETS] })),
+                    // A new target starts at the first valid one, so the sheet's Add yields an entry the update accepts.
+                    targets: new fields.ArrayField(
+                        new fields.StringField({ required: true, blank: false, initial: SHIP_EFFECT_TARGETS[0], choices: [...SHIP_EFFECT_TARGETS] }),
+                    ),
                     base: new fields.NumberField({ required: false, initial: 0, integer: true }),
                     step: new fields.NumberField({ required: false, initial: 0, integer: true }),
                     per: new fields.NumberField({ required: false, initial: 1, integer: true, min: 1 }),
@@ -138,9 +141,10 @@ export default class OrderData extends ItemDataModel.mixin(DescriptionTemplate) 
             ramming: new fields.SchemaField(
                 {
                     damage: new fields.ArrayField(
+                        // A new row starts blank for the author to fill; a blank hull type matches no ship.
                         new fields.SchemaField({
-                            hullType: new fields.StringField({ required: true, blank: false }),
-                            formula: new fields.StringField({ required: true, blank: false }),
+                            hullType: new fields.StringField({ required: true, blank: true, initial: '' }),
+                            formula: new fields.StringField({ required: true, blank: true, initial: '' }),
                         }),
                     ),
                     reboundDamage: new fields.StringField({ required: false, initial: '', blank: true }),
