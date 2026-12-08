@@ -15,7 +15,7 @@
  * its sheet's templates (following partials) has a control named for it.
  */
 import { describe, expect, it } from 'vitest';
-import type { FormValue } from '../../src/module/applications/item/reference-list-edits';
+import { isFormObject, type FormObject, type FormValue } from '../../src/module/applications/item/reference-list-edits';
 import { choiceLabelKey, choiceValues, layoutLabelKeys, type SchemaNode, type SchemaSheetLayout } from '../../src/module/applications/item/schema-sheet-layout';
 import { ITEM_COMMON_LAYOUT, SCHEMA_SHEET_LAYOUTS, SUPPLEMENTARY_LAYOUTS } from '../../src/module/applications/item/schema-sheet-layouts';
 import { buildLangStub } from '../../src/module/testing/lang-stub';
@@ -30,7 +30,11 @@ const skipAll = !ok || !bootResult.booted;
 const runtime: FoundryRuntime = bootResult.runtime ?? ({} as FoundryRuntime);
 
 interface ItemConfigSurface {
-    Item: { dataModels: Record<string, { schema: ValidatingNode }> };
+    Item: {
+        dataModels: Record<string, { schema: ValidatingNode }>;
+        /** Foundry's Item; `validate({ changes })` dry-runs `updateSource`, the path a sheet's update takes. */
+        documentClass: new (data: { name: string; type: string }) => { validate: (options: { changes: FormObject; strict: false }) => boolean };
+    };
 }
 
 /** Fields every item sheet edits through shared panels, or the system writes itself (as in schema-item-sheets). */
@@ -146,30 +150,52 @@ describe.skipIf(skipAll)('every item type can edit every field it stores (Tier A
 
     /**
      * A list's Add button appends its element's initial value (schema-entry-actions):
-     * an initial value the element rejects makes the update fail, and the entry never
-     * appears (a career advance's `type` had no initial, so no advance could be added).
-     * The update cleans the value first and refuses only a failure it cannot resolve, so
-     * the check does the same.
+     * an initial value the update rejects makes it fail, and the entry never appears
+     * (a career advance's `type` had no initial, so no advance could be added). Each
+     * list is proposed with one new entry, a nested list's inside a new entry of its
+     * parent, through the item's own update validation.
      */
     it("starts every list's new entry at a value that validates", () => {
         const failures: string[] = [];
         for (const [type, model] of Object.entries(config.Item.dataModels)) {
-            for (const { path, element } of listElements(model.schema, '')) {
-                const initial = element.getInitialValue?.({});
-                const cleaned = element.clean === undefined ? initial : element.clean(initial, {});
-                if (element.validate?.(cleaned)?.unresolved === true) failures.push(`${type}: ${path}[] starts at ${JSON.stringify(initial)}`);
+            const lists = listElements(model.schema, '');
+            const initials = new Map(lists.map(({ path, element }) => [path, element.getInitialValue?.({}) ?? '']));
+            for (const { path } of lists) {
+                const item = new config.Item.documentClass({ name: 'Probe', type });
+                if (!item.validate({ changes: { system: withNewEntry(path, initials) }, strict: false })) failures.push(`${type}: ${path}[]`);
             }
         }
         expect(failures).toEqual([]);
     });
 });
 
-/** A schema node with Foundry's DataField#clean, and #validate, which returns a failure or nothing. */
+/** A schema node whose lists' elements are walked. */
 interface ValidatingNode extends SchemaNode {
     readonly fields?: Readonly<Record<string, ValidatingNode>>;
     readonly element?: ValidatingNode;
-    clean?: (value: FormValue, options: object) => FormValue;
-    validate?: (value: FormValue) => { readonly unresolved?: boolean } | undefined;
+}
+
+/** A copy of `target` with `value` at the dotted `path`, every object along the way copied, not replaced. */
+function setAt(target: FormObject, path: string, value: FormValue): FormObject {
+    const [key = '', ...rest] = path.split('.');
+    const child = target[key];
+    return { ...target, [key]: rest.length === 0 ? value : setAt(isFormObject(child) ? child : {}, rest.join('.'), value) };
+}
+
+/**
+ * The `system` change adding one new entry to the list at `path` (`a[].b` is the list `b`
+ * inside an entry of `a`): the list holds its element's initial value, inside a new entry of
+ * each list above it.
+ */
+function withNewEntry(path: string, initials: ReadonlyMap<string, FormValue>): FormObject {
+    const parts = path.split('[].');
+    let list: FormValue[] = [initials.get(path) ?? ''];
+    for (let depth = parts.length - 1; depth > 0; depth -= 1) {
+        const parentPath = parts.slice(0, depth).join('[].');
+        const parent = initials.get(parentPath);
+        list = [setAt(isFormObject(parent) ? parent : {}, parts.slice(depth, depth + 1).join(''), list)];
+    }
+    return setAt({}, parts.slice(0, 1).join(''), list);
 }
 
 /** Every array's element under `node`, nested lists included, with its layout path. */

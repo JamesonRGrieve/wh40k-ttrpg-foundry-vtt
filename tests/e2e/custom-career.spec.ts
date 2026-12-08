@@ -148,7 +148,17 @@ test.describe.serial('a record made in play fully functions (Tier B)', () => {
             await name.press('Tab');
             // Each change saves and re-renders the sheet: type the next field only once the last has saved,
             // or the re-render replaces the input under the typing.
-            await expect.poll(async () => (await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0)?.name ?? null, STEP).toBe('Dodge');
+            try {
+                await expect
+                    .poll(async () => (await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0)?.name ?? null, STEP)
+                    .toBe('Dodge');
+            } catch (error) {
+                // What the sheet shows against what was stored, and anything it told the user, so a failure explains itself.
+                const shown = await name.evaluate((input: HTMLInputElement) => ({ value: input.value, inForm: input.form !== null, name: input.name }));
+                const notices = await page.locator('#notifications li').allTextContents();
+                const detail = `stored ${await firstAdvance()}; input ${JSON.stringify(shown)}; notices ${JSON.stringify(notices)}`;
+                throw new Error(`the advance's name did not save: ${detail}`, { cause: error });
+            }
             const cost = career.locator('[name="system.careerAdvancement.ranks.0.advances.0.cost"]');
             await cost.fill('100', STEP);
             await cost.press('Tab');
