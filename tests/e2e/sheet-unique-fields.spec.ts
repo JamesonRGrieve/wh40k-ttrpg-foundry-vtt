@@ -126,7 +126,9 @@ async function exerciseSwitch(page: Page, type: string, path: string, label: str
         async (args: { type: string; wait: number }) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals (Item) are injected by the licensed app; no shipped types
             const g = globalThis as unknown as {
-                Item: { create: (d: object) => Promise<{ id: string; sheet: { id: string; rendered: boolean; render: (o: object) => Promise<object> } } | null> };
+                Item: {
+                    create: (d: object) => Promise<{ id: string; sheet: { id: string; rendered: boolean; render: (o: object) => Promise<object> } } | null>;
+                };
                 wh40kE2E: { pollUntil: (fn: () => boolean, ms?: number) => Promise<boolean> };
             };
             const item = await g.Item.create({ name: `unique-fields switch ${args.type}`, type: args.type });
@@ -144,7 +146,7 @@ async function exerciseSwitch(page: Page, type: string, path: string, label: str
                 // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals (game, foundry.utils) are injected by the licensed app; no shipped types
                 const g = globalThis as unknown as {
                     game: { items: { get: (id: string) => object | undefined } };
-                    foundry: { utils: { getProperty: (o: object, p: string) => unknown } };
+                    foundry: { utils: { getProperty: (o: object, p: string) => object | null | undefined } };
                 };
                 const item = g.game.items.get(args.itemId);
                 return item === undefined ? 'missing' : JSON.stringify(g.foundry.utils.getProperty(item, args.path) ?? null);
@@ -154,7 +156,10 @@ async function exerciseSwitch(page: Page, type: string, path: string, label: str
     const sheet = page.locator(`#${ids.sheetId}`);
     const faults: string[] = [];
     try {
-        await sheet.locator('.window-header .mode-slider, [data-action="toggleEditMode"]').first().click({ timeout: scaledMs(15_000) });
+        await sheet
+            .locator('.window-header .mode-slider, [data-action="toggleEditMode"]')
+            .first()
+            .click({ timeout: scaledMs(15_000) });
         const toggle = sheet.locator(`[data-action="toggleGroup"][data-path="${path}"]`);
         await expect(toggle).toHaveAttribute('aria-pressed', 'false', { timeout: scaledMs(15_000) });
         // The switch may sit on a tab that is not shown: open that tab first.
@@ -177,7 +182,9 @@ async function exerciseSwitch(page: Page, type: string, path: string, label: str
     } finally {
         await page.evaluate(async (itemId: string) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals (game) are injected by the licensed app; no shipped types
-            const g = globalThis as unknown as { game: { items: { get: (id: string) => { sheet: { close: () => Promise<object> }; delete: () => Promise<object> } | undefined } } };
+            const g = globalThis as unknown as {
+                game: { items: { get: (id: string) => { sheet: { close: () => Promise<object> }; delete: () => Promise<object> } | undefined } };
+            };
             const item = g.game.items.get(itemId);
             await item?.sheet.close();
             await item?.delete();
