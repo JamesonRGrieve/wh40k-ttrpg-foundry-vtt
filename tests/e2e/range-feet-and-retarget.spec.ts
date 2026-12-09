@@ -290,10 +290,11 @@ async function fateReroll(page: Page, messageId: string): Promise<string> {
         if (button === null) return 'no Fate re-roll button on the card';
         if (button.disabled) return 'the Fate re-roll button is disabled';
         const rerolledCard = (): boolean => g.game.messages.contents.some((m) => !before.has(m.id) && m.content.includes('Laspistol'));
-        const original = g.CONFIG.Dice.randomUniform;
+        const dice = g.CONFIG.Dice;
+        const original = dice.randomUniform;
         // A d100 face of 5 is 1 - (5 - 0.5) / 100; later dice fall back to the middle face.
         const queue = [1 - 4.5 / 100];
-        g.CONFIG.Dice.randomUniform = (): number => queue.shift() ?? 0.5;
+        dice.randomUniform = (): number => queue.shift() ?? 0.5;
         try {
             button.click();
             // pollUntil resolves to whether the condition held; it never rejects.
@@ -301,7 +302,7 @@ async function fateReroll(page: Page, messageId: string): Promise<string> {
             document.querySelector<HTMLButtonElement>('[data-action="confirm"]')?.click();
             if (await globalThis.wh40kE2E.pollUntil(rerolledCard, 30_000)) return '';
         } finally {
-            g.CONFIG.Dice.randomUniform = original;
+            dice.randomUniform = original;
         }
         const added = g.game.messages.contents.filter((m) => !before.has(m.id)).length;
         return `no re-rolled Laspistol card (${added} new message(s))`;
