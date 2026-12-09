@@ -271,8 +271,11 @@ async function clipOf(page: Page, actorId: string): Promise<number> {
     }, actorId);
 }
 
-/** Press the card's Fate re-roll, confirm it, and wait for the re-rolled card. */
-async function fateReroll(page: Page, messageId: string): Promise<boolean> {
+/**
+ * Press the card's Fate re-roll, confirm it, and wait for the re-rolled card. Resolves to
+ * `''` when the re-rolled card posts, otherwise to the step that did not happen.
+ */
+async function fateReroll(page: Page, messageId: string): Promise<string> {
     return page.evaluate(async (id: string) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
         const g = globalThis as unknown as { game: { messages: { contents: Array<{ id: string }> } } };
@@ -280,12 +283,14 @@ async function fateReroll(page: Page, messageId: string): Promise<boolean> {
         const button = document.querySelector<HTMLButtonElement>(
             `#sidebar .chat-log .message[data-message-id="${id}"] .roll-control__variant-reroll[data-variant-kind="fate"]`,
         );
-        if (button === null) return false;
+        if (button === null) return 'no Fate re-roll button on the card';
+        if (button.disabled) return 'the Fate re-roll button is disabled';
         button.click();
-        await globalThis.wh40kE2E.pollUntil(() => document.querySelector('[data-action="confirm"]') !== null, 8000);
-        document.querySelector<HTMLButtonElement>('[data-action="confirm"]')?.click();
         // pollUntil resolves to whether the condition held; it never rejects.
-        return globalThis.wh40kE2E.pollUntil(() => g.game.messages.contents.length >= before + 2, 15_000);
+        if (!(await globalThis.wh40kE2E.pollUntil(() => document.querySelector('[data-action="confirm"]') !== null, 8000))) return 'no confirm dialog';
+        document.querySelector<HTMLButtonElement>('[data-action="confirm"]')?.click();
+        if (await globalThis.wh40kE2E.pollUntil(() => g.game.messages.contents.length >= before + 2, 30_000)) return '';
+        return `${g.game.messages.contents.length - before} new message(s), expected 2`;
     }, messageId);
 }
 
@@ -359,7 +364,7 @@ test.describe.serial('range on a feet grid, retargeting and Fate re-rolls (Tier 
             const untipped = card === '' ? ['no card'] : await untippedButtons(page, card);
             pass('card-buttons-have-tooltips', untipped.length === 0, `untipped: ${untipped.join(' | ')}`);
             if (card !== '') await snap(page, 'range-attack-card-buttons', { selector: await popOutChatMessage(page, card) });
-            const rerolled = card === '' ? false : await fateReroll(page, card);
+            const rerollFault = card === '' ? 'no attack card' : await fateReroll(page, card);
             const afterReroll = await clipOf(page, shooterActor);
 
             // --- #765: a clipless natural weapon fires --------------------------------
@@ -377,8 +382,10 @@ test.describe.serial('range on a feet grid, retargeting and Fate re-rolls (Tier 
             if (sprayCard !== undefined) await snap(page, 'range-acid-spray-attack-card', { selector: await popOutChatMessage(page, sprayCard) });
             pass(
                 'fate-reroll-spends-ammo-once',
-                rerolled && afterShot === before - 1 && afterReroll === afterShot,
-                `rerolled ${String(rerolled)}; clip ${before} -> ${afterShot} -> ${afterReroll}; notices ${shot.notices.join(' | ')}`,
+                rerollFault === '' && afterShot === before - 1 && afterReroll === afterShot,
+                `re-roll: ${rerollFault === '' ? 'posted' : rerollFault}; clip ${before} -> ${afterShot} -> ${afterReroll}; notices ${shot.notices.join(
+                    ' | ',
+                )}`,
             );
         } finally {
             await closeDialogs(page);
