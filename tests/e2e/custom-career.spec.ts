@@ -112,10 +112,33 @@ async function logCareerEdits(page: Page, itemId: string): Promise<void> {
             true,
         );
         const career = (changed: CareerChange): string => JSON.stringify(changed.system?.careerAdvancement ?? null).slice(0, 2_000);
-        g.Hooks.on('preUpdateItem', (doc: { id: string }, changed: CareerChange, options: object) => {
+        /** Every value under `value` that JSON would not carry faithfully (NaN, Infinity, undefined, a non-plain object), by path. */
+        const unfaithful = (value: object, path: string, out: string[]): string[] => {
+            for (const [key, child] of Object.entries(value)) {
+                const at = `${path}.${key}`;
+                if (child === undefined || (typeof child === 'number' && !Number.isFinite(child))) out.push(`${at}=${String(child)}`);
+                else if (child !== null && typeof child === 'object') {
+                    const proto: object | null = Object.getPrototypeOf(child) as object | null;
+                    if (!Array.isArray(child) && proto !== Object.prototype && proto !== null) out.push(`${at}:${child.constructor.name}`);
+                    unfaithful(child, at, out);
+                }
+            }
+            return out;
+        };
+        type Live = { id: string; updateSource: (changes: object, options: object) => object };
+        g.Hooks.on('preUpdateItem', (doc: Live, changed: CareerChange, options: object) => {
             if (doc.id !== id) return;
             log.push(`update ${career(changed)} options ${JSON.stringify(options).slice(0, 300)}`);
-            if (changed.system?.careerAdvancement !== undefined) g.e2eLastCareerChange = JSON.stringify(changed);
+            if (changed.system?.careerAdvancement === undefined) return;
+            g.e2eLastCareerChange = JSON.stringify(changed);
+            log.push(`unfaithful ${JSON.stringify(unfaithful(changed, 'changes', []).slice(0, 20))}`);
+            // The client's own next step, on the live object: a dry run with no fallback; its diff is what is sent.
+            try {
+                const diff = doc.updateSource(structuredClone(changed), { clean: true, dryRun: true, fallback: false });
+                log.push(`live dry run diff ${JSON.stringify(diff).slice(0, 600)}`);
+            } catch (error) {
+                log.push(`live dry run threw ${error instanceof Error ? error.message : String(error)}`);
+            }
         });
         g.Hooks.on('updateItem', (doc: { id: string }, changed: object, options: object) => {
             if (doc.id === id) log.push(`updated ${JSON.stringify(changed).slice(0, 1_000)} options ${JSON.stringify(options).slice(0, 300)}`);
