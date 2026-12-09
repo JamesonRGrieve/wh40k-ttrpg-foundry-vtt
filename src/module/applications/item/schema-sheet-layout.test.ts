@@ -84,6 +84,14 @@ describe('schema sheet rows (#731)', () => {
         ]);
     });
 
+    it('asks for a number box for a plain number, never the range slider that cannot be left empty', () => {
+        expect(inputs.map((row) => row.inputType)).toEqual([null, null, null, null]);
+        expect(inputRows(lists[1]?.entries[0]?.rows).map((row) => [row.name, row.inputType])).toEqual([
+            ['system.abilities.0.name', null],
+            ['system.abilities.0.bonus', 'number'],
+        ]);
+    });
+
     it('turns an array of scalars into one indexed input per entry', () => {
         expect(lists[0]?.name).toBe('system.tags');
         expect(lists[0]?.entries.map((entry) => inputRows(entry.rows).map((row) => [row.name, row.value]))).toEqual([

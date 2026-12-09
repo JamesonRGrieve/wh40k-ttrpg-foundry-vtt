@@ -4,6 +4,8 @@
 
   - input: Foundry's `{{formInput}}` renders the stored field's own input
     (text, number, checkbox, select from `choices`); rich text uses `{{editor}}`.
+    A plain number is always a number box (`inputType`), never Foundry's range
+    slider, which cannot be left empty.
   - list:  one line per stored entry (its inputs plus a remove button) and an
     Add button. BaseItemSheet folds the index-keyed fields back onto the stored
     array on submit; add / remove rewrite the array through `updateSystemPath`.
@@ -59,7 +61,7 @@
             {{else if sub.json}}
             <textarea class="tw-w-full tw-font-mono tw-text-xs" rows="4" name="{{sub.name}}" data-schema-json {{disabled (not ../../editing)}}>{{sub.value}}</textarea>
             {{else}}
-            {{formInput sub.field name=sub.name value=sub.value choices=sub.choices localize=true disabled=(not ../../editing)}}
+            {{formInput sub.field name=sub.name value=sub.value choices=sub.choices type=sub.inputType localize=true disabled=(not ../../editing)}}
             {{/if}}
         </label>
         {{else}}
@@ -92,7 +94,7 @@
     {{else}}
     {{!-- A plain number takes a compact box, not the full row. --}}
     {{#if row.numeric}}
-    {{formInput row.field name=row.name value=row.value localize=true disabled=(not editing) classes="tw-w-[5.5rem] tw-flex-none tw-text-center tw-tabular-nums"}}
+    {{formInput row.field name=row.name value=row.value type=row.inputType localize=true disabled=(not editing) classes="tw-w-[5.5rem] tw-flex-none tw-text-center tw-tabular-nums"}}
     {{else}}
     {{formInput row.field name=row.name value=row.value choices=row.choices localize=true disabled=(not editing)}}
     {{/if}}

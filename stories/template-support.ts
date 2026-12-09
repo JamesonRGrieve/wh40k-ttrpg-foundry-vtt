@@ -214,8 +214,8 @@ function registerFoundryCoreHelpers(): void {
         );
     });
     // Foundry's `{{formInput field value=…}}` renders the field's own input. A story's
-    // field has no schema behind it, so this draws its enriched HTML when given, else a
-    // text input named for the field.
+    // field has no schema behind it, so this draws its enriched HTML when given, else an
+    // input named for the field: a number box for `type="number"`, as Foundry draws one.
     HandlebarsLib.registerHelper('formInput', (field: HbsValue, options?: { hash?: HbsRecord }) => {
         const hash = options?.hash ?? {};
         const name = unknownToStr(getProp(field, 'fieldPath') ?? hash.name ?? '');
@@ -226,8 +226,9 @@ function registerFoundryCoreHelpers(): void {
         }
         // `disabled` locks the input, as Foundry's own formInput does.
         const disabled = hash.disabled === true ? ' disabled' : '';
+        const type = hash.type === 'number' ? 'number' : 'text';
         return new HandlebarsLib.SafeString(
-            `<input type="text" name="${HandlebarsLib.escapeExpression(name)}" value="${HandlebarsLib.escapeExpression(
+            `<input type="${type}" name="${HandlebarsLib.escapeExpression(name)}" value="${HandlebarsLib.escapeExpression(
                 unknownToStr(hash.value),
             )}"${disabled} />`,
         );

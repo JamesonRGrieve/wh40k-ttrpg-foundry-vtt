@@ -33,8 +33,12 @@ function insert(root: Record<string, SchemaNode>, path: string, leaf: SchemaNode
     root[head] = storyNode('SchemaField', { fields });
 }
 
-/** A story schema with a node for every path of `layout`: strings, arrays for `[]` paths, objects for `map{keys}` paths. */
-function storySchema(layout: SchemaSheetLayout): SchemaNode {
+/**
+ * A story schema with a node for every path of `layout`: strings (numbers for the
+ * paths in `numbers`), arrays for `[]` paths, objects for `map{keys}` paths.
+ */
+function storySchema(layout: SchemaSheetLayout, numbers: ReadonlySet<string>): SchemaNode {
+    const leaf = (path: string): SchemaNode => storyNode(numbers.has(path) ? 'NumberField' : 'StringField');
     const fields: Record<string, SchemaNode> = {};
     const elements = new Map<string, Record<string, SchemaNode>>();
     for (const path of layout.sections.flatMap((section) => section.paths)) {
@@ -47,22 +51,22 @@ function storySchema(layout: SchemaSheetLayout): SchemaNode {
         }
         const marker = path.indexOf('[]');
         if (marker < 0) {
-            insert(fields, path, storyNode('StringField'));
+            insert(fields, path, leaf(path));
             continue;
         }
         const list = path.slice(0, marker);
         const sub = path.slice(marker + 3);
         const element = elements.get(list) ?? {};
         elements.set(list, element);
-        if (sub !== '') element[sub] = storyNode('StringField');
+        if (sub !== '') element[sub] = leaf(path);
         insert(fields, list, storyNode('ArrayField', { element: sub === '' ? storyNode('StringField') : storyNode('SchemaField', { fields: element }) }));
     }
     return storyNode('SchemaField', { fields });
 }
 
-/** The `schemaSections` context of a sheet carrying `layout`, over `source`. */
-export function mockSchemaSections(layout: SchemaSheetLayout, source: FormValue = {}): SchemaSectionView[] {
-    return buildSchemaSections(layout, storySchema(layout), source);
+/** The `schemaSections` context of a sheet carrying `layout`, over `source`; the layout paths in `numberPaths` are number fields. */
+export function mockSchemaSections(layout: SchemaSheetLayout, source: FormValue = {}, numberPaths: readonly string[] = []): SchemaSectionView[] {
+    return buildSchemaSections(layout, storySchema(layout, new Set(numberPaths)), source);
 }
 
 /** Wrap a rendered sheet in a form, as Foundry mounts it, optionally under a game line. */

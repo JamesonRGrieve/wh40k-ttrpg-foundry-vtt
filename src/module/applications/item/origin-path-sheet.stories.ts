@@ -497,7 +497,7 @@ export const SchemaFields: StoryObj = {
 function renderCareerSection(careerAdvancement: FormObject): HTMLFormElement {
     const ctx = {
         ...{ ...makeCtx({ inEditMode: true }), editable: true },
-        schemaSections: mockSchemaSections(ITEM_COMMON_LAYOUT, { careerAdvancement }),
+        schemaSections: mockSchemaSections(ITEM_COMMON_LAYOUT, { careerAdvancement }, ['careerAdvancement.alternativeTo.fromRank']),
     };
     return inForm(renderSheet(templateSrc, ctx));
 }
@@ -537,5 +537,9 @@ export const AlternativeCareerOn: StoryObj = {
         await expect(toggle?.textContent.trim()).toBe('On');
         await expect(alternativeFieldNames(form)).toContain('system.careerAdvancement.alternativeTo.fromRank');
         await expect(form.querySelector<HTMLInputElement>('[name="system.careerAdvancement.alternativeTo.hostNames.0"]')?.value).toBe('Guardsman');
+        // A plain number is a number box, never a range slider (which cannot be left empty).
+        const fromRank = form.querySelector<HTMLInputElement>('[name="system.careerAdvancement.alternativeTo.fromRank"]');
+        await expect(fromRank?.type).toBe('number');
+        await expect(fromRank?.value).toBe('2');
     },
 };

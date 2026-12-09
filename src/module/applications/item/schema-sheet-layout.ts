@@ -90,6 +90,13 @@ export interface SchemaInputRow {
     readonly choices: Readonly<Record<string, string>> | null;
     /** A plain number: the template gives it a compact box sized to its value, not the full row. */
     readonly numeric: boolean;
+    /**
+     * `'number'` for a plain number, passed to `{{formInput}}` as its `type`. Without it a
+     * number with a min and a max (a career advance's level, 1-4) renders as Foundry's
+     * range slider, which cannot be empty: an unset value submitted NaN, failed the field,
+     * and the update dropped the whole career table with no error.
+     */
+    readonly inputType: 'number' | null;
     /** A free-form object, shown as JSON text in a `data-schema-json` text area (`value` is that text). */
     readonly json: boolean;
 }
@@ -350,6 +357,7 @@ function buildRows(ctx: RowContext, paths: readonly string[], node: SchemaNode, 
     const input = (field: SchemaNode, name: string, labelPath: string, current: FormValue): SchemaInputRow => {
         const choices = choiceMap(layout, section, labelPath, field);
         const json = isFreeformObject(field);
+        const numeric = isPlainNumber(field, choices);
         return {
             kind: 'input',
             name,
@@ -359,7 +367,8 @@ function buildRows(ctx: RowContext, paths: readonly string[], node: SchemaNode, 
             value: json ? JSON.stringify(current ?? {}, null, 2) : current,
             html: isHtml(field),
             choices,
-            numeric: isPlainNumber(field, choices),
+            numeric,
+            inputType: numeric ? 'number' : null,
             json,
         };
     };

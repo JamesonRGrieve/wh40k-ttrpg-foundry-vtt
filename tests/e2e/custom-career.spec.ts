@@ -113,8 +113,10 @@ async function logCareerEdits(page: Page, itemId: string): Promise<void> {
         );
         const career = (changed: CareerChange): string => JSON.stringify(changed.system?.careerAdvancement ?? null).slice(0, 2_000);
         /** Every value under `value` that JSON would not carry faithfully (NaN, Infinity, undefined, a non-plain object), by path. */
-        const unfaithful = (value: object, path: string, out: string[]): string[] => {
-            for (const [key, child] of Object.entries(value)) {
+        const unfaithful = (value: unknown, path: string, out: string[]): string[] => {
+            if (value === null || typeof value !== 'object') return out;
+            for (const key of Object.keys(value)) {
+                const child: unknown = Reflect.get(value, key);
                 const at = `${path}.${key}`;
                 if (child === undefined || (typeof child === 'number' && !Number.isFinite(child))) out.push(`${at}=${String(child)}`);
                 else if (child !== null && typeof child === 'object') {
@@ -313,6 +315,10 @@ test.describe.serial('a record made in play fully functions (Tier B)', () => {
             const firstAdvance = async (): Promise<string> =>
                 JSON.stringify((await stored(page, ids.careerId))?.careerAdvancement?.ranks.at(0)?.advances.at(0) ?? null);
             const advanceInput = (field: string): Locator => career.locator(`[name="system.careerAdvancement.ranks.0.advances.0.${field}"]`);
+            // The level (1-4) is a number box: Foundry's range slider for a bounded number cannot be
+            // empty, so an unset level submitted NaN and the save dropped the whole table.
+            await expect(advanceInput('level')).toHaveAttribute('type', 'number', STEP);
+            await expect(advanceInput('level')).toHaveValue('', STEP);
             await logCareerEdits(page, ids.careerId);
             await typeOnce(page, advanceInput('name'), 'Dodge', firstAdvance, '"name":"Dodge"', ids.careerId);
             await typeOnce(page, advanceInput('cost'), '100', firstAdvance, '"cost":100', ids.careerId);
