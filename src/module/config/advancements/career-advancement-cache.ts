@@ -106,7 +106,7 @@ interface AlternativeCareer {
 type AlternativeSpan = 'rank' | 'career';
 
 /** How long an alternative's characteristic-cost table applies (see {@link AlternativeCareer.costsScope}). */
-export type AlternativeCostsScope = 'alongside' | 'career' | 'rank';
+type AlternativeCostsScope ='alongside' | 'career' | 'rank';
 
 const COSTS_SCOPES: ReadonlySet<string> = new Set<AlternativeCostsScope>(['alongside', 'career', 'rank']);
 

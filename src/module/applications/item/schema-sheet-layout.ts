@@ -153,7 +153,7 @@ export type SchemaMapKeys = (listName: string) => readonly string[];
  * it on by submitting their defaults (a hand-made career became an Alternate
  * Rank on its first save). On, its fields follow as rows of their own.
  */
-export interface SchemaOptionalRow {
+interface SchemaOptionalRow {
     readonly kind: 'optional';
     /** The group's `system.` path, which the toggle action sets to its defaults or to null. */
     readonly name: string;
