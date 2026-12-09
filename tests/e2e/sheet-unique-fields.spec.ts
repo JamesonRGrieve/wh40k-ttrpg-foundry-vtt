@@ -155,26 +155,33 @@ async function exerciseSwitch(page: Page, type: string, path: string, label: str
         );
     const sheet = page.locator(`#${ids.sheetId}`);
     const faults: string[] = [];
+    // Every action is bounded, so a switch that cannot be reached fails this flow instead of the whole test's timeout.
+    const act = { timeout: scaledMs(15_000) };
     try {
-        await sheet
-            .locator('.window-header .mode-slider, [data-action="toggleEditMode"]')
-            .first()
-            .click({ timeout: scaledMs(15_000) });
+        await sheet.locator('.window-header .mode-slider, [data-action="toggleEditMode"]').first().click(act);
         const toggle = sheet.locator(`[data-action="toggleGroup"][data-path="${path}"]`);
-        await expect(toggle).toHaveAttribute('aria-pressed', 'false', { timeout: scaledMs(15_000) });
-        // The switch may sit on a tab that is not shown: open that tab first.
-        const tab = await toggle.evaluate((el) => el.closest<HTMLElement>('[data-tab]')?.dataset['tab'] ?? '');
-        if (tab !== '') await sheet.locator(`nav [data-tab="${tab}"]`).first().click();
-        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false', act);
+        // The switch may be folded away (the weapon sheet opens with its details hidden behind
+        // Show Details, and a re-render may fold them again), or sit on a tab that is not shown.
+        // The tab first: Show Details is a toggle, so it is pressed only while the switch is still hidden.
+        const reveal = async (): Promise<void> => {
+            const tab = await toggle.evaluate((el) => el.closest<HTMLElement>('[data-tab]')?.dataset['tab'] ?? '', undefined, act);
+            if (tab !== '' && !(await toggle.isVisible())) await sheet.locator(`nav [data-tab="${tab}"]`).first().click(act);
+            const showBody = sheet.locator('[data-action="toggleBody"]');
+            if (!(await toggle.isVisible()) && (await showBody.count()) > 0) await showBody.first().click(act);
+        };
+        await reveal();
+        await toggle.click(act);
         await expect.poll(stored, { timeout: scaledMs(15_000) }).not.toBe('null');
         const fields = sheet.locator(`[name^="${path}."]`);
         await expect.poll(async () => fields.count(), { timeout: scaledMs(15_000) }).toBeGreaterThan(0);
         const names = await fields.evaluateAll((els) => els.map((el) => el.getAttribute('name') ?? ''));
         const repeated = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
         if (repeated.length > 0) faults.push(`${type}: ${repeated.join(', ')} has two controls with ${path} on`);
-        await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+        await expect(toggle).toHaveAttribute('aria-pressed', 'true', act);
+        await reveal();
         await snap(page, label, { selector: `#${ids.sheetId}` });
-        await toggle.click();
+        await toggle.click(act);
         await expect.poll(stored, { timeout: scaledMs(15_000) }).toBe('null');
         await expect(fields).toHaveCount(0, { timeout: scaledMs(15_000) });
     } catch (err) {
