@@ -327,6 +327,8 @@ test.describe.serial('a record made in play fully functions (Tier B)', () => {
             await expect.poll(alternative, STEP).toContain('"fromRank":1');
             await expect(career.locator('[name="system.careerAdvancement.alternativeTo.fromRank"]')).toBeVisible(STEP);
             await expect(toggle).toHaveAttribute('aria-pressed', 'true', STEP);
+            // The block sits low on the Grants tab: scroll its switch to the top of the pane so the capture shows it and its fields.
+            await toggle.evaluate((el) => el.scrollIntoView({ block: 'start' }), undefined, STEP);
             await snap(page, 'custom-career-alternative-switch-on', { selector: `#${(await career.getAttribute('id')) ?? ''}` });
             await toggle.click(STEP);
             await expect.poll(alternative, STEP).toBe('null');

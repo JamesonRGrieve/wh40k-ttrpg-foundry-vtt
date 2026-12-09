@@ -180,6 +180,8 @@ async function exerciseSwitch(page: Page, type: string, path: string, label: str
         if (repeated.length > 0) faults.push(`${type}: ${repeated.join(', ')} has two controls with ${path} on`);
         await expect(toggle).toHaveAttribute('aria-pressed', 'true', act);
         await reveal();
+        // The capture is of the switch and the fields it brings in: scroll the switch to the top of its pane, so they are in view below it.
+        await toggle.evaluate((el) => el.scrollIntoView({ block: 'start' }), undefined, act);
         await snap(page, label, { selector: `#${ids.sheetId}` });
         await toggle.click(act);
         await expect.poll(stored, { timeout: scaledMs(15_000) }).toBe('null');

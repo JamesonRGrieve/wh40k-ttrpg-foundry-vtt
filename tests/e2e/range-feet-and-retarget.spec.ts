@@ -250,6 +250,17 @@ async function openAndRead(
     );
 }
 
+/**
+ * Snap the roll dialog once its target number has finished counting to its value. A change of target animates the
+ * number from the old target to the new one, so a capture taken straight away shows a figure in between.
+ */
+async function snapSettledDialog(page: Page, name: string): Promise<void> {
+    const number = page.locator('form.unified-roll-dialog .urd-target__number').first();
+    const settled = async (): Promise<boolean> => number.evaluate((el: HTMLElement) => el.textContent.trim() === el.dataset['value']);
+    await expect.poll(settled, { timeout: scaledMs(10_000) }).toBe(true);
+    await snap(page, name, { selector: 'form.unified-roll-dialog' });
+}
+
 async function closeDialogs(page: Page): Promise<void> {
     await page.evaluate(async () => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
@@ -334,7 +345,7 @@ test.describe.serial('range on a feet grid, retargeting and Fate re-rolls (Tier 
             // --- #233: neighbours engaged, feet converted -----------------------------
             const diagonal = await openAndRead(page, scene, id('puny'), null);
             pass('feet-diagonal-neighbour-engaged', diagonal.first.distance === 1 && diagonal.first.bracket === 'melee', JSON.stringify(diagonal.first));
-            await snap(page, 'range-feet-diagonal-neighbour-dialog', { selector: 'form.unified-roll-dialog' });
+            await snapSettledDialog(page, 'range-feet-diagonal-neighbour-dialog');
             await closeDialogs(page);
 
             const below = await openAndRead(page, scene, id('below'), null);
@@ -343,7 +354,7 @@ test.describe.serial('range on a feet grid, retargeting and Fate re-rolls (Tier 
 
             const far = await openAndRead(page, scene, id('far'), null);
             pass('feet-distance-in-metres', far.first.distance === 9 && far.first.bracket === 'short', JSON.stringify(far.first));
-            await snap(page, 'range-feet-thirty-feet-short-dialog', { selector: 'form.unified-roll-dialog' });
+            await snapSettledDialog(page, 'range-feet-thirty-feet-short-dialog');
             await closeDialogs(page);
 
             // --- #761: retarget resets the size modifier ------------------------------
@@ -353,7 +364,7 @@ test.describe.serial('range on a feet grid, retargeting and Fate re-rolls (Tier 
                 retarget.first.sizeModifier === -20 && retarget.second?.targetName === 'Distant Human' && retarget.second.sizeModifier === 0,
                 `${JSON.stringify(retarget.first)} -> ${JSON.stringify(retarget.second)}`,
             );
-            await snap(page, 'range-retarget-size-reset-dialog', { selector: 'form.unified-roll-dialog' });
+            await snapSettledDialog(page, 'range-retarget-size-reset-dialog');
             await closeDialogs(page);
 
             // --- #764: a canvas target survives a form change in combat ---------------
@@ -363,7 +374,7 @@ test.describe.serial('range on a feet grid, retargeting and Fate re-rolls (Tier 
                 held.before === 'Distant Human' && held.after === 'Distant Human' && held.selectedRows === 0,
                 JSON.stringify(held),
             );
-            await snap(page, 'range-canvas-target-after-form-change-dialog', { selector: 'form.unified-roll-dialog' });
+            await snapSettledDialog(page, 'range-canvas-target-after-form-change-dialog');
             await closeDialogs(page);
             await endCombats(page);
 
