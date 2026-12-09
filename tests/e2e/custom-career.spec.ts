@@ -96,6 +96,7 @@ async function logCareerEdits(page: Page, itemId: string): Promise<void> {
         const g = globalThis as unknown as {
             Hooks: { on: (hook: string, fn: (...args: never[]) => void) => number };
             e2eCareerLog?: string[];
+            e2eLastCareerChange?: string;
         };
         if (g.e2eCareerLog !== undefined) return;
         const log: string[] = [];
@@ -111,11 +112,13 @@ async function logCareerEdits(page: Page, itemId: string): Promise<void> {
             true,
         );
         const career = (changed: CareerChange): string => JSON.stringify(changed.system?.careerAdvancement ?? null).slice(0, 2_000);
-        g.Hooks.on('preUpdateItem', (doc: { id: string }, changed: CareerChange) => {
-            if (doc.id === id) log.push(`update ${career(changed)}`);
+        g.Hooks.on('preUpdateItem', (doc: { id: string }, changed: CareerChange, options: object) => {
+            if (doc.id !== id) return;
+            log.push(`update ${career(changed)} options ${JSON.stringify(options).slice(0, 300)}`);
+            if (changed.system?.careerAdvancement !== undefined) g.e2eLastCareerChange = JSON.stringify(changed);
         });
-        g.Hooks.on('updateItem', (doc: { id: string }, changed: CareerChange) => {
-            if (doc.id === id) log.push(`updated ${career(changed)}`);
+        g.Hooks.on('updateItem', (doc: { id: string }, changed: object, options: object) => {
+            if (doc.id === id) log.push(`updated ${JSON.stringify(changed).slice(0, 1_000)} options ${JSON.stringify(options).slice(0, 300)}`);
         });
         g.Hooks.on('error', (location: string, error: Error) => {
             log.push(`error ${location}: ${error.message}`);
@@ -130,6 +133,46 @@ async function storedCareerSource(page: Page, itemId: string): Promise<string> {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
         const item = (globalThis as unknown as { game: { items: { get: (key: string) => Stored | undefined } } }).game.items.get(id);
         return JSON.stringify(item?._source.system.careerAdvancement ?? null);
+    }, itemId);
+}
+
+/**
+ * Replay the last career change the sheet sent, after a save was lost: through the
+ * client's own pre-update steps (a migrating clean, then a dry run with no fallback),
+ * whose diff is what goes to the server, and then as a direct `item.update`, read back.
+ * The first shows whether the client dropped the change, the second whether the
+ * server did.
+ */
+async function replayCareerChange(page: Page, itemId: string): Promise<string> {
+    return page.evaluate(async (id: string) => {
+        type Probe = {
+            _source: { system: { careerAdvancement?: object | null } };
+            constructor: { cleanData: (data: object, options: object, state: object) => object };
+            updateSource: (changes: object, options: object) => object;
+            update: (changes: object) => Promise<object | undefined>;
+        };
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+        const g = globalThis as unknown as { game: { items: { get: (key: string) => Probe | undefined } }; e2eLastCareerChange?: string };
+        const item = g.game.items.get(id);
+        const sent = g.e2eLastCareerChange;
+        if (item === undefined || sent === undefined) return 'no change to replay';
+        const fresh = (): object => JSON.parse(sent) as object;
+        let dryRun: string;
+        try {
+            const state = { creation: false, model: item, source: item._source };
+            const cleaned = item.constructor.cleanData(fresh(), { migrate: true, sanitize: true, partial: true }, state);
+            dryRun = JSON.stringify(item.updateSource(cleaned, { clean: true, dryRun: true, fallback: false })).slice(0, 1_000);
+        } catch (error) {
+            dryRun = `threw ${error instanceof Error ? error.message : String(error)}`;
+        }
+        let direct: string;
+        try {
+            await item.update(fresh());
+            direct = JSON.stringify(item._source.system.careerAdvancement ?? null).slice(0, 600);
+        } catch (error) {
+            direct = `threw ${error instanceof Error ? error.message : String(error)}`;
+        }
+        return `dry run diff ${dryRun}; direct update stored ${direct}`;
     }, itemId);
 }
 
@@ -150,7 +193,10 @@ async function typeOnce(page: Page, input: Locator, text: string, saved: () => P
         await expect.poll(saved, STEP).toContain(expected);
     } catch (error) {
         const log = JSON.stringify(await careerLog(page));
-        throw new Error(`"${text}" did not save: stored ${await saved()}; source ${await storedCareerSource(page, itemId)}; edits ${log}`, { cause: error });
+        const source = await storedCareerSource(page, itemId);
+        throw new Error(`"${text}" did not save: stored ${await saved()}; source ${source}; edits ${log}; replay ${await replayCareerChange(page, itemId)}`, {
+            cause: error,
+        });
     }
 }
 
