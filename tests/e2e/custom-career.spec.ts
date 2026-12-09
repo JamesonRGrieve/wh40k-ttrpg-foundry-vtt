@@ -112,28 +112,12 @@ async function logCareerEdits(page: Page, itemId: string): Promise<void> {
             true,
         );
         const career = (changed: CareerChange): string => JSON.stringify(changed.system?.careerAdvancement ?? null).slice(0, 2_000);
-        /** Every value under `value` that JSON would not carry faithfully (NaN, Infinity, undefined, a non-plain object), by path. */
-        const unfaithful = (value: unknown, path: string, out: string[]): string[] => {
-            if (value === null || typeof value !== 'object') return out;
-            for (const key of Object.keys(value)) {
-                const child: unknown = Reflect.get(value, key);
-                const at = `${path}.${key}`;
-                if (child === undefined || (typeof child === 'number' && !Number.isFinite(child))) out.push(`${at}=${String(child)}`);
-                else if (child !== null && typeof child === 'object') {
-                    const proto: object | null = Object.getPrototypeOf(child) as object | null;
-                    if (!Array.isArray(child) && proto !== Object.prototype && proto !== null) out.push(`${at}:${child.constructor.name}`);
-                    unfaithful(child, at, out);
-                }
-            }
-            return out;
-        };
         type Live = { id: string; updateSource: (changes: object, options: object) => object };
         g.Hooks.on('preUpdateItem', (doc: Live, changed: CareerChange, options: object) => {
             if (doc.id !== id) return;
             log.push(`update ${career(changed)} options ${JSON.stringify(options).slice(0, 300)}`);
             if (changed.system?.careerAdvancement === undefined) return;
             g.e2eLastCareerChange = JSON.stringify(changed);
-            log.push(`unfaithful ${JSON.stringify(unfaithful(changed, 'changes', []).slice(0, 20))}`);
             // The client's own next step, on the live object: a dry run with no fallback; its diff is what is sent.
             try {
                 const diff = doc.updateSource(structuredClone(changed), { clean: true, dryRun: true, fallback: false });
