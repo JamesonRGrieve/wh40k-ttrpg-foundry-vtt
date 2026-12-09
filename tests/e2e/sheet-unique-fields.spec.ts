@@ -30,17 +30,17 @@ async function auditSheets(page: Page, documentName: 'Item' | 'Actor'): Promise<
         async (args: { documentName: 'Item' | 'Actor'; wait: number }) => {
             interface SheetLike {
                 element: HTMLElement | null;
-                render: (o: object) => Promise<unknown>;
-                close: () => Promise<unknown>;
-                submit?: () => Promise<unknown>;
+                render: (o: object) => Promise<object>;
+                close: () => Promise<object>;
+                submit?: () => Promise<void>;
             }
             interface DocLike {
                 sheet: SheetLike | null;
-                delete: () => Promise<unknown>;
+                delete: () => Promise<object | undefined>;
             }
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals (CONFIG, Item, Actor) are injected by the licensed app; no shipped types
             const g = globalThis as unknown as {
-                CONFIG: Record<'Item' | 'Actor', { dataModels: Record<string, unknown> }>;
+                CONFIG: Record<'Item' | 'Actor', { dataModels: Record<string, object> }>;
                 Item: { create: (d: object) => Promise<DocLike | null> };
                 Actor: { create: (d: object) => Promise<DocLike | null> };
                 wh40kE2E: { pollUntil: (fn: () => boolean, ms?: number) => Promise<boolean>; settle: (ms: number) => Promise<void> };
@@ -75,8 +75,8 @@ async function auditSheets(page: Page, documentName: 'Item' | 'Actor'): Promise<
                     const root = sheet.element;
                     const duplicates = root === null ? [] : repeated(root);
                     if (args.documentName === 'Item' && sheet.submit !== undefined) {
-                        await sheet.submit().catch((err: unknown) => {
-                            saveError = err instanceof Error ? err.message.slice(0, 300) : String(err);
+                        await sheet.submit().catch((err: Error) => {
+                            saveError = err.message.slice(0, 300);
                         });
                     }
                     reports.push({ type, duplicates, saveError });
@@ -96,7 +96,10 @@ async function captureSheet(page: Page, documentName: 'Item' | 'Actor', type: st
     const sheetId = await page.evaluate(
         async (args: { documentName: 'Item' | 'Actor'; type: string }) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals (Item, Actor) are injected by the licensed app; no shipped types
-            const g = globalThis as unknown as Record<'Item' | 'Actor', { create: (d: object) => Promise<{ sheet: { id: string; render: (o: object) => Promise<unknown> } } | null> }>;
+            const g = globalThis as unknown as Record<
+                'Item' | 'Actor',
+                { create: (d: object) => Promise<{ sheet: { id: string; render: (o: object) => Promise<object> } } | null> }
+            >;
             const doc = await g[args.documentName].create({ name: `unique-fields ${args.type}`, type: args.type });
             if (doc === null) return null;
             await doc.sheet.render({ force: true });

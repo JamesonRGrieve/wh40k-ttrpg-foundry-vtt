@@ -154,7 +154,7 @@ async function probeItemSheetActionHandlers(page: Page): Promise<ProbeResult> {
         interface GameApi {
             actors?: { get?: (id: string) => ActorLike | undefined };
             messages?: { size?: number };
-            settings?: { get: (scope: string, key: string) => unknown; set: (scope: string, key: string, value: unknown) => Promise<unknown> };
+            settings?: { get: (scope: string, key: string) => boolean; set: (scope: string, key: string, value: boolean) => Promise<boolean> };
         }
         interface UiApi {
             windows?: Record<string, WindowLike>;

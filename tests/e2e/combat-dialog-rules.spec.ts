@@ -199,7 +199,11 @@ async function act(
                 combats: { contents: Array<{ delete: () => Promise<object> }> };
                 combat: {
                     combatants: {
-                        contents: Array<{ tokenId: string | null; update: (d: object) => Promise<object>; getFlag: (s: string, k: string) => unknown }>;
+                        contents: Array<{
+                            tokenId: string | null;
+                            update: (d: object) => Promise<object>;
+                            getFlag: (s: string, k: string) => { half?: number } | undefined;
+                        }>;
                     };
                 } | null;
             };
@@ -239,9 +243,8 @@ async function act(
             // The spend writes its combatant flag without waiting for it: read the dialog only once it has landed.
             const combatant = g.game.combat?.combatants.contents.find((c) => c.tokenId === (s.tokenId ?? null));
             await globalThis.wh40kE2E.pollUntil(() => {
-                const spent = combatant?.getFlag('wh40k-rpg', 'actionsSpentThisTurn');
-                const half: unknown = typeof spent === 'object' && spent !== null ? Reflect.get(spent, 'half') : 0;
-                return typeof half === 'number' && half >= 1;
+                const half = combatant?.getFlag('wh40k-rpg', 'actionsSpentThisTurn')?.half ?? 0;
+                return half >= 1;
             });
             return JSON.stringify(view);
         }

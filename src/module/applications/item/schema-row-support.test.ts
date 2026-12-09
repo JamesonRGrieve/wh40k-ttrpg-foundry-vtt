@@ -82,7 +82,7 @@ describe('a shared row the sheet already edits is dropped', () => {
             </div>`;
         dropDuplicateSchemaRows(root);
         expect(root.querySelectorAll('[name="system.activation.type"]')).toHaveLength(1);
-        expect(root.querySelectorAll('[data-schema-section]')[0]?.querySelector('[name="system.activation.type"]')).not.toBeNull();
+        expect(root.querySelector('[data-schema-section]')?.querySelector('[name="system.activation.type"]')).not.toBeNull();
         expect(root.querySelector('[name="system.activation.activatable"]')).not.toBeNull();
     });
 

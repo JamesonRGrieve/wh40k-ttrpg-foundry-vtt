@@ -60,6 +60,8 @@ afterAll(() => {
 
 function makeActor(overrides: ActorLike = {}): WH40KBaseActor {
     return asBaseActor({
+        // A DH1 header reads the actor's owned origin items (its elite advances); this actor owns none.
+        items: [],
         system: {
             bio: { playerName: 'Mona' },
             originPath: {
