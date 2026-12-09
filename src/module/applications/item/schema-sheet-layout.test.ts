@@ -378,6 +378,15 @@ describe('a nullable group behind a switch (`group?`)', () => {
         expect(layoutLabelKeys(groupLayout).some((key) => key.includes('?'))).toBe(false);
     });
 
+    it.each([
+        ['rider?', 'rider.'],
+        ['tick.test?', 'tick.test.'],
+    ])('puts the nullable %s group behind a switch, ahead of its fields', (toggle, prefix) => {
+        const paths = ITEM_COMMON_LAYOUT.sections.flatMap((entry) => entry.paths);
+        expect(paths).toContain(toggle);
+        expect(paths.findIndex((path) => path.startsWith(prefix))).toBeGreaterThan(paths.indexOf(toggle));
+    });
+
     it("puts the career's alternative-career block behind a switch", () => {
         const paths = ITEM_COMMON_LAYOUT.sections.flatMap((entry) => entry.paths);
         const toggle = paths.indexOf('careerAdvancement.alternativeTo?');

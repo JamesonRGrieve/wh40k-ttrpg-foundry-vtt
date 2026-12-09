@@ -45,7 +45,8 @@ export function grenadeRiderField(): foundry.data.fields.SchemaField.Any {
                 formula: new fields.StringField({ required: true, blank: true, initial: '' }),
                 perDegree: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
             }),
-            effect: new fields.StringField({ required: true, blank: false }),
+            // Blank until authored, so a rider switched on in the sheet saves before its prose is written.
+            effect: new fields.StringField({ required: true, blank: true, initial: '' }),
         },
         { required: false, nullable: true, initial: null },
     );

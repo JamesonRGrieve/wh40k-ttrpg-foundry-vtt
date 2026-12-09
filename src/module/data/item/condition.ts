@@ -111,7 +111,8 @@ export default class ConditionData extends ItemDataModel.mixin(DescriptionTempla
                 fatigue: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
                 test: new fields.SchemaField(
                     {
-                        characteristic: new fields.StringField({ required: true, blank: false }),
+                        // Blank until chosen, so a tick test switched on in the sheet saves before its characteristic is picked.
+                        characteristic: new fields.StringField({ required: true, blank: true, initial: '' }),
                         difficulty: new fields.NumberField({ required: true, initial: 0, integer: true }),
                     },
                     { required: false, nullable: true, initial: null },

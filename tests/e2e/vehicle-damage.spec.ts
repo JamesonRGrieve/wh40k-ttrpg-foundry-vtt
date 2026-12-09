@@ -586,13 +586,14 @@ test.describe.serial('Vehicle damage and crits (Tier B, content#28)', () => {
             const burstLocation = await attackLocation(page, await cardHtml(page, attackCard));
             expect(burstLocation, "the burst card names the lead craft's vehicle location").toEqual({ kind: 'vehicle', text: 'Hull' });
             expect(await snapCard(page, 'vehicle-damage-burst-attack-card-location', attackCard)).not.toBeNull();
-            const before = await messageIds(page);
+            // A burst's damage rolls onto its own attack card (9c1807f8b), not onto a new card.
             await page.evaluate(
                 async (id) =>
-                    globalThis.wh40kAttack.clickInMessage({ messageId: id, buttonSelector: '.roll-control__roll-damage', faces: [], expectMessages: 1 }),
+                    globalThis.wh40kAttack.clickInMessage({ messageId: id, buttonSelector: '.roll-control__roll-damage', faces: [], expectMessages: 0 }),
                 attackCard,
             );
-            const damage = await awaitCard(page, before, 'data-vehicle-row="vehicle-armour"');
+            await expect.poll(async () => cardHtml(page, attackCard), { timeout: scaledMs(15_000) }).toContain('data-vehicle-row="vehicle-armour"');
+            const damage = { id: attackCard, html: await cardHtml(page, attackCard) };
             expect(damage.html, 'a hit landed on the wing craft').toContain('Wing Chimera');
             expect(damage.html.split('data-vehicle-row="vehicle-armour"').length - 1, 'every hit, on either craft, is a vehicle hit').toBe(3);
             expect(damage.html, 'the spread hit read a fresh d100').toContain('a fresh d100 for a hit after the attack');

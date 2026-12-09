@@ -10527,6 +10527,7 @@
                         }
                     },
                     "rider": {
+                        "label": "Grenade Rider",
                         "affects": {
                             "choices": {
                                 "Psyker": "Psyker"
@@ -10718,6 +10719,7 @@
                             "label": "On Fail"
                         },
                         "test": {
+                            "label": "Test Each Interval",
                             "characteristic": {
                                 "label": "Characteristic"
                             },

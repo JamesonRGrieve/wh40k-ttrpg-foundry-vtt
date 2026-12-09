@@ -102,7 +102,21 @@ async function snapTallCard(page: Page, label: string, id: string): Promise<stri
     return shot;
 }
 
-/** Fire a Semi-Auto Burst with a fixed d100, roll its damage, and capture both cards. */
+/**
+ * The attack card once its damage has rolled onto it: a burst's damage lands on its
+ * own attack card (9c1807f8b), not on a separate damage card.
+ */
+async function awaitEmbeddedDamage(page: Page, id: string): Promise<ChatCard> {
+    return page.evaluate(async (messageId: string): Promise<ChatCard> => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
+        const g = globalThis as unknown as { game: { messages: { get: (id: string) => { content: string } | undefined } } };
+        const content = (): string => g.game.messages.get(messageId)?.content ?? '';
+        await globalThis.wh40kE2E.waitFor(() => content().includes('data-embedded-damage'), `damage rolled onto attack card ${messageId}`);
+        return { id: messageId, html: content() };
+    }, id);
+}
+
+/** Fire a Semi-Auto Burst with a fixed d100, roll its damage onto the attack card, and capture both. */
 async function semiAutoBurst(
     page: Page,
     actorId: string,
@@ -131,10 +145,10 @@ async function semiAutoBurst(
     }
     await submitRoll(page, dialogId);
     const attack = await awaitCard(page, before, 'data-hit-ceiling');
-    const beforeDamage = await messageIds(page);
-    await clickInCard(page, attack.id, '.roll-control__roll-damage');
-    const damage = await awaitCard(page, beforeDamage, 'Damage Roll');
     expect(await snapCard(page, `${label}-attack-card`, attack.id)).not.toBeNull();
+    await clickInCard(page, attack.id, '.roll-control__roll-damage');
+    const damage = await awaitEmbeddedDamage(page, attack.id);
+    expect(damage.html, 'the damage roll is on the attack card').toContain('Damage Roll');
     expect(await snapTallCard(page, `${label}-damage-card`, damage.id)).not.toBeNull();
     return { attack, damage };
 }

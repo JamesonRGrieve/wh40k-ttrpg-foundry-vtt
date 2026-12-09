@@ -91,7 +91,7 @@ describe('grenadeRiderField', () => {
         const shift = expectStub(field.fields['effectRollShift'], SchemaFieldStub);
         expect(expectStub(shift.fields['perDegree'], NumberFieldStub).options).toMatchObject({ min: 0, integer: true, initial: 0 });
         expect(expectStub(shift.fields['max'], NumberFieldStub).options).toMatchObject({ min: 0, integer: true, initial: 0 });
-        expect(expectStub(field.fields['effect'], StringFieldStub).options).toMatchObject({ required: true, blank: false });
+        expect(expectStub(field.fields['effect'], StringFieldStub).options).toMatchObject({ required: true, blank: true, initial: '' });
     });
 
     it('deals no characteristic damage by default, and a non-negative step per degree when authored (#698)', async () => {

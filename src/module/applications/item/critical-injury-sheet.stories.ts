@@ -95,6 +95,21 @@ export const RendersHeader: Story = {
     },
 };
 
+/**
+ * Edit mode: the severity slider and the number box show one level, but only the
+ * number box is the form's control. Both named `system.severity`, a save sent two
+ * values and was rejected; the slider saves through its own action.
+ */
+export const OneSeverityControl: Story = {
+    args: { inEditMode: true },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelectorAll('[name="system.severity"]')).toHaveLength(1);
+        const slider = canvasElement.querySelector<HTMLInputElement>('input[type="range"][data-action="changeSeverity"]');
+        await expect(slider?.value).toBe('4');
+        await expect(slider?.hasAttribute('name')).toBe(false);
+    },
+};
+
 // ── Per-system homologation (all 7 game lines) ──────────────────────────────
 //
 // The severity-icon and effect-label rows carry per-system tints

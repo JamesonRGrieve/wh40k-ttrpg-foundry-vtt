@@ -667,7 +667,8 @@ const COMMON_CONCEPT_SECTIONS: readonly SchemaSheetSection[] = [
         key: 'rider',
         icon: 'fa-bomb',
         labelPrefix: COMMON_PREFIX,
-        paths: columns('rider', [
+        // A weapon with no rider stores null: behind its switch, a save never sends its fields.
+        paths: ['rider?', ...columns('rider', [
             'test.characteristic',
             'test.modifier',
             'test.psykerModifier',
@@ -685,7 +686,7 @@ const COMMON_CONCEPT_SECTIONS: readonly SchemaSheetSection[] = [
             'characteristicDamage.formula',
             'characteristicDamage.perDegree',
             'effect',
-        ]),
+        ])],
     },
     {
         key: 'cue',
@@ -787,6 +788,7 @@ const COMMON_CONCEPT_SECTIONS: readonly SchemaSheetSection[] = [
             'tick.damageType',
             'tick.ignoresArmour',
             'tick.fatigue',
+            'tick.test?',
             'tick.test.characteristic',
             'tick.test.difficulty',
             'tick.onFail',

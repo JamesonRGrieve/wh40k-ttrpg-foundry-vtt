@@ -93,7 +93,7 @@ export function renderCardUndo(message: UndoMessage, html: HTMLElement): void {
     button.className = 'roll-control__undo tw-mt-1 tw-flex tw-w-full tw-items-center tw-justify-center tw-gap-1 tw-text-xs';
     button.innerHTML = '<i class="fa-solid fa-rotate-left"></i>';
     button.append(t('WH40K.CardUndo.Button'));
-    button.title = t(record.kind === 'damage' ? 'WH40K.CardUndo.DamageTip' : 'WH40K.CardUndo.AttackTip');
+    button.dataset['tooltip'] = t(record.kind === 'damage' ? 'WH40K.CardUndo.DamageTip' : 'WH40K.CardUndo.AttackTip');
     onClickOnce(button, async () => undoCard(message));
     content.append(button);
 }

@@ -47,8 +47,8 @@
         <span>{{localize "WH40K.ItemSheet.CriticalInjury.SeverityLevel"}}</span>
       </div>
       <div class="tw-flex tw-flex-col tw-gap-1">
+        {{!-- No name: the number box below is the form's severity control; the slider saves through changeSeverity. --}}
         <input type="range"
-               name="system.severity"
                min="1"
                max="10"
                value="{{item.system.severity}}"
