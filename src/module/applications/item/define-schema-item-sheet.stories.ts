@@ -15,8 +15,9 @@ import type { SystemId } from '../../../../stories/mocks/extended';
 import { inForm, mockSchemaSections, playSchemaFields } from '../../../../stories/mocks/schema-sections';
 import { renderSheet } from '../../../../stories/test-helpers';
 import type { FormObject } from './reference-list-edits.ts';
+import { dropDuplicateSchemaRows } from './schema-row-support.ts';
 import type { SchemaSheetLayout } from './schema-sheet-layout.ts';
-import { SCHEMA_SHEET_LAYOUTS } from './schema-sheet-layouts.ts';
+import { ITEM_COMMON_LAYOUT, SCHEMA_SHEET_LAYOUTS } from './schema-sheet-layouts.ts';
 
 /** The first plain path of a layout, and a source holding a value there. */
 function firstField(layout: SchemaSheetLayout): string {
@@ -105,5 +106,38 @@ export const ListEditing: Story = {
         void expect(canvasElement.querySelector<HTMLInputElement>('[name="system.abilities.0.name"]')?.value).toBe('Steady Hand');
         void expect(canvasElement.querySelector('[data-action="addEntry"][data-path="system.abilities"]')).not.toBeNull();
         void expect(canvasElement.querySelector('[data-action="removeEntry"][data-path="system.abilities"][data-index="0"]')).not.toBeNull();
+    },
+};
+
+/** The `system.` names a form edits more than once (a checkbox group and a radio set share a name by design). */
+function repeatedNames(root: HTMLElement): string[] {
+    const counts = new Map<string, number>();
+    for (const control of root.querySelectorAll<HTMLInputElement>('input[name^="system."], select[name^="system."], textarea[name^="system."]')) {
+        if (control.type === 'checkbox' || control.type === 'radio') continue;
+        counts.set(control.name, (counts.get(control.name) ?? 0) + 1);
+    }
+    return [...counts].filter(([, n]) => n > 1).map(([name]) => name);
+}
+
+/**
+ * A navigator power's own sections and the shared sections every item gets both list
+ * its activation, duration and uses. As rendered, each repeated field had two controls,
+ * the save submitted "action,action" and failed; the render pass keeps the power's own.
+ */
+export const NavigatorPowerWithSharedSections: Story = {
+    args: { layout: layoutFor('navigatorPower') },
+    render: (args) =>
+        inForm(
+            renderSheet(templateSrc, {
+                ...context(args.layout),
+                schemaSections: [...mockSchemaSections(args.layout), ...mockSchemaSections(ITEM_COMMON_LAYOUT)],
+            }),
+        ),
+    play: ({ canvasElement }) => {
+        const form = canvasElement.querySelector('form') ?? canvasElement;
+        void expect(repeatedNames(form)).toContain('system.activation.type');
+        dropDuplicateSchemaRows(form);
+        void expect(repeatedNames(form)).toEqual([]);
+        void expect(form.querySelectorAll('[name="system.activation.type"]')).toHaveLength(1);
     },
 };

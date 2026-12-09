@@ -36,7 +36,8 @@ const CASES: readonly Case[] = [
         sections: ['WH40K.ItemSheet.Gear.MechanicalEffect', 'WH40K.Tabs.Description', NOTES_KEY, 'WH40K.Common.Source'],
     },
     { type: 'armour', tab: 'description', sections: ['WH40K.Tabs.Effect', 'WH40K.Tabs.Description', NOTES_KEY, 'WH40K.Common.Source'] },
-    // The weapon also carries the schema rows its template lacks (#732) and every item's acquisition note (#734).
+    // The weapon also carries the schema rows its template lacks (#732), every item's acquisition note (#734)
+    // and the shared sections for the stored fields its template does not edit (f749baaa0).
     {
         type: 'weapon',
         tab: null,
@@ -45,6 +46,14 @@ const CASES: readonly Case[] = [
             'WH40K.ItemFields.Weapon.Sections.mounting',
             'WH40K.ItemFields.Physical.Sections.availability',
             'WH40K.ItemFields.Item.Sections.acquired',
+            'WH40K.ItemFields.Cost.Sections.cost',
+            'WH40K.ItemFields.Subtlety.Sections.subtletyAdjuster',
+            'WH40K.ItemFields.Common.Sections.details',
+            'WH40K.ItemFields.Common.Sections.damage',
+            'WH40K.ItemFields.Common.Sections.modes',
+            'WH40K.ItemFields.Common.Sections.activation',
+            'WH40K.ItemFields.Common.Sections.rider',
+            'WH40K.ItemFields.Common.Sections.cue',
             'WH40K.Tabs.Description',
             NOTES_KEY,
         ],

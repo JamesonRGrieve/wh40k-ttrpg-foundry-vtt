@@ -154,6 +154,7 @@ async function probeItemSheetActionHandlers(page: Page): Promise<ProbeResult> {
         interface GameApi {
             actors?: { get?: (id: string) => ActorLike | undefined };
             messages?: { size?: number };
+            settings?: { get: (scope: string, key: string) => unknown; set: (scope: string, key: string, value: unknown) => Promise<unknown> };
         }
         interface UiApi {
             windows?: Record<string, WindowLike>;
@@ -685,6 +686,16 @@ async function probeItemSheetActionHandlers(page: Page): Promise<ProbeResult> {
          * Group D: ammo-sheet
          * ============================================================ */
         async function probeAmmoSheet(): Promise<void> {
+            // A character's own ammunition is edited only with Freeform Item Editing on
+            // (5302636c9): without it the sheet shows no quality inputs at all.
+            const settings = gameObj?.settings;
+            if (settings !== undefined) {
+                const before = settings.get('wh40k-rpg', 'freeform-items');
+                await settings.set('wh40k-rpg', 'freeform-items', true);
+                cleanups.push(async () => {
+                    await settings.set('wh40k-rpg', 'freeform-items', before);
+                });
+            }
             {
                 const made = await makeItemSheet(
                     'ammunition',

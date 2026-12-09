@@ -69,6 +69,52 @@ describe('a shared row the sheet already edits is dropped', () => {
         expect(root.querySelectorAll('[data-schema-section]')).toHaveLength(1);
         expect(root.querySelector('[data-schema-row="system.cost.rt.profitFactor"]')).not.toBeNull();
     });
+
+    it("keeps the first of two shared rows for one field: a power's own activation, not the shared copy", () => {
+        const root = document.createElement('form');
+        root.innerHTML = `
+            <div data-schema-section>
+                <div data-schema-row="system.activation.type"><select name="system.activation.type"></select></div>
+            </div>
+            <div data-schema-section>
+                <div data-schema-row="system.activation.type"><select name="system.activation.type"></select></div>
+                <div data-schema-row="system.activation.activatable"><input name="system.activation.activatable" /></div>
+            </div>`;
+        dropDuplicateSchemaRows(root);
+        expect(root.querySelectorAll('[name="system.activation.type"]')).toHaveLength(1);
+        expect(root.querySelectorAll('[data-schema-section]')[0]?.querySelector('[name="system.activation.type"]')).not.toBeNull();
+        expect(root.querySelector('[name="system.activation.activatable"]')).not.toBeNull();
+    });
+
+    it('drops a shared row inside a field an earlier row shows whole, and keeps the rows inside a list', () => {
+        const root = document.createElement('form');
+        root.innerHTML = `
+            <div data-schema-section>
+                <div data-schema-row="system.uses"><textarea name="system.uses"></textarea></div>
+                <div data-schema-row="system.modes" data-schema-list="system.modes">
+                    <div data-schema-row="system.modes.0.label"><input name="system.modes.0.label" /></div>
+                </div>
+            </div>
+            <div data-schema-section>
+                <div data-schema-row="system.uses.max"><input name="system.uses.max" /></div>
+            </div>`;
+        dropDuplicateSchemaRows(root);
+        expect(root.querySelector('[name="system.uses.max"]')).toBeNull();
+        expect(root.querySelector('[name="system.modes.0.label"]')).not.toBeNull();
+        expect(root.querySelectorAll('[data-schema-section]')).toHaveLength(1);
+    });
+
+    it("drops the shared rows of an actor sheet whose template edits the field (an NPC's personality skills)", () => {
+        const root = document.createElement('form');
+        root.innerHTML = `
+            <select name="system.disposition.personality.skills.charm.basis"></select>
+            <div data-schema-section>
+                <div data-schema-row="system.disposition.personality.skills.charm.basis"><select name="system.disposition.personality.skills.charm.basis"></select></div>
+            </div>`;
+        dropDuplicateSchemaRows(root);
+        expect(root.querySelectorAll('[name="system.disposition.personality.skills.charm.basis"]')).toHaveLength(1);
+        expect(root.querySelector('[data-schema-section]')).toBeNull();
+    });
 });
 
 describe('a free-form object edited as JSON', () => {

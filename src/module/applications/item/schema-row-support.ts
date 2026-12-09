@@ -1,14 +1,14 @@
 /**
- * @file What the shared schema rows need from the running system, for every item sheet.
+ * @file What the shared schema rows need from the running system, for every item and actor sheet.
  *
  * - {@link schemaMapKeys} / {@link schemaMapLabel}: a map field that may hold any
  *   characteristic or skill (`modifiers.characteristics`, `modifiers.skills`) lists
  *   one input per key of that registry (`map{@characteristics}` in a layout).
- * - {@link dropDuplicateSchemaRows}: the shared sections (`ITEM_COMMON_LAYOUT`) list
- *   fields every type of a kind stores (cost, modifiers…). Where a hand-built sheet
- *   already edits one in its own template, the shared row would be a second control
- *   of the same name, and the form would submit both; the sheet's own control wins
- *   and the shared row is dropped.
+ * - {@link dropDuplicateSchemaRows}: the shared sections (`ITEM_COMMON_LAYOUT`, an
+ *   actor type's layout) list fields a type stores. Where a hand-built sheet already
+ *   edits one in its own template, or an earlier shared section already lists it,
+ *   the row would be a second control of the same name and the form would submit
+ *   both; the sheet's own control (else the first row) wins and the repeat is dropped.
  */
 
 import { WH40K } from '../../config.ts';
@@ -90,9 +90,19 @@ export function duplicatesOwnControl(rowName: string, own: ReadonlySet<string>):
     return false;
 }
 
+/** Whether `rowName` is, contains or sits inside a field an earlier shared row already shows. */
+function overlapsShownRow(rowName: string, shown: ReadonlySet<string>): boolean {
+    if (duplicatesOwnControl(rowName, shown)) return true;
+    for (const name of shown) if (rowName.startsWith(`${name}.`)) return true;
+    return false;
+}
+
 /**
  * Remove each shared schema row whose field the sheet's own template already
- * edits, then any shared section left empty.
+ * edits, or that an earlier shared row already shows (a type's own layout and
+ * the shared layout both listing a power's activation), then any shared section
+ * left empty. Two controls of one name submit an array ("action,action"), the
+ * update fails validation and the whole save is lost.
  */
 export function dropDuplicateSchemaRows(root: HTMLElement): void {
     const own = new Set(
@@ -100,10 +110,15 @@ export function dropDuplicateSchemaRows(root: HTMLElement): void {
             .filter((control) => control.closest('[data-schema-row]') === null)
             .map((control) => control.name),
     );
-    if (own.size === 0) return;
+    const shown = new Set<string>();
     for (const row of root.querySelectorAll<HTMLElement>('[data-schema-row]')) {
         const name = row.dataset['schemaRow'] ?? '';
-        if (name.startsWith('system.') && duplicatesOwnControl(name, own)) row.remove();
+        if (!root.contains(row) || !name.startsWith('system.')) continue;
+        // A row inside a list entry goes with its list; only the outer rows can repeat each other.
+        const parent = row.parentElement;
+        const nested = parent !== null && parent.closest('[data-schema-row]') !== null;
+        if (duplicatesOwnControl(name, own) || (!nested && overlapsShownRow(name, shown))) row.remove();
+        else if (!nested) shown.add(name);
     }
     for (const section of root.querySelectorAll<HTMLElement>('[data-schema-section]')) {
         if (section.querySelector('[data-schema-row]') === null) section.remove();

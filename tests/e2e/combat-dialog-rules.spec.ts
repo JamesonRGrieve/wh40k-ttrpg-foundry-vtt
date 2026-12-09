@@ -197,7 +197,11 @@ async function act(
             };
             game: {
                 combats: { contents: Array<{ delete: () => Promise<object> }> };
-                combat: { combatants: { contents: Array<{ tokenId: string | null; update: (d: object) => Promise<object> }> } } | null;
+                combat: {
+                    combatants: {
+                        contents: Array<{ tokenId: string | null; update: (d: object) => Promise<object>; getFlag: (s: string, k: string) => unknown }>;
+                    };
+                } | null;
             };
             canvas: {
                 tokens: {
@@ -230,7 +234,17 @@ async function act(
             spendActionForActor: (a: string, k: string, t: string | null) => object | null;
             writeStanceForActor: (a: string, t: string | null, st: object) => Promise<void>;
         };
-        if (s.kind === 'spendHalf') return JSON.stringify(economy.spendActionForActor(s.actorId ?? '', 'half', s.tokenId ?? null));
+        if (s.kind === 'spendHalf') {
+            const view = economy.spendActionForActor(s.actorId ?? '', 'half', s.tokenId ?? null);
+            // The spend writes its combatant flag without waiting for it: read the dialog only once it has landed.
+            const combatant = g.game.combat?.combatants.contents.find((c) => c.tokenId === (s.tokenId ?? null));
+            await globalThis.wh40kE2E.pollUntil(() => {
+                const spent = combatant?.getFlag('wh40k-rpg', 'actionsSpentThisTurn');
+                const half: unknown = typeof spent === 'object' && spent !== null ? Reflect.get(spent, 'half') : 0;
+                return typeof half === 'number' && half >= 1;
+            });
+            return JSON.stringify(view);
+        }
         if (s.kind === 'defensiveStance') {
             await economy.writeStanceForActor(s.actorId ?? '', s.tokenId ?? null, {
                 allOutAttack: false,

@@ -1,0 +1,139 @@
+/**
+ * Every item and actor sheet edits each stored field through ONE control (Tier B).
+ *
+ * The shared schema sections (f749baaa0, 5be190577) list stored fields a sheet's
+ * template lacks. Where a type's own layout or template already edited one, the
+ * field had two controls of one name: the form submitted an array ("action,action"),
+ * validation rejected the update and the whole save was lost — a navigator power,
+ * a ritual, every DH2 NPC (its personality skills) and an RT character (its rank
+ * override). This opens every type's sheet in edit mode and asserts no `system.`
+ * field is named twice, then saves each item sheet.
+ */
+import type { Page } from '@playwright/test';
+import { recordCoverage } from './lib/coverage-tracker';
+import { joinOrSkip } from './lib/join';
+import { snap } from './lib/screenshot';
+import { expect, test } from './lib/test';
+import { scaledMs } from './lib/timing';
+
+interface SheetReport {
+    readonly type: string;
+    /** Each `system.` name with more than one control. */
+    readonly duplicates: string[];
+    /** The save's error, or null when it saved (actors: always null, their fields save on change). */
+    readonly saveError: string | null;
+}
+
+/** Open each type's sheet (edit mode where the sheet has one), list its repeated field names and save it. */
+async function auditSheets(page: Page, documentName: 'Item' | 'Actor'): Promise<SheetReport[]> {
+    return page.evaluate(
+        async (args: { documentName: 'Item' | 'Actor'; wait: number }) => {
+            interface SheetLike {
+                element: HTMLElement | null;
+                render: (o: object) => Promise<unknown>;
+                close: () => Promise<unknown>;
+                submit?: () => Promise<unknown>;
+            }
+            interface DocLike {
+                sheet: SheetLike | null;
+                delete: () => Promise<unknown>;
+            }
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals (CONFIG, Item, Actor) are injected by the licensed app; no shipped types
+            const g = globalThis as unknown as {
+                CONFIG: Record<'Item' | 'Actor', { dataModels: Record<string, unknown> }>;
+                Item: { create: (d: object) => Promise<DocLike | null> };
+                Actor: { create: (d: object) => Promise<DocLike | null> };
+                wh40kE2E: { pollUntil: (fn: () => boolean, ms?: number) => Promise<boolean>; settle: (ms: number) => Promise<void> };
+            };
+            const cls = args.documentName === 'Item' ? g.Item : g.Actor;
+            const repeated = (root: HTMLElement): string[] => {
+                const counts = new Map<string, number>();
+                for (const control of root.querySelectorAll<HTMLInputElement>('input[name^="system."], select[name^="system."], textarea[name^="system."]')) {
+                    // A checkbox group and a radio set share one name by design.
+                    if (control.type === 'checkbox' || control.type === 'radio') continue;
+                    counts.set(control.name, (counts.get(control.name) ?? 0) + 1);
+                }
+                return [...counts].filter(([, n]) => n > 1).map(([name]) => name);
+            };
+            const reports: SheetReport[] = [];
+            for (const type of Object.keys(g.CONFIG[args.documentName].dataModels)) {
+                const doc = await cls.create({ name: `unique-fields ${type}`, type }).catch(() => null);
+                const sheet = doc?.sheet ?? null;
+                if (doc === null || sheet === null) {
+                    reports.push({ type, duplicates: [], saveError: 'could not create or open' });
+                    continue;
+                }
+                let saveError: string | null = null;
+                try {
+                    await sheet.render({ force: true });
+                    await g.wh40kE2E.pollUntil(() => sheet.element !== null, args.wait);
+                    const toggle = sheet.element?.querySelector<HTMLElement>('[data-action="toggleEditMode"]') ?? null;
+                    if (args.documentName === 'Actor' && toggle !== null) {
+                        toggle.click();
+                        await g.wh40kE2E.settle(400);
+                    }
+                    const root = sheet.element;
+                    const duplicates = root === null ? [] : repeated(root);
+                    if (args.documentName === 'Item' && sheet.submit !== undefined) {
+                        await sheet.submit().catch((err: unknown) => {
+                            saveError = err instanceof Error ? err.message.slice(0, 300) : String(err);
+                        });
+                    }
+                    reports.push({ type, duplicates, saveError });
+                } finally {
+                    await sheet.close().catch(() => undefined);
+                    await doc.delete().catch(() => undefined);
+                }
+            }
+            return reports;
+        },
+        { documentName, wait: scaledMs(10_000) },
+    );
+}
+
+/** Open one sheet of `type` in edit mode and capture it (the formerly broken sheets). */
+async function captureSheet(page: Page, documentName: 'Item' | 'Actor', type: string, label: string): Promise<void> {
+    const sheetId = await page.evaluate(
+        async (args: { documentName: 'Item' | 'Actor'; type: string }) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals (Item, Actor) are injected by the licensed app; no shipped types
+            const g = globalThis as unknown as Record<'Item' | 'Actor', { create: (d: object) => Promise<{ sheet: { id: string; render: (o: object) => Promise<unknown> } } | null> }>;
+            const doc = await g[args.documentName].create({ name: `unique-fields ${args.type}`, type: args.type });
+            if (doc === null) return null;
+            await doc.sheet.render({ force: true });
+            return doc.sheet.id;
+        },
+        { documentName, type },
+    );
+    expect(sheetId, `${type} sheet opened`).not.toBeNull();
+    const sheet = page.locator(`#${sheetId ?? ''}`);
+    await sheet.waitFor({ timeout: scaledMs(15_000) });
+    const toggle = sheet.locator('[data-action="toggleEditMode"]').first();
+    if (documentName === 'Actor' && (await toggle.count()) > 0) await toggle.click();
+    await snap(page, label, { selector: `#${sheetId ?? ''}` });
+}
+
+test.describe('every sheet edits each stored field through one control (Tier B)', () => {
+    for (const documentName of ['Item', 'Actor'] as const) {
+        test(`${documentName} sheets: no field has two controls, and each item sheet saves`, async ({ page }) => {
+            test.setTimeout(scaledMs(600_000));
+            await joinOrSkip(page, 'no Gamemaster option appeared in the join select within 30s');
+            const reports = await auditSheets(page, documentName);
+            expect(reports.length, `${documentName} types audited`).toBeGreaterThan(10);
+            const faults = reports.flatMap((r) => [
+                ...r.duplicates.map((name) => `${r.type}: ${name} has two controls`),
+                ...(r.saveError === null ? [] : [`${r.type}: save failed: ${r.saveError}`]),
+            ]);
+            for (const r of reports) if (r.duplicates.length === 0 && r.saveError === null) recordCoverage('sheet-unique-fields', `${documentName}:${r.type}`);
+            expect(faults, faults.join('\n')).toEqual([]);
+        });
+    }
+
+    test('the sheets that lost every save now render one control per field', async ({ page }) => {
+        await joinOrSkip(page, 'no Gamemaster option appeared in the join select within 30s');
+        await captureSheet(page, 'Item', 'navigatorPower', 'unique-fields-navigator-power');
+        await captureSheet(page, 'Item', 'ritual', 'unique-fields-ritual');
+        await captureSheet(page, 'Actor', 'dh2-npc', 'unique-fields-dh2-npc-edit');
+        await captureSheet(page, 'Actor', 'rt-character', 'unique-fields-rt-character-edit');
+        await captureSheet(page, 'Actor', 'rt-starship', 'unique-fields-rt-starship-edit');
+    });
+});

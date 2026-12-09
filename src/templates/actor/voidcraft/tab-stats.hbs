@@ -101,7 +101,9 @@
             {{> systems/wh40k-rpg/templates/shared/field-row.hbs label=(localize "WH40K.Voidcraft.Resources.SpaceUsed") value=system.space.used type="number" readonly=true rowClass="tw-opacity-90" inputClass="tw-cursor-default"}}
             {{> systems/wh40k-rpg/templates/shared/field-row.hbs label=(localize "WH40K.Voidcraft.Resources.PowerTotal") value=system.power.total type="number" readonly=true rowClass="tw-opacity-90" inputClass="tw-cursor-default"}}
             {{> systems/wh40k-rpg/templates/shared/field-row.hbs label=(localize "WH40K.Voidcraft.Resources.PowerUsed") value=system.power.used type="number" readonly=true rowClass="tw-opacity-90" inputClass="tw-cursor-default"}}
-            {{> systems/wh40k-rpg/templates/shared/field-row.hbs label=(localize "WH40K.Voidcraft.Resources.ShipPoints") name="system.shipPoints" value=source.shipPoints type="number" dataDtype="Number"}}
+            {{!-- The hull's SP budget. `shipPoints` is {spent, budget} (#190): an input named
+                  `system.shipPoints` submitted a bare number over it and every save failed. --}}
+            {{> systems/wh40k-rpg/templates/shared/field-row.hbs label=(localize "WH40K.Voidcraft.Resources.ShipPoints") name="system.shipPoints.budget" value=source.shipPoints.budget type="number" dataDtype="Number"}}
         </div>
     {{/systems/wh40k-rpg/templates/actor/partial/panel.hbs}}
 

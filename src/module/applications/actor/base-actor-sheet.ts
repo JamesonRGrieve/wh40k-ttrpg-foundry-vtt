@@ -56,6 +56,7 @@ import { ItemPreviewMixin } from '../components/item-preview-card.ts';
 import type { ArmorTooltipEquippedPiece } from '../components/wh40k-tooltip.ts';
 import ConfirmationDialog from '../dialogs/confirmation-dialog.ts';
 import { isFormValue } from '../item/reference-list-edits.ts';
+import { dropDuplicateSchemaRows } from '../item/schema-row-support.ts';
 import { buildSchemaSections, type SchemaSheetLayout } from '../item/schema-sheet-layout.ts';
 import * as SchemaSectionActions from './schema-section-actions.ts';
 // import EffectCreationDialog from '../prompts/effect-creation-dialog.ts';
@@ -1606,6 +1607,10 @@ export default class BaseActorSheet extends BaseActorSheetBase {
 
         // Add wh40k-sheet class to the form element for CSS styling
         this.element.classList.add('wh40k-sheet');
+
+        // A schema row repeating a field the template (or an earlier row) already edits
+        // would submit it twice and fail the whole update (an NPC's personality skills).
+        dropDuplicateSchemaRows(this.element);
 
         // Prevent browser/full-form submit. Actor sheets update fields directly.
         this.element.addEventListener('submit', (event) => {
