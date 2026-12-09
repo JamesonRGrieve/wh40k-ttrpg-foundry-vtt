@@ -146,7 +146,7 @@ async function storedCareerSource(page: Page, itemId: string): Promise<string> {
 async function replayCareerChange(page: Page, itemId: string): Promise<string> {
     return page.evaluate(async (id: string) => {
         type Probe = {
-            _source: { system: { careerAdvancement?: object | null } };
+            _source: { system: { careerAdvancement: object | null } };
             constructor: { cleanData: (data: object, options: object, state: object) => object };
             updateSource: (changes: object, options: object) => object;
             update: (changes: object) => Promise<object | undefined>;
@@ -168,7 +168,7 @@ async function replayCareerChange(page: Page, itemId: string): Promise<string> {
         let direct: string;
         try {
             await item.update(fresh());
-            direct = JSON.stringify(item._source.system.careerAdvancement ?? null).slice(0, 600);
+            direct = JSON.stringify(item._source.system.careerAdvancement).slice(0, 600);
         } catch (error) {
             direct = `threw ${error instanceof Error ? error.message : String(error)}`;
         }
