@@ -272,25 +272,39 @@ async function clipOf(page: Page, actorId: string): Promise<number> {
 }
 
 /**
- * Press the card's Fate re-roll, confirm it, and wait for the re-rolled card. Resolves to
+ * Press the card's Fate re-roll, confirm it, and wait for the re-rolled Laspistol card. The
+ * re-roll's d100 is fed a 05, so it hits like the first shot and the run repeats. Resolves to
  * `''` when the re-rolled card posts, otherwise to the step that did not happen.
  */
 async function fateReroll(page: Page, messageId: string): Promise<string> {
     return page.evaluate(async (id: string) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
-        const g = globalThis as unknown as { game: { messages: { contents: Array<{ id: string }> } } };
-        const before = g.game.messages.contents.length;
+        const g = globalThis as unknown as {
+            game: { messages: { contents: Array<{ id: string; content: string }> } };
+            CONFIG: { Dice: { randomUniform: () => number } };
+        };
+        const before = new Set(g.game.messages.contents.map((m) => m.id));
         const button = document.querySelector<HTMLButtonElement>(
             `#sidebar .chat-log .message[data-message-id="${id}"] .roll-control__variant-reroll[data-variant-kind="fate"]`,
         );
         if (button === null) return 'no Fate re-roll button on the card';
         if (button.disabled) return 'the Fate re-roll button is disabled';
-        button.click();
-        // pollUntil resolves to whether the condition held; it never rejects.
-        if (!(await globalThis.wh40kE2E.pollUntil(() => document.querySelector('[data-action="confirm"]') !== null, 8000))) return 'no confirm dialog';
-        document.querySelector<HTMLButtonElement>('[data-action="confirm"]')?.click();
-        if (await globalThis.wh40kE2E.pollUntil(() => g.game.messages.contents.length >= before + 2, 30_000)) return '';
-        return `${g.game.messages.contents.length - before} new message(s), expected 2`;
+        const rerolledCard = (): boolean => g.game.messages.contents.some((m) => !before.has(m.id) && m.content.includes('Laspistol'));
+        const original = g.CONFIG.Dice.randomUniform;
+        // A d100 face of 5 is 1 - (5 - 0.5) / 100; later dice fall back to the middle face.
+        const queue = [1 - 4.5 / 100];
+        g.CONFIG.Dice.randomUniform = (): number => queue.shift() ?? 0.5;
+        try {
+            button.click();
+            // pollUntil resolves to whether the condition held; it never rejects.
+            if (!(await globalThis.wh40kE2E.pollUntil(() => document.querySelector('[data-action="confirm"]') !== null, 8000))) return 'no confirm dialog';
+            document.querySelector<HTMLButtonElement>('[data-action="confirm"]')?.click();
+            if (await globalThis.wh40kE2E.pollUntil(rerolledCard, 30_000)) return '';
+        } finally {
+            g.CONFIG.Dice.randomUniform = original;
+        }
+        const added = g.game.messages.contents.filter((m) => !before.has(m.id)).length;
+        return `no re-rolled Laspistol card (${added} new message(s))`;
     }, messageId);
 }
 
