@@ -47,6 +47,16 @@ const CHIMERA = dh2Craft('Chimera Armoured Transport');
 const WILDCAT = dh2Craft('Wildcat Transport Buggy');
 
 /** Three autocannon dice of 9 (no Righteous Fury): 27 + 8. */
+/**
+ * Low damage dice for the shot into the Shield Generator. The field nullifies the hit, so the
+ * damage is never applied; the 4s sit under the shot's DoS (an unbraced Heavy weapon takes -30
+ * since 19bb3310a), so the card offers Replace Die beside Assign Damage (#737).
+ */
+const SHIELD_SHOT_DAMAGE: Array<[number, number]> = [
+    [4, 10],
+    [4, 10],
+    [4, 10],
+];
 const AUTOCANNON_DAMAGE: Array<[number, number]> = [
     [9, 10],
     [9, 10],
@@ -666,7 +676,7 @@ test.describe.serial('Vehicle damage and crits (Tier B, content#28)', () => {
             await page.evaluate(
                 async (a) =>
                     globalThis.wh40kAttack.clickInMessage({ messageId: a.id, buttonSelector: '.roll-control__roll-damage', faces: a.faces, expectMessages: 1 }),
-                { id: shieldCard, faces: [...AUTOCANNON_DAMAGE, [6, 100]] as Array<[number, number]> },
+                { id: shieldCard, faces: [...SHIELD_SHOT_DAMAGE, [6, 100]] as Array<[number, number]> },
             );
             const overload = await awaitCard(page, before, 'data-vehicle-row="vehicle-force-field"');
             expect((await vehicleRows(page, overload.html))['vehicle-force-field']).toBe('Nullified');

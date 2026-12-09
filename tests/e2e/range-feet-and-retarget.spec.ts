@@ -112,6 +112,13 @@ async function targetSurvivesSubmit(page: Page, scene: HarnessScene): Promise<{ 
                 for (const app of g.foundry.applications.instances.values()) if (app instanceof dialogModule.default) return app as Dialog;
                 return null;
             };
+            // The feet grid redraws the canvas: wait for the shooter's token, actor and laspistol to come back.
+            await globalThis.wh40kE2E.pollUntil(
+                () =>
+                    g.canvas.tokens.get(farId) !== undefined &&
+                    g.canvas.tokens.get(shooterId)?.actor?.items.contents.some((i) => i.name === 'Laspistol') === true,
+                10_000,
+            );
             const shooter = g.canvas.tokens.get(shooterId);
             const far = g.canvas.tokens.get(farId);
             const weapon = shooter?.actor?.items.contents.find((i) => i.name === 'Laspistol');
@@ -198,6 +205,13 @@ async function openAndRead(
             const dialogModule = (await import(/* @vite-ignore */ `${moduleRoot}/applications/prompts/unified-roll-dialog.js`)) as {
                 default: abstract new (...a: never[]) => object;
             };
+            // The feet grid redraws the canvas: wait for the shooter's token, actor and laspistol to come back.
+            await globalThis.wh40kE2E.pollUntil(
+                () =>
+                    g.canvas.tokens.get(target) !== undefined &&
+                    g.canvas.tokens.get(shooterId)?.actor?.items.contents.some((i) => i.name === 'Laspistol') === true,
+                10_000,
+            );
             const shooter = g.canvas.tokens.get(shooterId);
             const first = g.canvas.tokens.get(target);
             const weapon = shooter?.actor?.items.contents.find((i) => i.name === 'Laspistol');
