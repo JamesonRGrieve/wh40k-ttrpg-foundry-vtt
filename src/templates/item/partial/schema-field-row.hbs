@@ -23,7 +23,7 @@
   live (edit mode, or an editable sheet for an in-play section).
 --}}
 {{#if (eq row.kind "optional")}}
-<div class="form-group" data-schema-row="{{row.name}}">
+<div class="form-group" data-schema-row="{{row.name}}" data-schema-switch>
     <label>{{localize row.labelKey}}</label>
     <button type="button" class="tw-inline-flex tw-items-center tw-gap-1 tw-rounded-md tw-border tw-border-[var(--color-border-secondary)] tw-bg-[var(--wh40k-btn-bg)] tw-px-2 tw-py-0.5 tw-text-xs tw-cursor-pointer"
             data-action="toggleGroup" data-path="{{row.name}}" aria-pressed="{{#if row.enabled}}true{{else}}false{{/if}}" {{disabled (not editing)}}>

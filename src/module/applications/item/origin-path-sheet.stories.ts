@@ -24,6 +24,7 @@ import { SystemConfigRegistry } from '../../config/game-systems/index.ts';
 import { type OriginGrantFieldFlags, type OriginStepOption, originSheetLine, originSheetLineContext } from '../../rules/origin-step-options.ts';
 import { originStepLabelKey } from '../../rules/origin-steps.ts';
 import type { FormObject } from './reference-list-edits.ts';
+import { dropDuplicateSchemaRows } from './schema-row-support.ts';
 import { ITEM_COMMON_LAYOUT, ORIGIN_PATH_EXTRA_LAYOUT } from './schema-sheet-layouts.ts';
 
 initializeStoryHandlebars();
@@ -499,7 +500,10 @@ function renderCareerSection(careerAdvancement: FormObject): HTMLFormElement {
         ...{ ...makeCtx({ inEditMode: true }), editable: true },
         schemaSections: mockSchemaSections(ITEM_COMMON_LAYOUT, { careerAdvancement }, ['careerAdvancement.alternativeTo.fromRank']),
     };
-    return inForm(renderSheet(templateSrc, ctx));
+    // The sheet's render pass: a switch on must keep the group's fields after it.
+    const form = inForm(renderSheet(templateSrc, ctx));
+    dropDuplicateSchemaRows(form);
+    return form;
 }
 
 /** The alternative-career block's form fields, by name. */

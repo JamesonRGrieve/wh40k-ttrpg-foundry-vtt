@@ -115,6 +115,77 @@ async function captureSheet(page: Page, documentName: 'Item' | 'Actor', type: st
     await snap(page, label, { selector: `#${sheetId ?? ''}` });
 }
 
+/**
+ * Turn a nullable group's switch on in a new `type` item's sheet: the group is stored,
+ * its fields render after the switch, one control each; then off again. The duplicate-row
+ * pass once read the switch as a field and dropped every field of a group switched on.
+ * Returns the faults found, empty when the switch works.
+ */
+async function exerciseSwitch(page: Page, type: string, path: string, label: string): Promise<string[]> {
+    const ids = await page.evaluate(
+        async (args: { type: string; wait: number }) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals (Item) are injected by the licensed app; no shipped types
+            const g = globalThis as unknown as {
+                Item: { create: (d: object) => Promise<{ id: string; sheet: { id: string; rendered: boolean; render: (o: object) => Promise<object> } } | null> };
+                wh40kE2E: { pollUntil: (fn: () => boolean, ms?: number) => Promise<boolean> };
+            };
+            const item = await g.Item.create({ name: `unique-fields switch ${args.type}`, type: args.type });
+            if (item === null) return null;
+            await item.sheet.render({ force: true });
+            await g.wh40kE2E.pollUntil(() => item.sheet.rendered, args.wait);
+            return { itemId: item.id, sheetId: item.sheet.id };
+        },
+        { type, wait: scaledMs(10_000) },
+    );
+    if (ids === null) return [`${type}: could not create the item`];
+    const stored = async (): Promise<string> =>
+        page.evaluate(
+            (args: { itemId: string; path: string }) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals (game, foundry.utils) are injected by the licensed app; no shipped types
+                const g = globalThis as unknown as {
+                    game: { items: { get: (id: string) => object | undefined } };
+                    foundry: { utils: { getProperty: (o: object, p: string) => unknown } };
+                };
+                const item = g.game.items.get(args.itemId);
+                return item === undefined ? 'missing' : JSON.stringify(g.foundry.utils.getProperty(item, args.path) ?? null);
+            },
+            { itemId: ids.itemId, path },
+        );
+    const sheet = page.locator(`#${ids.sheetId}`);
+    const faults: string[] = [];
+    try {
+        await sheet.locator('.window-header .mode-slider, [data-action="toggleEditMode"]').first().click({ timeout: scaledMs(15_000) });
+        const toggle = sheet.locator(`[data-action="toggleGroup"][data-path="${path}"]`);
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false', { timeout: scaledMs(15_000) });
+        // The switch may sit on a tab that is not shown: open that tab first.
+        const tab = await toggle.evaluate((el) => el.closest<HTMLElement>('[data-tab]')?.dataset['tab'] ?? '');
+        if (tab !== '') await sheet.locator(`nav [data-tab="${tab}"]`).first().click();
+        await toggle.click();
+        await expect.poll(stored, { timeout: scaledMs(15_000) }).not.toBe('null');
+        const fields = sheet.locator(`[name^="${path}."]`);
+        await expect.poll(async () => fields.count(), { timeout: scaledMs(15_000) }).toBeGreaterThan(0);
+        const names = await fields.evaluateAll((els) => els.map((el) => el.getAttribute('name') ?? ''));
+        const repeated = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
+        if (repeated.length > 0) faults.push(`${type}: ${repeated.join(', ')} has two controls with ${path} on`);
+        await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+        await snap(page, label, { selector: `#${ids.sheetId}` });
+        await toggle.click();
+        await expect.poll(stored, { timeout: scaledMs(15_000) }).toBe('null');
+        await expect(fields).toHaveCount(0, { timeout: scaledMs(15_000) });
+    } catch (err) {
+        faults.push(`${type}: ${path} switch: ${(err as Error).message.split('\n')[0] ?? ''} (stored ${await stored()})`);
+    } finally {
+        await page.evaluate(async (itemId: string) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals (game) are injected by the licensed app; no shipped types
+            const g = globalThis as unknown as { game: { items: { get: (id: string) => { sheet: { close: () => Promise<object> }; delete: () => Promise<object> } | undefined } } };
+            const item = g.game.items.get(itemId);
+            await item?.sheet.close();
+            await item?.delete();
+        }, ids.itemId);
+    }
+    return faults;
+}
+
 test.describe('every sheet edits each stored field through one control (Tier B)', () => {
     for (const documentName of ['Item', 'Actor'] as const) {
         test(`${documentName} sheets: no field has two controls, and each item sheet saves`, async ({ page }) => {
@@ -138,5 +209,15 @@ test.describe('every sheet edits each stored field through one control (Tier B)'
         await captureSheet(page, 'Actor', 'dh2-npc', 'unique-fields-dh2-npc-edit');
         await captureSheet(page, 'Actor', 'rt-character', 'unique-fields-rt-character-edit');
         await captureSheet(page, 'Actor', 'rt-starship', 'unique-fields-rt-starship-edit');
+    });
+
+    test("a group's switch turned on shows the group's fields, one control each, and off removes them", async ({ page }) => {
+        test.setTimeout(scaledMs(180_000));
+        await joinOrSkip(page, 'no Gamemaster option appeared in the join select within 30s');
+        const faults = [
+            ...(await exerciseSwitch(page, 'weapon', 'system.rider', 'unique-fields-weapon-rider-on')),
+            ...(await exerciseSwitch(page, 'condition', 'system.tick.test', 'unique-fields-condition-tick-test-on')),
+        ];
+        expect(faults, faults.join('\n')).toEqual([]);
     });
 });

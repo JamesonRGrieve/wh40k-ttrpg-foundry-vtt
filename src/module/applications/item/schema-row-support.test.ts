@@ -86,6 +86,22 @@ describe('a shared row the sheet already edits is dropped', () => {
         expect(root.querySelector('[name="system.activation.activatable"]')).not.toBeNull();
     });
 
+    it("keeps a switched-on group's fields after its switch, and drops only a repeated switch", () => {
+        const root = document.createElement('form');
+        root.innerHTML = `
+            <div data-schema-section>
+                <div data-schema-row="system.careerAdvancement.alternativeTo" data-schema-switch><button data-action="toggleGroup"></button></div>
+                <div data-schema-row="system.careerAdvancement.alternativeTo.fromRank"><input name="system.careerAdvancement.alternativeTo.fromRank" /></div>
+            </div>
+            <div data-schema-section>
+                <div data-schema-row="system.careerAdvancement.alternativeTo" data-schema-switch><button data-action="toggleGroup"></button></div>
+            </div>`;
+        dropDuplicateSchemaRows(root);
+        expect(root.querySelectorAll('[name="system.careerAdvancement.alternativeTo.fromRank"]')).toHaveLength(1);
+        expect(root.querySelectorAll('[data-action="toggleGroup"]')).toHaveLength(1);
+        expect(root.querySelectorAll('[data-schema-section]')).toHaveLength(1);
+    });
+
     it('drops a shared row inside a field an earlier row shows whole, and keeps the rows inside a list', () => {
         const root = document.createElement('form');
         root.innerHTML = `

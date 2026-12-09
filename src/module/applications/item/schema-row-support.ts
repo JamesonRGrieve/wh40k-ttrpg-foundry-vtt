@@ -111,9 +111,17 @@ export function dropDuplicateSchemaRows(root: HTMLElement): void {
             .map((control) => control.name),
     );
     const shown = new Set<string>();
+    const switches = new Set<string>();
     for (const row of root.querySelectorAll<HTMLElement>('[data-schema-row]')) {
         const name = row.dataset['schemaRow'] ?? '';
         if (!root.contains(row) || !name.startsWith('system.')) continue;
+        // A nullable group's on/off switch edits none of the group's fields: they are rows
+        // of their own after it, and stay. Only a second switch for the same group repeats it.
+        if (row.dataset['schemaSwitch'] !== undefined) {
+            if (switches.has(name)) row.remove();
+            else switches.add(name);
+            continue;
+        }
         // A row inside a list entry goes with its list; only the outer rows can repeat each other.
         const parent = row.parentElement;
         const nested = parent !== null && parent.closest('[data-schema-row]') !== null;

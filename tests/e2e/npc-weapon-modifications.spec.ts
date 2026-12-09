@@ -54,7 +54,11 @@ interface ItemLike {
         removedQualities?: Set<string>;
         effectiveSpecial?: Set<string>;
         effectiveClipMax?: number;
-        modifications: Array<{ name: string; uuid: string; own?: boolean }>;
+        clip?: { max: number };
+        clipCapacity?: number;
+        activeModeSingleUse?: boolean;
+        _modificationModifiers?: { clip: number; clipMultiplier: number };
+        modifications: Array<{ name: string; uuid: string; own?: boolean; cachedModifiers?: { clipMultiplier?: number } }>;
         _modificationToHits: Array<{ name: string; toHit: number }>;
     };
     sheet: { id: string; element: HTMLElement | null; render: (options: { force: boolean }) => Promise<object> };
@@ -206,6 +210,25 @@ async function clipMax(page: Page, actorId: string, weaponId: string): Promise<n
     );
 }
 
+/** What a weapon's effective clip is made of, for a failing clip flow's message. */
+async function clipParts(page: Page, actorId: string, weaponId: string): Promise<string> {
+    return page.evaluate(
+        (args: { actorId: string; weaponId: string }) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+            const system = (globalThis as unknown as Globals).game.actors.get(args.actorId)?.items.get(args.weaponId)?.system;
+            if (system === undefined) return 'weapon missing';
+            return JSON.stringify({
+                clipMax: system.clip?.max,
+                capacity: system.clipCapacity,
+                singleUse: system.activeModeSingleUse,
+                summed: system._modificationModifiers,
+                fitted: system.modifications.map((m) => ({ uuid: m.uuid, cachedClipMultiplier: m.cachedModifiers?.clipMultiplier })),
+            });
+        },
+        { actorId, weaponId },
+    );
+}
+
 async function cleanup(page: Page): Promise<void> {
     await page.evaluate(async (prefix: string) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
@@ -285,7 +308,8 @@ test.describe.serial("modifications on an NPC's weapon (Tier B)", () => {
 
         // The DH2 Compact halves a 20-round clip; the DH2 Mono takes Primitive (8) off a knife.
         const halved = await clipMax(page, ids.actorId, ids.compactId);
-        results.push({ name: 'compact-halves-clip', ok: halved === 10, detail: `clip max ${halved}` });
+        const halvedParts = halved === 10 ? '' : ` (${await clipParts(page, ids.actorId, ids.compactId)})`;
+        results.push({ name: 'compact-halves-clip', ok: halved === 10, detail: `clip max ${halved}${halvedParts}` });
         const knifeQualities = await page.evaluate(
             (args: { actorId: string; knifeId: string }) => {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
