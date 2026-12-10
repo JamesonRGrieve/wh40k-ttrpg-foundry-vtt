@@ -182,6 +182,11 @@ test.describe.serial('BC line gate (Tier B, #596)', () => {
         const cardText = await page.evaluate((messageId) => document.querySelector(`[data-message-id="${messageId}"]`)?.textContent ?? '', id);
         expect(cardText).toContain('Patron: Khorne');
         expect(cardText).not.toContain('Patron: khorne');
+        // #754: the claim reads as the campaign day and Imperial date, never the raw world-time seconds.
+        const claimedOn = /Claimed on Day \d+ \(\d\.\d{3}\.\d{3}\.M\d+\)/;
+        await expect(panel).toContainText(claimedOn);
+        await expect(panel).not.toContainText('Claimed at');
+        expect(cardText).toMatch(claimedOn);
         await clearScreenOverlays(page, sheetId);
         await snap(page, 'bc-line-gate-apotheosis-ascended', { selector: `#${sheetId} section.wh40k-bc-daemon-prince-panel` });
         await snapCard(page, id, 'bc-line-gate-apotheosis-card');

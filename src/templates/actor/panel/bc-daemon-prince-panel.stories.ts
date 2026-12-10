@@ -17,12 +17,16 @@ import { expect } from 'storybook/test';
 import { initializeStoryHandlebars } from '../../../../stories/template-support';
 import { captureActionClicks, clickAction, renderSheet } from '../../../../stories/test-helpers';
 import { APOTHEOSIS_CORRUPTION, resolveApotheosis, type DaemonPrinceAlignment } from '../../../module/rules/bc-daemon-prince';
+import { type CampaignDate, campaignDateAt } from '../../../module/rules/campaign-date';
 import panelSrc from './bc-daemon-prince-panel.hbs?raw';
 
 initializeStoryHandlebars();
 
 /** The GM's Infamy threshold the stories assume (the setting's default). */
 const STORY_INFAMY_THRESHOLD = 100;
+/** The story campaign's inception: world time 0 is 001.815.M41 (#754). */
+const STORY_INCEPTION = { check: 0, fraction: 1, year: 815, millennium: 41 };
+const DAY = 86_400;
 
 /** The include exactly as `tab-overview.hbs` gates it (#596: no apotheosis off Black Crusade). */
 const GATED_PANEL = `{{#if capabilities.blackCrusadePanels}}${panelSrc}{{/if}}`;
@@ -33,6 +37,7 @@ interface DaemonPrincePanelCtx {
     daemonPrincePanel: {
         ascended: boolean;
         ascendedAt: number | null;
+        ascendedOn: CampaignDate | null;
         alignmentAtAscension: DaemonPrinceAlignment;
         infamy: number;
         corruption: number;
@@ -67,6 +72,7 @@ function buildCtx(args: BuildArgs, systemId: DaemonPrincePanelCtx['systemId'] = 
         daemonPrincePanel: {
             ascended,
             ascendedAt: args.ascendedAt,
+            ascendedOn: args.ascendedAt === null ? null : campaignDateAt(args.ascendedAt, 0, STORY_INCEPTION),
             alignmentAtAscension: args.alignmentAtAscension,
             infamy: args.infamy,
             corruption: args.corruption,
@@ -114,13 +120,16 @@ export const Claimable: Story = {
 
 export const Ascended: Story = {
     name: 'Claimed — Tzeentch patron, Daemon Prince',
-    args: buildCtx({ infamy: 100, corruption: 100, ascendedAt: 12, alignmentAtAscension: 'tzeentch' }),
+    args: buildCtx({ infamy: 100, corruption: 100, ascendedAt: 11 * DAY, alignmentAtAscension: 'tzeentch' }),
     play: async ({ canvasElement }) => {
         const panel = canvasElement.querySelector<HTMLElement>('.wh40k-bc-daemon-prince-panel');
         await expect(panel?.dataset['bcAscended']).toBe('true');
         await expect(panel?.dataset['bcAlignment']).toBe('tzeentch');
         // The claim fires once: no button once ascended.
         await expect(ascendButton(canvasElement)).toBeNull();
+        // #754: the claim reads as the campaign day and Imperial date, not world-time seconds.
+        await expect(panel?.textContent).toContain('Claimed on Day 12 (');
+        await expect(panel?.textContent).not.toContain('Claimed at');
     },
 };
 
@@ -136,7 +145,7 @@ const ALIGNMENT_LABELS: ReadonlyArray<{ id: DaemonPrinceAlignment; label: string
 /** #646: a claimed champion's patron line names the alignment ("Patron: Khorne"), never its raw id. */
 export const AscendedPatronEveryAlignment: Story = {
     name: 'Claimed — patron label, every alignment',
-    args: buildCtx({ infamy: 100, corruption: 100, ascendedAt: 12, alignmentAtAscension: 'tzeentch' }),
+    args: buildCtx({ infamy: 100, corruption: 100, ascendedAt: 11 * DAY, alignmentAtAscension: 'tzeentch' }),
     render: (args) => {
         const column = document.createElement('div');
         column.style.display = 'grid';

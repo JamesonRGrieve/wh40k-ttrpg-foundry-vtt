@@ -39,12 +39,12 @@
  */
 import { SYSTEM_ID } from '../../constants.ts';
 import { t } from '../../i18n/t.ts';
-import { addSecondsToImperialDate, formatImperialDate } from '../../rules/imperial-date.ts';
 import { type CelestialBody, localDayNumber, localHourOfDay, localSeason, localTimeOfDay, TERRAN_ROTATION_HOURS } from '../../rules/planetary-calendar.ts';
 import { DAY_PHASE_LABEL_KEYS, dayPhase, sceneBodyKey, type WeatherKind, weatherLabelKey } from '../../rules/scene-lighting.ts';
 import { undoLastWorldTimeAdvance } from '../../rules/world-time-undo-runtime.ts';
 import { canUndoAdvance } from '../../rules/world-time-undo.ts';
 import { advanceSeconds, dayNumberSince, displayDayNumber, formatClock, formatRemaining, type TimeAdvanceUnit } from '../../rules/world-time.ts';
+import { worldCampaignDate } from '../../utils/campaign-date-label.ts';
 import { onWorldSettingChange } from '../../utils/hooks-on.ts';
 import { WH40KSettings } from '../../wh40k-rpg-settings.ts';
 import CelestialBodiesDialog from '../dialogs/celestial-bodies-dialog.ts';
@@ -79,9 +79,7 @@ function worldClock(): WorldClock {
  * campaign's own inception stamp is the anchor, advanced by elapsed world time.
  */
 function currentImperialDateLabel(clock: WorldClock): string {
-    const inceptionDate = WH40KSettings.getCampaignInceptionDate();
-    const elapsed = clock.worldTime - WH40KSettings.getWorldTimeInception();
-    return formatImperialDate(addSecondsToImperialDate(inceptionDate, elapsed));
+    return worldCampaignDate(clock.worldTime).date;
 }
 
 /**

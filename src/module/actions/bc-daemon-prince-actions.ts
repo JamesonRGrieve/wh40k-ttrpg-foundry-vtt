@@ -23,6 +23,7 @@
 import type { BcDaemonPrinceDeclarations } from '../data/actor/mixins/bc-daemon-prince-template.ts';
 import { emitChatFromTemplate } from '../rolls/roll-helpers.ts';
 import { APOTHEOSIS_CORRUPTION, isAscended, resolveApotheosis, type ApotheosisOutcome, type DaemonPrinceAlignment } from '../rules/bc-daemon-prince.ts';
+import { worldCampaignDate } from '../utils/campaign-date-label.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
 import { isActorOnLine } from './actor-line-gate.ts';
 
@@ -138,6 +139,7 @@ export async function bcAscend(this: BcDaemonPrinceSheetLike, _event: Event, _ta
         {
             gameSystem: 'bc',
             ascendedAt: record.ascendedAt,
+            ascendedOn: worldCampaignDate(record.ascendedAt),
             alignmentAtAscension: record.alignmentAtAscension,
             isDaemonPrince: record.outcome === 'daemonPrince',
         },

@@ -12,7 +12,8 @@
 
       daemonPrincePanel: {
         ascended:            boolean       // a claim record exists
-        ascendedAt:          number | null // world time of the claim
+        ascendedAt:          number | null // world time of the claim (seconds)
+        ascendedOn:          { day, date } | null // the claim as campaign day + Imperial date (#754)
         alignmentAtAscension: 'khorne'|'slaanesh'|'nurgle'|'tzeentch'|'unaligned'
         infamy:              number        // sys.infamy
         corruption:          number        // sys.corruption
@@ -41,7 +42,7 @@
         {{!-- Claimed: show the record + the fate met --}}
         <div class="tw-flex tw-flex-col tw-gap-1 tw-px-2 tw-py-1 tw-rounded tw-bg-[rgba(0,0,0,0.18)] tw-text-[0.78rem]">
             <span class="tw-text-[color:var(--wh40k-text-muted)]">
-                {{localize "WH40K.BC.DaemonPrince.Status.ResolvedAt" when=daemonPrincePanel.ascendedAt}}
+                {{localize "WH40K.BC.DaemonPrince.Status.ResolvedAt" day=daemonPrincePanel.ascendedOn.day date=daemonPrincePanel.ascendedOn.date}}
             </span>
             <span class="tw-text-[color:var(--wh40k-text-muted)]">
                 {{localize "WH40K.BC.DaemonPrince.Status.AlignmentAt" alignment=(localize (chaosAlignmentLabelKey daemonPrincePanel.alignmentAtAscension))}}

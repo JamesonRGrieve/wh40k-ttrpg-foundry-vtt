@@ -12,6 +12,7 @@ import type { ResourceRow } from '../../../rules/acquisition-resources.ts';
 import type { ArmourNotice } from '../../../rules/armour-notice.ts';
 import type { DaemonPrinceAlignment } from '../../../rules/bc-daemon-prince.ts';
 import type { PsyMode } from '../../../rules/bc-psychic-strength.ts';
+import type { CampaignDate } from '../../../rules/campaign-date.ts';
 import type { AstartesImplantId } from '../../../rules/dw-astartes.ts';
 import type { SpecialAbilityCategory } from '../../../rules/dw-distinction.ts';
 import type { AmmoEffect, DwSelectedAmmoId } from '../../../rules/dw-special-ammo.ts';
@@ -323,6 +324,8 @@ export type BcSupplementsPanelContext = {
 export type BcDaemonPrincePanelContext = {
     ascended: boolean;
     ascendedAt: number | null;
+    /** The claim as the campaign day and Imperial date (#754); null before it is claimed. */
+    ascendedOn: CampaignDate | null;
     alignmentAtAscension: DaemonPrinceAlignment;
     infamy: number;
     corruption: number;

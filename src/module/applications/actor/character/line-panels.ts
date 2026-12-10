@@ -53,6 +53,7 @@ import { MOUNTED_ACTIONS } from '../../../rules/ow-mount.ts';
 import { REGIMENT_BUDGET, buildRegimentPanelSummary } from '../../../rules/ow-regiment-creation.ts';
 import { buildDrawbackPanel, type MultiComradeRoster, type RegimentDrawback } from '../../../rules/ow-regiment-drawback.ts';
 import { buildBattlefieldPanel, type RegimentalAward } from '../../../rules/ow-regimental-award.ts';
+import { worldCampaignDate } from '../../../utils/campaign-date-label.ts';
 import { capitalize, formatSigned } from '../../../utils/format.ts';
 import { uuidNameCache } from '../../../utils/uuid-name-cache.ts';
 import { WH40KSettings } from '../../../wh40k-rpg-settings.ts';
@@ -439,6 +440,7 @@ function prepareBcDaemonPrincePanel(this: CharacterSheet): BcDaemonPrincePanelCo
     return {
         ascended,
         ascendedAt,
+        ascendedOn: ascendedAt === null ? null : worldCampaignDate(ascendedAt),
         alignmentAtAscension: record.alignmentAtAscension,
         infamy,
         corruption,
