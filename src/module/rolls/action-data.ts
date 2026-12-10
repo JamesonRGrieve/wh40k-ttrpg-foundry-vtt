@@ -39,6 +39,7 @@ import {
 } from '../rules/ow-comrade.ts';
 import { resolvePhenomenaTrigger } from '../rules/phenomena-modifier.ts';
 import { overwatchPinningModifier, suppressionArc } from '../rules/pinning.ts';
+import { capPsychicHits } from '../rules/psychic-attack.ts';
 import { type CastRecipient, castEffectsFor, type PowerEffectSource } from '../rules/psychic-cast-effects.ts';
 import type { RerollOption } from '../rules/reroll.ts';
 import { isSancticDiscipline } from '../rules/sanctic-daemonology.ts';
@@ -668,7 +669,12 @@ export class ActionData {
 
             const damageData = this.damageData;
             if (actionItem !== undefined && damageData !== undefined) {
-                const itemSystem = actionItem.system as { isRanged?: boolean; isPsychicBarrage?: boolean; isPsychicStorm?: boolean; usesAmmo?: boolean };
+                const itemSystem = actionItem.system as { isRanged?: boolean; usesAmmo?: boolean };
+                // The psychic attack type is the power's own (the document's getters read its
+                // `attackType`); the system data carries no such flags, so reading them there
+                // left every Barrage and Storm at one hit (#813).
+                const isPsychicBarrage = actionItem.isPsychicBarrage;
+                const isPsychicStorm = actionItem.isPsychicStorm;
                 // Which hit PROGRESSION the action uses. Suppressing Fire always
                 // uses the two-DoS one ("every extra two degrees of success"),
                 // whichever mode it fired — so it groups with Semi here even when
@@ -676,11 +682,11 @@ export class ActionData {
                 const usesSemiProgression =
                     this.rollData.action === 'Semi-Auto Burst' ||
                     this.rollData.action === 'Swift Attack' ||
-                    itemSystem.isPsychicBarrage === true ||
+                    isPsychicBarrage ||
                     this.rollData.action === 'Suppressing Fire - Semi' ||
                     this.rollData.action === 'Suppressing Fire - Full';
                 const usesFullProgression =
-                    this.rollData.action === 'Full Auto Burst' || this.rollData.action === 'Lightning Attack' || itemSystem.isPsychicStorm === true;
+                    this.rollData.action === 'Full Auto Burst' || this.rollData.action === 'Lightning Attack' || isPsychicStorm;
 
                 if (usesSemiProgression || usesFullProgression) {
                     if (usesSemiProgression && itemSystem.isRanged === true && weaponRollData.hasWeaponModification('Fluid Action')) {
@@ -696,11 +702,15 @@ export class ActionData {
 
                     // The rate-of-fire ceiling applies to BURST ACTIONS — a property
                     // of the weapon's RoF, not of whether it burns ammunition (#512).
-                    // Melee multi-attacks and psychic barrage/storm have no RoF and
-                    // stay uncapped, exactly as before. `fireRate` is the ceiling and
-                    // is never Storm-doubled (#511).
+                    // Melee multi-attacks have no RoF and stay uncapped. `fireRate` is
+                    // the ceiling and is never Storm-doubled (#511).
                     if (isBurstAction(this.rollData.action)) {
                         hits = Math.min(hits, weaponRollData.fireRate);
+                    }
+                    // A Psychic Barrage's or Storm's hits cannot exceed the effective
+                    // psy rating the psyker used for the power (#813).
+                    if (isPsychicBarrage || isPsychicStorm) {
+                        hits = capPsychicHits(hits, this.rollData.pr);
                     }
 
                     damageData.additionalHits += Math.max(0, hits - 1);

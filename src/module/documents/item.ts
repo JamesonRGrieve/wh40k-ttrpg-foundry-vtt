@@ -316,11 +316,11 @@ export class WH40KItem extends WH40KItemContainer {
     }
 
     get isPsychicBarrage(): boolean {
-        return this._type === 'psychicPower' && this.system.attackType === 'Psychic Barrage';
+        return this._type === 'psychicPower' && this.system.attackType === 'barrage';
     }
 
     get isPsychicStorm(): boolean {
-        return this._type === 'psychicPower' && this.system.attackType === 'Psychic Storm';
+        return this._type === 'psychicPower' && this.system.attackType === 'storm';
     }
 
     get isCriticalInjury(): boolean {

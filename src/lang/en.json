@@ -9400,6 +9400,15 @@
                     "aptitudes": {
                         "label": "Aptitudes"
                     },
+                    "attackType": {
+                        "choices": {
+                            "Barrage": "Psychic Barrage",
+                            "Blast": "Psychic Blast",
+                            "Bolt": "Psychic Bolt",
+                            "Storm": "Psychic Storm"
+                        },
+                        "label": "Psychic Attack"
+                    },
                     "autoFail": {
                         "label": "Fails Automatically"
                     },

@@ -571,6 +571,7 @@ const COMMON_CONCEPT_SECTIONS: readonly SchemaSheetSection[] = [
             'modifiers.armourPoints',
             'modifiers.maxAgility',
             'isAttack',
+            'attackType',
             'prCost',
             'requires[]',
             'xpCost',

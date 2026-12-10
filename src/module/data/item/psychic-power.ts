@@ -1,4 +1,5 @@
 import { type StructuredPrerequisites, toStructuredPrerequisites } from '../../rules/prerequisites.ts';
+import { PSYCHIC_ATTACK_TYPES, type PsychicAttackType } from '../../rules/psychic-attack.ts';
 import { psychicPowerXpCost } from '../../rules/xp-costs.ts';
 import { formatSigned } from '../../utils/format.ts';
 import ItemDataModel from '../abstract/item-data-model.ts';
@@ -37,6 +38,8 @@ export default class PsychicPowerData extends ItemDataModel.mixin(DescriptionTem
     declare effect: string;
     declare overbleed: string;
     declare isAttack: boolean;
+    /** The psychic attack type ('' for none), which sets a Barrage's or Storm's hits (#813). */
+    declare attackType: PsychicAttackType | '';
     /** The printed action subtypes of the Focus Power test ("Attack", "Concentration"). */
     declare subtype: string[];
     declare narrativeEffect: boolean;
@@ -103,6 +106,10 @@ export default class PsychicPowerData extends ItemDataModel.mixin(DescriptionTem
 
             // Is this an attack power?
             isAttack: new fields.BooleanField({ required: true, initial: false }),
+
+            // How an attack power delivers its bolts: Bolt, Blast, Barrage or Storm
+            // ('' when it is none of them). Barrage and Storm set the hit progression (#813).
+            attackType: new fields.StringField({ required: true, blank: true, initial: '', choices: [...PSYCHIC_ATTACK_TYPES] }),
 
             // The printed action subtypes of the Focus Power test, one word each.
             subtype: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }),
