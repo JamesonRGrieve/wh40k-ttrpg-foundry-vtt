@@ -9,6 +9,7 @@
 export const APPLIED_HITS_FLAG = 'appliedHits';
 
 /** Whether a stored entry is a hit index: a non-negative integer. */
+// eslint-disable-next-line no-restricted-syntax -- boundary: type guard accepts unknown input from ChatMessage.getFlag
 function isHitIndex(value: unknown): value is number {
     return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
