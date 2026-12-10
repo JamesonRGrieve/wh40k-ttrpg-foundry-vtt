@@ -36,6 +36,8 @@ describe('chatActionButtonClass', () => {
             const classes = chatActionButtonClass('wounds', size).split(' ');
             expect(classes).toEqual(expect.arrayContaining(['tw-min-w-0', 'tw-text-center', 'tw-flex']));
             expect(classes).not.toContain('tw-whitespace-nowrap');
+            // #788: a label wraps between words, never inside one ("DODG" / "E").
+            expect(classes).toContain('tw-break-normal');
         }
     });
 

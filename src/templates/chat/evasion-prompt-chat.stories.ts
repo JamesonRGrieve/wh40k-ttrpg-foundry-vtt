@@ -7,6 +7,7 @@
  *   2. MeleeFastWeapon  — a Fast melee weapon: Parry open, its penalty stated.
  *   3. Answered         — a prompt whose attack is answered renders closed.
  *   4. PerSystem        — the burst prompt under each of the six FFG lines.
+ *   5. ChatLogWidth     — at chat-sidebar width no button label breaks inside a word (#788).
  */
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { expect } from 'storybook/test';
@@ -88,6 +89,41 @@ export const RangedBurst: Story = {
         await expect(canvasElement.textContent).toContain('Lucius Varn');
         // The plural form, not "hit(s)" (#414).
         await expect(canvasElement.textContent).toContain('Cultist hits with Autogun: 4 hits incoming');
+    },
+};
+
+/** How many lines each word of an element's text spans; a word split across lines spans more than one. */
+function wordLineSpans(label: HTMLElement): Array<{ word: string; lines: number }> {
+    const text = label.firstChild;
+    if (!(text instanceof Text)) return [];
+    const spans: Array<{ word: string; lines: number }> = [];
+    for (const match of text.data.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(text, match.index);
+        range.setEnd(text, match.index + match[0].length);
+        const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+        spans.push({ word: match[0], lines: tops.size });
+    }
+    return spans;
+}
+
+export const ChatLogWidth: Story = {
+    name: 'In the narrow chat log — no label breaks inside a word (#788)',
+    args: BURST,
+    render: (args) => {
+        // The chat sidebar's width, with Foundry's chat-log wrapping, which breaks a long word anywhere.
+        const log = document.createElement('div');
+        log.style.width = '230px';
+        log.style.wordBreak = 'break-word';
+        log.style.overflowWrap = 'anywhere';
+        log.appendChild(renderCard(args));
+        return log;
+    },
+    play: async ({ canvasElement }) => {
+        const labels = [...canvasElement.querySelectorAll<HTMLElement>('.roll-control__evade span, .roll-control__take-hit span')];
+        await expect(labels).toHaveLength(3);
+        const split = labels.flatMap(wordLineSpans).filter((span) => span.lines > 1);
+        await expect(split).toEqual([]);
     },
 };
 

@@ -17,9 +17,13 @@
  * (`./src/module/**`) reads, so they need no safelist.
  */
 
-/** Layout and type every action button shares: shrinkable, label wrapped and centred. */
+/**
+ * Layout and type every action button shares: shrinkable, label wrapped and centred. A label wraps
+ * only between words (`tw-break-normal`), never inside one: Foundry's chat log breaks long words
+ * anywhere, which split DODGE into "DODG" / "E" on the evasion card (#788).
+ */
 const BASE =
-    'tw-flex tw-items-center tw-justify-center tw-gap-1.5 tw-min-w-0 tw-text-center tw-leading-tight tw-border tw-rounded-md tw-font-semibold tw-uppercase tw-tracking-[0.05em] tw-transition-all';
+    'tw-flex tw-items-center tw-justify-center tw-gap-1.5 tw-min-w-0 tw-break-normal tw-text-center tw-leading-tight tw-border tw-rounded-md tw-font-semibold tw-uppercase tw-tracking-[0.05em] tw-transition-all';
 
 /** A pressable button lifts on hover; a disabled one dims. */
 const PRESSABLE =
