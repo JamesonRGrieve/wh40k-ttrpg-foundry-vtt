@@ -193,12 +193,18 @@ describe('buildEventTrackerView — relations', () => {
             {
                 npcName: 'Garrick Varo',
                 name: { label: 'Garrick Varo', uuid: 'JournalEntry.character' },
-                attitude: 'helpful',
+                attitude: { key: 'WH40K.EventTracker.Attitude.Helpful', raw: 'helpful', unknown: false },
                 toneClass: 'tw-text-[#2d6]',
                 note: 'Warmed up.',
                 triggerName: 'Briefing',
-                next: { attitude: 'hostile', triggerName: 'Visit the Sump' },
-                relationships: [{ type: 'rival', state: 'enemy', triggerName: 'Briefing' }],
+                next: { attitude: { key: 'WH40K.EventTracker.Attitude.Hostile' }, triggerName: 'Visit the Sump' },
+                relationships: [
+                    {
+                        type: { key: 'WH40K.EventTracker.RelationshipType.Rival' },
+                        state: { key: 'WH40K.EventTracker.RelationshipState.Enemy' },
+                        triggerName: 'Briefing',
+                    },
+                ],
             },
         ]);
     });
@@ -211,6 +217,34 @@ describe('buildEventTrackerView — relations', () => {
             ['Ibnad', 'trusting'],
         ]);
         expect(new Set(view.npcs.flatMap((n) => n.pcs.map((pc) => pc.inputId))).size).toBe(4);
+    });
+
+    it('offers the attitude vocabulary as a select, with the stored value selected (#755)', () => {
+        const ibnad = buildEventTrackerView(input({ activeTab: 'relations' })).npcs.at(1)?.pcs.at(1);
+        const options = ibnad?.groups.flatMap((group) => group.options) ?? [];
+        expect(ibnad?.groups.at(0)?.labelKey).toBe('WH40K.EventTracker.AttitudeBand.Baseline');
+        expect(options.find((option) => option.selected)).toEqual({ value: 'trusting', labelKey: 'WH40K.EventTracker.Attitude.Trusting', selected: true });
+        expect(options.map((option) => option.value)).toContain('cautious-neutral');
+        expect(ibnad?.unknownValue).toBeNull();
+    });
+
+    it('keeps a stored free-text attitude outside the vocabulary, flagged unknown (#755)', () => {
+        const view = buildEventTrackerView(input({ activeTab: 'relations', pcAttitudes: { 'Garrick Varo': { Gus: 'hostle' } } }));
+        const gus = view.npcs.at(1)?.pcs.at(0);
+        expect(gus?.unknownValue).toBe('hostle');
+        expect(gus?.groups.flatMap((group) => group.options).some((option) => option.selected)).toBe(false);
+    });
+
+    it('prints no raw vocabulary slug: every known attitude, state and type has a langpack key (#755)', () => {
+        const view = buildEventTrackerView(input({ activeTab: 'relations' }));
+        for (const npc of view.npcs) {
+            if (npc.attitude !== null) expect(npc.attitude.key).not.toBeNull();
+            if (npc.next !== null) expect(npc.next.attitude.key).not.toBeNull();
+            for (const relationship of npc.relationships) {
+                expect(relationship.type.key).not.toBeNull();
+                expect(relationship.state.key).not.toBeNull();
+            }
+        }
     });
 
     it('is empty without character data', () => {
@@ -284,7 +318,7 @@ describe('buildEventTrackerView — adventure graphs (#592)', () => {
             {
                 npcName: 'mill:foreman',
                 name: { label: 'Orrin Vael', uuid: 'Actor.orrin' },
-                attitude: 'guarded',
+                attitude: { key: 'WH40K.EventTracker.Attitude.Guarded' },
                 relationships: [{ target: { label: 'Ada Vael', uuid: 'Actor.ada' } }],
             },
         ]);

@@ -30,6 +30,7 @@ import {
     stepCampaignDay,
     type VaultJournalIdentity,
 } from '../../managers/event-graph.ts';
+import { isAttitude } from '../../rules/attitude-vocabulary.ts';
 import {
     ALL_GRAPHS,
     asEventTrackerTab,
@@ -212,13 +213,16 @@ export default class EventTrackerDialog extends HandlebarsApplicationMixin(Appli
         }
     }
 
+    /** A player character's attitude select changed: store it, if it is "not met" or in the vocabulary (#755). */
     #onAttitudeChange(event: Event): void {
-        const input = event.target;
-        if (!(input instanceof HTMLInputElement)) return;
-        const npc = input.dataset['npc'];
-        const pc = input.dataset['pc'];
+        const select = event.target;
+        if (!(select instanceof HTMLSelectElement)) return;
+        const npc = select.dataset['npc'];
+        const pc = select.dataset['pc'];
         if (npc === undefined || pc === undefined) return;
-        void this.#write(async () => this.#source.setPcAttitude(npc, pc, input.value));
+        const value = select.value;
+        if (value !== '' && !isAttitude(value)) return;
+        void this.#write(async () => this.#source.setPcAttitude(npc, pc, value));
     }
 
     /* -------------------------------------------- */

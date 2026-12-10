@@ -227,14 +227,18 @@ export const Interactions: Story = {
         // Switch to Relations and edit a PC attitude.
         canvasElement.querySelector<HTMLElement>('[data-action="selectTab"][data-tab="relations"]')?.click();
         assertActiveTab(canvasElement, 'relations');
-        await expect(canvasElement.querySelector('[data-wh40k-hook="evt-npc-attitude"]')?.textContent.trim()).toBe('helpful');
-        const gus = canvasElement.querySelector<HTMLInputElement>('[data-wh40k-hook="evt-pc-attitude"][data-pc="Gus"]');
+        // #755: the attitude prints as its label, never the raw slug.
+        await expect(canvasElement.querySelector('[data-wh40k-hook="evt-npc-attitude"]')?.textContent.trim()).toBe('Helpful');
+        const gus = canvasElement.querySelector<HTMLSelectElement>('[data-wh40k-hook="evt-pc-attitude"][data-pc="Gus"]');
+        // A select over the vocabulary, "Not Met" first, not free text.
+        await expect(gus?.tagName).toBe('SELECT');
         await expect(gus?.value).toBe('');
-        await expect(gus?.placeholder).toBe('Not Met');
+        await expect(gus?.selectedOptions[0]?.textContent.trim()).toBe('Not Met');
+        await expect([...(gus?.options ?? [])].some((option) => option.value === 'cautious-neutral' && option.textContent.trim() === 'Cautious-neutral')).toBe(true);
         if (gus === null) return;
         gus.value = 'wary';
         gus.dispatchEvent(new Event('change', { bubbles: true }));
-        await expect(canvasElement.querySelector<HTMLInputElement>('[data-wh40k-hook="evt-pc-attitude"][data-pc="Gus"]')?.value).toBe('wary');
+        await expect(canvasElement.querySelector<HTMLSelectElement>('[data-wh40k-hook="evt-pc-attitude"][data-pc="Gus"]')?.value).toBe('wary');
     },
 };
 
@@ -306,7 +310,11 @@ export const Relations: Story = {
     play: async ({ canvasElement }) => {
         const card = canvasElement.querySelector('[data-wh40k-hook="evt-npc-card"]');
         await expect(card?.querySelector('a.content-link[data-uuid="JournalEntry.varo"]')).not.toBeNull();
-        await expect(card?.textContent).toContain('Next shift: hostile (if A Drink at the Sump)');
-        await expect(canvasElement.querySelector<HTMLInputElement>('[data-wh40k-hook="evt-pc-attitude"][data-pc="Ibnad"]')?.value).toBe('trusting');
+        await expect(card?.textContent).toContain('Next shift: Hostile (if A Drink at the Sump)');
+        await expect(canvasElement.querySelector<HTMLSelectElement>('[data-wh40k-hook="evt-pc-attitude"][data-pc="Ibnad"]')?.value).toBe('trusting');
+        // #755: the player rows share one grid, so every select starts at the same left edge.
+        const selects = [...canvasElement.querySelectorAll<HTMLSelectElement>('[data-wh40k-hook="evt-pc-attitude"]')];
+        const lefts = new Set(selects.filter((select) => select.closest('[data-wh40k-hook="evt-npc-card"]') === card).map((select) => Math.round(select.getBoundingClientRect().left)));
+        await expect(lefts.size).toBe(1);
     },
 };

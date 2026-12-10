@@ -201,7 +201,8 @@ test.describe.serial('Event Tracker dashboard (Tier B, #589 / #590)', () => {
             await dashboard.locator(`[data-action="toggleResolved"][data-event-id="${SEED.lockedEvent}"]`).check();
             await dashboard.locator('[data-action="selectTab"][data-tab="relations"]').click();
             const npcCard = dashboard.locator(`[data-wh40k-hook="evt-npc-card"][data-npc="${SEED.npc}"]`);
-            await expect(npcCard.locator('[data-wh40k-hook="evt-npc-attitude"]')).toHaveText(/friendly/iu);
+            // #755: printed as its label ("Friendly"), not the raw slug.
+            await expect(npcCard.locator('[data-wh40k-hook="evt-npc-attitude"]')).toHaveText('Friendly');
             await snapDashboard(page, 'event-tracker-relations-attitude-shifted');
             recordCoverage('event-tracker.flow', 'timeline-day-resolve');
         } finally {
@@ -220,8 +221,8 @@ test.describe.serial('Event Tracker dashboard (Tier B, #589 / #590)', () => {
             const input = dashboard.locator(`[data-wh40k-hook="evt-pc-attitude"][data-npc="${SEED.npc}"][data-pc="${SEED.pc}"]`);
             // #699: the Party Attitudes row is labelled by the PC's name, never an id.
             await expect(input.locator('xpath=preceding-sibling::span[1]')).toHaveText(SEED.pc);
-            await input.fill('hostile');
-            await input.press('Tab');
+            // #755: a select over the attitude vocabulary, not a free-text box.
+            await input.selectOption('hostile');
             await expect
                 .poll(async () =>
                     page.evaluate((seed) => {

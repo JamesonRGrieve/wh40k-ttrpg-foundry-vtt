@@ -37,6 +37,16 @@ import {
     stripWikiLink,
     UNDATED_SOURCE_SORT_KEY,
 } from '../../managers/event-graph.ts';
+import {
+    attitudeBand,
+    BASELINE_ATTITUDES,
+    isAttitude,
+    isRelationshipState,
+    isRelationshipType,
+    MISSING_ATTITUDE,
+    NUANCE_ATTITUDES,
+    vocabularyKeySegment,
+} from '../../rules/attitude-vocabulary.ts';
 
 /** The graph filter that shows every loaded graph (the campaign and each adventure). */
 export const ALL_GRAPHS = '*';
@@ -101,9 +111,37 @@ export function asEventTrackerTab(raw: string | undefined): EventTrackerTab {
     return EVENT_TRACKER_TABS.find((tab) => tab === raw) ?? 'timeline';
 }
 
-/** Tailwind class for a state badge. */
+/** Tailwind class for a state badge: a nuance attitude takes its band's colour (#755). */
 export function stateToneClass(state: string): string {
-    return STATE_TONE_CLASSES[state] ?? DEFAULT_TONE_CLASS;
+    const toned = isAttitude(state) ? attitudeBand(state) : state;
+    return STATE_TONE_CLASSES[toned] ?? DEFAULT_TONE_CLASS;
+}
+
+/** A vocabulary value's label: the langpack key under `prefix` when `known`, else the raw text (#755). */
+function vocabularyLabel(value: string, known: boolean, prefix: string): VocabularyLabelView {
+    return known ? { key: `${prefix}.${vocabularyKeySegment(value)}`, raw: value, unknown: false } : { key: null, raw: value, unknown: true };
+}
+
+/** An attitude's label (#755). */
+function attitudeLabel(value: string): VocabularyLabelView {
+    return vocabularyLabel(value, isAttitude(value), 'WH40K.EventTracker.Attitude');
+}
+
+/** The groups a player character's attitude select offers: the baseline scale, then each band's nuances (#755). */
+function attitudeOptionGroups(selected: string): AttitudeOptionGroupView[] {
+    const option = (value: string): AttitudeOptionView => ({
+        value,
+        labelKey: `WH40K.EventTracker.Attitude.${vocabularyKeySegment(value)}`,
+        selected: value === selected,
+    });
+    return [
+        { labelKey: 'WH40K.EventTracker.AttitudeBand.Baseline', options: BASELINE_ATTITUDES.map(option) },
+        ...(Object.entries(NUANCE_ATTITUDES) as Array<[string, readonly string[]]>).map(([band, members]) => ({
+            labelKey: `WH40K.EventTracker.AttitudeBand.${vocabularyKeySegment(band)}`,
+            options: members.map(option),
+        })),
+        { labelKey: 'WH40K.EventTracker.AttitudeBand.Other', options: [option(MISSING_ATTITUDE)] },
+    ];
 }
 
 /** Tailwind indent class for a requirement-tree depth (deep trees share the deepest indent). */
@@ -174,13 +212,34 @@ export interface EventGroupView {
     rows: EventRowView[];
 }
 
+/**
+ * A vocabulary value as the card prints it (#755): its langpack key when it is in the
+ * vocabulary, else the stored text as-is, flagged so the card styles it as a warning.
+ */
+interface VocabularyLabelView {
+    key: string | null;
+    raw: string;
+    unknown: boolean;
+}
+
 interface RelationshipView {
     target: JournalLinkView;
-    type: string;
-    state: string;
+    type: VocabularyLabelView;
+    state: VocabularyLabelView;
     toneClass: string;
     triggerName: string | null;
     summary: string;
+}
+
+interface AttitudeOptionView {
+    value: string;
+    labelKey: string;
+    selected: boolean;
+}
+
+interface AttitudeOptionGroupView {
+    labelKey: string;
+    options: AttitudeOptionView[];
 }
 
 interface PcAttitudeView {
@@ -188,16 +247,20 @@ interface PcAttitudeView {
     pcName: string;
     value: string;
     inputId: string;
+    /** The attitude vocabulary, grouped by band, with the stored value selected. */
+    groups: AttitudeOptionGroupView[];
+    /** A stored value outside the vocabulary (free text from before #755), kept selectable and shown as a warning. */
+    unknownValue: string | null;
 }
 
 interface NpcCardView {
     name: JournalLinkView;
     npcName: string;
-    attitude: string | null;
+    attitude: VocabularyLabelView | null;
     toneClass: string;
     note: string;
     triggerName: string | null;
-    next: { attitude: string; triggerName: string } | null;
+    next: { attitude: VocabularyLabelView; triggerName: string } | null;
     relationships: RelationshipView[];
     pcs: PcAttitudeView[];
 }
@@ -452,27 +515,32 @@ function npcCards(ctx: Context): NpcCardView[] {
             return {
                 name: ctx.link('character', label(name), data.link),
                 npcName: name,
-                attitude: active?.attitude ?? null,
+                attitude: active === undefined ? null : attitudeLabel(active.attitude),
                 toneClass: stateToneClass(active?.attitude ?? ''),
                 note: active?.note ?? '',
                 triggerName: triggerName(active?.trigger),
-                next: next === undefined ? null : { attitude: next.attitude, triggerName: eventName(graph, next.trigger) },
+                next: next === undefined ? null : { attitude: attitudeLabel(next.attitude), triggerName: eventName(graph, next.trigger) },
                 relationships: (lookup(computed, name)?.relationships ?? []).map(
                     (relationship): RelationshipView => ({
                         target: ctx.link('character', relationship.target, relationship.targetLink),
-                        type: relationship.type,
-                        state: relationship.currentState,
+                        type: vocabularyLabel(relationship.type, isRelationshipType(relationship.type), 'WH40K.EventTracker.RelationshipType'),
+                        state: vocabularyLabel(relationship.currentState, isRelationshipState(relationship.currentState), 'WH40K.EventTracker.RelationshipState'),
                         toneClass: stateToneClass(relationship.currentState),
                         triggerName: triggerName(relationship.trigger),
                         summary: relationship.summary ?? '',
                     }),
                 ),
-                pcs: pcNames.map((pc, pcIndex) => ({
-                    pc: ctx.link('character', pc),
-                    pcName: pc,
-                    value: attitudes[pc] ?? '',
-                    inputId: `wh40k-evt-attitude-${npcIndex}-${pcIndex}`,
-                })),
+                pcs: pcNames.map((pc, pcIndex) => {
+                    const value = attitudes[pc] ?? '';
+                    return {
+                        pc: ctx.link('character', pc),
+                        pcName: pc,
+                        value,
+                        inputId: `wh40k-evt-attitude-${npcIndex}-${pcIndex}`,
+                        groups: attitudeOptionGroups(value),
+                        unknownValue: value === '' || isAttitude(value) ? null : value,
+                    };
+                }),
             };
         });
 }

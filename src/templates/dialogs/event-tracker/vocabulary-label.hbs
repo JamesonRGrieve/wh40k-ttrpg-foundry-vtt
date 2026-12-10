@@ -1,0 +1,3 @@
+{{!-- A vocabulary value (#755): its langpack label, or, outside the vocabulary, the stored text marked as a warning.
+     Context: label = { key: string | null, raw: string, unknown: boolean } --}}
+{{#if label.key}}{{localize label.key}}{{else}}<span class="tw-text-[#c66]" data-tooltip="{{localize "WH40K.EventTracker.AttitudeUnknown"}}" data-unknown-vocabulary>{{label.raw}}</span>{{/if}}
