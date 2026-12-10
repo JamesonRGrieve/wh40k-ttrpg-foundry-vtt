@@ -396,7 +396,7 @@ async function rollCriticalDuration(duration: CriticalConditionDuration): Promis
  * for GM adjudication. Returns a {@link CriticalSideEffectReport} for the card.
  */
 /** One queue per actor: two crit applies to one actor run in turn (#789). */
-const CRIT_APPLY_QUEUES = new Map<string, Promise<unknown>>();
+const CRIT_APPLY_QUEUES = new Map<string, Promise<void>>();
 
 /**
  * Apply a critical result's conditions and side effects to `actor`. Two applies to the same
@@ -404,8 +404,10 @@ const CRIT_APPLY_QUEUES = new Map<string, Promise<unknown>>();
  * creates the missing conditions, so two applies in flight would both pass the read and the
  * actor would gain each condition twice (#789: a double click gave two Prone and two Bleeding).
  */
-export function applyCriticalDamageConditions(actor: WH40KBaseActorDocument, record: CriticalDamageRecord): Promise<CriticalSideEffectReport> {
-    return serializedBy(CRIT_APPLY_QUEUES, actor.uuid, () => applyCriticalDamageConditionsNow(actor, record));
+export async function applyCriticalDamageConditions(actor: WH40KBaseActorDocument, record: CriticalDamageRecord): Promise<CriticalSideEffectReport> {
+    const key = actor.uuid;
+    if (key === null) return applyCriticalDamageConditionsNow(actor, record);
+    return serializedBy(CRIT_APPLY_QUEUES, key, async () => applyCriticalDamageConditionsNow(actor, record));
 }
 
 async function applyCriticalDamageConditionsNow(actor: WH40KBaseActorDocument, record: CriticalDamageRecord): Promise<CriticalSideEffectReport> {

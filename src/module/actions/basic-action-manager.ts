@@ -39,8 +39,8 @@ import { uuid, postChatCard, emitChatFromTemplate, rerenderActionDataInChat, rol
 import { stampVehicleRows } from '../rolls/vehicle-card-rows.ts';
 import { lookupVehicleCritical } from '../rolls/vehicle-critical-tables.ts';
 import { crewTargetOf, parseVehicleStrike, resolveAboardVehicle, vehicleFuryResults, vehicleTargetProfileOnCanvas } from '../rolls/vehicle-strike.ts';
-import { type AreaTargetResult, areaAvoidanceComponents, areaHitResult, avoidanceResult } from '../rules/area-template.ts';
 import { APPLIED_HITS_FLAG, appliedHitKey, parseHitIndex, readAppliedHits } from '../rules/applied-hits.ts';
+import { type AreaTargetResult, areaAvoidanceComponents, areaHitResult, avoidanceResult } from '../rules/area-template.ts';
 import { assassinsStrikeTest } from '../rules/assassins-strike.ts';
 import { isBurstAction } from '../rules/auto-fire.ts';
 import { DAMAGE_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter } from '../rules/card-undo.ts';
@@ -1135,7 +1135,7 @@ export class BasicActionManager {
                 window: { title: t('WH40K.Chat.AssignDamage.ReapplyTitle') },
                 content: `<p>${foundry.utils.escapeHTML(t('WH40K.Chat.AssignDamage.ReapplyContent'))}</p>`,
             });
-            if (again !== true) return;
+            if (!again) return;
         }
 
         const targetUuid = div.dataset['targetUuid'];

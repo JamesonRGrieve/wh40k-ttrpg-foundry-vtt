@@ -524,7 +524,11 @@ function npcCards(ctx: Context): NpcCardView[] {
                     (relationship): RelationshipView => ({
                         target: ctx.link('character', relationship.target, relationship.targetLink),
                         type: vocabularyLabel(relationship.type, isRelationshipType(relationship.type), 'WH40K.EventTracker.RelationshipType'),
-                        state: vocabularyLabel(relationship.currentState, isRelationshipState(relationship.currentState), 'WH40K.EventTracker.RelationshipState'),
+                        state: vocabularyLabel(
+                            relationship.currentState,
+                            isRelationshipState(relationship.currentState),
+                            'WH40K.EventTracker.RelationshipState',
+                        ),
                         toneClass: stateToneClass(relationship.currentState),
                         triggerName: triggerName(relationship.trigger),
                         summary: relationship.summary ?? '',

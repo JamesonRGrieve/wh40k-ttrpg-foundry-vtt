@@ -20,22 +20,22 @@ function buttons(root: HTMLElement): HTMLButtonElement[] {
 /** The slice of a ChatMessage the recorder reads and writes. */
 interface MessageStub {
     id: string;
-    flags: Record<string, unknown>;
-    canUserModify: (user: unknown, action: string) => boolean;
-    getFlag: (scope: string, key: string) => unknown;
-    setFlag: (scope: string, key: string, value: unknown) => Promise<unknown>;
+    flags: Partial<Record<string, number[]>>;
+    canUserModify: (user: { name: string }, action: string) => boolean;
+    getFlag: (scope: string, key: string) => number[] | undefined;
+    setFlag: (scope: string, key: string, value: number[]) => Promise<void>;
 }
 
 function message(canModify: boolean, applied?: number[]): MessageStub {
-    const flags: Record<string, unknown> = applied === undefined ? {} : { appliedHits: applied };
+    const flags: Partial<Record<string, number[]>> = applied === undefined ? {} : { appliedHits: applied };
     return {
         id: 'msg1',
         flags,
         canUserModify: () => canModify,
         getFlag: (_scope, key) => flags[key],
-        setFlag: vi.fn((_scope: string, key: string, value: unknown) => {
+        setFlag: vi.fn(async (_scope: string, key: string, value: number[]) => {
             flags[key] = value;
-            return Promise.resolve(undefined);
+            return Promise.resolve();
         }),
     };
 }
@@ -53,20 +53,16 @@ describe('markAppliedHits (#789)', () => {
     it("disables and relabels a player's applied hits, and leaves the rest alone", () => {
         const root = card(3);
         markAppliedHits(root, [1], false);
-        const [first, second, third] = buttons(root);
-        expect(second?.disabled).toBe(true);
-        expect(second?.dataset['applied']).toBe('');
-        expect(second?.textContent).toContain('WH40K.Chat.AssignDamage.HitApplied');
-        expect(first?.disabled).toBe(false);
-        expect(third?.hasAttribute('data-applied')).toBe(false);
+        const all = buttons(root);
+        expect(all.map((button) => button.disabled)).toEqual([false, true, false]);
+        expect(all.map((button) => button.hasAttribute('data-applied'))).toEqual([false, true, false]);
+        expect(all.map((button) => button.textContent.includes('WH40K.Chat.AssignDamage.HitApplied'))).toEqual([false, true, false]);
     });
 
     it('keeps an applied hit pressable for the GM, who is asked before applying it again', () => {
         const root = card(1);
         markAppliedHits(root, [0], true);
-        const [only] = buttons(root);
-        expect(only?.disabled).toBe(false);
-        expect(only?.dataset['applied']).toBe('');
+        expect(buttons(root).map((button) => [button.disabled, button.hasAttribute('data-applied')])).toEqual([[false, true]]);
     });
 
     it('changes nothing when no hit is applied', () => {

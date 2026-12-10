@@ -10,29 +10,29 @@
 
 /** The baseline attitude scale, friendliest first. */
 export const BASELINE_ATTITUDES = ['friendly', 'helpful', 'cautious-neutral', 'neutral', 'wary', 'hostile', 'enraged'] as const;
-export type BaselineAttitude = (typeof BASELINE_ATTITUDES)[number];
+type BaselineAttitude = (typeof BASELINE_ATTITUDES)[number];
 
 /** Nuance attitudes, by the baseline band each one shades. */
 export const NUANCE_ATTITUDES = {
-    helpful: ['warm', 'cooperative', 'professional', 'confiding', 'candid', 'open', 'grateful', 'trusting', 'peaceful'],
+    'helpful': ['warm', 'cooperative', 'professional', 'confiding', 'candid', 'open', 'grateful', 'trusting', 'peaceful'],
     'cautious-neutral': ['guarded', 'cautious', 'reserved', 'observant', 'curious', 'hidden', 'briefed', 'controlled'],
-    wary: ['evasive', 'obstructive', 'defensive', 'desperate', 'cornered', 'disrupted', 'anxious', 'distressed', 'breaking', 'dismissed'],
+    'wary': ['evasive', 'obstructive', 'defensive', 'desperate', 'cornered', 'disrupted', 'anxious', 'distressed', 'breaking', 'dismissed'],
 } as const satisfies Partial<Record<BaselineAttitude, readonly string[]>>;
 type NuanceBand = keyof typeof NUANCE_ATTITUDES;
-export type NuanceAttitude = (typeof NUANCE_ATTITUDES)[NuanceBand][number];
+type NuanceAttitude = (typeof NUANCE_ATTITUDES)[NuanceBand][number];
 
 /** A placeholder while an NPC has not been found yet: not an attitude, but a permitted state. */
 export const MISSING_ATTITUDE = 'missing';
 
-export type Attitude = BaselineAttitude | NuanceAttitude | typeof MISSING_ATTITUDE;
+type Attitude = BaselineAttitude | NuanceAttitude | typeof MISSING_ATTITUDE;
 
 /** A relationship's state, and the state an influence moves it to. */
 export const RELATIONSHIP_STATES = ['ally', 'friendly', 'neutral', 'wary', 'rival', 'enemy'] as const;
-export type RelationshipState = (typeof RELATIONSHIP_STATES)[number];
+type RelationshipState = (typeof RELATIONSHIP_STATES)[number];
 
 /** A relationship's type. */
 export const RELATIONSHIP_TYPES = ['mentor', 'ally', 'rival', 'enemy', 'family', 'lover', 'subordinate', 'superior', 'acquaintance', 'contagii-bond'] as const;
-export type RelationshipType = (typeof RELATIONSHIP_TYPES)[number];
+type RelationshipType = (typeof RELATIONSHIP_TYPES)[number];
 
 const NUANCE_BAND: ReadonlyMap<string, NuanceBand> = new Map(
     (Object.entries(NUANCE_ATTITUDES) as Array<[NuanceBand, readonly string[]]>).flatMap(([band, members]) => members.map((member) => [member, band] as const)),

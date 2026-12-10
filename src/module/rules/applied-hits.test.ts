@@ -29,11 +29,13 @@ describe('applied hits (#789)', () => {
 
 describe('serializedBy', () => {
     it("runs a key's tasks one after another, never interleaved", async () => {
-        const queues = new Map<string, Promise<unknown>>();
+        const queues = new Map<string, Promise<void>>();
         const log: string[] = [];
         const task = (name: string, wait: number) => async (): Promise<string> => {
             log.push(`${name} start`);
-            await new Promise((resolve) => setTimeout(resolve, wait));
+            await new Promise<void>((resolve) => {
+                setTimeout(resolve, wait);
+            });
             log.push(`${name} end`);
             return name;
         };
@@ -43,23 +45,27 @@ describe('serializedBy', () => {
     });
 
     it('keeps the queue going after a task fails, and empties it once settled', async () => {
-        const queues = new Map<string, Promise<unknown>>();
-        const failed = serializedBy(queues, 'actor', () => Promise.reject(new Error('boom')));
-        const next = serializedBy(queues, 'actor', () => Promise.resolve('ok'));
+        const queues = new Map<string, Promise<void>>();
+        const failed = serializedBy(queues, 'actor', async () => Promise.reject(new Error('boom')));
+        const next = serializedBy(queues, 'actor', async () => Promise.resolve('ok'));
         await expect(failed).rejects.toThrow('boom');
         await expect(next).resolves.toBe('ok');
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await new Promise<void>((resolve) => {
+            setTimeout(resolve, 0);
+        });
         expect(queues.size).toBe(0);
     });
 
     it('does not hold one key up for another', async () => {
-        const queues = new Map<string, Promise<unknown>>();
+        const queues = new Map<string, Promise<void>>();
         const order: string[] = [];
         const slow = serializedBy(queues, 'a', async () => {
-            await new Promise((resolve) => setTimeout(resolve, 20));
+            await new Promise<void>((resolve) => {
+                setTimeout(resolve, 20);
+            });
             order.push('a');
         });
-        const fast = serializedBy(queues, 'b', () => {
+        const fast = serializedBy(queues, 'b', async () => {
             order.push('b');
             return Promise.resolve();
         });

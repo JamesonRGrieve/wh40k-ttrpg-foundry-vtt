@@ -5,11 +5,13 @@
  * nothing on the actor itself changed, so Foundry would not re-prepare it.
  */
 
+import { hooksOn } from '../utils/hooks-on.ts';
+
 /** The slice of an actor this pass reads and refreshes. */
 export interface RefreshableActor {
-    system: { fatigue?: { value: number } };
-    reset(): void;
-    sheet?: { rendered: boolean; render(): unknown } | null;
+    system: { fatigue?: { value: number } | undefined };
+    reset: () => void;
+    sheet?: { rendered: boolean; render: () => Promise<object> } | null;
 }
 
 /** The actors a time switch affects: those carrying any fatigue, each once. */
@@ -24,8 +26,10 @@ export function fatiguedActors(actors: Iterable<RefreshableActor | null | undefi
 
 /** Re-prepare each fatigued actor (world and unlinked token actors) and redraw its open sheet. */
 function refreshFatiguedActors(): void {
+    // eslint-disable-next-line no-restricted-syntax -- boundary: game.actors.contents is typed loosely by fvtt-types; narrowed to the surface this pass touches
     const world = game.actors.contents as unknown as RefreshableActor[];
-    const tokens = (canvas?.tokens?.placeables ?? []).map((token) => token.actor as unknown as RefreshableActor | null);
+    // eslint-disable-next-line no-restricted-syntax -- boundary: canvas.tokens.placeables is the framework token layer; each placeable's `.actor` is its synthetic (unlinked) or world actor
+    const tokens = (canvas.tokens?.placeables ?? []).map((token) => token.actor as unknown as RefreshableActor | null);
     for (const actor of fatiguedActors([...world, ...tokens])) {
         actor.reset();
         if (actor.sheet?.rendered === true) void actor.sheet.render();
@@ -34,9 +38,9 @@ function refreshFatiguedActors(): void {
 
 /** Refresh on combat start, combat end, and a change of which combat is active. */
 export function registerStructuredTimeRefresh(): void {
-    Hooks.on('combatStart', refreshFatiguedActors);
-    Hooks.on('deleteCombat', refreshFatiguedActors);
-    Hooks.on('updateCombat', (_combat: Combat, changed: { active?: boolean; round?: number }) => {
+    hooksOn('combatStart', refreshFatiguedActors);
+    hooksOn('deleteCombat', refreshFatiguedActors);
+    hooksOn('updateCombat', (_combat: Combat, changed: { active?: boolean | undefined; round?: number | null | undefined }) => {
         if ('active' in changed || changed.round === 0) refreshFatiguedActors();
     });
 }

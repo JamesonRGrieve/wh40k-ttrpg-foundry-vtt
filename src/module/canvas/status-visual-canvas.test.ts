@@ -15,10 +15,10 @@ describe('starPoints (#775: the Stunned visual draws stars, not plus signs)', ()
 
     it('is a five-pointed star: ten vertices alternating tip and notch', () => {
         expect(points).toHaveLength(10);
-        radii.forEach((r, i) => {
-            if (i % 2 === 0) expect(r).toBeCloseTo(size);
-            else expect(r).toBeLessThan(size * 0.6);
-        });
+        const tips = radii.filter((_r, i) => i % 2 === 0);
+        const notches = radii.filter((_r, i) => i % 2 === 1);
+        for (const r of tips) expect(r).toBeCloseTo(size);
+        expect(Math.max(...notches)).toBeLessThan(size * 0.6);
     });
 
     it('points its first tip straight up', () => {
@@ -30,7 +30,7 @@ describe('starPoints (#775: the Stunned visual draws stars, not plus signs)', ()
     it('spaces the five tips evenly around the centre', () => {
         const tipAngles = points.filter((_p, i) => i % 2 === 0).map(([x, y]) => Math.atan2(y - 40, x - 50));
         for (let i = 1; i < tipAngles.length; i++) {
-            const step = (((tipAngles[i] ?? 0) - (tipAngles[i - 1] ?? 0)) + 2 * Math.PI) % (2 * Math.PI);
+            const step = ((tipAngles[i] ?? 0) - (tipAngles[i - 1] ?? 0) + 2 * Math.PI) % (2 * Math.PI);
             expect(step).toBeCloseTo((2 * Math.PI) / 5);
         }
     });

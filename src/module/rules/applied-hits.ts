@@ -8,10 +8,16 @@
 /** The chat-message flag (under the system scope) holding the applied hit indexes. */
 export const APPLIED_HITS_FLAG = 'appliedHits';
 
+/** Whether a stored entry is a hit index: a non-negative integer. */
+function isHitIndex(value: unknown): value is number {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
 /** The applied hit indexes stored on a message: a sorted list of distinct non-negative integers. */
+// eslint-disable-next-line no-restricted-syntax -- boundary: ChatMessage.getFlag returns unknown; narrowed by Array.isArray and isHitIndex below
 export function readAppliedHits(raw: unknown): number[] {
     if (!Array.isArray(raw)) return [];
-    const indexes = raw.filter((value): value is number => Number.isInteger(value) && value >= 0);
+    const indexes = raw.filter(isHitIndex);
     return [...new Set(indexes)].sort((a, b) => a - b);
 }
 
@@ -37,7 +43,7 @@ export function appliedHitKey(messageId: string, index: number): string {
  * same actor never interleave (the critical-condition dedupe reads the actor's effects, then
  * creates the missing ones; two applies in flight would both pass the read).
  */
-export function serializedBy<T>(queues: Map<string, Promise<unknown>>, key: string, task: () => Promise<T>): Promise<T> {
+export async function serializedBy<T>(queues: Map<string, Promise<void>>, key: string, task: () => Promise<T>): Promise<T> {
     const previous = queues.get(key) ?? Promise.resolve();
     const run = previous.then(task, task);
     const settled = run.then(

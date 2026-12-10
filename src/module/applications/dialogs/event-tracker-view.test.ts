@@ -220,7 +220,9 @@ describe('buildEventTrackerView — relations', () => {
     });
 
     it('offers the attitude vocabulary as a select, with the stored value selected (#755)', () => {
-        const ibnad = buildEventTrackerView(input({ activeTab: 'relations' })).npcs.at(1)?.pcs.at(1);
+        const ibnad = buildEventTrackerView(input({ activeTab: 'relations' }))
+            .npcs.at(1)
+            ?.pcs.at(1);
         const options = ibnad?.groups.flatMap((group) => group.options) ?? [];
         expect(ibnad?.groups.at(0)?.labelKey).toBe('WH40K.EventTracker.AttitudeBand.Baseline');
         expect(options.find((option) => option.selected)).toEqual({ value: 'trusting', labelKey: 'WH40K.EventTracker.Attitude.Trusting', selected: true });
@@ -237,14 +239,13 @@ describe('buildEventTrackerView — relations', () => {
 
     it('prints no raw vocabulary slug: every known attitude, state and type has a langpack key (#755)', () => {
         const view = buildEventTrackerView(input({ activeTab: 'relations' }));
-        for (const npc of view.npcs) {
-            if (npc.attitude !== null) expect(npc.attitude.key).not.toBeNull();
-            if (npc.next !== null) expect(npc.next.attitude.key).not.toBeNull();
-            for (const relationship of npc.relationships) {
-                expect(relationship.type.key).not.toBeNull();
-                expect(relationship.state.key).not.toBeNull();
-            }
-        }
+        const labels = view.npcs.flatMap((npc) => [
+            ...(npc.attitude === null ? [] : [npc.attitude]),
+            ...(npc.next === null ? [] : [npc.next.attitude]),
+            ...npc.relationships.flatMap((relationship) => [relationship.type, relationship.state]),
+        ]);
+        expect(labels.length).toBeGreaterThan(0);
+        expect(labels.filter((label) => label.key === null)).toEqual([]);
     });
 
     it('is empty without character data', () => {

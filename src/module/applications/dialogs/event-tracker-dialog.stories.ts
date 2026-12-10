@@ -234,7 +234,9 @@ export const Interactions: Story = {
         await expect(gus?.tagName).toBe('SELECT');
         await expect(gus?.value).toBe('');
         await expect(gus?.selectedOptions[0]?.textContent.trim()).toBe('Not Met');
-        await expect([...(gus?.options ?? [])].some((option) => option.value === 'cautious-neutral' && option.textContent.trim() === 'Cautious-neutral')).toBe(true);
+        await expect([...(gus?.options ?? [])].some((option) => option.value === 'cautious-neutral' && option.textContent.trim() === 'Cautious-neutral')).toBe(
+            true,
+        );
         if (gus === null) return;
         gus.value = 'wary';
         gus.dispatchEvent(new Event('change', { bubbles: true }));
@@ -314,7 +316,11 @@ export const Relations: Story = {
         await expect(canvasElement.querySelector<HTMLSelectElement>('[data-wh40k-hook="evt-pc-attitude"][data-pc="Ibnad"]')?.value).toBe('trusting');
         // #755: the player rows share one grid, so every select starts at the same left edge.
         const selects = [...canvasElement.querySelectorAll<HTMLSelectElement>('[data-wh40k-hook="evt-pc-attitude"]')];
-        const lefts = new Set(selects.filter((select) => select.closest('[data-wh40k-hook="evt-npc-card"]') === card).map((select) => Math.round(select.getBoundingClientRect().left)));
+        const lefts = new Set(
+            selects
+                .filter((select) => select.closest('[data-wh40k-hook="evt-npc-card"]') === card)
+                .map((select) => Math.round(select.getBoundingClientRect().left)),
+        );
         await expect(lefts.size).toBe(1);
     },
 };
