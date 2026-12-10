@@ -104,6 +104,24 @@ export function getFlatFatiguePenalty(fatigueLevel: number, def: FatigueModelDef
     return nonNegInt(fatigueLevel) >= 1 ? def.flatPenalty : 0;
 }
 
+/**
+ * Halving-model time split (#772). A fatigued characteristic counts as half its
+ * value only in structured time; in narrative time it keeps its value and any
+ * task testing it takes twice as long instead.
+ *   halving + combat running  → halve the characteristic;
+ *   halving + narrative time  → no halving, the task is slowed;
+ *   any other model           → neither (its penalty is a roll modifier).
+ */
+export function fatigueTimeEffect(
+    def: FatigueModelDef,
+    characteristicBonus: number,
+    fatigueLevel: number,
+    structuredTime: boolean,
+): 'halved' | 'slowed' | 'none' {
+    if (def.model !== 'halving' || !isCharacteristicHalvedByFatigue(characteristicBonus, fatigueLevel)) return 'none';
+    return structuredTime ? 'halved' : 'slowed';
+}
+
 export interface HalvedCharacteristic {
     effectiveValue: number;
     effectiveBonus: number;

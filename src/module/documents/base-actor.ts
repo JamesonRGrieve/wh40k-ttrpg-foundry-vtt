@@ -20,7 +20,7 @@ import { clampDisposition, type DispositionState } from '../rules/disposition.ts
 import { ARMED_TEST_HOOKS_FLAG, endBearerTurnForArmedHooks, readArmedTestHooks } from '../rules/dynamic-modifiers.ts';
 import { ENCOUNTER_GRANT_FLAG } from '../rules/fanatic.ts';
 import { fateBreakdownRows } from '../rules/fate.ts';
-import { getFatigueAfterRest, isFatigueDeath, isFatigueUnconscious } from '../rules/fatigue.ts';
+import { fatigueTimeEffect, getFatigueAfterRest, isFatigueDeath, isFatigueUnconscious } from '../rules/fatigue.ts';
 import { clampFearRating, getFearTestPenalty } from '../rules/fear.ts';
 import { COMRADE_ORDER_BUCKET } from '../rules/ow-orders.ts';
 import { resolveEscapePinningTest, resolvePinningTest } from '../rules/pinning.ts';
@@ -37,6 +37,7 @@ import {
     ZERO_GRAVITY_TEST_FLAG,
     zeroGravityTestRolledThisTurn,
 } from '../rules/scene-environment.ts';
+import { isStructuredTime } from '../rules/structured-time.ts';
 import {
     type DesiredSubtletyAdjusterEffect,
     desiredSubtletyAdjusterEffects,
@@ -321,6 +322,19 @@ export class WH40KBaseActor extends Actor {
             toughnessBonus: sys.characteristics?.toughness?.effectiveBonus ?? 0,
             willpowerBonus: sys.characteristics?.willpower?.effectiveBonus ?? 0,
         };
+    }
+
+    /**
+     * Whether fatigue slows a task testing this characteristic (#772): under the
+     * halving model, in narrative time, a fatigued characteristic keeps its value
+     * but the task takes twice as long. False in structured time (the value is
+     * halved instead) and on the flat / condition models.
+     */
+    isTaskSlowedByFatigue(characteristicKey: string): boolean {
+        const state = this.#fatigueState();
+        const characteristic = characteristicKey === '' ? undefined : this.getCharacteristicFuzzy(characteristicKey);
+        if (state === null || characteristic === undefined) return false;
+        return fatigueTimeEffect(state.def, characteristic.bonus, state.level, isStructuredTime()) === 'slowed';
     }
 
     /**

@@ -3,6 +3,7 @@ import { readRepoFile } from '../testing/repo-file.ts';
 import {
     deriveFatigueTrack,
     FATIGUE_MODES,
+    fatigueTimeEffect,
     getFatigueAfterRest,
     getFatigueAfterWaking,
     getFatigueConditionModifier,
@@ -263,5 +264,23 @@ describe('fatigue automation wiring (#431)', () => {
         expect(hooks).toContain('recoverFatigueOverTime');
         // One GM writes, so a second GM's client never recovers the same fatigue twice.
         expect(hooks).toContain('const isActiveGm = isWorldWriter();');
+    });
+});
+
+describe('fatigueTimeEffect (#772) — halving in structured time, slower tasks in narrative time', () => {
+    it('halves a fatigued characteristic only while a combat runs', () => {
+        expect(fatigueTimeEffect(HALVING, 3, 4, true)).toBe('halved');
+        expect(fatigueTimeEffect(HALVING, 3, 4, false)).toBe('slowed');
+    });
+
+    it('leaves an unfatigued characteristic alone in either time', () => {
+        expect(fatigueTimeEffect(HALVING, 4, 4, true)).toBe('none');
+        expect(fatigueTimeEffect(HALVING, 4, 4, false)).toBe('none');
+        expect(fatigueTimeEffect(HALVING, 3, 0, false)).toBe('none');
+    });
+
+    it('does nothing under the flat and condition models, whose penalty is a roll modifier', () => {
+        expect(fatigueTimeEffect(FLAT, 1, 4, false)).toBe('none');
+        expect(fatigueTimeEffect(CONDITION, 1, 4, true)).toBe('none');
     });
 });

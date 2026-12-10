@@ -288,6 +288,11 @@ export class RollData {
     /** Card line for a keep-mode roll ("Advantage: rolled 34 and 71, kept 34"); '' for a normal roll. */
     keepModeNote: string = '';
     /**
+     * True when fatigue slows this task instead of halving its characteristic
+     * (#772: halving model, narrative time). The card notes it takes twice as long.
+     */
+    fatigueSlowed: boolean = false;
+    /**
      * True when this attack's target bears a `helplessTarget` condition: the hit
      * was automatic and damage is rolled twice and added. Set at resolution
      * by `ActionData.applyConditionOutcomeRules`, read by the damage roll.
@@ -515,7 +520,22 @@ export class RollData {
         this.rawModifierTotal = raw;
         this.modifierCapFired = capFired;
         this.buildModifierSources();
+        this.fatigueSlowed = this.sourceActor?.isTaskSlowedByFatigue(this.testedCharacteristicKey()) === true;
         return Promise.resolve();
+    }
+
+    /**
+     * The characteristic this test calls on (#772): a weapon attack's base
+     * characteristic, a characteristic test's own key, or a skill's governing
+     * characteristic. '' when none is known.
+     */
+    testedCharacteristicKey(): string {
+        if (this.baseCharacteristicKey !== '') return this.baseCharacteristicKey;
+        if (this.type === 'Characteristic') return this.rollKey;
+        if (this.type !== 'Skill' || this.sourceActor === null) return '';
+        // eslint-disable-next-line no-restricted-syntax -- boundary: the actor's skill map is a per-line union; only the governing characteristic is read
+        const skills = this.sourceActor.system.skills as Partial<Record<string, { characteristic?: string }>>;
+        return skills[this.rollKey]?.characteristic ?? '';
     }
 
     /**

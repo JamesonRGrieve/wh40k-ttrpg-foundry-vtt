@@ -9,6 +9,7 @@
     gameSystem=../gameSystem}}
             {{!-- Modifiers Breakdown --}}
             {{> systems/wh40k-rpg/templates/chat/partial/modifier-breakdown.hbs baseTarget=baseTarget baseLabel=baseLabel activeModifiers=activeModifiers modifierSources=modifierSources modifiedTarget=modifiedTarget modifierCapFired=modifierCapFired rawModifierTotal=rawModifierTotal modifierTotal=modifierTotal}}
+            {{> systems/wh40k-rpg/templates/chat/partial/fatigue-time-note.hbs slowed=fatigueSlowed}}
 
             {{!-- Target-only display (no roll entered) --}}
             {{#if isTargetOnly}}

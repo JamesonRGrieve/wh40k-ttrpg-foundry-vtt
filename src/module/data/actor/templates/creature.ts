@@ -16,6 +16,7 @@ import {
     environmentMovementRates,
     type SceneEnvironment,
 } from '../../../rules/scene-environment.ts';
+import { isStructuredTime } from '../../../rules/structured-time.ts';
 import { computeArmour } from '../../../utils/armour-calculator.ts';
 import { computeEncumbrance } from '../../../utils/encumbrance-calculator.ts';
 import { coerceInt } from '../../fields/coerce.ts';
@@ -1264,12 +1265,14 @@ export default class CreatureTemplate extends CommonTemplate {
         // Collect origin path modifier sources for tooltip transparency
         this._registerOriginPathModifierSources();
 
-        // Fatigue halving (#114): under the halving model (DH1/DH2) a fatigued
-        // characteristic (natural bonus < fatigue level) counts as half its value.
-        // Resolve the active model + level once; 0 disables halving for the flat /
-        // condition models (their effect is a roll-time modifier, not a stat change).
+        // Fatigue halving (#114): under the halving model a fatigued characteristic
+        // (natural bonus < fatigue level) counts as half its value — in structured
+        // time only (#772). In narrative time it keeps its value and the roll card
+        // notes that the task takes twice as long. Resolve the active model + level
+        // once; 0 disables halving for the flat / condition models (their effect is a
+        // roll-time modifier, not a stat change) and outside a running combat.
         const fatigueDef = this._resolveFatigueModel();
-        const fatigueLevel = fatigueDef.model === 'halving' ? Math.max(0, Math.trunc(this.fatigue.value)) : 0;
+        const fatigueLevel = fatigueDef.model === 'halving' && isStructuredTime() ? Math.max(0, Math.trunc(this.fatigue.value)) : 0;
 
         for (const [name, char] of Object.entries(this.characteristics)) {
             const originPathMod = this._getOriginPathCharacteristicModifier(name);

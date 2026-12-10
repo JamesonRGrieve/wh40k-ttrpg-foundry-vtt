@@ -10,6 +10,7 @@ import { performAuspexScan } from './actions/auspex-scan.ts';
 import { DHBasicActionManager } from './actions/basic-action-manager.ts';
 import { DHCombatActionManager } from './actions/combat-action-manager.ts';
 import { clearComradeFearAtCombatEnd } from './actions/ow-comrade-actions.ts';
+import { registerStructuredTimeRefresh } from './actions/structured-time-refresh.ts';
 import { DHTargetedActionManager } from './actions/targeted-action-manager.ts';
 import { ACTOR_SHEETS } from './applications/actor/actor-sheet-registry.ts';
 import * as characterCreation from './applications/character-creation/_module.ts';
@@ -400,6 +401,9 @@ export class HooksManager {
 
         // Per-turn action-economy reset (Full/Half/Free/Reaction) during combat (#264).
         registerActionEconomy();
+
+        // Fatigue halving follows structured time (#772): re-derive fatigued actors as a combat starts or ends.
+        registerStructuredTimeRefresh();
 
         // A Comrade's Fear lasts until the end of combat (OW, #152).
         Hooks.on('deleteCombat', (combat: Combat) => {

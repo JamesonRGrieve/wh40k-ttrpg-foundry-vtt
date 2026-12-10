@@ -57,6 +57,29 @@ export const SimpleSuccess: Story = {
 };
 
 /**
+ * DH2 fatigue in narrative time (#772): the tested characteristic is fatigued, so
+ * it keeps its value and the card says the task takes twice as long.
+ */
+export const SimpleFatigueSlowed: Story = {
+    name: 'Simple Roll / Fatigued in narrative time',
+    render: () => renderSheet(simpleRollChatSrc, mockRollData({ rollData: { name: 'Agility Test', type: 'Characteristic', fatigueSlowed: true } })),
+    play: async ({ canvasElement }) => {
+        const note = canvasElement.querySelector<HTMLElement>('[data-fatigue-slowed]');
+        await expect(note?.textContent.trim()).toBe('Fatigued: this task takes twice as long.');
+        await expect(note?.dataset['tooltip']).toContain('twice the normal time');
+    },
+};
+
+/** The same test in combat: the characteristic is halved instead, so no note (#772). */
+export const SimpleFatigueHalvedNoNote: Story = {
+    name: 'Simple Roll / Fatigued in combat',
+    render: () => renderSheet(simpleRollChatSrc, mockRollData({ rollData: { name: 'Agility Test', type: 'Characteristic', fatigueSlowed: false } })),
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector('[data-fatigue-slowed]')).toBeNull();
+    },
+};
+
+/**
  * A Dodge resolved against a burst (#414): the evasion test's card states what it
  * did to the attack, beside its sourced modifier breakdown and degrees.
  */

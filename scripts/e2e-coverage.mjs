@@ -1776,6 +1776,11 @@ recordDimension('managers-extra.flow', covered['managers-extra.flow'], MANAGERS_
 const EVENT_TRACKER_FLOWS = ['timeline-day-resolve', 'pc-attitude-edit', 'journal-links-spawn-scene', 'vehicle-portrait-journal'];
 recordDimension('event-tracker.flow', covered['event-tracker.flow'], EVENT_TRACKER_FLOWS);
 
+// tests/e2e/fatigue-structured-time.spec.ts — DH2 fatigue halves only in combat;
+// in narrative time the card says the task takes twice as long (#772).
+const FATIGUE_FLOWS = ['structured-time-halving'];
+recordDimension('fatigue.flow', covered['fatigue.flow'], FATIGUE_FLOWS);
+
 // tests/e2e/inquest-tracker.spec.ts — the DH2 Party Overview Inquest panel and
 // the GM tracker's Revelation / Influence cards (#90).
 const INQUEST_FLOWS = ['panel-tracker-revelation-resolution', 'absent-on-dh1'];

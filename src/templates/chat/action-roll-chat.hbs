@@ -68,6 +68,7 @@
 
                 {{#unless ignoreModifiers}}
                     {{> systems/wh40k-rpg/templates/chat/partial/modifier-breakdown.hbs baseTarget=baseTarget baseLabel=baseLabel activeModifiers=activeModifiers modifierSources=modifierSources modifiedTarget=modifiedTarget modifierCapFired=modifierCapFired rawModifierTotal=rawModifierTotal modifierTotal=modifierTotal}}
+                    {{> systems/wh40k-rpg/templates/chat/partial/fatigue-time-note.hbs slowed=fatigueSlowed}}
 
                     {{!-- Audit: tie the d100 result to the final target so the table can
                           see exactly how success/failure was reached. Skipped for
