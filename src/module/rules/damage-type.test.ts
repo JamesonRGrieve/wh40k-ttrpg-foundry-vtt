@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { damageType, damageTypeDropdown, damageTypeNames, normalizeBodyPart, normalizeDamageType } from './damage-type.ts';
+import { damageType, damageTypeDropdown, damageTypeNames, normalizeBodyPart, normalizeDamageType, selectedDamageTypeKey } from './damage-type.ts';
 
 /**
  * Coverage for the pure damage-type / body-part normalisers used by the
@@ -62,5 +62,13 @@ describe('damageType registry', () => {
 
     it('damageTypeDropdown is a name→name map of the registry', () => {
         expect(damageTypeDropdown()).toEqual({ Energy: 'Energy', Explosive: 'Explosive', Impact: 'Impact', Rending: 'Rending' });
+    });
+
+    it("selectedDamageTypeKey picks the dropdown key a hit's lower-case type selects (#810)", () => {
+        const keys = Object.keys(damageTypeDropdown());
+        for (const hitType of ['impact', 'energy', 'rending', 'explosive', 'IMPACT']) expect(keys).toContain(selectedDamageTypeKey(hitType));
+        expect(selectedDamageTypeKey('impact')).toBe('Impact');
+        expect(selectedDamageTypeKey('shock')).toBe('shock');
+        expect(selectedDamageTypeKey(null)).toBe('');
     });
 });

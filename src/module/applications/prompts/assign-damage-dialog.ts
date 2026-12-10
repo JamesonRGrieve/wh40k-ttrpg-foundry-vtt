@@ -3,6 +3,7 @@
  */
 
 import { readVehicleDurability } from '../../rolls/vehicle-strike.ts';
+import { selectedDamageTypeKey } from '../../rules/damage-type.ts';
 import { hitDropdown, vehicleHitDropdown } from '../../rules/hit-locations.ts';
 import BaseRollDialog, { type RollDialogFooterSubmit } from './base-roll-dialog.ts';
 
@@ -51,7 +52,11 @@ export default class AssignDamageDialog extends BaseRollDialog {
         const context = await super._prepareContext(options);
         const actor = this.rollData['actor'];
         const vehicle = typeof actor === 'object' && actor !== null && 'system' in actor ? readVehicleDurability(actor.system) : null;
-        return { ...context, locations: vehicle === null ? hitDropdown() : vehicleHitDropdown(), vehicle };
+        // Preselect the hit's own damage type (#810).
+        const hit = this.rollData['hit'];
+        const hitType = typeof hit === 'object' && hit !== null && 'damageType' in hit && typeof hit.damageType === 'string' ? hit.damageType : null;
+        const selectedDamageType = selectedDamageTypeKey(hitType);
+        return { ...context, locations: vehicle === null ? hitDropdown() : vehicleHitDropdown(), vehicle, selectedDamageType };
     }
 
     /* -------------------------------------------- */

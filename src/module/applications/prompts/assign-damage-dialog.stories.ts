@@ -3,6 +3,7 @@ import { expect, within } from 'storybook/test';
 import templateSrc from '../../../../src/templates/prompt/assign-damage-prompt.hbs?raw';
 import footerSrc from '../../../../src/templates/prompt/roll-dialog-footer.hbs?raw';
 import { renderSheet, renderSheetParts } from '../../../../stories/test-helpers';
+import { damageTypeDropdown, selectedDamageTypeKey } from '../../rules/damage-type.ts';
 
 interface ActorView {
     name: string;
@@ -48,16 +49,17 @@ const LOCATIONS: Record<string, string> = {
     rightLeg: 'Right Leg',
 };
 
-const DAMAGE_TYPES: Record<string, string> = {
-    energy: 'Energy',
-    impact: 'Impact',
-    rending: 'Rending',
-    explosive: 'Explosive',
-};
+/** The dialog's real options, keyed by the canonical names ('Impact'), as the dialog renders them. */
+const DAMAGE_TYPES: Record<string, string> = damageTypeDropdown();
+
+/** The dialog's context: the args plus the select's preselected key, derived as the dialog derives it. */
+function dialogContext(args: Args): Args & { selectedDamageType: string } {
+    return { ...args, selectedDamageType: selectedDamageTypeKey(args.hit.damageType) };
+}
 
 const meta = {
     title: 'Prompts/AssignDamageDialog',
-    render: (args) => renderSheet(templateSrc, { ...args }),
+    render: (args) => renderSheet(templateSrc, dialogContext(args)),
     args: {
         actor: ACTOR,
         hit: { location: 'body', damageType: 'impact', totalDamage: 10, totalPenetration: 2, totalFatigue: 0 },
@@ -71,14 +73,24 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-export const BodyHit: Story = {};
+/** An Impact hit preselects Impact, not the first option (Energy) (#810). */
+export const BodyHit: Story = {
+    play: async ({ canvasElement }) => {
+        const select = canvasElement.querySelector<HTMLSelectElement>('select[name="hit.damageType"]');
+        await expect(select?.value).toBe('Impact');
+    },
+};
 
-/** A heavy hit to the head that punches through armour. */
+/** A heavy hit to the head that punches through armour; its Rending type is preselected. */
 export const HeadCrit: Story = {
     args: {
         hit: { location: 'head', damageType: 'rending', totalDamage: 22, totalPenetration: 8, totalFatigue: 1 },
         armour: 2,
         tb: 3,
+    },
+    play: async ({ canvasElement }) => {
+        const select = canvasElement.querySelector<HTMLSelectElement>('select[name="hit.damageType"]');
+        await expect(select?.value).toBe('Rending');
     },
 };
 
@@ -90,7 +102,7 @@ export const HeadCrit: Story = {
 export const Wired: Story = {
     render: (args) =>
         renderSheetParts([
-            { template: templateSrc, context: { ...args } },
+            { template: templateSrc, context: dialogContext(args) },
             { template: footerSrc, context: { footer: { labelKey: 'WH40K.Common.Apply', icon: 'fa-check' } } },
         ]),
     play: async ({ canvasElement }) => {

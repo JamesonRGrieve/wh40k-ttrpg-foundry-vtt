@@ -44,6 +44,16 @@ export function normalizeBodyPart(value: string | null | undefined): CanonicalBo
     return null;
 }
 
+/**
+ * The {@link damageTypeDropdown} key a hit's damage type selects. A hit records its
+ * type lower-case ('impact') while the dropdown is keyed by the canonical names
+ * ('Impact'); matching them raw left every hit showing the first option (#810).
+ * An unknown type passes through unchanged, and a missing one selects nothing.
+ */
+export function selectedDamageTypeKey(hitDamageType: string | null | undefined): string {
+    return normalizeDamageType(hitDamageType) ?? hitDamageType ?? '';
+}
+
 export function damageTypeDropdown(): Record<string, string> {
     const dropdown: Record<string, string> = {};
     damageType().forEach((i) => {
