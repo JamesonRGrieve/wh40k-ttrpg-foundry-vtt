@@ -17,6 +17,7 @@ import {
     type DynamicModifierSituation,
 } from '../rules/dynamic-modifiers.ts';
 import { type ActorStateSource, collectActorStates } from '../rules/situation-tags.ts';
+import { isStructuredTime } from '../rules/structured-time.ts';
 import { locationSoak, type SoakPart, type SoakSource, type TargetArmour } from '../rules/target-soak.ts';
 import { isVehicleLocationId, resolveVehicleDamage, type VehicleArmourFacing, type VehicleLocationId } from '../rules/vehicle-damage.ts';
 import type { WH40KBaseActorDocument } from '../types/global.d.ts';
@@ -43,12 +44,6 @@ const ASSIGN_DAMAGE_TEMPLATE = 'systems/wh40k-rpg/templates/chat/assign-damage-c
 
 /** The actor flag marking that it has been attacked this round (Good armour's first-attack AP). */
 const HIT_THIS_ROUND_FLAG = 'hitThisRound';
-
-/** Whether a combat is running, so a round reset will clear the hit-this-round flag. */
-function combatStarted(): boolean {
-    // eslint-disable-next-line no-restricted-syntax -- boundary: `game` is the Foundry runtime global; the assign step also runs under unit tests where it is absent
-    return (globalThis as { game?: { combat?: { started?: boolean } | null } }).game?.combat?.started === true;
-}
 
 /** Minimal actor shape needed for damage assignment. Exported for tests. */
 export interface ActorLike extends ActorStateSource {
@@ -140,6 +135,8 @@ export class AssignDamageData {
     coverOverrun = false;
     /** Post this hit's own result card; false when Apply all hits posts one card for the burst. */
     postResultCard = true;
+    /** Called once the damage is applied (the card marks the hit applied, #789). */
+    onApplied: (() => Promise<void>) | null = null;
     tb = 0;
     /** The parts of the location's armour (worn, cybernetic, Machine / Natural Armour, Good), for the card's provenance rows (#248). */
     soakParts: readonly SoakPart[] = [];
@@ -579,6 +576,11 @@ export class AssignDamageData {
     }
 
     async performActionAndSendToChat(): Promise<void> {
+        await this.#applyAndPost();
+        await this.onApplied?.();
+    }
+
+    async #applyAndPost(): Promise<void> {
         // Card undo: the target's values before this hit, and the items and effects it held.
         // eslint-disable-next-line no-restricted-syntax -- boundary: ActorLike is the damage-apply narrowing of the real target document; the snapshot reads its _source, uuid, items and effects
         const undoDoc = this.actor as unknown as UndoDoc;
@@ -632,7 +634,7 @@ export class AssignDamageData {
                 'system.fatigue.value': this.actor.system.fatigue.value + this.fatigueTaken,
                 // Good armour's AP holds only against the first attack each round (#248);
                 // the round's reset clears this (combat-action-manager).
-                ...(combatStarted() ? { [`flags.${SYSTEM_ID}.${HIT_THIS_ROUND_FLAG}`]: true } : {}),
+                ...(isStructuredTime() ? { [`flags.${SYSTEM_ID}.${HIT_THIS_ROUND_FLAG}`]: true } : {}),
             });
             await this._armOnDamagedHooks();
         }

@@ -71,12 +71,31 @@ export default class AssignDamageDialog extends BaseRollDialog {
 /*  Helper Function                             */
 /* -------------------------------------------- */
 
+/** The Assign Damage dialogs open for a card's hit, by hit key (#789). */
+const OPEN_FOR_HIT = new Map<string, AssignDamageDialog>();
+
 /**
- * Open an assign damage dialog.
- * @param {object} assignDamageData  The damage assignment data.
+ * Open an assign damage dialog. With a `hitKey` (a card's hit), a hit already being assigned
+ * brings its open dialog forward instead of opening a second one, so a double click can't
+ * apply the same hit twice (#789).
+ * @param assignDamageData  The damage assignment data.
+ * @param hitKey            The card hit the dialog assigns, when it comes from a card.
  */
 // eslint-disable-next-line no-restricted-syntax -- boundary: assignDamageData is a plain legacy object passed from call sites; no narrower type available
-export function prepareAssignDamageRoll(assignDamageData: Record<string, unknown>): void {
+export function prepareAssignDamageRoll(assignDamageData: Record<string, unknown>, hitKey?: string): void {
+    if (hitKey !== undefined) {
+        const open = OPEN_FOR_HIT.get(hitKey);
+        if (open !== undefined) {
+            open.bringToFront();
+            return;
+        }
+    }
     const prompt = new AssignDamageDialog(assignDamageData);
+    if (hitKey !== undefined) {
+        OPEN_FOR_HIT.set(hitKey, prompt);
+        prompt.addEventListener('close', () => {
+            if (OPEN_FOR_HIT.get(hitKey) === prompt) OPEN_FOR_HIT.delete(hitKey);
+        });
+    }
     void prompt.render({ force: true });
 }

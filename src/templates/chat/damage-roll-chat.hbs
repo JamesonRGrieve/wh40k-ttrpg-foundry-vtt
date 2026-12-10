@@ -162,6 +162,7 @@
                         <div class="tw-flex tw-flex-wrap tw-gap-1.5 tw-px-4 tw-py-2.5 tw-mt-2 tw-bg-[var(--wh40k-panel-bg-translucent)] tw-border-t tw-border-[var(--wh40k-border-color)]">
                             <button data-tooltip="{{localize 'WH40K.Chat.ButtonTip.AssignDamage'}}"
                                 class="roll-control__assign-damage tw-flex-auto {{chatActionButton 'wounds'}}"
+                                data-hit-index="{{@index}}"
                                 data-location="{{hit.location}}"
                                 data-total-damage="{{hit.totalDamage}}"
                                 data-total-penetration="{{hit.totalPenetration}}"

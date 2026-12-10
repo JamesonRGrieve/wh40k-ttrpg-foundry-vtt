@@ -2,6 +2,7 @@ import { pluralKey } from '../i18n/plural.ts';
 import { t } from '../i18n/t.ts';
 import { emitChatFromTemplate, roll1d100 } from '../rolls/roll-helpers.ts';
 import type { WH40KBaseActorDocument } from '../types/global.d.ts';
+import { serializedBy } from './applied-hits.ts';
 import type { ConditionMechanics } from './condition-mechanics.ts';
 import {
     activeConditionMechanics,
@@ -394,7 +395,20 @@ async function rollCriticalDuration(duration: CriticalConditionDuration): Promis
  * rider is intentionally not applied — instant death is surfaced on the chat card
  * for GM adjudication. Returns a {@link CriticalSideEffectReport} for the card.
  */
-export async function applyCriticalDamageConditions(actor: WH40KBaseActorDocument, record: CriticalDamageRecord): Promise<CriticalSideEffectReport> {
+/** One queue per actor: two crit applies to one actor run in turn (#789). */
+const CRIT_APPLY_QUEUES = new Map<string, Promise<unknown>>();
+
+/**
+ * Apply a critical result's conditions and side effects to `actor`. Two applies to the same
+ * actor run one after the other, never interleaved: the dedupe reads the actor's effects, then
+ * creates the missing conditions, so two applies in flight would both pass the read and the
+ * actor would gain each condition twice (#789: a double click gave two Prone and two Bleeding).
+ */
+export function applyCriticalDamageConditions(actor: WH40KBaseActorDocument, record: CriticalDamageRecord): Promise<CriticalSideEffectReport> {
+    return serializedBy(CRIT_APPLY_QUEUES, actor.uuid, () => applyCriticalDamageConditionsNow(actor, record));
+}
+
+async function applyCriticalDamageConditionsNow(actor: WH40KBaseActorDocument, record: CriticalDamageRecord): Promise<CriticalSideEffectReport> {
     const report: CriticalSideEffectReport = {
         armourNegated: false,
         unarmouredWorsens: false,

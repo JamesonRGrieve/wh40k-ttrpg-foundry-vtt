@@ -1,5 +1,6 @@
 /**
- * The Assign Damage dialog preselects the hit's own damage type (Tier B, #810).
+ * The Assign Damage dialog preselects the hit's own damage type (Tier B, #810), and a
+ * card's hit is applied once (#789).
  *
  * A hit records its damage type lower-case ('impact') while the dialog's Damage Type
  * select is keyed by the canonical names ('Impact'), so the select matched nothing and
@@ -8,7 +9,7 @@
  * asserts the dialog opens with that type selected.
  */
 import type { Page } from '@playwright/test';
-import { clickInCard, closeWindow, createActor, deleteDocuments, snapWindow } from './combat-resolution-flow';
+import { cardControl, clickInCard, closeWindow, createActor, deleteDocuments, snapCard, snapWindow, submitRoll } from './combat-resolution-flow';
 import { joinOrSkip } from './lib/join';
 import { expect, test } from './lib/test';
 import { scaledMs } from './lib/timing';
@@ -20,9 +21,9 @@ async function postAssignControl(page: Page, actorId: string, damageType: string
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime ChatMessage global is injected by the licensed app; no shipped types
             const g = globalThis as unknown as { ChatMessage: { create: (d: object) => Promise<{ id: string }> } };
             const content =
-                `<div class="wh40k-rpg"><button type="button" class="roll-control__assign-damage" data-location="Body" ` +
+                `<div class="wh40k-rpg"><button type="button" class="roll-control__assign-damage" data-hit-index="0" data-location="Body" ` +
                 `data-total-damage="7" data-total-penetration="0" data-total-fatigue="0" data-damage-type="${args.damageType}" ` +
-                `data-target-uuid="Actor.${args.actorId}">Assign Damage</button></div>`;
+                `data-target-uuid="Actor.${args.actorId}"><span class="material-icons">api</span><span>Assign Damage</span></button></div>`;
             const message = await g.ChatMessage.create({ content });
             return message.id;
         },
@@ -62,4 +63,54 @@ test.describe.serial('Assign Damage preselects the hit damage type (Tier B, #810
             }
         });
     }
+});
+
+/** The actor's current wounds. */
+async function woundsOf(page: Page, actorId: string): Promise<number> {
+    return page.evaluate((id: string) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime game global is injected by the licensed app; no shipped types
+        const g = globalThis as unknown as { game: { actors: { get: (i: string) => { system: { wounds: { value: number } } } | undefined } } };
+        return g.game.actors.get(id)?.system.wounds.value ?? Number.NaN;
+    }, actorId);
+}
+
+test.describe.serial('Assign Damage applies a hit once (Tier B, #789)', () => {
+    test('a double click opens one dialog, the hit applies once, and the card marks it applied', async ({ page }) => {
+        await joinOrSkip(page);
+        const actor = await createActor(page, {
+            data: { name: 'e2e-789 Target', type: 'dh2-npc', system: { gameSystem: 'dh2', wounds: { max: 30, value: 30, critical: 0 } } },
+        });
+        const messageId = await postAssignControl(page, actor.id, 'impact');
+        try {
+            const before = await woundsOf(page, actor.id);
+            await clickInCard(page, messageId, '.roll-control__assign-damage');
+            await page.locator(cardControl(messageId, '.roll-control__assign-damage')).click();
+            const dialog = await openedDialog(page);
+            await page.waitForTimeout(scaledMs(500));
+            expect(await page.locator('select[name="hit.damageType"]').count(), 'one dialog for the hit, not two').toBe(1);
+            await submitRoll(page, dialog.id);
+
+            const control = page.locator(cardControl(messageId, '.roll-control__assign-damage'));
+            await expect(control).toHaveAttribute('data-applied', '');
+            const after = await woundsOf(page, actor.id);
+            expect(after, 'the hit dealt damage').not.toBe(before);
+            expect(await snapCard(page, 'assign-damage-applied-once', messageId)).not.toBeNull();
+
+            // The GM may apply it again only through a confirmation; declining applies nothing.
+            await control.click();
+            const confirm = page.locator('.application.dialog button[data-action="no"]').first();
+            await confirm.waitFor({ timeout: scaledMs(10_000) });
+            await confirm.click();
+            await page.waitForTimeout(scaledMs(500));
+            expect(await page.locator('select[name="hit.damageType"]').count(), 'declining opens no dialog').toBe(0);
+            expect(await woundsOf(page, actor.id), 'declining applies nothing').toBe(after);
+        } finally {
+            await page.evaluate(async (id: string) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime game global is injected by the licensed app; no shipped types
+                const g = globalThis as unknown as { game: { messages: { get: (i: string) => { delete: () => Promise<object> } | undefined } } };
+                await g.game.messages.get(id)?.delete();
+            }, messageId);
+            await deleteDocuments(page, { actors: [actor.id] });
+        }
+    });
 });

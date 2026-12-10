@@ -40,6 +40,7 @@ import { stampVehicleRows } from '../rolls/vehicle-card-rows.ts';
 import { lookupVehicleCritical } from '../rolls/vehicle-critical-tables.ts';
 import { crewTargetOf, parseVehicleStrike, resolveAboardVehicle, vehicleFuryResults, vehicleTargetProfileOnCanvas } from '../rolls/vehicle-strike.ts';
 import { type AreaTargetResult, areaAvoidanceComponents, areaHitResult, avoidanceResult } from '../rules/area-template.ts';
+import { APPLIED_HITS_FLAG, appliedHitKey, parseHitIndex, readAppliedHits } from '../rules/applied-hits.ts';
 import { assassinsStrikeTest } from '../rules/assassins-strike.ts';
 import { isBurstAction } from '../rules/auto-fire.ts';
 import { DAMAGE_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter } from '../rules/card-undo.ts';
@@ -61,6 +62,7 @@ import { firstSystemId } from '../utils/chat-system-id.ts';
 import { formatSigned } from '../utils/format.ts';
 import { prepareModifierTooltipData } from '../utils/modifier-tooltip.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
+import { cardMessage, markAppliedHits, recordAppliedHit } from './applied-hit-actions.ts';
 import { renderCardUndo, type UndoMessage } from './card-undo-actions.ts';
 import { onClickOnce } from './click-once.ts';
 import { damageControlReroll, disableSpentDamageControl } from './damage-control.ts';
@@ -134,6 +136,7 @@ export class BasicActionManager {
             html.querySelectorAll('.roll-control__fate-add-dos').forEach((el) => {
                 onClickOnce(el, async (ev: Event) => this._fateAddDoS(ev));
             });
+            markAppliedHits(html, readAppliedHits(message.getFlag(SYSTEM_ID, APPLIED_HITS_FLAG)), game.user.isGM);
             html.querySelectorAll('.roll-control__assign-damage').forEach((el) => {
                 onClickOnce(el, async (ev: Event) => this._assignDamage(ev));
             });
@@ -1118,6 +1121,23 @@ export class BasicActionManager {
         hitData.vehicleStrike = parseVehicleStrike(div.dataset['vehicleStrike']);
         if (hitData.vehicleStrike !== null) hitData.location = hitData.vehicleStrike.location;
 
+        // A card's hit is assigned once (#789): one dialog per hit, a hit already applied is
+        // refused (a GM may confirm applying it again), and the apply marks it on the card.
+        const message = cardMessage(div);
+        const hitIndex = parseHitIndex(div.dataset['hitIndex']);
+        const hitKey = message !== null && hitIndex !== null ? appliedHitKey(message.id ?? '', hitIndex) : undefined;
+        if (message !== null && hitIndex !== null && readAppliedHits(message.getFlag(SYSTEM_ID, APPLIED_HITS_FLAG)).includes(hitIndex)) {
+            if (!game.user.isGM) {
+                ui.notifications.info(t('WH40K.Chat.AssignDamage.HitAlreadyApplied'));
+                return;
+            }
+            const again = await foundry.applications.api.DialogV2.confirm({
+                window: { title: t('WH40K.Chat.AssignDamage.ReapplyTitle') },
+                content: `<p>${foundry.utils.escapeHTML(t('WH40K.Chat.AssignDamage.ReapplyContent'))}</p>`,
+            });
+            if (again !== true) return;
+        }
+
         const targetUuid = div.dataset['targetUuid'];
 
         let targetActor: WH40KBaseActorDocument | undefined;
@@ -1137,7 +1157,8 @@ export class BasicActionManager {
 
         /* eslint-disable no-restricted-syntax -- boundary: AssignDamageData/prepareAssignDamageRoll use untyped system internals; cast through unknown is necessary */
         const assignData = new AssignDamageData(targetActor as unknown as ActorLike, hitData);
-        prepareAssignDamageRoll(assignData as unknown as Record<string, unknown>);
+        if (message !== null && hitIndex !== null) assignData.onApplied = async (): Promise<void> => recordAppliedHit(message, hitIndex);
+        prepareAssignDamageRoll(assignData as unknown as Record<string, unknown>, hitKey);
         /* eslint-enable no-restricted-syntax */
     }
 
