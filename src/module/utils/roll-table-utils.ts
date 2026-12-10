@@ -1,5 +1,7 @@
+import { SystemConfigRegistry } from '../config/game-systems/index.ts';
 import type { GameSystemId } from '../config/game-systems/types.ts';
 import type { WH40KBaseActor } from '../documents/base-actor.ts';
+import { getShockTableRollModifier } from '../rules/fear.ts';
 import type { WH40KGameSystem } from '../types/global.d.ts';
 import { isLineBookPack } from './line-packs.ts';
 
@@ -61,8 +63,17 @@ export class RollTableUtils {
             return null;
         }
 
-        // Roll on the table.
-        const rollResult = await table.roll(roll !== null ? { roll } : {});
+        // Roll on the table. A roll the caller made is drawn by its own total:
+        // Foundry's RollTable#roll re-rolls any roll it is handed, so the result
+        // shown would come from a different roll than the one the caller reads
+        // afterwards (the Perils of the Warp check, #809).
+        let rollResult: RollTableResult;
+        if (roll === null) {
+            rollResult = await table.roll();
+        } else {
+            if (roll.total === undefined) await roll.evaluate();
+            rollResult = { roll, results: table.getResultsForRoll(roll.total ?? 0) };
+        }
 
         // Out-of-range fallback. `table.roll(...)` returns `results: []` when
         // the rolled total falls outside every result's range — e.g. a Psy
@@ -201,13 +212,16 @@ export class RollTableUtils {
     }
 
     /**
-     * Roll on the Fear Effects table.
-     * @param {number} fearRating - The Fear rating (1-4)
+     * Roll on the Fear Effects (Shock) table (#808).
+     * @param {number} _fearRating - The Fear rating (1-4); kept for the macro API, it does not change the Shock roll
      * @param {number} degreeOfFailure - Degrees of failure on the Fear test
+     * @param {GameSystemId} [gameSystem] - The frightened character's line, whose config says whether
+     *   the first degree counts; without one, the DH2 reading (the first degree is free)
      * @returns {Promise<TableResult>}
      */
-    static async rollFearEffects(fearRating = 1, degreeOfFailure = 1): Promise<RollTableResult | null> {
-        const modifier = (fearRating - 1) * 10 + degreeOfFailure * 10;
+    static async rollFearEffects(_fearRating = 1, degreeOfFailure = 1, gameSystem?: GameSystemId): Promise<RollTableResult | null> {
+        const firstDegreeFree = gameSystem === undefined ? true : SystemConfigRegistry.getOrNull(gameSystem)?.shockFirstDegreeFree ?? true;
+        const modifier = getShockTableRollModifier(degreeOfFailure, firstDegreeFree);
         const roll = new Roll(`1d100 + ${modifier}`);
         await roll.evaluate();
 

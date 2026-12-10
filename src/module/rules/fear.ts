@@ -64,12 +64,14 @@ export function resolveFearTest(input: FearTestInput): FearTestResult {
 }
 
 /**
- * Shock-table threshold per RAW: any FAILED Fear test rolls on the
- * Shock table. The roll uses 1d100 + 10 per DoF after the first.
- * Returns the additive modifier to the 1d100 roll given the DoF count
- * (DoF 1 = +0, DoF 2 = +10, DoF 3 = +20, …).
+ * Shock-table modifier per RAW: any FAILED Fear test rolls 1d100 on the
+ * Shock table, +10 per degree of failure. DH2 counts only the degrees
+ * after the first (DoF 1 = +0, DoF 2 = +10, …); DH1, DW, OW and RT count
+ * every degree (DoF 1 = +10). The Fear rating sets the test's difficulty
+ * and adds nothing to the Shock roll (#808).
+ * @param firstDegreeFree  The line's rule, from its config's `shockFirstDegreeFree`.
  */
-export function getShockTableRollModifier(degreesOfFailure: number): number {
+export function getShockTableRollModifier(degreesOfFailure: number, firstDegreeFree = true): number {
     const dof = Math.max(1, Math.trunc(Number.isFinite(degreesOfFailure) ? degreesOfFailure : 1));
-    return (dof - 1) * 10;
+    return (dof - (firstDegreeFree ? 1 : 0)) * 10;
 }

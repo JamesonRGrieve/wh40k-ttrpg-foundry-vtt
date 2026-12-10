@@ -79,4 +79,8 @@ describe('getShockTableRollModifier (#65)', () => {
         expect(getShockTableRollModifier(0)).toBe(0);
         expect(getShockTableRollModifier(Number.NaN)).toBe(0);
     });
+    it('+10 for every DoF on a line that counts the first degree (#808)', () => {
+        expect(getShockTableRollModifier(1, false)).toBe(10);
+        expect(getShockTableRollModifier(3, false)).toBe(30);
+    });
 });

@@ -118,6 +118,8 @@ export class DH2eSystemConfig extends AptitudeBasedSystemConfig {
     readonly id = 'dh2' as const;
     /** DH2 ships RAW and homebrew variants (`dh2-ruleset`), which character creation and the sheet follow. */
     override readonly dosDamageDie = true;
+    /** Shock adds +10 for each degree of failure after the first. */
+    override readonly shockFirstDegreeFree = true;
     override readonly rulesetVariants = true;
     override readonly characterSheet: CharacterSheetCapabilities = {
         influenceResources: true,

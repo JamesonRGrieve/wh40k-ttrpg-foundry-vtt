@@ -1033,7 +1033,12 @@ export class HooksManager {
             // Convenience methods for common roll tables
             rollPsychicPhenomena: async (actor: WH40KBaseActor, mod: unknown) => RollTableUtils.rollPsychicPhenomena(actor, mod as number | undefined),
             rollPerilsOfTheWarp: async (actor: WH40KBaseActor) => RollTableUtils.rollPerilsOfTheWarp(actor),
-            rollFearEffects: async (fear: unknown, dof: unknown) => RollTableUtils.rollFearEffects(fear as number | undefined, dof as number | undefined),
+            rollFearEffects: async (fear: unknown, dof: unknown, line?: unknown) =>
+                RollTableUtils.rollFearEffects(
+                    fear as number | undefined,
+                    dof as number | undefined,
+                    line as Parameters<typeof RollTableUtils.rollFearEffects>[2],
+                ),
             rollMutation: async () => RollTableUtils.rollMutation(),
             rollMalignancy: async () => RollTableUtils.rollMalignancy(),
             showRollTableDialog: async () => Promise.resolve(RollTableUtils.showRollTableDialog()),

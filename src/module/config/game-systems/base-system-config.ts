@@ -329,6 +329,12 @@ export abstract class BaseSystemConfig {
      */
     readonly dosDamageDie: boolean = false;
 
+    /**
+     * Whether a failed Fear test's Shock roll adds +10 only for each degree of
+     * failure after the first (DH2), rather than for each degree (#808).
+     */
+    readonly shockFirstDegreeFree: boolean = false;
+
     /** What the line's character creation offers beyond the shared flow (#715). */
     readonly creation: CreationCapabilities = { directionToggle: false };
 
