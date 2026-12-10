@@ -10,6 +10,7 @@
  */
 import type { Page } from '@playwright/test';
 import { cardControl, clickInCard, closeWindow, createActor, deleteDocuments, snapCard, snapWindow, submitRoll } from './combat-resolution-flow';
+import { showChatMessage } from './lib/chat-capture';
 import { joinOrSkip } from './lib/join';
 import { expect, test } from './lib/test';
 import { scaledMs } from './lib/timing';
@@ -83,8 +84,13 @@ test.describe.serial('Assign Damage applies a hit once (Tier B, #789)', () => {
         const messageId = await postAssignControl(page, actor.id, 'impact');
         try {
             const before = await woundsOf(page, actor.id);
-            await clickInCard(page, messageId, '.roll-control__assign-damage');
-            await page.locator(cardControl(messageId, '.roll-control__assign-damage')).click();
+            // A double click: both clicks land on the card before the first one's dialog renders
+            // (a second Playwright click would wait behind the dialog that now covers the button).
+            await showChatMessage(page, messageId);
+            await page.locator(cardControl(messageId, '.roll-control__assign-damage')).evaluate((button: HTMLElement) => {
+                button.click();
+                button.click();
+            });
             const dialog = await openedDialog(page);
             await page.waitForTimeout(scaledMs(500));
             expect(await page.locator('select[name="hit.damageType"]').count(), 'one dialog for the hit, not two').toBe(1);

@@ -36,11 +36,26 @@ function refreshFatiguedActors(): void {
     }
 }
 
-/** Refresh on combat start, combat end, and a change of which combat is active. */
+/** The part of a combat update that can move the game between narrative and structured time. */
+export interface CombatTimeChange {
+    active?: boolean | undefined;
+    round?: number | null | undefined;
+}
+
+/**
+ * Whether a combat update can switch structured time on or off: a change of round (a combat
+ * starts when its round leaves 0, and is reset when it returns there) or of which combat is
+ * active. Foundry's `combatStart` hook is no signal: it fires before the update that sets
+ * round 1, while the combat still reads as not started.
+ */
+export function changesStructuredTime(changed: CombatTimeChange): boolean {
+    return 'active' in changed || 'round' in changed;
+}
+
+/** Refresh when a combat starts or resets (its round changes), changes which combat is active, or ends. */
 export function registerStructuredTimeRefresh(): void {
-    hooksOn('combatStart', refreshFatiguedActors);
     hooksOn('deleteCombat', refreshFatiguedActors);
-    hooksOn('updateCombat', (_combat: Combat, changed: { active?: boolean | undefined; round?: number | null | undefined }) => {
-        if ('active' in changed || changed.round === 0) refreshFatiguedActors();
+    hooksOn('updateCombat', (_combat: Combat, changed: CombatTimeChange) => {
+        if (changesStructuredTime(changed)) refreshFatiguedActors();
     });
 }
