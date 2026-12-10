@@ -120,15 +120,19 @@ export function hitLocationRollRange(id: HitLocationId): string {
  * Reverse the digits of a d100 attack-roll result to derive the hit-
  * location lookup index per the hit locations table.
  *
- * Examples: 23 → 32 (Body), 47 → 74 (Right Leg), 100 → 001 → 1 (Head).
- * Doubles / palindromes (33, 55) pass through unchanged.
+ * The roll is read as the two digits on the percentile dice: 06 → 60 (Body),
+ * 20 → 02 (Head), 23 → 32 (Body), and 100 is "00", which reverses to 00 and
+ * stays 100. Doubles / palindromes (33, 55) pass through unchanged.
  *
  * Pure — extracted from `getHitLocationForRoll` so the reversal math is
  * unit-testable without the Foundry `game` runtime.
  */
 export function reverseAttackRollDigits(roll: number): number {
     const normalised = Number.isFinite(roll) ? Math.trunc(roll) : 0;
-    return parseInt(normalised.toString().split('').reverse().join(''), 10);
+    if (normalised <= 0) return 0;
+    const dice = String(normalised % 100).padStart(2, '0');
+    const reversed = parseInt(dice.split('').reverse().join(''), 10);
+    return reversed === 0 ? 100 : reversed;
 }
 
 export function getHitLocationForRoll(roll: number): HitLocationId | undefined {

@@ -41,13 +41,27 @@ describe('reverseAttackRollDigits (#107)', () => {
         expect(reverseAttackRollDigits(77)).toBe(77);
     });
 
-    it('reverses single-digit rolls (5 → 5)', () => {
-        expect(reverseAttackRollDigits(5)).toBe(5);
-        expect(reverseAttackRollDigits(9)).toBe(9);
+    it('reads a single-digit roll as its two dice, so 06 becomes 60 (#812)', () => {
+        expect(reverseAttackRollDigits(1)).toBe(10);
+        expect(reverseAttackRollDigits(2)).toBe(20);
+        expect(reverseAttackRollDigits(6)).toBe(60);
+        expect(reverseAttackRollDigits(9)).toBe(90);
     });
 
-    it('treats 100 as 001 → 1 (Head)', () => {
-        expect(reverseAttackRollDigits(100)).toBe(1);
+    it('reverses a roll ending in 0 to a single digit (20 becomes 02)', () => {
+        expect(reverseAttackRollDigits(20)).toBe(2);
+        expect(reverseAttackRollDigits(10)).toBe(1);
+    });
+
+    it('treats 100 as 00, which reverses to 00 and stays 100', () => {
+        expect(reverseAttackRollDigits(100)).toBe(100);
+    });
+
+    it('sends 02–09 to the arm, body and leg bands, not the Head (#812)', () => {
+        expect(getHitLocationForRoll(2)).toBe('rightArm');
+        expect(getHitLocationForRoll(4)).toBe('body');
+        expect(getHitLocationForRoll(6)).toBe('body');
+        expect(getHitLocationForRoll(100)).toBe('leftLeg');
     });
 
     it('treats non-finite or zero rolls as 0', () => {
@@ -189,7 +203,7 @@ describe('getHitLocationForRoll', () => {
     it('maps the digit-reversed roll onto a location id', () => {
         expect(getHitLocationForRoll(23)).toBe('body');
         expect(getHitLocationForRoll(47)).toBe('rightLeg');
-        expect(getHitLocationForRoll(100)).toBe('head');
+        expect(getHitLocationForRoll(100)).toBe('leftLeg');
     });
 });
 

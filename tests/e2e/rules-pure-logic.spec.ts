@@ -392,7 +392,8 @@ async function probeRules(page: Page): Promise<{ results: FlowResult[] }> {
                 () =>
                     hitLocations.reverseAttackRollDigits(23) === 32 &&
                     hitLocations.reverseAttackRollDigits(33) === 33 &&
-                    hitLocations.reverseAttackRollDigits(100) === 1,
+                    hitLocations.reverseAttackRollDigits(6) === 60 &&
+                    hitLocations.reverseAttackRollDigits(100) === 100,
             );
             guarded('hit-locations-forRoll', () => {
                 const loc = hitLocations.getHitLocationForRoll(23);
