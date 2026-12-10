@@ -685,8 +685,7 @@ export class ActionData {
                     isPsychicBarrage ||
                     this.rollData.action === 'Suppressing Fire - Semi' ||
                     this.rollData.action === 'Suppressing Fire - Full';
-                const usesFullProgression =
-                    this.rollData.action === 'Full Auto Burst' || this.rollData.action === 'Lightning Attack' || isPsychicStorm;
+                const usesFullProgression = this.rollData.action === 'Full Auto Burst' || this.rollData.action === 'Lightning Attack' || isPsychicStorm;
 
                 if (usesSemiProgression || usesFullProgression) {
                     if (usesSemiProgression && itemSystem.isRanged === true && weaponRollData.hasWeaponModification('Fluid Action')) {
@@ -709,7 +708,7 @@ export class ActionData {
                     }
                     // A Psychic Barrage's or Storm's hits cannot exceed the effective
                     // psy rating the psyker used for the power (#813).
-                    if (isPsychicBarrage || isPsychicStorm) {
+                    if ((isPsychicBarrage || isPsychicStorm) && this.rollData instanceof PsychicRollData) {
                         hits = capPsychicHits(hits, this.rollData.pr);
                     }
 
