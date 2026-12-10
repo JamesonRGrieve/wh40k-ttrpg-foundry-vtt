@@ -1348,7 +1348,9 @@
         "Fatigue": {
             "Unconscious": "{actor} collapses from fatigue — Unconscious.",
             "UnconsciousLabel": "Unconscious",
-            "Death": "{actor}'s fatigue is fatal — they succumb."
+            "Death": "{actor}'s fatigue is fatal — they succumb.",
+            "Slowed": "Fatigued: this task takes twice as long.",
+            "SlowedTip": "Outside combat a fatigued characteristic keeps its value, but any task that tests it takes twice the normal time. In combat it counts as half its value instead."
         },
         "Psychic": {
             "OpposedOvercome": {
@@ -3690,7 +3692,7 @@
                 "Status": {
                     "Resolved": "Left Play",
                     "Pending": "Mortal Champion",
-                    "ResolvedAt": "Claimed at: {when}",
+                    "ResolvedAt": "Claimed on Day {day} ({date})",
                     "AlignmentAt": "Patron: {alignment}",
                     "Requirements": "At {corruption} Corruption the champion is claimed: Infamy {infamy} or more brings apotheosis, anything less brings spawndom."
                 },
@@ -6405,6 +6407,11 @@
                 "ApplyAllHits": "Apply all hits",
                 "ApplyAllHitsTip": "Apply every hit to its target in order, each against its own location's armour, and post one result card per target.",
                 "AllHitsAlreadyApplied": "These hits have already been applied.",
+        "HitApplied": "Applied",
+        "HitAppliedTip": "This hit's damage has been applied. Use Undo on its result card to reverse it.",
+        "HitAlreadyApplied": "This hit's damage has already been applied.",
+        "ReapplyTitle": "Apply this hit again?",
+        "ReapplyContent": "This hit's damage has already been applied. Applying it again deals its wounds, Critical damage and conditions a second time.",
                 "CoverOverrun": "The hit got through its cover ({ap} AP): that cover loses 1 AP."
             },
             "Condition": {
@@ -8113,6 +8120,71 @@
             "Relationships": "Relationships",
             "PcAttitudes": "Party attitudes",
             "NotMet": "Not Met",
+            "Attitude": {
+                "Friendly": "Friendly",
+                "Helpful": "Helpful",
+                "CautiousNeutral": "Cautious-neutral",
+                "Neutral": "Neutral",
+                "Wary": "Wary",
+                "Hostile": "Hostile",
+                "Enraged": "Enraged",
+                "Warm": "Warm",
+                "Cooperative": "Cooperative",
+                "Professional": "Professional",
+                "Confiding": "Confiding",
+                "Candid": "Candid",
+                "Open": "Open",
+                "Grateful": "Grateful",
+                "Trusting": "Trusting",
+                "Peaceful": "Peaceful",
+                "Guarded": "Guarded",
+                "Cautious": "Cautious",
+                "Reserved": "Reserved",
+                "Observant": "Observant",
+                "Curious": "Curious",
+                "Hidden": "Hidden",
+                "Briefed": "Briefed",
+                "Controlled": "Controlled",
+                "Evasive": "Evasive",
+                "Obstructive": "Obstructive",
+                "Defensive": "Defensive",
+                "Desperate": "Desperate",
+                "Cornered": "Cornered",
+                "Disrupted": "Disrupted",
+                "Anxious": "Anxious",
+                "Distressed": "Distressed",
+                "Breaking": "Breaking",
+                "Dismissed": "Dismissed",
+                "Missing": "Missing"
+            },
+            "AttitudeUnknown": "Not in the attitude vocabulary: pick one from the list.",
+            "AttitudeBand": {
+                "Baseline": "Attitude scale",
+                "Helpful": "Nuance: helpful / friendly",
+                "CautiousNeutral": "Nuance: cautious-neutral / wary",
+                "Wary": "Nuance: wary / hostile",
+                "Other": "Other"
+            },
+            "RelationshipState": {
+                "Ally": "Ally",
+                "Friendly": "Friendly",
+                "Neutral": "Neutral",
+                "Wary": "Wary",
+                "Rival": "Rival",
+                "Enemy": "Enemy"
+            },
+            "RelationshipType": {
+                "Mentor": "Mentor",
+                "Ally": "Ally",
+                "Rival": "Rival",
+                "Enemy": "Enemy",
+                "Family": "Family",
+                "Lover": "Lover",
+                "Subordinate": "Subordinate",
+                "Superior": "Superior",
+                "Acquaintance": "Acquaintance",
+                "ContagiiBond": "Contagii bond"
+            },
             "NoCharacters": "No NPC dispositions configured."
         },
         "SceneControls": {
