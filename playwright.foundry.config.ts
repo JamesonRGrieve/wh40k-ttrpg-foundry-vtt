@@ -71,6 +71,9 @@ export default defineConfig({
     expect: { timeout: scaledMs(5_000) },
     use: {
         baseURL: `http://127.0.0.1:${PORT}`,
+        // A click, fill or wait that cannot act (a control covered by a dialog, say) fails
+        // after this, instead of retrying until the whole test times out.
+        actionTimeout: scaledMs(60_000),
         trace: 'on-first-retry',
         browserName: 'chromium',
         // Foundry hard-requires ≥ 1366×768 viewport; default Desktop Chrome
