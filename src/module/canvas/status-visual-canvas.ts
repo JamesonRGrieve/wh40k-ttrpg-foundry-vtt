@@ -87,10 +87,26 @@ const dot = (g: PIXI.Graphics, p: Particle, colour: number, alpha: number): void
 };
 
 /** A small four-pointed star. */
+/** The inner radius of a drawn star, as a fraction of its outer radius. */
+const STAR_INNER_RATIO = 0.45;
+
+/**
+ * The vertices of a five-pointed star centred on (x, y), as the flat [x0, y0, x1, y1, …]
+ * list `drawPolygon` takes: ten points alternating outer tip and inner notch, the first tip
+ * straight up.
+ */
+export function starPoints(x: number, y: number, size: number): number[] {
+    const points: number[] = [];
+    for (let i = 0; i < 10; i++) {
+        const radius = i % 2 === 0 ? size : size * STAR_INNER_RATIO;
+        const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+        points.push(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+    }
+    return points;
+}
+
 function drawStar(g: PIXI.Graphics, x: number, y: number, size: number, colour: number, alpha: number): void {
-    g.lineStyle(Math.max(1, size / 3), colour, alpha);
-    g.moveTo(x - size, y).lineTo(x + size, y);
-    g.moveTo(x, y - size).lineTo(x, y + size);
+    g.lineStyle(0).beginFill(colour, alpha).drawPolygon(starPoints(x, y, size)).endFill();
 }
 
 /** The procedural looks, as drawing primitives (no content: colours, emitters and shapes). */

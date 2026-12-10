@@ -70,6 +70,10 @@ class FakeGraphics extends FakeContainer {
         FakeGraphics.strokes++;
         return this;
     }
+    drawPolygon(): this {
+        FakeGraphics.strokes++;
+        return this;
+    }
 }
 
 class FakeFilter {
