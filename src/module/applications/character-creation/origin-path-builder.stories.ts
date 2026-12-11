@@ -69,7 +69,7 @@ interface SelectedOriginState {
     choices: BuilderChoiceEntry[];
     hasRolls: boolean;
     rolls: BuilderRollsMap;
-    resources: { showInfluence: boolean; influenceRolled: number | null; influenceMod: number };
+    resources: { showInfluence: boolean; influenceRolled: number | null; influenceFormula: string };
 }
 
 /** A single characteristic view as the dice-driven grid partials read it. */
@@ -242,7 +242,7 @@ function makeSelectedOrigin(name: string, overrides: Partial<SelectedOriginState
         choices: [],
         hasRolls: false,
         rolls: {},
-        resources: { showInfluence: false, influenceRolled: null, influenceMod: 0 },
+        resources: { showInfluence: false, influenceRolled: null, influenceFormula: '' },
         ...overrides,
     };
 }
@@ -802,6 +802,29 @@ export const Issue204BackgroundNoThroneGelt: Story = {
         await expect(thronesRollButtons.length).toBe(0);
         const thronesManualButtons = canvasElement.querySelectorAll('button[data-action="manualStat"][data-stat-type="thrones"]');
         await expect(thronesManualButtons.length).toBe(0);
+    },
+};
+
+/**
+ * #807: on DH2's background step, Influence is generated like a characteristic. A
+ * Highborn's + Influence rolls 3d10 keeping the highest two on 20, and the label says
+ * so; the old 1d5 + Fellowship Bonus formula is gone.
+ */
+export const Issue807InfluenceRolledAsCharacteristic: Story = {
+    args: makeArgs({
+        ...Issue204BackgroundNoThroneGelt.args,
+        isHomebrew: false,
+        isRaw: true,
+        hideThroneGelt: true,
+        selectedOrigin: makeSelectedOrigin('Adeptus Administratum', {
+            resources: { showInfluence: true, influenceRolled: null, influenceFormula: '3d10kh2 + 20' },
+        }),
+    }),
+    play: async ({ canvasElement }) => {
+        const view = within(canvasElement);
+        await expect(view.getByText('3d10kh2 + 20')).toBeTruthy();
+        await expect(canvasElement.textContent).not.toContain('1d5');
+        await expect(canvasElement.querySelector('button[data-action="rollInfluence"]')).not.toBeNull();
     },
 };
 

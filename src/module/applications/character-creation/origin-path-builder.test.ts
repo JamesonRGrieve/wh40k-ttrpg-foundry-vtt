@@ -2137,3 +2137,132 @@ describe('OriginPathBuilder._originForLine (#760)', () => {
         expect(proto._originForLine.call({ gameSystem: 'dh2' }, plain)).toBe(plain);
     });
 });
+
+describe('OriginPathBuilder starting Influence is generated like a characteristic (#807)', () => {
+    /** DH2's generation rules: roll 2d10 + 20, + / − keep the highest / lowest two of 3d10; point allocation from 25. */
+    const DH2_RULES: CharacteristicGenerationRules = {
+        roll: { dice: '2d10', base: 20, originModifiers: 'keep-dice', keepDice: '3d10' },
+        pointBuy: { base: 25, pool: 60, cap: 40, raw: true },
+        experienced: null,
+    };
+
+    /** A home world as the builder reads it: its Influence modifier sits among its characteristic modifiers. */
+    interface InfluenceOrigin {
+        system: { modifiers: { characteristics: Record<string, number>; other?: Array<{ key: string; value: number }> } };
+    }
+
+    interface InfluenceHost {
+        gameSystem: string;
+        _charGenMode: 'point-buy' | 'roll' | 'roll-pool-hb';
+        _charAdvancedMode: boolean;
+        _charCustomBases: Record<string, number>;
+        _influenceRolled: number;
+        _saveScrollPosition: ReturnType<typeof vi.fn>;
+        render: ReturnType<typeof vi.fn>;
+        _selectionSystems: () => GrantSourceSystem[];
+        _generationRules: () => CharacteristicGenerationRules;
+        _getSelectionsForDerivedCalculations: () => InfluenceOrigin[];
+        _getSelectionSystem: (origin: InfluenceOrigin) => InfluenceOrigin['system'];
+        _characteristicBase: () => number;
+        _pointBuyBaseFor: (key: string) => number;
+        _getContextualInfluenceMod: () => number;
+        _influencePointBuyStart: () => number | null;
+    }
+
+    function makeInfluenceHost(mode: InfluenceHost['_charGenMode'], origins: InfluenceOrigin[]): InfluenceHost {
+        const host: InfluenceHost = {
+            gameSystem: 'dh2',
+            _charGenMode: mode,
+            _charAdvancedMode: false,
+            _charCustomBases: {},
+            _influenceRolled: 0,
+            _saveScrollPosition: vi.fn(),
+            render: vi.fn().mockResolvedValue(undefined),
+            _selectionSystems: () => [],
+            _generationRules: () => DH2_RULES,
+            _getSelectionsForDerivedCalculations: () => origins,
+            _getSelectionSystem: (origin) => origin.system,
+            _characteristicBase: (): number => proto._characteristicBase.call(host),
+            _pointBuyBaseFor: (key: string): number => proto._pointBuyBaseFor.call(host, key),
+            _getContextualInfluenceMod: (): number => proto._getContextualInfluenceMod.call(host),
+            _influencePointBuyStart: (): number | null => proto._influencePointBuyStart.call(host),
+        };
+        return host;
+    }
+
+    const highborn: InfluenceOrigin = { system: { modifiers: { characteristics: { fellowship: 5, influence: 5, toughness: -5 } } } };
+    const feralWorld: InfluenceOrigin = { system: { modifiers: { characteristics: { strength: 5, toughness: 5, influence: -5 } } } };
+    const hiveWorld: InfluenceOrigin = { system: { modifiers: { characteristics: { agility: 5, perception: 5, willpower: -5 } } } };
+
+    /** Roll every formula the action builds, recording it; each roll totals 12. */
+    const rolled: string[] = [];
+    class RecordingRoll extends FakeRoll {
+        constructor(formula: string) {
+            super(formula);
+            rolled.push(formula);
+            this.total = 12;
+        }
+    }
+
+    const rollInfluence = async (host: InfluenceHost): Promise<void> => {
+        await invokeAction(OriginPathBuilder.DEFAULT_OPTIONS.actions.rollInfluence, host, new Event('click'), document.createElement('button'));
+    };
+
+    afterEach(() => {
+        rolled.length = 0;
+        stubHost.Roll = FakeRoll;
+    });
+
+    it("reads a home world's Influence modifier from its characteristic modifiers", () => {
+        expect(proto._getContextualInfluenceMod.call(makeInfluenceHost('roll', [highborn]))).toBe(5);
+        expect(proto._getContextualInfluenceMod.call(makeInfluenceHost('roll', [feralWorld]))).toBe(-5);
+        expect(proto._getContextualInfluenceMod.call(makeInfluenceHost('roll', [hiveWorld]))).toBe(0);
+    });
+
+    it('ignores an entry in the other modifiers, which never held the home world Influence', () => {
+        const legacy: InfluenceOrigin = { system: { modifiers: { characteristics: {}, other: [{ key: 'influence', value: 5 }] } } };
+        expect(proto._getContextualInfluenceMod.call(makeInfluenceHost('roll', [legacy]))).toBe(0);
+    });
+
+    it('rolls 2d10 + 20 with no Influence modifier, and never 1d5', async () => {
+        stubHost.Roll = RecordingRoll;
+        const host = makeInfluenceHost('roll', [hiveWorld]);
+        await rollInfluence(host);
+        expect(rolled).toEqual(['2d10']);
+        expect(host._influenceRolled).toBe(32);
+        expect(proto._influenceFormula.call(host)).toBe('2d10 + 20');
+    });
+
+    it('keeps the highest two of 3d10 for a + Influence, without adding the modifier', async () => {
+        stubHost.Roll = RecordingRoll;
+        const host = makeInfluenceHost('roll', [highborn]);
+        await rollInfluence(host);
+        expect(rolled).toEqual(['3d10kh2']);
+        expect(host._influenceRolled).toBe(32);
+        expect(proto._influenceFormula.call(host)).toBe('3d10kh2 + 20');
+    });
+
+    it('keeps the lowest two of 3d10 for a − Influence', async () => {
+        stubHost.Roll = RecordingRoll;
+        const host = makeInfluenceHost('roll', [feralWorld]);
+        await rollInfluence(host);
+        expect(rolled).toEqual(['3d10kl2']);
+        expect(proto._influenceFormula.call(host)).toBe('3d10kl2 + 20');
+    });
+
+    it('starts Influence at its point-allocation score without rolling: 25, + at 30, − at 20', async () => {
+        stubHost.Roll = RecordingRoll;
+        for (const [origin, start] of [
+            [hiveWorld, 25],
+            [highborn, 30],
+            [feralWorld, 20],
+        ] as const) {
+            const host = makeInfluenceHost('point-buy', [origin]);
+            // eslint-disable-next-line no-await-in-loop -- each origin's start is checked in turn
+            await rollInfluence(host);
+            expect(host._influenceRolled).toBe(start);
+            expect(proto._influenceFormula.call(host)).toBe(String(start));
+        }
+        expect(rolled).toEqual([]);
+    });
+});

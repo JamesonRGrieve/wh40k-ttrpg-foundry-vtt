@@ -16,7 +16,13 @@ import type { AvailabilityConfig } from '../../config.ts';
 import type { WH40KBaseActor } from '../../documents/base-actor.ts';
 import type { WH40KItem } from '../../documents/item.ts';
 import { AVAILABILITY_KEYS, normaliseAvailability } from '../../rules/acquisition-ladder.ts';
-import { type CharacteristicGenerationRules, characteristicDice, originModifierAddsToRoll, pointBuyStart } from '../../rules/characteristic-generation.ts';
+import {
+    type CharacteristicGenerationRules,
+    characteristicDice,
+    characteristicRollFormula,
+    originModifierAddsToRoll,
+    pointBuyStart,
+} from '../../rules/characteristic-generation.ts';
 import { divinationMaxim } from '../../rules/divination.ts';
 import { eliteCharge, grantedEliteSources } from '../../rules/elite-advances.ts';
 import { originChoiceStatus } from '../../rules/origin-choice-status.ts';
@@ -1117,22 +1123,6 @@ export default class OriginPathBuilder extends HandlebarsApplicationMixin(Applic
     }
 
     /**
-     * Get influence modifier from selected origins.
-     * @private
-     */
-    _getInfluenceMod(): number {
-        let mod = 0;
-        for (const [, selection] of this.selections) {
-            const sys = this._getSelectionSystem(selection);
-            const others = (sys.modifiers?.other ?? []) as Array<{ name?: string; key?: string; value?: number }>;
-            for (const m of others) {
-                if (m.name === 'Influence') mod += m.value ?? 0;
-            }
-        }
-        return mod;
-    }
-
-    /**
      * Get the breadcrumb index for a step key.
      * @private
      */
@@ -1418,19 +1408,35 @@ export default class OriginPathBuilder extends HandlebarsApplicationMixin(Applic
     }
 
     /**
-     * Get the currently available influence modifier.
+     * The origins' Influence modifier: a home world's + or − Influence, stored like
+     * its other characteristic modifiers (#807).
      * @private
      */
     _getContextualInfluenceMod(): number {
         let mod = 0;
         for (const selection of this._getSelectionsForDerivedCalculations()) {
-            const sys = this._getSelectionSystem(selection);
-            const others = (sys.modifiers?.other ?? []) as Array<{ name?: string; key?: string; value?: number }>;
-            for (const entry of others) {
-                if (entry.name === 'Influence') mod += entry.value ?? 0;
-            }
+            const value = Number(this._getSelectionSystem(selection).modifiers?.characteristics?.['influence']);
+            if (Number.isFinite(value)) mod += value;
         }
         return mod;
+    }
+
+    /**
+     * Influence is generated like the other characteristics (#807): rolled on the
+     * line's dice and base (DH2: 2d10 + 20, or 3d10 keeping the highest / lowest two
+     * for a + / − Influence), or under point allocation its starting score (DH2: 25,
+     * + at 30, − at 20). Returns the starting score in point-buy mode, else null.
+     * @private
+     */
+    _influencePointBuyStart(): number | null {
+        return this._charGenMode === 'point-buy' ? pointBuyStart(this._pointBuyBaseFor('influence'), this._getContextualInfluenceMod()) : null;
+    }
+
+    /** How the builder generates Influence, for the label: the roll formula, or the point-buy start. */
+    _influenceFormula(): string {
+        const start = this._influencePointBuyStart();
+        if (start !== null) return String(start);
+        return characteristicRollFormula(this._generationRules(), this._getContextualInfluenceMod(), this._characteristicBase());
     }
 
     /**
@@ -2447,7 +2453,7 @@ export default class OriginPathBuilder extends HandlebarsApplicationMixin(Applic
 
         // Influence is RAW-only: in homebrew it's not rolled at creation, so hide the block entirely.
         const showInfluence = this._rollsInfluence(currentStep.key);
-        const influenceMod = this._getContextualInfluenceMod();
+        const influenceFormula = showInfluence ? this._influenceFormula() : '';
 
         return {
             id: itemId,
@@ -2475,7 +2481,7 @@ export default class OriginPathBuilder extends HandlebarsApplicationMixin(Applic
             },
             resources: {
                 showInfluence,
-                influenceMod,
+                influenceFormula,
                 influenceRolled: this._influenceRolled,
             },
         };

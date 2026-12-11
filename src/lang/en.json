@@ -6551,7 +6551,7 @@
         },
         "OriginPathBuilder": {
             "StartingResources": "Starting Resources",
-            "InfluenceFormula": "1d5 + Fel Bonus + {modifier}"
+            "InfluenceFormula": "{formula}"
         },
         "ItemSheet": {
             "InvalidJson": "{field} is not valid JSON, so it was left as it was.",

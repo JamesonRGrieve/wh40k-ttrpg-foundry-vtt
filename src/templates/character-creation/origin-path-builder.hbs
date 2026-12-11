@@ -626,7 +626,7 @@
  {{#if selectedOrigin.resources.influenceRolled}}
  <div class="tw-text-[0.9rem] tw-font-semibold tw-text-[color:var(--wh40k-gold)]">{{selectedOrigin.resources.influenceRolled}}</div>
  {{else}}
- <div class="tw-text-[0.75rem] tw-text-[color:var(--wh40k-text-muted)] tw-font-mono">{{localize "WH40K.OriginPathBuilder.InfluenceFormula" modifier=selectedOrigin.resources.influenceMod}}</div>
+ <div class="tw-text-[0.75rem] tw-text-[color:var(--wh40k-text-muted)] tw-font-mono">{{localize "WH40K.OriginPathBuilder.InfluenceFormula" formula=selectedOrigin.resources.influenceFormula}}</div>
  {{/if}}
  </div>
  <div class="tw-flex tw-gap-[var(--wh40k-space-xs)]">

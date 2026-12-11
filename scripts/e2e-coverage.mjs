@@ -979,6 +979,11 @@ recordDimension('area-region.flow', covered['area-region.flow'], AREA_REGION_FLO
 const CHAR_GEN_LINE_RULES = ['dh2-home-world-keeps-dice', 'dh2-roll-adds-no-home-world-bonus', 'dh2-point-buy-start-and-cap', 'rt-rolls-on-25'];
 recordDimension('char-gen.line-rule', covered['char-gen.line-rule'], CHAR_GEN_LINE_RULES);
 
+// DH2 starting Influence generated as a characteristic (#807), tests/e2e/influence-generation.spec.ts.
+// Keep in sync with INFLUENCE_GENERATION there.
+const INFLUENCE_GENERATION = ['highborn-keeps-highest', 'feral-world-keeps-lowest', 'hive-world-rolls-2d10'];
+recordDimension('char-gen.influence', covered['char-gen.influence'], INFLUENCE_GENERATION);
+
 // Auspex scans (#759), tests/e2e/auspex-scan.spec.ts. Keep in sync with AUSPEX_FLOWS there.
 const AUSPEX_FLOWS = [
     'scan-finds-contact-in-range',

@@ -5,6 +5,7 @@
  * them with itself as `this` (`fn.call(app, …)`), and binds any handlers in
  * `DEFAULT_OPTIONS.actions`.
  */
+import { characteristicDice, rolledCharacteristic } from '../../../rules/characteristic-generation.ts';
 import { divinationMaxim } from '../../../rules/divination.ts';
 import { isHomebrewVariant } from '../../../rules/ruleset-variant.ts';
 import { capitalize } from '../../../utils/format.ts';
@@ -426,7 +427,9 @@ export async function manualThrones(this: OriginPathBuilder, _event: Event, _tar
 }
 
 /**
- * Roll starting influence (1d5 + Fellowship Bonus + homeworld modifier).
+ * Generate starting Influence like the other characteristics (#807): the line's
+ * characteristic dice and base, with the home world's + / − Influence turning the
+ * roll into keep-highest / keep-lowest; under point allocation, its starting score.
  */
 export async function rollInfluence(this: OriginPathBuilder, _event: Event, _target: HTMLElement): Promise<void> {
     if (isHomebrewVariant(this.gameSystem)) {
@@ -436,11 +439,16 @@ export async function rollInfluence(this: OriginPathBuilder, _event: Event, _tar
         void this.render();
         return;
     }
-    const felBonus = this._actorSys().characteristics?.['fellowship']?.bonus ?? 0;
-    const mod = this._getContextualInfluenceMod();
-    const roll = new Roll('1d5');
-    await roll.evaluate();
-    this._influenceRolled = Math.max(0, (roll.total ?? 0) + felBonus + mod);
+    const start = this._influencePointBuyStart();
+    if (start !== null) {
+        this._influenceRolled = start;
+    } else {
+        const rules = this._generationRules();
+        const mod = this._getContextualInfluenceMod();
+        const roll = new Roll(characteristicDice(rules, mod));
+        await roll.evaluate();
+        this._influenceRolled = rolledCharacteristic(rules, this._characteristicBase(), roll.total ?? 0, mod);
+    }
     this._saveScrollPosition();
     void this.render();
 }
