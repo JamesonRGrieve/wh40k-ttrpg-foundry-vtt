@@ -9,7 +9,7 @@
  * asserts the dialog opens with that type selected.
  */
 import type { Page } from '@playwright/test';
-import { cardControl, clickInCard, closeWindow, createActor, deleteDocuments, snapCard, snapWindow, submitRoll } from './combat-resolution-flow';
+import { cardControl, clickInCard, closeWindow, createActor, deleteDocuments, snapCard, snapWindow } from './combat-resolution-flow';
 import { showChatMessage } from './lib/chat-capture';
 import { joinOrSkip } from './lib/join';
 import { expect, test } from './lib/test';
@@ -66,6 +66,12 @@ test.describe.serial('Assign Damage preselects the hit damage type (Tier B, #810
     }
 });
 
+/** Apply the open Assign Damage dialog through its footer's Apply button (the shared footer's `roll` action); resolves once it closes. */
+async function applyAssignDamage(page: Page, dialogId: string): Promise<void> {
+    await page.locator(`#${dialogId} [data-roll-dialog-footer] [data-action="roll"]`).click();
+    await page.waitForSelector(`#${dialogId}`, { state: 'detached' });
+}
+
 /** The actor's current wounds. */
 async function woundsOf(page: Page, actorId: string): Promise<number> {
     return page.evaluate((id: string) => {
@@ -94,7 +100,7 @@ test.describe.serial('Assign Damage applies a hit once (Tier B, #789)', () => {
             const dialog = await openedDialog(page);
             await page.waitForTimeout(scaledMs(500));
             expect(await page.locator('select[name="hit.damageType"]').count(), 'one dialog for the hit, not two').toBe(1);
-            await submitRoll(page, dialog.id);
+            await applyAssignDamage(page, dialog.id);
 
             const control = page.locator(cardControl(messageId, '.roll-control__assign-damage'));
             await expect(control).toHaveAttribute('data-applied', '');
