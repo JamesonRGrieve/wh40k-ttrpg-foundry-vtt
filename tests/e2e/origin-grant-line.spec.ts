@@ -59,6 +59,8 @@ test.describe.serial('applying an origin on every line (Tier B, #751)', () => {
                 });
                 if (actor == null || origin == null) return { error: 'create failed', woundsMax: -1, items: [], sheetId: '' };
                 const woundsBefore = actor.system.wounds.max;
+                // A new character can start with items of its own (an RT character's Unarmed): only what the apply adds counts.
+                const itemsBefore = new Set(actor.items.contents.map((i) => `${i.type}:${i.name}`));
                 let error = '';
                 try {
                     await origin.applyOriginToActor(actor, { silent: true });
@@ -70,7 +72,7 @@ test.describe.serial('applying an origin on every line (Tier B, #751)', () => {
                 return {
                     error,
                     woundsMax: actor.system.wounds.max - woundsBefore,
-                    items: actor.items.contents.map((i) => `${i.type}:${i.name}`),
+                    items: actor.items.contents.map((i) => `${i.type}:${i.name}`).filter((key) => !itemsBefore.has(key)),
                     sheetId: actor.sheet.id,
                 };
             }, type);
