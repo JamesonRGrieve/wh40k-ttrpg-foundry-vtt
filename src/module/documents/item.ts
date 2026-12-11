@@ -29,13 +29,11 @@ import { capitalize } from '../utils/format.ts';
 import { isValidImagePath } from '../utils/image-path.ts';
 import {
     hasLineVariantContainers,
-    inferActiveGameLine,
     materializeItemVariants,
     ownerGameLine,
     rememberLineVariantSource,
     resolveOwnedLineContent,
 } from '../utils/item-variant-utils.ts';
-import { findLineDocumentByName } from '../utils/line-document-by-name.ts';
 import { canonicalClipMax, withFullMagazine } from '../utils/magazine-load.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
 import type { WH40KBaseActor } from './base-actor.ts';
@@ -949,9 +947,9 @@ export class WH40KItem extends WH40KItemContainer {
      * `actor.flags.wh40k-rpg.originGrantDeltas[<key>]` — each apply reverses the
      * previously-committed delta before re-adding the current one, so the net
      * contribution of an origin is always exactly its declared modifiers no
-     * matter how many times it is applied. Skills, talents, and the origin item
-     * itself are skip-if-exists (matched by name / identity), mirroring the
-     * existing skip-if-exists guard already used for skill/talent grants.
+     * matter how many times it is applied. The origin item itself is
+     * skip-if-exists (matched by identity, then name). Skills and talents are not
+     * granted here; they come from `system.grants` (#751).
      */
     async applyOriginToActor(actor: OriginActorLike, options: { silent?: boolean } = {}): Promise<void> {
         if (!this.isOriginPath) {
@@ -961,14 +959,8 @@ export class WH40KItem extends WH40KItemContainer {
 
         // eslint-disable-next-line no-restricted-syntax -- boundary: build-up of partial update bag passed to actor.update()
         const updates: Record<string, unknown> = {};
-        // eslint-disable-next-line no-restricted-syntax -- boundary: items destined for createEmbeddedDocuments
-        const itemsToAdd: Record<string, unknown>[] = [];
         // eslint-disable-next-line no-restricted-syntax -- boundary: origin-path modifiers are stored as an opaque bag in the shared item schema
-        const modifiers = (this.system.modifiers ?? {}) as unknown as OriginModifierBag & {
-            skills?: string[];
-            talents?: string[];
-            traits?: string[];
-        };
+        const modifiers = (this.system.modifiers ?? {}) as unknown as OriginModifierBag;
 
         // Read the deltas this origin previously committed to the actor, so we
         // can reverse them before re-applying (idempotency). `newDelta` is the
@@ -989,31 +981,13 @@ export class WH40KItem extends WH40KItemContainer {
         // Record the delta this apply commits, so the next apply can reverse it.
         updates[originDeltaFlagPath(identityKey)] = newDelta;
 
-        // Collect the granted skills and talents — skip-if-exists (matched by name). Each
-        // resolves in the actor's own line's book packs, never another line's printing (#751).
-        const grantLine = inferActiveGameLine({ actor });
-        const grants: Array<{ type: 'skill' | 'talent'; category: string; names: string[] }> = [
-            { type: 'skill', category: 'skills', names: modifiers.skills ?? [] },
-            { type: 'talent', category: 'talents', names: modifiers.talents ?? [] },
-        ];
-        for (const { type, category, names } of grants) {
-            for (const name of names) {
-                const alreadyHas = actor.items.some((i) => i.type === type && i.name.toLowerCase() === name.toLowerCase());
-                if (alreadyHas) continue;
-                // eslint-disable-next-line no-await-in-loop -- sequential compendium access by design
-                const granted = await findLineDocumentByName(game.packs, grantLine, category, name);
-                if (granted) itemsToAdd.push(granted.toObject());
-            }
-        }
+        // An origin's skills and talents are granted through `system.grants` (resolved by
+        // UUID when the origin is committed), never here: `modifiers.skills` is the
+        // schema's skill-bonus map and the schema stores no talent list (#751).
 
         // Apply updates
         if (Object.keys(updates).length > 0) {
             await actor.update(updates);
-        }
-
-        // Add items
-        if (itemsToAdd.length > 0) {
-            await actor.createEmbeddedDocuments('Item', itemsToAdd as never[]);
         }
 
         // Add the origin path itself — skip if an equivalent origin is already
