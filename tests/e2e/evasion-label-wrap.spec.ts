@@ -75,7 +75,10 @@ test.describe.serial('evasion card labels in the chat log (Tier B, #788)', () =>
                 { id: cardId, sel: LABELS },
             );
             expect(spans.length, 'the card carries its evasion labels').toBeGreaterThan(0);
-            expect(spans.filter((s) => s.lines !== 1), 'label words not laid out on exactly one line').toEqual([]);
+            expect(
+                spans.filter((s) => s.lines !== 1),
+                'label words not laid out on exactly one line',
+            ).toEqual([]);
 
             await clearScreenOverlays(page);
             expect(await snapCard(page, 'evasion-card-labels-whole-words', cardId)).not.toBeNull();

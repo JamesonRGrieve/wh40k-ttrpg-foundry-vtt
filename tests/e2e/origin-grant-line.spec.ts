@@ -36,7 +36,7 @@ test.describe.serial('origin grants resolve in the actor’s line (Tier B, #751)
                         id: string;
                         name: string;
                         type: string;
-                        system: { aptitudes?: string[] };
+                        system: { aptitudes: string[] };
                         sheet: { id: string; render: (o: { force: boolean }) => Promise<object> };
                         applyOriginToActor: (actor: ActorDoc, options: { silent: boolean }) => Promise<void>;
                         delete: () => Promise<object>;
@@ -62,7 +62,7 @@ test.describe.serial('origin grants resolve in the actor’s line (Tier B, #751)
                     const item = actor.items.contents.find((i) => i.type === 'talent' && i.name === talent);
                     if (item === undefined) return { found: false, aptitudes: [], sheetId: '' };
                     await item.sheet.render({ force: true });
-                    return { found: true, aptitudes: [...(item.system.aptitudes ?? [])], sheetId: item.sheet.id };
+                    return { found: true, aptitudes: [...item.system.aptitudes], sheetId: item.sheet.id };
                 },
                 { actorType: type, talent: TALENT },
             );
