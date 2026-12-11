@@ -84,7 +84,7 @@ test.describe.serial('applying an origin on every line (Tier B, #751)', () => {
                 expect(applied.error, 'applying the origin throws nothing').toBe('');
                 expect(applied.woundsMax, "the origin's wounds modifier").toBe(2);
                 expect(applied.items, 'the only item added is the origin').toEqual(['originPath:E2E 751 Origin']);
-                await clearScreenOverlays(page);
+                await clearScreenOverlays(page, applied.sheetId);
                 expect(await snap(page, `origin-apply-${line}`, { selector: `#${applied.sheetId}` })).not.toBeNull();
                 recordCoverage('origin.apply-line', line);
             } finally {
