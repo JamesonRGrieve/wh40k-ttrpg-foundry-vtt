@@ -29,12 +29,13 @@ import { capitalize } from '../utils/format.ts';
 import { isValidImagePath } from '../utils/image-path.ts';
 import {
     hasLineVariantContainers,
+    inferActiveGameLine,
     materializeItemVariants,
     ownerGameLine,
     rememberLineVariantSource,
     resolveOwnedLineContent,
 } from '../utils/item-variant-utils.ts';
-import { lineBookPacks } from '../utils/line-packs.ts';
+import { findLineDocumentByName } from '../utils/line-document-by-name.ts';
 import { canonicalClipMax, withFullMagazine } from '../utils/magazine-load.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
 import type { WH40KBaseActor } from './base-actor.ts';
@@ -988,41 +989,20 @@ export class WH40KItem extends WH40KItemContainer {
         // Record the delta this apply commits, so the next apply can reverse it.
         updates[originDeltaFlagPath(identityKey)] = newDelta;
 
-        // Collect skills to add — skip-if-exists (matched by name).
-        if (Array.isArray(modifiers.skills)) {
-            for (const skillName of modifiers.skills) {
-                const alreadyHas = actor.items.some((i) => i.type === 'skill' && i.name.toLowerCase() === skillName.toLowerCase());
+        // Collect the granted skills and talents — skip-if-exists (matched by name). Each
+        // resolves in the actor's own line's book packs, never another line's printing (#751).
+        const grantLine = inferActiveGameLine({ actor });
+        const grants: Array<{ type: 'skill' | 'talent'; category: string; names: string[] }> = [
+            { type: 'skill', category: 'skills', names: modifiers.skills ?? [] },
+            { type: 'talent', category: 'talents', names: modifiers.talents ?? [] },
+        ];
+        for (const { type, category, names } of grants) {
+            for (const name of names) {
+                const alreadyHas = actor.items.some((i) => i.type === type && i.name.toLowerCase() === name.toLowerCase());
                 if (alreadyHas) continue;
-                for (const skillPack of lineBookPacks(game.packs, 'dh2', 'skills')) {
-                    // eslint-disable-next-line no-await-in-loop -- sequential compendium access by design
-                    const index = await skillPack.getIndex({ fields: ['name'] });
-                    const skillEntry = index.find((s) => typeof s.name === 'string' && s.name.toLowerCase() === skillName.toLowerCase());
-                    if (skillEntry) {
-                        // eslint-disable-next-line no-await-in-loop -- sequential compendium access by design
-                        const skill = await skillPack.getDocument(skillEntry._id);
-                        if (skill) itemsToAdd.push(skill.toObject());
-                        break;
-                    }
-                }
-            }
-        }
-
-        // Collect talents to add — skip-if-exists (matched by name).
-        if (Array.isArray(modifiers.talents)) {
-            for (const talentName of modifiers.talents) {
-                const alreadyHas = actor.items.some((i) => i.type === 'talent' && i.name.toLowerCase() === talentName.toLowerCase());
-                if (alreadyHas) continue;
-                for (const talentPack of lineBookPacks(game.packs, 'dh2', 'talents')) {
-                    // eslint-disable-next-line no-await-in-loop -- sequential compendium access by design
-                    const index = await talentPack.getIndex({ fields: ['name'] });
-                    const talentEntry = index.find((t) => typeof t.name === 'string' && t.name.toLowerCase() === talentName.toLowerCase());
-                    if (talentEntry) {
-                        // eslint-disable-next-line no-await-in-loop -- sequential compendium access by design
-                        const talent = await talentPack.getDocument(talentEntry._id);
-                        if (talent) itemsToAdd.push(talent.toObject());
-                        break;
-                    }
-                }
+                // eslint-disable-next-line no-await-in-loop -- sequential compendium access by design
+                const granted = await findLineDocumentByName(game.packs, grantLine, category, name);
+                if (granted) itemsToAdd.push(granted.toObject());
             }
         }
 
