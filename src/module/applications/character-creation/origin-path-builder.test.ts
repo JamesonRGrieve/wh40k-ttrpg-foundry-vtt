@@ -1,4 +1,4 @@
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type CharacteristicGenerationRules, DEFAULT_CHARACTERISTIC_GENERATION } from '../../rules/characteristic-generation.ts';
 import { buildApplicationV2Api, type Constructor, type FakeApplicationV2 } from '../../testing/app-v2-stub.ts';
 import { asOriginPathBuilder } from '../../testing/builder-stub.ts';
@@ -161,8 +161,11 @@ vi.mock('./origin-roll-dialog.ts', () => ({
 }));
 
 class FakeRoll {
+    /** Every formula a FakeRoll was built with, oldest first; suites that read it clear it. */
+    static made: string[] = [];
     total: number;
     constructor(public formula: string) {
+        FakeRoll.made.push(formula);
         this.total = 42;
     }
     async evaluate(): Promise<this> {
@@ -2194,23 +2197,12 @@ describe('OriginPathBuilder starting Influence is generated like a characteristi
     const feralWorld: InfluenceOrigin = { system: { modifiers: { characteristics: { strength: 5, toughness: 5, influence: -5 } } } };
     const hiveWorld: InfluenceOrigin = { system: { modifiers: { characteristics: { agility: 5, perception: 5, willpower: -5 } } } };
 
-    /** Roll every formula the action builds, recording it; each roll totals 12. */
-    const rolled: string[] = [];
-    class RecordingRoll extends FakeRoll {
-        constructor(formula: string) {
-            super(formula);
-            rolled.push(formula);
-            this.total = 12;
-        }
-    }
-
     const rollInfluence = async (host: InfluenceHost): Promise<void> => {
         await invokeAction(OriginPathBuilder.DEFAULT_OPTIONS.actions.rollInfluence, host, new Event('click'), document.createElement('button'));
     };
 
-    afterEach(() => {
-        rolled.length = 0;
-        stubHost.Roll = FakeRoll;
+    beforeEach(() => {
+        FakeRoll.made = [];
     });
 
     it("reads a home world's Influence modifier from its characteristic modifiers", () => {
@@ -2225,33 +2217,30 @@ describe('OriginPathBuilder starting Influence is generated like a characteristi
     });
 
     it('rolls 2d10 + 20 with no Influence modifier, and never 1d5', async () => {
-        stubHost.Roll = RecordingRoll;
         const host = makeInfluenceHost('roll', [hiveWorld]);
         await rollInfluence(host);
-        expect(rolled).toEqual(['2d10']);
-        expect(host._influenceRolled).toBe(32);
+        expect(FakeRoll.made).toEqual(['2d10']);
+        expect(host._influenceRolled).toBe(62);
         expect(proto._influenceFormula.call(host)).toBe('2d10 + 20');
     });
 
     it('keeps the highest two of 3d10 for a + Influence, without adding the modifier', async () => {
-        stubHost.Roll = RecordingRoll;
         const host = makeInfluenceHost('roll', [highborn]);
         await rollInfluence(host);
-        expect(rolled).toEqual(['3d10kh2']);
-        expect(host._influenceRolled).toBe(32);
+        expect(FakeRoll.made).toEqual(['3d10kh2']);
+        // The dice (42 from the stub) on 20: the + Influence picks the dice and adds nothing.
+        expect(host._influenceRolled).toBe(62);
         expect(proto._influenceFormula.call(host)).toBe('3d10kh2 + 20');
     });
 
     it('keeps the lowest two of 3d10 for a − Influence', async () => {
-        stubHost.Roll = RecordingRoll;
         const host = makeInfluenceHost('roll', [feralWorld]);
         await rollInfluence(host);
-        expect(rolled).toEqual(['3d10kl2']);
+        expect(FakeRoll.made).toEqual(['3d10kl2']);
         expect(proto._influenceFormula.call(host)).toBe('3d10kl2 + 20');
     });
 
     it('starts Influence at its point-allocation score without rolling: 25, + at 30, − at 20', async () => {
-        stubHost.Roll = RecordingRoll;
         for (const [origin, start] of [
             [hiveWorld, 25],
             [highborn, 30],
@@ -2263,6 +2252,6 @@ describe('OriginPathBuilder starting Influence is generated like a characteristi
             expect(host._influenceRolled).toBe(start);
             expect(proto._influenceFormula.call(host)).toBe(String(start));
         }
-        expect(rolled).toEqual([]);
+        expect(FakeRoll.made).toEqual([]);
     });
 });

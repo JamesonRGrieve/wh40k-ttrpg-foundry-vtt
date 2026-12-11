@@ -73,41 +73,43 @@ async function readInfluence(page: Page, actorId: string, homeWorld: string): Pr
             };
             const builder = new mod.default(actor, {});
             if ((builder.allOrigins?.length ?? 0) === 0) await builder._loadOrigins();
-            const find = (name: string, step: string): Origin => {
+            const originNamed = (name: string, step: string): Origin => {
                 const origin = builder.allOrigins?.find((o) => o.name === name && (o.step ?? o.system.step) === step);
                 if (origin === undefined) throw new Error(`${name} (${step}) not among the builder's ${builder.allOrigins?.length ?? 0} origins`);
                 return origin;
             };
-            builder.selections.set('homeWorld', builder._itemToSelectionData(find(wanted, 'homeWorld')));
-            builder.selections.set('background', builder._itemToSelectionData(find(background, 'background')));
+            builder.selections.set('homeWorld', builder._itemToSelectionData(originNamed(wanted, 'homeWorld')));
+            builder.selections.set('background', builder._itemToSelectionData(originNamed(background, 'background')));
             builder.currentStepIndex = builder.orderedSteps.findIndex((s) => s.key === 'background');
 
             const rollInfluence = mod.default.DEFAULT_OPTIONS.actions.rollInfluence;
-            const click = async (): Promise<string[]> => {
-                const made: string[] = [];
-                const Original = g.Roll;
-                g.Roll = class extends Original {
-                    constructor(formula: string, ...rest: object[]) {
-                        made.push(formula);
-                        super(formula, ...rest);
-                    }
-                };
-                try {
-                    await rollInfluence.call(builder, new Event('click'), document.createElement('button'));
-                } finally {
-                    g.Roll = Original;
+            // Record the formula of every Roll the action makes.
+            const made: string[] = [];
+            const Original = g.Roll;
+            g.Roll = class extends Original {
+                constructor(rollFormula: string, ...rest: object[]) {
+                    made.push(rollFormula);
+                    super(rollFormula, ...rest);
                 }
-                return made;
             };
-
-            builder._charGenMode = 'point-buy';
-            const pointBuyRolled = await click();
-            const pointBuyValue = builder._influenceRolled;
-
             builder._charGenMode = 'roll';
             const formula = builder._influenceFormula();
-            const rolled = await click();
-            const rolledValue = builder._influenceRolled;
+            let pointBuyValue: number;
+            let pointBuyRolled: string[];
+            let rolled: string[];
+            let rolledValue: number;
+            try {
+                builder._charGenMode = 'point-buy';
+                await rollInfluence.call(builder, new Event('click'), document.createElement('button'));
+                pointBuyRolled = made.splice(0);
+                pointBuyValue = builder._influenceRolled;
+                builder._charGenMode = 'roll';
+                await rollInfluence.call(builder, new Event('click'), document.createElement('button'));
+                rolled = made.splice(0);
+                rolledValue = builder._influenceRolled;
+            } finally {
+                g.Roll = Original;
+            }
 
             // Show the unrolled label for the capture: the formula the builder will roll.
             builder._influenceRolled = 0;
