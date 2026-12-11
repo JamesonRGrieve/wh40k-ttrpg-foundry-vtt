@@ -39,7 +39,7 @@ test.describe.serial('applying an origin on every line (Tier B, #751)', () => {
                 }
                 interface ActorDoc {
                     system: { wounds: { max: number } };
-                    items: { contents: Array<{ type: string; name: string }> };
+                    items: { contents: Array<{ type: string; name: string; system: { grantedByDefault?: boolean } }> };
                     sheet: { id: string; render: (o: { force: boolean }) => Promise<object> };
                 }
                 // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `Actor` / `Item` globals have no browser-side types
@@ -59,7 +59,8 @@ test.describe.serial('applying an origin on every line (Tier B, #751)', () => {
                 });
                 if (actor == null || origin == null) return { error: 'create failed', woundsMax: -1, items: [], sheetId: '' };
                 const woundsBefore = actor.system.wounds.max;
-                // A new character can start with items of its own (an RT character's Unarmed): only what the apply adds counts.
+                // A new character gains default items (Unarmed) from a createActor hook that
+                // nothing awaits, so they can land during the apply: only what the apply adds counts.
                 const itemsBefore = new Set(actor.items.contents.map((i) => `${i.type}:${i.name}`));
                 let error = '';
                 try {
@@ -72,7 +73,10 @@ test.describe.serial('applying an origin on every line (Tier B, #751)', () => {
                 return {
                     error,
                     woundsMax: actor.system.wounds.max - woundsBefore,
-                    items: actor.items.contents.map((i) => `${i.type}:${i.name}`).filter((key) => !itemsBefore.has(key)),
+                    items: actor.items.contents
+                        .filter((i) => i.system.grantedByDefault !== true)
+                        .map((i) => `${i.type}:${i.name}`)
+                        .filter((key) => !itemsBefore.has(key)),
                     sheetId: actor.sheet.id,
                 };
             }, type);
