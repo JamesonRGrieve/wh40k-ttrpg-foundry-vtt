@@ -33,6 +33,7 @@ const TOKENS = [
     { key: 'target', name: 'Label Heretic', type: 'dh2-npc', x: 500, y: 400 },
 ];
 
+/** The label spans, queried inside the card element (a selector list scoped by a prefix would scope only its first part). */
 const LABELS = '.roll-control__evade span, .roll-control__take-hit span';
 
 test.describe.serial('evasion card labels in the chat log (Tier B, #788)', () => {
@@ -51,7 +52,7 @@ test.describe.serial('evasion card labels in the chat log (Tier B, #788)', () =>
             });
             const cardId = await page.evaluate(
                 ({ ids, sel }) => ids.find((id) => document.querySelector(`#sidebar .chat-log .message[data-message-id="${id}"] ${sel}`) !== null) ?? '',
-                { ids: result.messageIds, sel: LABELS },
+                { ids: result.messageIds, sel: '[data-evasion-prompt]' },
             );
             expect(cardId, `the hit posted an evasion card (${result.notices.join(' | ')})`).not.toBe('');
 
