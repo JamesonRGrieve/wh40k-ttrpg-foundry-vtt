@@ -1,9 +1,9 @@
-import { restoreSettings, setWorldSettings } from './combat-resolution-flow';
+import { restoreSettings, setWorldSettings, snapCard } from './combat-resolution-flow';
 import { type HarnessScene, installAttackHarness } from './lib/attack-harness';
 import { recordCoverage } from './lib/coverage-tracker';
 import { joinOrSkip } from './lib/join';
 import { compendiumUuid } from './lib/pack-lookup';
-import { clearScreenOverlays, snap } from './lib/screenshot';
+import { clearScreenOverlays } from './lib/screenshot';
 import { expect, test } from './lib/test';
 import { scaledMs } from './lib/timing';
 
@@ -75,7 +75,7 @@ test.describe.serial('Psychic Barrage hits (Tier B, #813)', () => {
 
             const cardId = result.messageIds.at(-1) ?? '';
             await clearScreenOverlays(page);
-            expect(await snap(page, 'psychic-barrage-hits-card', { selector: `#sidebar .chat-log .message[data-message-id="${cardId}"]` })).not.toBeNull();
+            expect(await snapCard(page, 'psychic-barrage-hits-card', cardId)).not.toBeNull();
             recordCoverage('psychic.attack-type', 'barrage');
         } finally {
             await page.evaluate(async () => globalThis.wh40kAttack.teardown());
