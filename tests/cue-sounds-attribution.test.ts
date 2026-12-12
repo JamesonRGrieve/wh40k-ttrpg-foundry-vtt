@@ -20,6 +20,13 @@ const SOUNDS = path.join(ROOT, 'src/packs/sounds');
 const PRIVATE = path.join(ROOT, 'src/packs-private');
 const SERVED = 'systems/wh40k-rpg/packs/sounds/';
 
+/**
+ * The reference check reads every private pack source. Alone that is quick; in the
+ * full suite, competing for disk with the other workers, it took 49.7 s on a runner
+ * (b863), past vitest's 30 s default.
+ */
+const PACK_SCAN_TIMEOUT_MS = 120_000;
+
 function filesUnder(dir: string, keep: (name: string) => boolean): string[] {
     const found: string[] = [];
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -78,5 +85,5 @@ describe('shipped cue sounds', () => {
     // list may still point into the shipped set; each such file must exist.
     it.skipIf(!HAS_PRIVATE_CONTENT)('resolves every sound a pack document references to a shipped file', () => {
         expect([...referencedSounds()].filter((file) => !shipped.includes(file))).toEqual([]);
-    });
+    }, PACK_SCAN_TIMEOUT_MS);
 });
