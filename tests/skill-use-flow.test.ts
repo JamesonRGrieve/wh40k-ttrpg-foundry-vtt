@@ -226,6 +226,7 @@ interface ShapedRollData {
     isOpposed: boolean;
     opposedChar: string;
     modifiers: Record<string, number>;
+    expandedBuckets: Record<string, Array<{ key: string; label: string; value: number; source: string }>>;
     targetActor: FakeTarget | null;
 }
 
@@ -528,7 +529,7 @@ describe('applySkillUseToRollData — roll shaping', () => {
         applySkillUseToRollData(action.rollData, firstAid, 'Medicae');
         expect('useDifficulty' in shaped(action).modifiers).toBe(false);
 
-        // Heavily Damaged (< half wounds) → −10.
+        // Heavily Damaged (damage past twice the Toughness bonus) → −10.
         shaped(action).targetActor = makeTarget({ wounds: { value: 1, max: 12, critical: 0 } });
         applySkillUseToRollData(action.rollData, firstAid, 'Medicae');
         expect(shaped(action).modifiers['useDifficulty']).toBe(-10);
@@ -537,6 +538,46 @@ describe('applySkillUseToRollData — roll shaping', () => {
         shaped(action).targetActor = makeTarget({ wounds: { value: 0, max: 12, critical: 2 } });
         applySkillUseToRollData(action.rollData, firstAid, 'Medicae');
         expect(shaped(action).modifiers['useDifficulty']).toBe(-20);
+    });
+
+    it('First Aid reads Heavily Damaged as damage past twice the Toughness bonus, not half wounds (#792)', () => {
+        const action = freshAction();
+        const firstAid = useOf('medicae', 'firstAid');
+        // TB 3 → threshold 6. 7 damage of 20 wounds: above half wounds left, but past 2×TB.
+        shaped(action).targetActor = makeTarget({ wounds: { value: 13, max: 20, critical: 0 } });
+        applySkillUseToRollData(action.rollData, firstAid, 'Medicae');
+        expect(shaped(action).modifiers['useDifficulty']).toBe(-10);
+        // Exactly 6 damage (= 2×TB) is still Lightly Damaged, although under half wounds remain.
+        shaped(action).targetActor = makeTarget({ wounds: { value: 4, max: 10, critical: 0 } });
+        applySkillUseToRollData(action.rollData, firstAid, 'Medicae');
+        expect('useDifficulty' in shaped(action).modifiers).toBe(false);
+        expect('useDifficulty' in shaped(action).expandedBuckets).toBe(false);
+    });
+
+    it("names where First Aid's patient penalty came from as its own sourced row (#792)", () => {
+        const action = freshAction();
+        const firstAid = useOf('medicae', 'firstAid');
+        shaped(action).targetActor = makeTarget({ name: 'Ibnad', wounds: { value: 13, max: 20, critical: 0 } });
+        applySkillUseToRollData(action.rollData, firstAid, 'Medicae');
+        expect(shaped(action).expandedBuckets['useDifficulty']).toEqual([
+            {
+                key: 'useDifficulty.patient',
+                label: 'WH40K.SkillUse.PatientCondition.HeavilyDamaged',
+                value: -10,
+                source: 'Ibnad: WH40K.SkillUse.PatientCondition.HeavilyDamagedSource|{"damage":"7","threshold":"6"}',
+            },
+        ]);
+
+        shaped(action).targetActor = makeTarget({ wounds: { value: 0, max: 12, critical: 3 } });
+        applySkillUseToRollData(action.rollData, firstAid, 'Medicae');
+        const rows = shaped(action).expandedBuckets['useDifficulty'] ?? [];
+        expect(rows.map((row) => [row.key, row.label, row.value])).toEqual([['useDifficulty.patient', 'WH40K.SkillUse.PatientCondition.Critical', -30]]);
+    });
+
+    it("keeps a use's own difficulty as a row of its own (#792)", () => {
+        const action = freshAction();
+        applySkillUseToRollData(action.rollData, useOf('medicae', 'surgery'), 'Medicae');
+        expect(shaped(action).expandedBuckets['useDifficulty']?.map((row) => [row.key, row.value])).toEqual([['useDifficulty.use', -20]]);
     });
 });
 

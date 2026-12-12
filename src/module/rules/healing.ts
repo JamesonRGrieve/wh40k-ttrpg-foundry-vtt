@@ -1,32 +1,45 @@
 /**
- * Healing rates (core rules, "Healing").
+ * Healing (core rules, "Healing"; every line prints the same three states).
  *
- * Two tiers govern recovery:
- *  - **Lightly Damaged:** current wounds ≥ half max. Heals 1 wound per
- *    day of rest, +TB per successful Difficult (−10) Medicae test.
- *  - **Heavily Damaged:** current wounds < half max. Heals 1 wound per
- *    week of rest, +TB per Hard (−20) Medicae test (max one test per
- *    day).
+ * Damage taken is `max − value` wounds. A character is:
+ *  - **Lightly Damaged** while that damage is no more than twice their Toughness
+ *    bonus (#792);
+ *  - **Heavily Damaged** once it exceeds twice their Toughness bonus;
+ *  - **Critically Damaged** once they carry Critical damage (damage past their
+ *    wounds, `system.wounds.critical`).
  *
- * The Medicae action options (First Aid, Extended Care, Surgery) live
- * here as a small registry; the consumer (Acolyte.rollMedicaeAction)
+ * The thresholds read the same in DH1, DH2, RT, DW, BC and OW, so there is no
+ * per-line branch. The Medicae action options (First Aid, Extended Care,
+ * Surgery) live here as a small registry; the consumer (Acolyte.rollMedicaeAction)
  * picks the right difficulty modifier and duration.
  */
 
 export type DamageTier = 'unharmed' | 'lightlyDamaged' | 'heavilyDamaged' | 'critical';
 
+/** The wound state a damage tier reads. */
+export interface DamageTierInput {
+    /** Wounds remaining (`system.wounds.value`). */
+    woundsValue: number;
+    /** Maximum wounds (`system.wounds.max`). */
+    woundsMax: number;
+    /** Critical damage carried (`system.wounds.critical`). */
+    criticalDamage: number;
+    /** The patient's Toughness bonus (Unnatural Toughness included). */
+    toughnessBonus: number;
+}
+
 /**
- * Classify a patient's damage tier (#432). Critical damage (a character reduced
- * past 0 wounds who is now taking Critical damage) is its own tier — First Aid
- * stabilises rather than simply heals, and Superior Chirurgeon's penalty text
- * keys off it explicitly. `criticalDamage` is `system.wounds.critical`.
+ * Classify a patient's damage tier (#432, #792). Critical damage is its own tier,
+ * because First Aid stabilises rather than simply heals, and Superior Chirurgeon's
+ * penalty text keys off it. Otherwise the patient is Heavily Damaged once the
+ * damage they have taken (`max − value`) exceeds twice their Toughness bonus.
  */
-export function getDamageTier(woundsValue: number, woundsMax: number, criticalDamage = 0): DamageTier {
+export function getDamageTier({ woundsValue, woundsMax, criticalDamage, toughnessBonus }: DamageTierInput): DamageTier {
     if (criticalDamage > 0) return 'critical';
-    if (woundsMax <= 0) return 'unharmed';
-    if (woundsValue >= woundsMax) return 'unharmed';
-    if (woundsValue >= Math.ceil(woundsMax / 2)) return 'lightlyDamaged';
-    return 'heavilyDamaged';
+    const damageTaken = Math.max(0, woundsMax - woundsValue);
+    if (damageTaken === 0) return 'unharmed';
+    if (damageTaken > 2 * Math.max(0, toughnessBonus)) return 'heavilyDamaged';
+    return 'lightlyDamaged';
 }
 
 /** Langpack key for a damage tier, for surfacing the determined tier on a card. */
@@ -62,6 +75,33 @@ export function firstAidTierPenalty(tier: DamageTier, criticalDamage = 0): numbe
     if (tier === 'critical') return -10 * Math.max(1, criticalDamage);
     if (tier === 'heavilyDamaged') return -10;
     return 0;
+}
+
+/** Why a patient's condition moves the First Aid difficulty, for its card row (#792). */
+export interface FirstAidConditionPenalty {
+    tier: DamageTier;
+    /** The signed modifier (0 when the condition carries none). */
+    value: number;
+    /** Damage taken (`max − value`). */
+    damageTaken: number;
+    /** The Heavily Damaged threshold: twice the Toughness bonus. */
+    heavyThreshold: number;
+    criticalDamage: number;
+}
+
+/**
+ * The patient's tier, the First Aid modifier it carries, and the numbers that
+ * decided it, so the roll card can say where the penalty came from (#792).
+ */
+export function firstAidConditionPenalty(input: DamageTierInput): FirstAidConditionPenalty {
+    const tier = getDamageTier(input);
+    return {
+        tier,
+        value: firstAidTierPenalty(tier, input.criticalDamage),
+        damageTaken: Math.max(0, input.woundsMax - input.woundsValue),
+        heavyThreshold: 2 * Math.max(0, input.toughnessBonus),
+        criticalDamage: input.criticalDamage,
+    };
 }
 
 export type MedicaeActionKind = 'firstAid' | 'extendedCare' | 'surgery' | 'diagnose' | 'extractBullet';

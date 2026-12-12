@@ -1,34 +1,75 @@
 import { describe, expect, it } from 'vitest';
-import { DAMAGE_TIER_LABEL_KEYS, type DamageTier, firstAidTierPenalty, getDamageTier, getNaturalHealingDays, MEDICAE_ACTIONS } from './healing';
+import {
+    DAMAGE_TIER_LABEL_KEYS,
+    type DamageTier,
+    type DamageTierInput,
+    firstAidConditionPenalty,
+    firstAidTierPenalty,
+    getDamageTier,
+    getNaturalHealingDays,
+    MEDICAE_ACTIONS,
+} from './healing';
 
-describe('getDamageTier', () => {
-    it('returns unharmed when wounds == max', () => {
-        expect(getDamageTier(10, 10)).toBe('unharmed');
-    });
-    it('returns lightlyDamaged when wounds are between half and full', () => {
-        expect(getDamageTier(8, 10)).toBe('lightlyDamaged');
-        expect(getDamageTier(5, 10)).toBe('lightlyDamaged');
-    });
-    it('returns heavilyDamaged when wounds are below half', () => {
-        expect(getDamageTier(4, 10)).toBe('heavilyDamaged');
-        expect(getDamageTier(0, 10)).toBe('heavilyDamaged');
+/** A patient with 12 wounds and Toughness bonus 3 (Heavily Damaged past 6 damage). */
+const patient = (woundsValue: number, overrides: Partial<DamageTierInput> = {}): DamageTierInput => ({
+    woundsValue,
+    woundsMax: 12,
+    criticalDamage: 0,
+    toughnessBonus: 3,
+    ...overrides,
+});
+
+describe('getDamageTier (#792: Heavily Damaged past twice the Toughness bonus)', () => {
+    it('returns unharmed with no damage taken', () => {
+        expect(getDamageTier(patient(12))).toBe('unharmed');
     });
     it('returns unharmed when max is 0', () => {
-        expect(getDamageTier(0, 0)).toBe('unharmed');
+        expect(getDamageTier(patient(0, { woundsMax: 0 }))).toBe('unharmed');
     });
-    it('rounds the half-max threshold up', () => {
-        // max 7 → half 4 (ceil). 4 wounds = lightly; 3 = heavily.
-        expect(getDamageTier(4, 7)).toBe('lightlyDamaged');
-        expect(getDamageTier(3, 7)).toBe('heavilyDamaged');
+    it('is Lightly Damaged up to and including twice the Toughness bonus', () => {
+        expect(getDamageTier(patient(11))).toBe('lightlyDamaged'); // 1 damage
+        expect(getDamageTier(patient(6))).toBe('lightlyDamaged'); // 6 damage = 2×TB
+    });
+    it('is Heavily Damaged once damage exceeds twice the Toughness bonus', () => {
+        expect(getDamageTier(patient(5))).toBe('heavilyDamaged'); // 7 damage
+        expect(getDamageTier(patient(0))).toBe('heavilyDamaged');
+    });
+    it('does not follow the old half-wounds rule (the case raised in play)', () => {
+        // 20 wounds, TB 3: 7 damage leaves 13 (> half), yet RAW calls it Heavily Damaged.
+        expect(getDamageTier(patient(13, { woundsMax: 20 }))).toBe('heavilyDamaged');
+        // 10 wounds, TB 3: 6 damage leaves 4 (< half), yet RAW calls it Lightly Damaged.
+        expect(getDamageTier(patient(4, { woundsMax: 10 }))).toBe('lightlyDamaged');
+    });
+    it('scales with the Toughness bonus', () => {
+        expect(getDamageTier(patient(5, { toughnessBonus: 4 }))).toBe('lightlyDamaged'); // 7 ≤ 8
+        expect(getDamageTier(patient(3, { toughnessBonus: 4 }))).toBe('heavilyDamaged'); // 9 > 8
+    });
+    it('treats a negative Toughness bonus as 0', () => {
+        expect(getDamageTier(patient(11, { toughnessBonus: -1 }))).toBe('heavilyDamaged');
     });
     it('returns critical when the patient carries critical damage (#432)', () => {
-        // Critical outranks the wound-based tiers regardless of remaining wounds.
-        expect(getDamageTier(0, 10, 1)).toBe('critical');
-        expect(getDamageTier(6, 10, 3)).toBe('critical');
+        expect(getDamageTier(patient(0, { criticalDamage: 1 }))).toBe('critical');
+        expect(getDamageTier(patient(10, { criticalDamage: 3 }))).toBe('critical');
     });
-    it('ignores zero/absent critical damage', () => {
-        expect(getDamageTier(8, 10, 0)).toBe('lightlyDamaged');
-        expect(getDamageTier(8, 10)).toBe('lightlyDamaged');
+});
+
+describe('firstAidConditionPenalty (#792)', () => {
+    it('reports the tier, the penalty and the numbers that decided it', () => {
+        expect(firstAidConditionPenalty(patient(5))).toEqual({
+            tier: 'heavilyDamaged',
+            value: -10,
+            damageTaken: 7,
+            heavyThreshold: 6,
+            criticalDamage: 0,
+        });
+    });
+    it('carries no penalty for a Lightly Damaged patient', () => {
+        expect(firstAidConditionPenalty(patient(8)).value).toBe(0);
+    });
+    it('charges −10 per point of Critical damage', () => {
+        const result = firstAidConditionPenalty(patient(0, { criticalDamage: 2 }));
+        expect(result.tier).toBe('critical');
+        expect(result.value).toBe(-20);
     });
 });
 

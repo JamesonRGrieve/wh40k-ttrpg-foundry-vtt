@@ -16,6 +16,7 @@ import type { ExtendedTestState } from '../rolls/extended-test-data.ts';
 import { openRollPrompt } from '../rolls/roll-prompt.ts';
 import { type AddictionTier, resolveAddictionCheck } from '../rules/addiction.ts';
 import { bearerLine, conditionEffectData } from '../rules/condition-registry.ts';
+import { criticalDamageAfterInjuryRemoval } from '../rules/critical-injury-severity.ts';
 import { clampDisposition, type DispositionState } from '../rules/disposition.ts';
 import { ARMED_TEST_HOOKS_FLAG, endBearerTurnForArmedHooks, readArmedTestHooks } from '../rules/dynamic-modifiers.ts';
 import { ENCOUNTER_GRANT_FLAG } from '../rules/fanatic.ts';
@@ -969,8 +970,36 @@ export class WH40KBaseActor extends Actor {
                 void this.syncSubtletyAdjusterEffects();
                 // Reverse what the removed item added to the stored totals (#691).
                 void this.syncItemResourceDeltas();
+                // A removed critical injury takes its Critical damage with it (#792).
+                const injuries = items.filter((item) => item.type === 'criticalInjury');
+                if (injuries.length > 0) void this.syncCriticalDamageAfterInjuryRemoval(injuries);
             }
         }
+    }
+
+    /**
+     * Lower Critical damage to match the critical injuries left once some are
+     * removed (#792), so a deleted injury no longer leaves the actor Critically
+     * Damaged (and First Aid no longer charges for it). Never raises it. The user
+     * who removed the injury is told what changed.
+     * @param removed  The critical injuries just removed.
+     */
+    async syncCriticalDamageAfterInjuryRemoval(removed: readonly WH40KItem[]): Promise<void> {
+        if (!isActorWritable(this)) return;
+        const severity = (item: WH40KItem): number => (item.system as { severity?: number }).severity ?? 0;
+        const current = this.wounds.critical;
+        const remaining = this.items.filter((item) => item.type === 'criticalInjury').map(severity);
+        const next = criticalDamageAfterInjuryRemoval(current, removed.map(severity), remaining);
+        if (next === current) return;
+        await this.update({ 'system.wounds.critical': next });
+        ui.notifications.info(
+            t('WH40K.CriticalInjury.CriticalLowered', {
+                injury: removed.map((item) => item.name).join(', '),
+                actor: this.name,
+                from: current,
+                to: next,
+            }),
+        );
     }
 
     /**

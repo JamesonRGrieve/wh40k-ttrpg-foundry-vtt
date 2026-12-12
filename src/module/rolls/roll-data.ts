@@ -120,6 +120,7 @@ const MODIFIER_KEY_META: Record<string, string> = {
     'gang-up': 'GangUp',
     'try-again': 'TryAgain',
     'climb-surface': 'ClimbSurface',
+    'useDifficulty': 'UseDifficulty',
     [TARGET_CONDITION_BUCKET]: 'TargetConditions',
 };
 

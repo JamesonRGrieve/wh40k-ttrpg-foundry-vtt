@@ -175,7 +175,7 @@ async function probeRules(page: Page): Promise<{ results: FlowResult[] }> {
                 } | null;
             };
             'healing': {
-                getDamageTier: (currentWounds: number, maxWounds: number) => string;
+                getDamageTier: (input: { woundsValue: number; woundsMax: number; criticalDamage: number; toughnessBonus: number }) => string;
                 getNaturalHealingDays: (tier: string) => number;
             };
             'attack-options': {
@@ -457,9 +457,11 @@ async function probeRules(page: Page): Promise<{ results: FlowResult[] }> {
             guarded(
                 'healing-damageTier',
                 () =>
-                    healing.getDamageTier(10, 10) === 'unharmed' &&
-                    healing.getDamageTier(5, 10) === 'lightlyDamaged' &&
-                    healing.getDamageTier(0, 10) === 'heavilyDamaged',
+                    // Heavily Damaged once damage exceeds twice the Toughness bonus (#792).
+                    healing.getDamageTier({ woundsValue: 10, woundsMax: 10, criticalDamage: 0, toughnessBonus: 3 }) === 'unharmed' &&
+                    healing.getDamageTier({ woundsValue: 4, woundsMax: 10, criticalDamage: 0, toughnessBonus: 3 }) === 'lightlyDamaged' &&
+                    healing.getDamageTier({ woundsValue: 13, woundsMax: 20, criticalDamage: 0, toughnessBonus: 3 }) === 'heavilyDamaged' &&
+                    healing.getDamageTier({ woundsValue: 0, woundsMax: 10, criticalDamage: 2, toughnessBonus: 3 }) === 'critical',
             );
             guarded(
                 'healing-naturalDays',

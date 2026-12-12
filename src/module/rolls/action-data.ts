@@ -21,7 +21,7 @@ import { DISPOSITION_MODIFIER_BUCKET, dispositionModifierComponents, socialDispo
 import { ARMED_TEST_HOOKS_FLAG, consumeArmedTestHooks, readArmedTestHooks } from '../rules/dynamic-modifiers.ts';
 import { evasionBlockReason, hitsOnTarget, parryBlockReason, withoutNegatedHits } from '../rules/evasion.ts';
 import { type EffectRecipientLike, gmProxyActorUpdate, gmProxyCreateActorEffects } from '../rules/gm-proxy.ts';
-import { DAMAGE_TIER_LABEL_KEYS, firstAidTierPenalty, getDamageTier } from '../rules/healing.ts';
+import { DAMAGE_TIER_LABEL_KEYS, type DamageTierInput, firstAidConditionPenalty, getDamageTier } from '../rules/healing.ts';
 import { type AllocationTarget, allocateHits } from '../rules/hit-allocation.ts';
 import { getHitLocationForRoll } from '../rules/hit-locations.ts';
 import { type ItemRepairRules, repairDestroysItem } from '../rules/item-repair.ts';
@@ -1791,14 +1791,8 @@ export class MedicaeActionData extends SimpleSkillData {
         // Extended Care at all (DH2). A closed gate applies nothing.
         if (blockedByTimeGate(this, 'Medicae', getSkillUse('medicae', this.useKind), target)) return;
 
-        // eslint-disable-next-line no-restricted-syntax -- boundary: WH40KBaseActor.wounds is the loosely-typed system wounds block
-        const wounds = target.wounds as { value?: number; max?: number; critical?: number } | undefined;
-        const woundsValue = wounds?.value ?? 0;
-        const woundsMax = wounds?.max ?? 0;
-        const criticalDamage = wounds?.critical ?? 0;
-        // eslint-disable-next-line no-restricted-syntax -- boundary: characteristics[key] is the runtime characteristic record; effectiveBonus is the bonus-only channel
-        const toughness = target.characteristics['toughness'] as { effectiveBonus?: number } | undefined;
-        const toughnessBonus = toughness?.effectiveBonus ?? 0;
+        const patientState = patientDamageInput(target);
+        const { woundsValue, woundsMax, criticalDamage, toughnessBonus } = patientState;
         // RAW First Aid removes the MEDIC's Intelligence bonus (+ degrees), so read
         // it from the source actor, not the patient.
         // eslint-disable-next-line no-restricted-syntax -- boundary: sourceActor is an opaque Foundry Actor; narrow to the characteristics surface
@@ -1808,7 +1802,7 @@ export class MedicaeActionData extends SimpleSkillData {
 
         // Determine the patient's damage tier (incl. Critical) so it can be surfaced
         // on the card and drive tier-specific effects (#432).
-        const tier = getDamageTier(woundsValue, woundsMax, criticalDamage);
+        const tier = getDamageTier(patientState);
 
         const useLabel = game.i18n.localize(getSkillUse('medicae', this.useKind)?.labelKey ?? '');
         // Pass the real degrees of success (0 on failure) so the outcome scales
@@ -2419,20 +2413,49 @@ export class SocialBuffActionData extends SimpleSkillData {
 /** Named modifier slot the chosen use's RAW difficulty occupies on the roll. */
 const USE_DIFFICULTY_MODIFIER_KEY = 'useDifficulty';
 
-function skillUseDifficulty(use: SkillUseDef, target: WH40KBaseActorDocument | null): number {
-    let difficulty = use.difficultyMod;
-    // First Aid's RAW difficulty scales with the PATIENT's condition (DH2
-    // core): −10 Heavily Damaged, −10 per point of Critical damage. Recomputed
-    // whenever the player retargets (via applySkillUseToRollData / syncSkillUse).
-    if (use.kind === 'firstAid' && target !== null) {
-        // eslint-disable-next-line no-restricted-syntax -- boundary: target is an opaque Foundry Actor; narrow to the wounds surface firstAidTierPenalty needs
-        const wounds = (target as unknown as { wounds?: { value?: number; max?: number; critical?: number } }).wounds;
-        const wv = wounds?.value ?? 0;
-        const wm = wounds?.max ?? 0;
-        const crit = wounds?.critical ?? 0;
-        difficulty += firstAidTierPenalty(getDamageTier(wv, wm, crit), crit);
+/** The wound state and Toughness bonus a patient's damage tier reads (#792). */
+function patientDamageInput(target: WH40KBaseActorDocument): DamageTierInput {
+    // eslint-disable-next-line no-restricted-syntax -- boundary: WH40KBaseActor.wounds is the loosely-typed system wounds block
+    const wounds = target.wounds as { value?: number; max?: number; critical?: number } | undefined;
+    // eslint-disable-next-line no-restricted-syntax -- boundary: characteristics[key] is the runtime characteristic record; effectiveBonus is the bonus-only channel
+    const toughness = target.characteristics['toughness'] as { effectiveBonus?: number } | undefined;
+    return {
+        woundsValue: wounds?.value ?? 0,
+        woundsMax: wounds?.max ?? 0,
+        criticalDamage: wounds?.critical ?? 0,
+        toughnessBonus: toughness?.effectiveBonus ?? 0,
+    };
+}
+
+/**
+ * The sourced rows a skill use's difficulty is made of: the use's own RAW
+ * difficulty, and for First Aid the patient's condition (−10 Heavily Damaged,
+ * −10 per point of Critical damage), each naming why (#792). Recomputed whenever
+ * the player retargets (via applySkillUseToRollData / syncSkillUse).
+ */
+function skillUseDifficultyComponents(use: SkillUseDef, target: WH40KBaseActorDocument | null): RollModifierComponent[] {
+    const useLabel = game.i18n.localize(use.labelKey);
+    const rows: RollModifierComponent[] = [];
+    if (use.difficultyMod !== 0) {
+        rows.push({ key: `${USE_DIFFICULTY_MODIFIER_KEY}.use`, label: useLabel, value: use.difficultyMod, source: useLabel });
     }
-    return difficulty;
+    if (use.kind !== 'firstAid' || target === null) return rows;
+    const condition = firstAidConditionPenalty(patientDamageInput(target));
+    if (condition.value === 0) return rows;
+    const isCritical = condition.tier === 'critical';
+    const source = isCritical
+        ? game.i18n.format('WH40K.SkillUse.PatientCondition.CriticalSource', { critical: String(condition.criticalDamage) })
+        : game.i18n.format('WH40K.SkillUse.PatientCondition.HeavilyDamagedSource', {
+              damage: String(condition.damageTaken),
+              threshold: String(condition.heavyThreshold),
+          });
+    rows.push({
+        key: `${USE_DIFFICULTY_MODIFIER_KEY}.patient`,
+        label: game.i18n.localize(isCritical ? 'WH40K.SkillUse.PatientCondition.Critical' : 'WH40K.SkillUse.PatientCondition.HeavilyDamaged'),
+        value: condition.value,
+        source: `${target.name}: ${source}`,
+    });
+    return rows;
 }
 
 /**
@@ -2452,9 +2475,15 @@ export function applySkillUseToRollData(rollData: RollData, use: SkillUseDef, sk
     rollData.isOpposed = opposedChar !== undefined;
     if (opposedChar !== undefined) rollData.opposedChar = opposedChar;
 
-    const difficulty = skillUseDifficulty(use, rollData.targetActor);
-    if (difficulty === 0) delete rollData.modifiers[USE_DIFFICULTY_MODIFIER_KEY];
-    else rollData.modifiers[USE_DIFFICULTY_MODIFIER_KEY] = difficulty;
+    const rows = skillUseDifficultyComponents(use, rollData.targetActor);
+    const difficulty = rows.reduce((total, row) => total + row.value, 0);
+    if (difficulty === 0) {
+        delete rollData.modifiers[USE_DIFFICULTY_MODIFIER_KEY];
+        Reflect.deleteProperty(rollData.expandedBuckets, USE_DIFFICULTY_MODIFIER_KEY);
+    } else {
+        rollData.modifiers[USE_DIFFICULTY_MODIFIER_KEY] = difficulty;
+        rollData.expandedBuckets[USE_DIFFICULTY_MODIFIER_KEY] = rows;
+    }
 }
 
 /**

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computeCharacteristicTotals } from '../data/shared/characteristic-math.ts';
 import { computeMovement } from '../data/shared/movement-math.ts';
 import { importModelOrSkip } from '../testing/model-import.ts';
@@ -236,5 +236,65 @@ describe('WH40KBaseActor.applyCharacteristicDamage', () => {
         await ctx.actor.applyCharacteristicDamage('toughness', 0);
         await ctx.actor.applyCharacteristicDamage('nonexistent', 3);
         expect(ctx.update).not.toHaveBeenCalled();
+    });
+});
+
+describe('WH40KBaseActor.syncCriticalDamageAfterInjuryRemoval (#792)', () => {
+    interface InjuryLike {
+        type: string;
+        name: string;
+        system: { severity: number };
+    }
+    interface CriticalActor {
+        syncCriticalDamageAfterInjuryRemoval: (removed: InjuryLike[]) => Promise<void>;
+    }
+    const injury = (severity: number, name = `Injury ${severity}`): InjuryLike => ({ type: 'criticalInjury', name, system: { severity } });
+
+    async function makeActor(
+        critical: number,
+        remaining: InjuryLike[],
+    ): Promise<{ actor: CriticalActor; update: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn> } | undefined> {
+        const mod = await importModelOrSkip(import('./base-actor.ts'));
+        if (mod === undefined) return undefined;
+        const actor = Object.create(mod.WH40KBaseActor.prototype) as CriticalActor;
+        const update = vi.fn().mockResolvedValue(undefined);
+        const info = vi.fn();
+        Object.defineProperty(actor, 'system', { value: { wounds: { value: 0, max: 12, critical } }, writable: true });
+        Object.defineProperty(actor, 'items', { value: [...remaining, { type: 'talent', name: 'Talent', system: { severity: 9 } }], writable: true });
+        Object.defineProperty(actor, 'name', { value: 'Ibnad', writable: true });
+        Object.defineProperty(actor, 'update', { value: update, writable: true });
+        vi.stubGlobal('ui', { notifications: { info } });
+        vi.stubGlobal('game', { i18n: { localize: (key: string) => key, format: (key: string, data: Record<string, string>) => `${key}|${JSON.stringify(data)}` } });
+        return { actor, update, info };
+    }
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('clears Critical damage when its only injury is removed, and says so', async () => {
+        const ctx = await makeActor(2, []);
+        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom
+        if (ctx === undefined) return;
+        await ctx.actor.syncCriticalDamageAfterInjuryRemoval([injury(2, 'Shattered Arm')]);
+        expect(ctx.update).toHaveBeenCalledWith({ 'system.wounds.critical': 0 });
+        expect(ctx.info).toHaveBeenCalledWith('WH40K.CriticalInjury.CriticalLowered|{"injury":"Shattered Arm","actor":"Ibnad","from":"2","to":"0"}');
+    });
+
+    it('drops to the worst injury left, ignoring other item types', async () => {
+        const ctx = await makeActor(4, [injury(1), injury(3)]);
+        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom
+        if (ctx === undefined) return;
+        await ctx.actor.syncCriticalDamageAfterInjuryRemoval([injury(4)]);
+        expect(ctx.update).toHaveBeenCalledWith({ 'system.wounds.critical': 3 });
+    });
+
+    it('writes nothing while a worse injury remains', async () => {
+        const ctx = await makeActor(4, [injury(4)]);
+        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom
+        if (ctx === undefined) return;
+        await ctx.actor.syncCriticalDamageAfterInjuryRemoval([injury(1)]);
+        expect(ctx.update).not.toHaveBeenCalled();
+        expect(ctx.info).not.toHaveBeenCalled();
     });
 });

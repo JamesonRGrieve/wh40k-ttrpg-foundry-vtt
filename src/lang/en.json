@@ -856,7 +856,8 @@
                 "Fatigue": "Fatigue",
                 "GangUp": "Ganging Up",
                 "TryAgain": "Trying Again",
-                "ClimbSurface": "Climbing Surface"
+                "ClimbSurface": "Climbing Surface",
+                "UseDifficulty": "Use Difficulty"
             },
             "ModifierCap": {
                 "Label": "Modifier cap (±60)",
@@ -1172,6 +1173,12 @@
             "NoTarget": "Choose a target for {use} before rolling.",
             "Applied": "{medic} applies {use} to {patient}.",
             "PatientTier": "Patient is {tier}.",
+            "PatientCondition": {
+                "HeavilyDamaged": "Patient Heavily Damaged",
+                "HeavilyDamagedSource": "{damage} damage taken, more than twice the Toughness bonus ({threshold})",
+                "Critical": "Patient Critically Damaged",
+                "CriticalSource": "{critical} Critical damage, −10 for each point"
+            },
             "HealedWounds": {
                 "One": "Restored {wounds} wound.",
                 "Other": "Restored {wounds} wounds."
@@ -2439,6 +2446,7 @@
             "Label": "Critical Injury",
             "ItemName": "Critical Injury - {location} ({damageType})",
             "TakenAt": "Taken at {time}",
+            "CriticalLowered": "Removing {injury} lowered {actor}'s Critical damage from {from} to {to}.",
             "Severity": "Severity",
             "Permanent": "Permanent",
             "Effect": "Effect",
