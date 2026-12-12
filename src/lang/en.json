@@ -6407,11 +6407,11 @@
                 "ApplyAllHits": "Apply all hits",
                 "ApplyAllHitsTip": "Apply every hit to its target in order, each against its own location's armour, and post one result card per target.",
                 "AllHitsAlreadyApplied": "These hits have already been applied.",
-        "HitApplied": "Applied",
-        "HitAppliedTip": "This hit's damage has been applied. Use Undo on its result card to reverse it.",
-        "HitAlreadyApplied": "This hit's damage has already been applied.",
-        "ReapplyTitle": "Apply this hit again?",
-        "ReapplyContent": "This hit's damage has already been applied. Applying it again deals its wounds, Critical damage and conditions a second time.",
+                "HitApplied": "Applied",
+                "HitAppliedTip": "This hit's damage has been applied. Use Undo on its result card to reverse it.",
+                "HitAlreadyApplied": "This hit's damage has already been applied.",
+                "ReapplyTitle": "Apply this hit again?",
+                "ReapplyContent": "This hit's damage has already been applied. Applying it again deals its wounds, Critical damage and conditions a second time.",
                 "CoverOverrun": "The hit got through its cover ({ap} AP): that cover loses 1 AP."
             },
             "Condition": {
