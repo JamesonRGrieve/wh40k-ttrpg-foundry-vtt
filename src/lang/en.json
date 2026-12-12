@@ -1984,6 +1984,10 @@
                 "Name": "Attack and condition sound volume",
                 "Hint": "Volume of attack and condition sounds on your client, from 0 (silent) to 1."
             },
+            "BloodDecals": {
+                "Name": "Blood on the ground",
+                "Hint": "A token that takes Critical Damage or gains Blood Loss leaves a blood stain on the ground under it, and another at each of its turns while it bleeds. The stains are scene drawings: they stay where they fell, and the GM clears them from the WH40K toolbar. An actor's blood colour is on its Biography tab."
+            },
             "StatusVisuals": {
                 "Name": "Show conditions on tokens",
                 "Hint": "Animate the conditions a token bears: flames, dripping blood, stars, a warp shimmer. While your system asks for reduced motion they are shown still, as a coloured ring or a filter on the token."
@@ -4542,6 +4546,7 @@
             "MementosPlaceholder": "Important possessions and keepsakes...",
             "Header": "Biography",
             "Eyes": "Eyes",
+            "BloodColour": "Blood colour",
             "Gender": "Gender",
             "Age": "Age",
             "Build": "Build",
@@ -8242,7 +8247,11 @@
             "EventTracker": "Event Tracker",
             "BatchXP": "Award XP",
             "Hazard": "Environmental Hazards",
-            "GmNotes": "GM notes"
+            "GmNotes": "GM notes",
+            "ClearBloodDecals": "Clear blood from the ground"
+        },
+        "BloodDecals": {
+            "Cleared": "Cleared {count} blood stains from the scene."
         },
         "Hazard": {
             "DialogTitle": "Environmental Hazard",

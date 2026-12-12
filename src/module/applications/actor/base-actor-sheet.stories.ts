@@ -86,6 +86,26 @@ export const EditMode: Story = {
     },
 };
 
+// ── Blood colour (#790) ───────────────────────────────────────────────────────
+
+export const BloodColour: Story = {
+    name: 'Blood colour — a xenos bleeds ichor',
+    args: mockPlayerSheetContext({
+        systemId: 'dh2',
+        activeTab: 'biography',
+        actorOverrides: { system: { bio: { playerName: 'Player One', age: '31', gender: 'Non-binary', description: '', bloodColour: '#2f6b1a' } } },
+        contextOverrides: { inEditMode: true, editable: true },
+    }),
+    render: (args) => renderBaseActorSheet(args),
+    play: async ({ canvasElement }) => {
+        const input = canvasElement.querySelector<HTMLInputElement>('input[name="system.bio.bloodColour"]');
+        if (input === null) throw new Error('the Biography tab has a blood colour input');
+        await expect(input.type).toBe('color');
+        await expect(input.value).toBe('#2f6b1a');
+        await expect(within(canvasElement).getByText('Blood colour')).toBeVisible();
+    },
+};
+
 // ── Interaction: itemCreate click (peer row) ──────────────────────────────────
 
 export const ItemCreateClick: Story = {

@@ -39,6 +39,10 @@ describe('biographyField', () => {
         expect(fields).toMatchObject({ ageMode: { options: { initial: 'age', choices: ['age', 'birthdate'] } } });
     });
 
+    it('bleeds red unless set (#790)', () => {
+        expect(fields).toMatchObject({ bloodColour: { kind: 'ColorField', options: { required: true, nullable: false, initial: '#7a0a0a' } } });
+    });
+
     it.each(['character.ts', 'npc.ts'])('is the schema the %s model stores', (model) => {
         expect(readRepoFile(`src/module/data/actor/${model}`)).toContain('bio: biographyField(),');
     });

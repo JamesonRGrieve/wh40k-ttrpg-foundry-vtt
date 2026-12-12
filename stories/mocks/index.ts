@@ -190,6 +190,7 @@ export interface MockActor {
             complexion?: string;
             hair?: string;
             eyes?: string;
+            bloodColour?: string;
             quirks?: string;
             superstition?: string;
             mementos?: string;

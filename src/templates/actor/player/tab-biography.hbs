@@ -36,6 +36,8 @@
                     {{> systems/wh40k-rpg/templates/shared/field-row.hbs label=(localize "WH40K.Biography.Complexion") name="system.bio.complexion" value=system.bio.complexion}}
                     {{> systems/wh40k-rpg/templates/shared/field-row.hbs label=(localize "WH40K.Biography.Hair") name="system.bio.hair" value=system.bio.hair}}
                     {{> systems/wh40k-rpg/templates/shared/field-row.hbs label=(localize "WH40K.Biography.Eyes") name="system.bio.eyes" value=system.bio.eyes}}
+                    {{!-- What the actor bleeds onto the ground (#790): red unless set, e.g. ichor for a xenos. --}}
+                    {{> systems/wh40k-rpg/templates/shared/field-row.hbs label=(localize "WH40K.Biography.BloodColour") name="system.bio.bloodColour" value=system.bio.bloodColour type="color" inputClass="tw-h-8 tw-cursor-pointer tw-p-0.5"}}
                 </div>
             </div>
         </div>

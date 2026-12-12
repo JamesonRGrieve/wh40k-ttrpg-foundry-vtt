@@ -46,6 +46,7 @@ import { onRenderWallConfig } from './canvas/auspex-wall-config.ts';
 import { registerBracing } from './canvas/brace.ts';
 import { onCogitatorTokenHUD } from './canvas/cogitator-hud.ts';
 import { registerExplorationMovement } from './canvas/exploration-movement-canvas.ts';
+import { registerBloodDecals } from './canvas/blood-decals.ts';
 import { registerGmNotesMode } from './canvas/gm-notes-mode.ts';
 import { registerLeaveMelee } from './canvas/leave-melee-canvas.ts';
 import TokenRulerWH40K from './canvas/ruler.ts';
@@ -391,6 +392,9 @@ export class HooksManager {
 
         // GM notes (zephyr-cartography): a tool that shows only the GM's hidden map notes, when the module is active.
         registerGmNotesMode();
+
+        // Ground blood decals under a bleeding token, and the GM's clear tool (#790).
+        registerBloodDecals();
 
         // Brace Heavy Weapon: the brace holds until the token moves.
         registerBracing();

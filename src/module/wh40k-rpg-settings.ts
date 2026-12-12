@@ -627,6 +627,15 @@ const SETTINGS_TABLE = {
         default: STATUS_VISUAL_INTENSITY_DEFAULT,
         range: { min: 0, max: 1, step: 0.05 },
     }),
+    // Ground blood decals (#790): a world switch, since the decals are scene documents every client sees.
+    bloodDecals: booleanSetting({
+        key: 'blood-decals',
+        name: 'WH40K.SETTINGS.BloodDecals.Name',
+        hint: 'WH40K.SETTINGS.BloodDecals.Hint',
+        scope: 'world',
+        config: true,
+        default: true,
+    }),
 };
 
 type SystemSettingTypes = SettingValueTypes<typeof SETTINGS_TABLE>;
@@ -701,6 +710,11 @@ export class WH40KSettings {
             soundsEnabled: cues.soundsEnabled,
             volume: cues.volume,
         };
+    }
+
+    /** Whether a bleeding token leaves blood decals on the ground (#790). Safe before registration (on). */
+    static bloodDecalsEnabled(): boolean {
+        return readSetting(T.bloodDecals);
     }
 
     /**
