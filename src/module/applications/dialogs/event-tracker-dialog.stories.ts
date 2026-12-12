@@ -378,7 +378,8 @@ export const Relations: Story = {
 export const Factions: Story = {
     render: () => mountTracker('relations'),
     play: async ({ canvasElement }) => {
-        const card = (key: string): HTMLElement | null => canvasElement.querySelector<HTMLElement>(`[data-wh40k-hook="evt-faction-card"][data-faction-key="${key}"]`);
+        const card = (key: string): HTMLElement | null =>
+            canvasElement.querySelector<HTMLElement>(`[data-wh40k-hook="evt-faction-card"][data-faction-key="${key}"]`);
         const cards = [...canvasElement.querySelectorAll<HTMLElement>('[data-wh40k-hook="evt-faction-card"]')];
         await expect(cards.map((element) => element.dataset['factionKey'])).toEqual([MINISTORUM, 'name:dock union']);
 

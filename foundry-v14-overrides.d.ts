@@ -120,10 +120,7 @@ declare global {
          * The v13 fvtt-types declares `updateSource(changes?, options?)` but the v14 options
          * bag is richer — use this type when annotating system-side updateSource calls.
          */
-        type UpdateSourceSignature = (
-            changes?: Record<string, unknown>,
-            options?: UpdateOptions,
-        ) => Record<string, unknown>;
+        type UpdateSourceSignature = (changes?: Record<string, unknown>, options?: UpdateOptions) => Record<string, unknown>;
 
         /**
          * V14 signature for DataModel.cleanData(source, options, _state).
@@ -131,11 +128,7 @@ declare global {
          * v13 fvtt-types: 2 args. v14 runtime: 3 args. System overrides that forward
          * _state to super.cleanData() must annotate their override with this signature.
          */
-        type CleanDataSignature = (
-            source?: Record<string, unknown>,
-            options?: CleaningOptions,
-            _state?: UpdateState,
-        ) => Record<string, unknown>;
+        type CleanDataSignature = (source?: Record<string, unknown>, options?: CleaningOptions, _state?: UpdateState) => Record<string, unknown>;
     }
 
     // =========================================================================
@@ -202,39 +195,17 @@ declare global {
      * Starship, Item) — use these signatures when annotating them.
      */
     namespace DocumentV14Lifecycle {
-        type PreCreate<D = Record<string, unknown>> = (
-            data: D,
-            options: Record<string, unknown>,
-            user: unknown,
-        ) => Promise<boolean | void>;
+        type PreCreate<D = Record<string, unknown>> = (data: D, options: Record<string, unknown>, user: unknown) => Promise<boolean | void>;
 
-        type PreUpdate<D = Record<string, unknown>> = (
-            changes: D,
-            options: Record<string, unknown>,
-            user: unknown,
-        ) => Promise<boolean | void>;
+        type PreUpdate<D = Record<string, unknown>> = (changes: D, options: Record<string, unknown>, user: unknown) => Promise<boolean | void>;
 
-        type PreDelete = (
-            options: Record<string, unknown>,
-            user: unknown,
-        ) => Promise<boolean | void>;
+        type PreDelete = (options: Record<string, unknown>, user: unknown) => Promise<boolean | void>;
 
-        type OnCreate<D = Record<string, unknown>> = (
-            data: D,
-            options: Record<string, unknown>,
-            userId: string,
-        ) => void;
+        type OnCreate<D = Record<string, unknown>> = (data: D, options: Record<string, unknown>, userId: string) => void;
 
-        type OnUpdate<D = Record<string, unknown>> = (
-            changed: D,
-            options: Record<string, unknown>,
-            userId: string,
-        ) => void;
+        type OnUpdate<D = Record<string, unknown>> = (changed: D, options: Record<string, unknown>, userId: string) => void;
 
-        type OnDelete = (
-            options: Record<string, unknown>,
-            userId: string,
-        ) => void;
+        type OnDelete = (options: Record<string, unknown>, userId: string) => void;
 
         type OnCreateDescendantDocuments = (
             parent: InstanceType<typeof foundry.abstract.Document>,
@@ -281,12 +252,7 @@ declare global {
     namespace ApplicationV2Config {
         interface FormConfiguration {
             /** Form submission handler function */
-            handler?: (
-                event: SubmitEvent,
-                form: HTMLFormElement,
-                formData: FormDataExtended,
-                options?: Record<string, unknown>,
-            ) => Promise<void>;
+            handler?: (event: SubmitEvent, form: HTMLFormElement, formData: FormDataExtended, options?: Record<string, unknown>) => Promise<void>;
             /** Whether to auto-submit the form when any field changes */
             submitOnChange?: boolean;
             /** Whether to close the application after form submission */
@@ -377,30 +343,15 @@ declare global {
      * v14 shapes and allow call-site typing where the upstream types are too lax.
      */
     namespace ApplicationV2Lifecycle {
-        type PrepareContext = (
-            options: ApplicationV2Config.RenderOptions,
-        ) => Promise<Record<string, unknown>>;
+        type PrepareContext = (options: ApplicationV2Config.RenderOptions) => Promise<Record<string, unknown>>;
 
-        type OnRender = (
-            context: Record<string, unknown>,
-            options: ApplicationV2Config.RenderOptions,
-        ) => Promise<void> | void;
+        type OnRender = (context: Record<string, unknown>, options: ApplicationV2Config.RenderOptions) => Promise<void> | void;
 
-        type RenderHTML = (
-            context: Record<string, unknown>,
-            options: ApplicationV2Config.RenderOptions,
-        ) => Promise<unknown>;
+        type RenderHTML = (context: Record<string, unknown>, options: ApplicationV2Config.RenderOptions) => Promise<unknown>;
 
-        type ReplaceHTML = (
-            result: unknown,
-            content: HTMLElement,
-            options: ApplicationV2Config.RenderOptions,
-        ) => void;
+        type ReplaceHTML = (result: unknown, content: HTMLElement, options: ApplicationV2Config.RenderOptions) => void;
 
-        type OnSubmitForm = (
-            formConfig: ApplicationV2Config.FormConfiguration,
-            event: SubmitEvent | Event,
-        ) => Promise<void>;
+        type OnSubmitForm = (formConfig: ApplicationV2Config.FormConfiguration, event: SubmitEvent | Event) => Promise<void>;
 
         /**
          * V14 changeTab signature (HandlebarsApplicationMixin).
@@ -567,21 +518,13 @@ declare global {
          * Generic v14 `_cleanType(value, options, _state)` signature for any field class.
          * TypeDataField and ObjectField both use this three-arg form in v14.
          */
-        type CleanType = <V = unknown>(
-            value: V,
-            options?: DataModelV14.CleaningOptions,
-            _state?: DataModelV14.UpdateState,
-        ) => V;
+        type CleanType = <V = unknown>(value: V, options?: DataModelV14.CleaningOptions, _state?: DataModelV14.UpdateState) => V;
 
         /**
          * Generic v14 `initialize(value, model, options)` signature. Kept as a reference
          * so custom field subclasses can annotate their override consistently.
          */
-        type Initialize = (
-            value: unknown,
-            model: InstanceType<typeof foundry.abstract.DataModel>,
-            options?: Record<string, unknown>,
-        ) => unknown;
+        type Initialize = (value: unknown, model: InstanceType<typeof foundry.abstract.DataModel>, options?: Record<string, unknown>) => unknown;
 
         /**
          * Static `_cleanData(source, options, _state)` signature on DataModel subclasses
@@ -657,9 +600,7 @@ declare global {
         namespace ApplicationV2 {
             type Any = ApplicationV2;
         }
-        function HandlebarsApplicationMixin<TBase extends new (...args: any[]) => ApplicationV2>(
-            Base: TBase,
-        ): TBase;
+        function HandlebarsApplicationMixin<TBase extends new (...args: any[]) => ApplicationV2>(Base: TBase): TBase;
         class DialogV2 {
             constructor(options?: Record<string, unknown>);
             render(force?: boolean): Promise<unknown>;

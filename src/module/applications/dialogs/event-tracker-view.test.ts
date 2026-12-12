@@ -317,7 +317,11 @@ describe('buildEventTrackerView — factions (#796)', () => {
         const manual = buildEventTrackerView(
             input({ activeTab: 'relations', factionRosters: rosters, factions, factionStandings: { 'name:dock union': 'enraged' } }),
         ).factions.at(1);
-        expect(manual).toMatchObject({ standing: { key: 'WH40K.EventTracker.Attitude.Enraged' }, standingIsManual: true, standingSelect: { value: 'enraged' } });
+        expect(manual).toMatchObject({
+            standing: { key: 'WH40K.EventTracker.Attitude.Enraged' },
+            standingIsManual: true,
+            standingSelect: { value: 'enraged' },
+        });
         const authored = buildEventTrackerView(input({ activeTab: 'relations', factionRosters: rosters, factions })).factions.at(1);
         expect(authored).toMatchObject({ standing: { key: 'WH40K.EventTracker.Attitude.Neutral' }, standingIsManual: false, standingSelect: { value: '' } });
     });

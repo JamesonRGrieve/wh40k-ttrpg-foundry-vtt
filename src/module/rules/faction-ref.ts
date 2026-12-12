@@ -122,5 +122,5 @@ export interface FactionFieldContext {
 /** The view of one faction field: a link when it reaches a journal, the text input otherwise. */
 export function factionFieldView(field: FactionField, value: string, context: FactionFieldContext): FactionFieldView {
     const ref = readFactionRef(value, context.lookup, context.brokenLabel);
-    return { field, name: `system.${field}`, value, link: ref === null || ref.uuid === null ? null : ref, editable: context.editable };
+    return { field, name: `system.${field}`, value, link: ref?.uuid == null ? null : ref, editable: context.editable };
 }

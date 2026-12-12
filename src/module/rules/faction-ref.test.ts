@@ -6,7 +6,7 @@ const PAGE = 'Compendium.wh40k-rpg.factions.JournalEntry.ordoHereticus001.Journa
 const GONE = 'JournalEntry.deletedJournal01';
 
 const lookup: FactionLookup = {
-    journalName: (uuid) => ({ [GUARD]: 'Astra Militarum', [PAGE]: 'Cell of Vigil' })[uuid] ?? null,
+    journalName: (uuid) => ({ [GUARD]: 'Astra Militarum', [PAGE]: 'Cell of Vigil' }[uuid] ?? null),
     journalByName: (name) => (name === 'Astra Militarum' ? GUARD : null),
 };
 

@@ -35,7 +35,7 @@ export function brokenFactionLabel(): string {
 function actorFactionFields(system: object): FactionMemberSource['fields'] {
     const fields: Partial<Record<FactionField, string>> = {};
     for (const field of FACTION_FIELDS) {
-        const value = field in system ? (system as Readonly<Partial<Record<FactionField, unknown>>>)[field] : undefined;
+        const value = field in system ? (system as Readonly<Partial<Record<FactionField, string | number | boolean | object | null>>>)[field] : undefined;
         if (typeof value === 'string' && value !== '') fields[field] = value;
     }
     return fields;

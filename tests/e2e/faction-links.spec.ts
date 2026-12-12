@@ -25,7 +25,10 @@ async function createJournal(page: Page): Promise<{ uuid: string; id: string }> 
     return page.evaluate(async (name) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime JournalEntry global has no browser-side types
         const g = globalThis as unknown as { JournalEntry: { create: (data: object) => Promise<{ uuid: string; id: string } | null> } };
-        const journal = await g.JournalEntry.create({ name, pages: [{ name, type: 'text', text: { content: '<p>Political officers of the Astra Militarum.</p>' } }] });
+        const journal = await g.JournalEntry.create({
+            name,
+            pages: [{ name, type: 'text', text: { content: '<p>Political officers of the Astra Militarum.</p>' } }],
+        });
         if (journal === null) throw new Error('journal create failed');
         return { uuid: journal.uuid, id: journal.id };
     }, JOURNAL_NAME);
@@ -61,10 +64,13 @@ async function storedField(page: Page, actorId: string, field: string): Promise<
 async function openRelations(page: Page): Promise<void> {
     await page.evaluate(() => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
-        const g = globalThis as unknown as { game: { wh40k: { EventTracker: { _graph: object | null; open: () => void } } }; __factionProbeGraph?: object | null };
+        const g = globalThis as unknown as {
+            game: { wh40k: { EventTracker: { _graph: object | null; open: () => void } } };
+            __factionProbeGraph?: object | null;
+        };
         const tracker = g.game.wh40k.EventTracker;
         g.__factionProbeGraph = tracker._graph;
-        if (tracker._graph === null) tracker._graph = {};
+        tracker._graph ??= {};
         tracker.open();
     });
     await page.locator(DASHBOARD).waitFor();
