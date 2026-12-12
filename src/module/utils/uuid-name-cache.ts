@@ -1,5 +1,4 @@
-import { SYSTEM_ID } from '../constants.ts';
-import { packLineFlags, type PackMetadataLike } from './line-packs.ts';
+import { isSystemContentPack, type PackSourceLike, packLineFlags } from './line-packs.ts';
 import { readPackIndex } from './pack-index.ts';
 
 /**
@@ -27,7 +26,7 @@ import { readPackIndex } from './pack-index.ts';
 
 /** The compendium surface the cache reads; index rows are narrowed by `isIndexEntry`. */
 type PackLike = {
-    metadata: PackMetadataLike & { id: string; type: string };
+    metadata: PackSourceLike & { id: string; type: string };
     getIndex: (options: { fields: string[] }) => Promise<Iterable<object>>;
 };
 
@@ -64,7 +63,7 @@ class UuidNameCache {
 
         // eslint-disable-next-line no-restricted-syntax -- boundary: game.packs is Foundry framework state typed loosely by fvtt-types
         const packs = Array.from(game.packs.contents) as PackLike[];
-        const ourPacks = packs.filter((p) => p.metadata.id.startsWith(`${SYSTEM_ID}.`));
+        const ourPacks = packs.filter((p) => isSystemContentPack(p.metadata));
 
         await Promise.all(
             ourPacks.map(async (pack) => {

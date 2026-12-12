@@ -51,6 +51,23 @@ The system reads origin paths, talents, skills, weapons, conditions, critical ef
 
 You can still create actors, roll characteristics and skills, and build items by hand in your world.
 
+### Content from your own module
+
+If you own the books, keep your content packs in a module of your own rather than in the system folder, which an update replaces. The system reads a module's pack when the pack's entry in `module.json` names this system and declares its game line and kind of content:
+
+```json
+{
+  "name": "conditions",
+  "label": "Conditions",
+  "path": "packs/conditions",
+  "type": "Item",
+  "system": "wh40k-rpg",
+  "flags": { "wh40k-rpg": { "line": "dh2", "category": "conditions" } }
+}
+```
+
+`line` is the game line (`dh2`, `dh1`, `rt`, `dw`, `bc`, `ow`). `category` is the kind of content, such as `conditions`, `weapons`, `talents` or `origins-homeworlds`. Packs declared this way supply origins, conditions, roll tables, critical effects and the default Unarmed weapon, and their documents resolve by link like the system's own.
+
 ## First steps
 
 1. Create a world using **WH40K RPG (Unofficial)**.

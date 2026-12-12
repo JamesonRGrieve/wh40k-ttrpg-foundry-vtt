@@ -8,6 +8,8 @@
  * a newly added pack of the same line and category is picked up as it is (#674).
  */
 
+import { SYSTEM_ID } from '../constants.ts';
+
 /** A pack's line and category, as its manifest entry declares them. */
 export interface PackLineFlags {
     /** The game line (`dh2`, `rt`, …), or `generic` for cross-line homebrew. */
@@ -30,6 +32,21 @@ export type BuilderPackRole = 'originBuilder' | 'startingEquipment';
 export interface PackMetadataLike {
     readonly name: string;
     readonly flags?: { readonly 'wh40k-rpg'?: Partial<PackLineFlags> } | null;
+}
+
+/** The part of a pack's metadata that also names the package shipping it. */
+export interface PackSourceLike extends PackMetadataLike {
+    readonly packageName?: string | undefined;
+}
+
+/**
+ * Does the pack hold this system's content? This system's own packs do, and so does
+ * a pack from any module or world whose manifest entry declares a line and category:
+ * owners of the books keep their content in such a module, since the public build
+ * ships none (#811).
+ */
+export function isSystemContentPack(metadata: PackSourceLike): boolean {
+    return metadata.packageName === SYSTEM_ID || packLineFlags(metadata) !== null;
 }
 
 /** A pack's declared line and category, or null for a pack that declares none. */

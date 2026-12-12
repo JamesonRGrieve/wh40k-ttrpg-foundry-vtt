@@ -3,6 +3,7 @@ import {
     builderPacks,
     isLineBookPack,
     isLineOriginPack,
+    isSystemContentPack,
     lineBookPacks,
     lineCategoryPack,
     type PackMetadataLike,
@@ -54,6 +55,23 @@ describe('packLineFlags', () => {
     it('returns null for a pack that declares no flags', () => {
         expect(packLineFlags({ name: 'undeclared' })).toBeNull();
         expect(packLineFlags({ name: 'empty', flags: {} })).toBeNull();
+    });
+});
+
+describe('isSystemContentPack (#811)', () => {
+    it("takes this system's own packs, flagged or not", () => {
+        expect(isSystemContentPack({ name: 'loose', packageName: 'wh40k-rpg' })).toBe(true);
+        expect(isSystemContentPack({ ...pack('dh2', 'conditions'), packageName: 'wh40k-rpg' })).toBe(true);
+    });
+
+    it("takes a module's pack that declares a line and category", () => {
+        expect(isSystemContentPack({ ...pack('dh2', 'conditions'), packageName: 'my-books' })).toBe(true);
+        expect(isSystemContentPack({ ...pack('rt', 'weapons', true), packageName: 'my-books' })).toBe(true);
+    });
+
+    it("leaves out another package's pack that declares nothing", () => {
+        expect(isSystemContentPack({ name: 'scenes', packageName: 'some-module' })).toBe(false);
+        expect(isSystemContentPack({ name: 'scenes', packageName: 'some-module', flags: {} })).toBe(false);
     });
 });
 

@@ -9,6 +9,7 @@ import {
     conditionPickerRows,
     type ConditionIndexRow,
     conditionStatusEffects,
+    loadConditionCatalog,
     MODE_ADD,
     modifiersToEffectChanges,
     packLine,
@@ -325,5 +326,37 @@ describe('registered-status fallback for the condition picker', () => {
     it('builds an effect that confers the picked status', () => {
         expect(statusEffectPayload('amputated', statuses, translate)).toEqual({ name: 'Amputated', img: 'modules/x/amputated.svg', statuses: ['amputated'] });
         expect(statusEffectPayload('nope', statuses, translate)).toBeNull();
+    });
+});
+
+describe("loadConditionCatalog reads a module's flagged condition packs (#811)", () => {
+    /** The fixture's condition packs as Item packs shipped by `module`, declaring their flags unless `flagged` is false. */
+    function modulePacks(module: string, flagged = true): Array<{
+        documentName: string;
+        metadata: PackMetadataLike & { packageName: string };
+        getIndex: () => Promise<ConditionIndexRow[]>;
+    }> {
+        return conditionPackFixture().map(({ pack, rows }) => ({
+            documentName: 'Item',
+            metadata: flagged ? { ...pack, packageName: module } : { name: pack.name, packageName: module },
+            getIndex: async () => Promise.resolve(rows),
+        }));
+    }
+
+    beforeEach(() => {
+        setConditionCatalog(new Map());
+    });
+
+    it('loads the conditions of a module pack that declares a line and category', async () => {
+        await loadConditionCatalog(modulePacks('my-books'));
+
+        expect(resolveCondition('prone', 'dh2')?.name).toBe('Prone');
+        expect(conditionPickerRows('rt').length).toBeGreaterThan(0);
+    });
+
+    it("leaves out another package's pack that declares nothing", async () => {
+        await loadConditionCatalog(modulePacks('some-module', false));
+
+        expect(resolveCondition('prone', 'dh2')).toBeNull();
     });
 });

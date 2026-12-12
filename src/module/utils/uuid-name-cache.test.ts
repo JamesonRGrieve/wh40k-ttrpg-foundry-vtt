@@ -68,7 +68,7 @@ describe('uuidNameCache.findByName reads homebrew packs after the line (#723)', 
 
     it('finds an entry of a pack that declares no line flags, as it does a homebrew one', async () => {
         const unflagged = {
-            metadata: { id: 'wh40k-rpg.loose', name: 'loose', type: 'Item' },
+            metadata: { id: 'wh40k-rpg.loose', name: 'loose', packageName: 'wh40k-rpg', type: 'Item' },
             getIndex: async () => Promise.resolve([{ _id: 'loose0', name: 'Penal Colony' }]),
         };
         await buildFrom([unflagged]);
@@ -104,5 +104,30 @@ describe('uuidNameCache.findByName reads homebrew packs after the line (#723)', 
         await buildFrom([pack('worlds-a', 'dh2', ['Hive World']), pack('brew', 'dh2', ['Hive World (Desoleum)'], true)]);
 
         expect(uuidNameCache.findByName('dh2', 'Hive World (Desoleum)')).toBe(uuidOf('worlds-a'));
+    });
+});
+
+describe('uuidNameCache reads a module\'s flagged packs (#811)', () => {
+    /** A pack of `module` named `name`, its entries in `names`; flagged as a dh2 pack unless `flagged` is false. */
+    function modulePack(module: string, name: string, names: string[], flagged = true): object {
+        const flags = flagged ? { flags: { 'wh40k-rpg': { line: 'dh2', category: 'origins-homeworlds', homebrew: false } } } : {};
+        return {
+            metadata: { id: `${module}.${name}`, name, packageName: module, type: 'Item', ...flags },
+            getIndex: async () => Promise.resolve(names.map((entryName, index) => ({ _id: `${name}${index}`, name: entryName }))),
+        };
+    }
+
+    it('names and finds the entries of a module pack that declares a line and category', async () => {
+        await buildFrom([modulePack('my-books', 'worlds', ['Hive World'])]);
+
+        const uuid = 'Compendium.my-books.worlds.Item.worlds0';
+        expect(uuidNameCache.getName(uuid)).toBe('Hive World');
+        expect(uuidNameCache.findByName('dh2', 'Hive World')).toBe(uuid);
+    });
+
+    it("leaves out a module pack that declares neither, as another package's content", async () => {
+        await buildFrom([modulePack('some-module', 'scenes', ['Hive World'], false)]);
+
+        expect(uuidNameCache.findByName('dh2', 'Hive World')).toBeNull();
     });
 });

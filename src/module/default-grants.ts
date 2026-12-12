@@ -1,5 +1,6 @@
 import { SYSTEM_ID } from './constants.ts';
 import { isActorWritable } from './documents/actor-liveness.ts';
+import { isSystemContentPack, type PackSourceLike } from './utils/line-packs.ts';
 
 /**
  * Default item grants.
@@ -122,7 +123,7 @@ export function applyDefaultGrantPolicy(sources: readonly ItemSourceData[]): Ite
 
 /** Minimal compendium-pack surface this module touches (Foundry boundary). */
 interface DefaultGrantPack {
-    metadata: { type: string; packageName: string };
+    metadata: PackSourceLike & { type: string };
     getIndex: (options?: { fields?: string[] }) => Promise<Iterable<{ _id?: string; system?: { grantedByDefault?: boolean } }>>;
     getDocument: (id: string) => Promise<{ toObject: () => ItemSourceData } | null | undefined>;
 }
@@ -178,14 +179,15 @@ export async function repairDuplicateGrants(actor: RepairableActor): Promise<num
 let grantSourcesScan: Promise<ItemSourceData[]> | null = null;
 
 /**
- * Scan this system's Item compendiums for documents flagged
+ * Scan the Item compendiums holding this system's content (a module's flagged packs
+ * included, #811) for documents flagged
  * `system.grantedByDefault === true` and return their source objects. Errors on
  * any single pack are swallowed so a bad pack can never block actor creation.
  */
 async function scanForDefaultGrantSources(): Promise<ItemSourceData[]> {
     // eslint-disable-next-line no-restricted-syntax -- boundary: game.packs is Foundry's CompendiumCollection (untyped element shape); narrowed to the DefaultGrantPack surface
     const packs = [...(game.packs as unknown as Iterable<DefaultGrantPack>)].filter(
-        (pack) => pack.metadata.type === 'Item' && pack.metadata.packageName === SYSTEM_ID,
+        (pack) => pack.metadata.type === 'Item' && isSystemContentPack(pack.metadata),
     );
 
     const sources: ItemSourceData[] = [];
@@ -204,7 +206,7 @@ async function scanForDefaultGrantSources(): Promise<ItemSourceData[]> {
                     }),
                 );
             } catch (error) {
-                console.error(`${SYSTEM_ID} | default-grants: failed scanning pack ${pack.metadata.packageName}`, error);
+                console.error(`${SYSTEM_ID} | default-grants: failed scanning pack ${pack.metadata.name}`, error);
             }
         }),
     );

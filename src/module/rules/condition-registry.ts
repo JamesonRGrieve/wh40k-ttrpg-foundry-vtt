@@ -33,7 +33,7 @@
 import { DEAD_STATUS_ID, SYSTEM_ID } from '../constants.ts';
 import { normalizeCharacteristicKey } from '../data/shared/characteristics.ts';
 import { inferActiveGameLine, materializeItemVariants, normalizeGameLineKey, type SupportedLineKey } from '../utils/item-variant-utils.ts';
-import { packLineFlags, type PackMetadataLike } from '../utils/line-packs.ts';
+import { isSystemContentPack, type PackMetadataLike, type PackSourceLike, packLineFlags } from '../utils/line-packs.ts';
 import { CONDITION_INDEX_FIELDS, readPackIndex } from '../utils/pack-index.ts';
 import {
     type ConditionMechanics,
@@ -511,12 +511,13 @@ export function activeConditionMechanics(actor: ConditionBearer | null | undefin
 /** The compendium surface the loader reads. */
 type ConditionPack = {
     documentName?: string | undefined;
-    metadata: PackMetadataLike & { packageName?: string | undefined };
+    metadata: PackSourceLike;
     getIndex: (options: { fields: string[] }) => Promise<Iterable<ConditionIndexRow>>;
 };
 
 /**
- * Load the condition catalog from this system's Item packs. Each pack's index comes
+ * Load the condition catalog from the Item packs holding this system's content, a
+ * module's flagged packs included (#811). Each pack's index comes
  * from the shared `ready` request (`pack-index.ts`, #706), which already carries the
  * condition fields for a `conditions` pack. A pack of another category that still
  * holds a `condition` document is asked for those fields separately. Call once on
@@ -524,7 +525,7 @@ type ConditionPack = {
  * @param {Iterable<ConditionPack>} packs  The world's compendium packs (`game.packs`).
  */
 export async function loadConditionCatalog(packs: Iterable<ConditionPack>): Promise<void> {
-    const candidates = [...packs].filter((pack) => pack.documentName === 'Item' && pack.metadata.packageName === SYSTEM_ID);
+    const candidates = [...packs].filter((pack) => pack.documentName === 'Item' && isSystemContentPack(pack.metadata));
     const indexed = await Promise.all(
         candidates.map(async (pack) => {
             try {

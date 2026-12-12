@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     applyDefaultGrantPolicy,
     dedupeByKey,
@@ -153,5 +153,52 @@ describe('default-grants', () => {
             ]);
             expect(out.every((s) => (s['system'] as { bound?: boolean }).bound === true)).toBe(true);
         });
+    });
+});
+
+describe("default grants come from a module's flagged packs too (#811)", () => {
+    interface GrantPackEntry {
+        _id: string;
+        system: { grantedByDefault: boolean };
+    }
+
+    /** An Item pack shipped by `module`, flagged as a dh2 weapons pack unless `flagged` is false, holding one default grant. */
+    function grantPack(module: string, flagged: boolean): object {
+        const flags = flagged ? { flags: { 'wh40k-rpg': { line: 'dh2', category: 'weapons', homebrew: false } } } : {};
+        const entries: GrantPackEntry[] = [{ _id: 'unarmed', system: { grantedByDefault: true } }];
+        return {
+            metadata: { name: 'weapons', packageName: module, type: 'Item', ...flags },
+            getIndex: async () => Promise.resolve(entries),
+            getDocument: async () => Promise.resolve({ toObject: () => ({ name: 'Unarmed', type: 'weapon', system: {} }) }),
+        };
+    }
+
+    /** What a fresh grant (the module caches its pack scan per session) adds to a new NPC when `packs` are installed. */
+    async function grantedFrom(packs: object[]): Promise<string[]> {
+        vi.resetModules();
+        vi.stubGlobal('game', { packs });
+        const { grantDefaultItemsToActor } = await import('./default-grants.ts');
+        const created: string[] = [];
+        await grantDefaultItemsToActor({
+            type: 'dh2-npc',
+            items: [],
+            createEmbeddedDocuments: async (_name, data) => {
+                created.push(...data.map((item) => (typeof item['name'] === 'string' ? item['name'] : '')));
+                return Promise.resolve(data);
+            },
+        });
+        return created;
+    }
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('grants the Unarmed weapon from a module pack that declares a line and category', async () => {
+        expect(await grantedFrom([grantPack('my-books', true)])).toEqual(['Unarmed']);
+    });
+
+    it("grants nothing from another package's pack that declares neither", async () => {
+        expect(await grantedFrom([grantPack('some-module', false)])).toEqual([]);
     });
 });
