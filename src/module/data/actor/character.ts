@@ -329,6 +329,8 @@ export default class CharacterData extends CreatureTemplate {
         rolls: number[];
         assignments: CharacterGenerationAssignments;
         customBases: CharacterGenerationCustomBases;
+        /** Whether each characteristic's base already includes its origins' modifiers (#793). */
+        originModifiersInBase: boolean;
     };
 
     /** Computed during _updateWoundsFateModifiers */
@@ -666,6 +668,11 @@ export default class CharacterData extends CreatureTemplate {
                         GENERATION_CHARACTERISTICS.map((key) => [key, new fields.NumberField({ required: true, initial: 0, integer: true, min: 0 })]),
                     ),
                 ),
+                // Whether each characteristic's `base` already includes the
+                // origins' + / − (#793). The Origin Path Builder writes it on
+                // commit; a base written any other way (an import, a hand-made
+                // sheet) does not, and its origin correction is still owed.
+                originModifiersInBase: new fields.BooleanField({ initial: false }),
             }),
         };
     }

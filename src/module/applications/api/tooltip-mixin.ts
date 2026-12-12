@@ -4,9 +4,10 @@
  */
 
 import type { WH40KItem } from '../../documents/item.ts';
-import type { WH40KArmourLocation, WH40KCharacteristic, WH40KModifierEntry, WH40KSkill } from '../../types/global.d.ts';
+import type { WH40KArmourLocation, WH40KCharacteristic, WH40KSkill } from '../../types/global.d.ts';
 import {
     type ArmorTooltipEquippedPiece,
+    type CharacteristicSourceInput,
     type ModifierTooltipSource,
     prepareArmorTooltipData,
     prepareCharacteristicTooltipData,
@@ -37,10 +38,10 @@ export default function TooltipMixin<T extends ApplicationV2Ctor>(Base: T): T {
          * Prepare characteristic tooltip data.
          * @param {string} key              Characteristic key.
          * @param {Record<string, unknown>} characteristic   Characteristic data.
-         * @param {Record<string, unknown>} [modifierSources]  Modifier sources.
+         * @param {Record<string, unknown>} [modifierSources]  Modifier sources; origin-path rows are listed as part of the base (#793).
          * @returns {string}  JSON string for data-wh40k-tooltip-data attribute.
          */
-        prepareCharacteristicTooltip(key: string, characteristic: WH40KCharacteristic, modifierSources: Record<string, WH40KModifierEntry[]> = {}): string {
+        prepareCharacteristicTooltip(key: string, characteristic: WH40KCharacteristic, modifierSources: Record<string, readonly CharacteristicSourceInput[]> = {}): string {
             return prepareCharacteristicTooltipData(key, characteristic, modifierSources);
         }
 

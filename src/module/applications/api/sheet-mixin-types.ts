@@ -14,9 +14,9 @@
 
 import type { WH40KBaseActor } from '../../documents/base-actor.ts';
 import type { WH40KItem } from '../../documents/item.ts';
-import type { WH40KArmourLocation, WH40KBaseActorDocument, WH40KCharacteristic, WH40KModifierEntry, WH40KSkill } from '../../types/global.d.ts';
+import type { WH40KArmourLocation, WH40KBaseActorDocument, WH40KCharacteristic, WH40KSkill } from '../../types/global.d.ts';
 import type { ModifierTooltipSource } from '../../utils/modifier-tooltip.ts';
-import type { ArmorTooltipEquippedPiece } from '../components/wh40k-tooltip.ts';
+import type { ArmorTooltipEquippedPiece, CharacteristicSourceInput } from '../components/wh40k-tooltip.ts';
 import type { ContextMenuEntryLike } from './application-types.ts';
 import type { AnimationSnapshot } from './enhanced-animations-mixin.ts';
 
@@ -110,7 +110,7 @@ export interface PrimarySheetMixinAPI extends DragDropMixinAPI {
 
 /** API surface added by TooltipMixin */
 interface TooltipMixinAPI {
-    prepareCharacteristicTooltip: (key: string, characteristic: WH40KCharacteristic, modifierSources?: Record<string, WH40KModifierEntry[]>) => string;
+    prepareCharacteristicTooltip: (key: string, characteristic: WH40KCharacteristic, modifierSources?: Record<string, readonly CharacteristicSourceInput[]>) => string;
     prepareSkillTooltip: (key: string, skill: WH40KSkill, characteristics: Record<string, WH40KCharacteristic>) => string;
     prepareArmorTooltip: (location: string, armorData: WH40KArmourLocation, equipped?: ArmorTooltipEquippedPiece[]) => string;
     prepareWeaponTooltip: (weapon: WH40KItem) => string;

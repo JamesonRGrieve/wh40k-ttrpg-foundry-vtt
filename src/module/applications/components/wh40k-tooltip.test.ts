@@ -51,7 +51,7 @@ afterAll(() => {
     globalRef.game = ORIGINAL_GAME;
 });
 
-const { TooltipsWH40K, prepareQualityTooltipData } = await import('./wh40k-tooltip.ts');
+const { TooltipsWH40K, prepareCharacteristicTooltipData, prepareQualityTooltipData } = await import('./wh40k-tooltip.ts');
 
 describe('skill tooltip fallback ladder (issues #26 / #27)', () => {
     it('renders a localized 4-tier ladder when the game system cannot be resolved', async () => {
@@ -168,6 +168,46 @@ describe('armour tooltip shows the derivation, not just the parts', () => {
         const html = build({ location: 'Head', total: 3, toughnessBonus: 3, traitBonus: 0, armorValue: 0, equipped: [] });
         expect(html).toContain(`3 (${TB}) = 3`);
         expect(html).not.toContain(TRAITS);
+    });
+});
+
+describe('characteristic tooltip origin rows (#793)', () => {
+    const intelligence = { label: 'Intelligence', short: 'Int', base: 40, advance: 0, modifier: 5, unnatural: 1, total: 45, bonus: 4 };
+    const sources = {
+        intelligence: [
+            { name: 'Voidborn', type: 'originPath', value: 5 },
+            { name: 'Cortex Implant', type: 'cybernetic', value: 5 },
+        ],
+    };
+
+    it('lists origin rows as part of the base and keeps them out of the added modifiers', () => {
+        const payload = JSON.parse(prepareCharacteristicTooltipData('intelligence', intelligence, sources)) as {
+            sources: Array<{ name: string; value: number }>;
+            baseSources: Array<{ name: string; value: number }>;
+        };
+        expect(payload.baseSources).toEqual([{ name: 'Voidborn', value: 5 }]);
+        expect(payload.sources).toEqual([{ name: 'Cortex Implant', value: 5 }]);
+    });
+
+    it('names a row by its source when it has no name, as older callers pass it', () => {
+        const payload = JSON.parse(prepareCharacteristicTooltipData('intelligence', intelligence, { intelligence: [{ source: 'Cover', value: -10 }] })) as {
+            sources: Array<{ name: string; value: number }>;
+        };
+        expect(payload.sources).toEqual([{ name: 'Cover', value: -10 }]);
+    });
+
+    it('renders the origin rows under their own heading, before the modifier sources', () => {
+        const html = TooltipsWH40K.prototype._buildCharacteristicTooltip.call(
+            {} as InstanceType<typeof TooltipsWH40K>,
+            JSON.parse(prepareCharacteristicTooltipData('intelligence', intelligence, sources)) as Parameters<
+                typeof TooltipsWH40K.prototype._buildCharacteristicTooltip
+            >[0],
+        );
+        const root = document.createElement('div');
+        root.innerHTML = html;
+        const titles = [...root.querySelectorAll('.wh40k-tooltip__sources-title')].map((title) => title.textContent);
+        expect(titles).toEqual(['WH40K.Tooltip.IncludedInBase', 'WH40K.Tooltip.ModifierSources']);
+        expect(html).toContain('WH40K.Tooltip.ClickCharacteristicToRoll');
     });
 });
 

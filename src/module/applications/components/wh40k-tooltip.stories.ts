@@ -18,7 +18,8 @@
 
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { expect, within } from 'storybook/test';
-import { TooltipsWH40K } from './wh40k-tooltip.ts';
+import { formatKey, localizeKey } from '../../../../stories/mocks/lang-localize';
+import { prepareCharacteristicTooltipData, TooltipsWH40K } from './wh40k-tooltip.ts';
 
 interface SkillTooltipStoryArgs {
     name: string;
@@ -252,5 +253,52 @@ export const Veteran: Story = {
         const activeText = active?.textContent ?? '';
         await expect(activeText).toContain('Veteran');
         await expect(activeText).toContain('+30');
+    },
+};
+
+// ── Origin modifiers are listed as part of the base, not added on top (#793) ─
+
+/** The slice of Foundry's globals the characteristic tooltip reads. */
+interface TooltipI18nGlobals {
+    game: { i18n: { localize: (key: string) => string; format: (key: string, data?: Record<string, string>) => string } };
+}
+
+/** A characteristic tooltip from the live data helper and builder, mounted the way Foundry mounts it. */
+function renderCharacteristicTooltip(): HTMLElement {
+    const globals: TooltipI18nGlobals = { game: { i18n: { localize: localizeKey, format: formatKey } } };
+    Object.assign(globalThis, globals);
+    const payload = prepareCharacteristicTooltipData(
+        'intelligence',
+        { label: 'Intelligence', short: 'Int', base: 40, advance: 1, modifier: 5, unnatural: 1, total: 50, bonus: 5 },
+        {
+            intelligence: [
+                { name: 'Voidborn', type: 'originPath', value: 5 },
+                { name: 'Cortex Implant', type: 'cybernetic', value: 5 },
+            ],
+        },
+    );
+    const builder = TooltipsWH40K.prototype._buildCharacteristicTooltip.bind(Object.create(TooltipsWH40K.prototype) as InstanceType<typeof TooltipsWH40K>);
+    const host = document.createElement('div');
+    host.id = 'tooltip';
+    host.className = 'wh40k-rpg wh40k-tooltip';
+    host.setAttribute('data-testid', 'characteristic-tooltip-host');
+    host.innerHTML = builder(JSON.parse(payload) as Parameters<typeof builder>[0]);
+    return host;
+}
+
+export const CharacteristicOriginInBase: Story = {
+    name: 'Issue #793 — origin modifiers are listed as included in the base',
+    render: () => renderCharacteristicTooltip(),
+    play: async ({ canvasElement }) => {
+        const host = await within(canvasElement).findByTestId('characteristic-tooltip-host');
+        const lists = [...host.querySelectorAll<HTMLElement>('.wh40k-tooltip__sources')].map((list) => ({
+            title: list.querySelector('.wh40k-tooltip__sources-title')?.textContent.trim() ?? '',
+            rows: [...list.querySelectorAll('.wh40k-tooltip__source-name')].map((row) => row.textContent.trim()),
+        }));
+        await expect(lists).toEqual([
+            { title: localizeKey('WH40K.Tooltip.IncludedInBase'), rows: ['Voidborn'] },
+            { title: localizeKey('WH40K.Tooltip.ModifierSources'), rows: ['Cortex Implant'] },
+        ]);
+        await expect(host.textContent).toContain(localizeKey('WH40K.Tooltip.ClickCharacteristicToRoll'));
     },
 };

@@ -8,8 +8,9 @@ import { SystemConfigRegistry } from '../../config/game-systems/index.ts';
 import type { WH40KBaseActor } from '../../documents/base-actor.ts';
 import type { WH40KItem } from '../../documents/item.ts';
 import { hitLocationLabel } from '../../rules/hit-locations.ts';
+import { ORIGIN_PATH_SOURCE_TYPE } from '../../rules/origin-characteristics.ts';
 import { untrainedSkillBase } from '../../rules/untrained-skill.ts';
-import type { WH40KCharacteristic, WH40KModifierEntry, WH40KSkill, WH40KArmourLocation } from '../../types/global.d.ts';
+import type { WH40KCharacteristic, WH40KSkill, WH40KArmourLocation } from '../../types/global.d.ts';
 import { capitalize, formatSigned } from '../../utils/format.ts';
 import { inferActiveGameLine, materializeItemVariants, normalizeGameLineKey } from '../../utils/item-variant-utils.ts';
 import { packLineFlags, skillReferencePack } from '../../utils/line-packs.ts';
@@ -162,6 +163,16 @@ interface CharacteristicTooltipPayload {
     total?: number;
     bonus?: number;
     sources?: TooltipModifierSource[];
+    /** Origin modifiers already written into the base (#793): listed, never added. */
+    baseSources?: TooltipModifierSource[];
+}
+
+/** A characteristic's modifier source: the actor's provenance entries carry `name` and `type`, older callers `source`. */
+export interface CharacteristicSourceInput {
+    name?: string;
+    source?: string;
+    type?: string;
+    value: number;
 }
 
 interface SkillTooltipPayload {
@@ -446,6 +457,7 @@ export class TooltipsWH40K {
         const total = data.total ?? 0;
         const bonus = data.bonus ?? 0;
         const sources = data.sources ?? [];
+        const baseSources = data.baseSources ?? [];
 
         let html = tipHeader(label ?? name ?? '', total);
         html += tipDivider();
@@ -461,6 +473,7 @@ export class TooltipsWH40K {
         }
 
         html += `</div>`;
+        html += tipSourceList(baseSources, localize('WH40K.Tooltip.IncludedInBase'));
         html += tipSourceList(sources, localize('WH40K.Tooltip.ModifierSources'));
 
         html += `
@@ -472,7 +485,7 @@ export class TooltipsWH40K {
             </div>
             <div class="wh40k-tooltip__hint">
                 <i class="fas fa-mouse-pointer"></i>
-                Click characteristic to roll
+                ${localize('WH40K.Tooltip.ClickCharacteristicToRoll')}
             </div>
         `;
 
@@ -878,9 +891,10 @@ export class TooltipsWH40K {
 export function prepareCharacteristicTooltipData(
     key: string,
     characteristic: WH40KCharacteristic,
-    modifierSources: Record<string, WH40KModifierEntry[]> = {},
+    modifierSources: Record<string, readonly CharacteristicSourceInput[]> = {},
 ): string {
-    const sources = modifierSources[key] ?? [];
+    const rows = new Map(Object.entries(modifierSources)).get(key) ?? [];
+    const toRow = (s: CharacteristicSourceInput): TooltipModifierSource => ({ name: s.name ?? s.source ?? '', value: s.value });
     const data: CharacteristicTooltipPayload = {
         name: key,
         label: characteristic.label,
@@ -890,10 +904,8 @@ export function prepareCharacteristicTooltipData(
         unnatural: characteristic.unnatural,
         total: characteristic.total,
         bonus: characteristic.bonus,
-        sources: sources.map((s) => ({
-            name: s.source,
-            value: s.value,
-        })),
+        sources: rows.filter((s) => s.type !== ORIGIN_PATH_SOURCE_TYPE).map(toRow),
+        baseSources: rows.filter((s) => s.type === ORIGIN_PATH_SOURCE_TYPE).map(toRow),
     };
     return JSON.stringify(data);
 }

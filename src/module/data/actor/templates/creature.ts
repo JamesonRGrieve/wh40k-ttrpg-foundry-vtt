@@ -6,6 +6,7 @@ import { SkillKeyHelper } from '../../../helpers/skill-key-helper.ts';
 import { giftDefFromMutation, isGiftItem, resolveGiftForAlignment } from '../../../rules/bc-gifts.ts';
 import { fateTotalWithLegacyThreshold, originFateContribution } from '../../../rules/fate.ts';
 import { deriveFatigueTrack, type FatigueTrack, getFatigueHalvedCharacteristic } from '../../../rules/fatigue.ts';
+import { ORIGIN_PATH_SOURCE_TYPE } from '../../../rules/origin-characteristics.ts';
 import { contributesItemModifiers } from '../../../rules/item-modifier-eligibility.ts';
 import { resolveCraftsmanshipGatedModifiers } from '../../../rules/ow-craftsmanship.ts';
 import {
@@ -136,14 +137,6 @@ interface ModifierSource {
     label?: string | undefined;
     specialization?: string | undefined;
 }
-
-/**
- * `ModifierSource.type` of an origin-path entry. Origin-path characteristic bonuses
- * are baked into `characteristics.*.base` by the Origin Path Builder on commit, so
- * their entries in `modifierSources.characteristics` are provenance for the
- * tooltip / roll-dialog breakdown only and must never be summed into the total.
- */
-const ORIGIN_PATH_SOURCE_TYPE = 'originPath';
 
 /**
  * One empty provenance bucket per authored `modifiers.combat` key. Spelled out

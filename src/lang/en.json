@@ -1458,6 +1458,8 @@
             "AdvancesValue": "{advance} (×5 = +{bonus})",
             "Modifiers": "Modifiers:",
             "ModifierSources": "Modifier Sources:",
+            "IncludedInBase": "Included in base:",
+            "ClickCharacteristicToRoll": "Click characteristic to roll",
             "Bonus": "Bonus:",
             "Armour": "Armour",
             "ArmourLabel": "Armour:",

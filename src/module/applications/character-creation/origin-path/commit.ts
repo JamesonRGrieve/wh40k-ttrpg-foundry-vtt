@@ -23,6 +23,7 @@ import {
 } from '../../../origin-grant-ledger.ts';
 import { startingCorruptionHoldsMalignancy, startingMutationFormula } from '../../../rules/chaos-backgrounds.ts';
 import { originFateContribution } from '../../../rules/fate.ts';
+import { sumOriginCharacteristicModifiers } from '../../../rules/origin-characteristics.ts';
 import { builderPacks, lineCategoryPack, packLineFlags } from '../../../utils/line-packs.ts';
 import { iterateResolvedChoices } from '../../../utils/origin-choices.ts';
 import { WH40KSettings } from '../../../wh40k-rpg-settings.ts';
@@ -138,35 +139,10 @@ function buildRolledValues(this: OriginPathBuilder): { wounds?: number; fate?: n
  * @private
  */
 export function collectOriginCharacteristicBonuses(this: OriginPathBuilder): Record<string, number> {
-    const sums: Record<string, number> = {};
-    const addToSum = (key: string, value: number | string | undefined | null): void => {
-        const n = Number(value);
-        if (!Number.isFinite(n) || n === 0) return;
-        sums[key] = (sums[key] ?? 0) + n;
-    };
-
-    const collectFromSelection = (selection: NormalizedOrigin | null): void => {
-        if (selection === null) return;
-        const system = this._getSelectionSystem(selection);
-        const sys = system;
-        const charMods = sys.modifiers?.characteristics as Record<string, number | undefined> | undefined;
-        if (charMods) {
-            for (const [key, value] of Object.entries(charMods)) addToSum(key, value);
-        }
-        const activeMods = sys.activeModifiers;
-        if (Array.isArray(activeMods)) {
-            for (const mod of activeMods) {
-                if (mod.type === 'characteristic' && typeof mod.key === 'string') {
-                    addToSum(mod.key, mod.value);
-                }
-            }
-        }
-    };
-
-    for (const [, selection] of this.selections) collectFromSelection(selection);
-    collectFromSelection(this.lineageSelection);
-    collectFromSelection(this._divinationSelection);
-    return sums;
+    const selected = [...this.selections.values(), this.lineageSelection, this._divinationSelection].filter(
+        (selection): selection is NormalizedOrigin => selection !== null,
+    );
+    return sumOriginCharacteristicModifiers(selected.map((selection) => this._getSelectionSystem(selection)));
 }
 
 /**
@@ -885,6 +861,8 @@ export async function commit(this: OriginPathBuilder, _event: Event, _target: HT
             const charUpdate: Record<string, unknown> = {
                 'system.characterGeneration.customBases.enabled': this._charAdvancedMode,
                 'system.characterGeneration.mode': this._charGenMode,
+                // The bases below include the origins' modifiers (#793).
+                'system.characterGeneration.originModifiersInBase': true,
             };
             for (const key of CHARS) {
                 charUpdate[`system.characterGeneration.customBases.${key}`] = this._charCustomBases[key];
@@ -912,6 +890,8 @@ export async function commit(this: OriginPathBuilder, _event: Event, _target: HT
                 'system.characterGeneration.assignments': charAssignments,
                 'system.characterGeneration.customBases.enabled': this._charAdvancedMode,
                 'system.characterGeneration.mode': this._charGenMode,
+                // The bases below include the origins' modifiers: as a flat + / −, or in DH2 roll mode as the dice (#760, #793).
+                'system.characterGeneration.originModifiersInBase': true,
             };
             // Reset every base characteristic to (baseline + assigned roll + origin bonuses).
             // Rolls and origin bonuses are ALWAYS applied on origin commit (no override

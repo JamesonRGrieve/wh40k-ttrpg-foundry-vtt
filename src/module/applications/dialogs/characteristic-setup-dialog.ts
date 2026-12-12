@@ -449,6 +449,8 @@ export default class CharacteristicSetupDialog extends HandlebarsApplicationMixi
             'system.characterGeneration.rolls': this.#rolls,
             'system.characterGeneration.assignments': this.#assignments,
             'system.characterGeneration.customBases.enabled': this.#advancedMode,
+            // These bases leave out the origins' modifiers, so they are owed again (#793).
+            'system.characterGeneration.originModifiersInBase': false,
         };
 
         for (const key of GENERATION_CHARACTERISTICS) {

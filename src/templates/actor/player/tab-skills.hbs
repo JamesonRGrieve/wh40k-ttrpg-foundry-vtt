@@ -31,7 +31,8 @@
                             data-item-type="characteristic"
                             data-item-id="{{name}}"
                             data-characteristic="{{name}}"
-                            title="{{this.label}}"
+                            aria-label="{{this.label}}"
+                            {{#if this.tooltipData}}data-wh40k-tooltip="characteristic" data-wh40k-tooltip-data="{{this.tooltipData}}"{{else}}title="{{this.label}}"{{/if}}
                         >{{this.short}}</button>
                         <div class="wh40k-char-hud-circle tw-relative tw-w-[48px] tw-h-[48px] tw-rounded-full tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-[1px] tw-bg-[var(--wh40k-circle-bg,linear-gradient(180deg,#f4d03f_0%,var(--wh40k-color-gold)_70%,#b8860b_100%))] tw-border-2 tw-border-solid tw-border-[var(--wh40k-border-color-strong,#8b6914)] tw-shadow-[inset_0_1px_2px_var(--wh40k-text-shadow,rgba(0,0,0,0.1)),0_3px_8px_var(--wh40k-shadow-soft,rgba(0,0,0,0.15))] tw-overflow-hidden tw-group/characteristic-roll" title="{{this.label}}">
                             <span class="tw-text-[1.2em] tw-font-bold tw-text-[color:var(--wh40k-text-dark,#1a1510)] tw-transition-opacity tw-duration-150 group-hover/characteristic-roll:tw-opacity-15">{{this.bonus}}</span>

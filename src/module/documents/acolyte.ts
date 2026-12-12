@@ -43,6 +43,11 @@ import type { EvasionSkill } from '../rules/evasion.ts';
 import { isForceFieldItem } from '../rules/force-field-protection.ts';
 import { craftsmanshipRepairModifier } from '../rules/item-repair.ts';
 import { corruptionTrackModifier, malignancyTestsQueued } from '../rules/malignancy-test.ts';
+import {
+    type OriginCharacteristicSource,
+    pendingOriginCorrection as owedOriginCorrection,
+    sumOriginCharacteristicModifiers,
+} from '../rules/origin-characteristics.ts';
 import { activeFailureConsequence, type CollectedSituationalModifier, failureConsequenceField } from '../rules/situational-limits.ts';
 import {
     dispatchItemChoiceUse,
@@ -116,6 +121,7 @@ type WH40KCharacterSystemData = WH40KActorSystemData & {
     // eslint-disable-next-line no-restricted-syntax -- boundary: originPath schema varies by game system
     originPath: Record<string, unknown>;
     backpack: WH40KBackpack;
+    characterGeneration: { originModifiersInBase: boolean };
     modifierSources: CharacterModifierSources;
     totalWoundsModifier: number;
     totalFateModifier: number;
@@ -220,6 +226,37 @@ export class WH40KAcolyte extends WH40KBaseActor {
     }
     get conditions(): WH40KItem[] {
         return this.items.filter((item: WH40KItem) => item.isCondition);
+    }
+
+    /** What each characteristic's base still owes this character's origins (#793); empty once the base includes them. */
+    get pendingOriginCorrection(): Record<string, number> {
+        const origins = this.originPathItems.map(
+            (item): OriginCharacteristicSource => ({
+                modifiers: item.system.modifiers,
+                activeModifiers: item.system['activeModifiers'] as OriginCharacteristicSource['activeModifiers'],
+            }),
+        );
+        return owedOriginCorrection(
+            this.system.characterGeneration.originModifiersInBase,
+            sumOriginCharacteristicModifiers(origins),
+            Object.keys(this.system.characteristics),
+        );
+    }
+
+    /**
+     * Add what the base owes its origins to each characteristic's base, once,
+     * and mark the base as including them (#793). Returns what was added.
+     */
+    async applyOriginCorrection(): Promise<Record<string, number>> {
+        const owed = this.pendingOriginCorrection;
+        const characteristics = new Map(Object.entries(this.system.characteristics));
+        const update: Record<string, number | boolean> = { 'system.characterGeneration.originModifiersInBase': true };
+        for (const [key, value] of Object.entries(owed)) {
+            const characteristic = characteristics.get(key);
+            if (characteristic !== undefined) update[`system.characteristics.${key}.base`] = characteristic.base + value;
+        }
+        await this.update(update);
+        return owed;
     }
 
     /* -------------------------------------------- */
