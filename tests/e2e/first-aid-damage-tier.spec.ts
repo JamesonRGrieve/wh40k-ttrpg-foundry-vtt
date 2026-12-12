@@ -118,7 +118,7 @@ test.describe.serial('First Aid damage tier (Tier B, #792)', () => {
             // Roll it (an 05 succeeds): the card carries the same sourced row.
             const before = new Set(await messageIds(page));
             await fixD100(page, [5]);
-            await heavy.locator('[data-roll-dialog-footer] [data-action="roll"]').click();
+            await heavy.locator('[data-action="systemRoll"]').click();
             await expect.poll(async () => (await messageIds(page)).filter((id) => !before.has(id)).length, { timeout: scaledMs(15_000) }).toBeGreaterThan(0);
             const posted = (await messageIds(page)).filter((id) => !before.has(id));
             const card = await popOutChatMessage(page, posted.at(-1) ?? '');
