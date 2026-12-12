@@ -127,8 +127,11 @@ test.describe.serial('Faction journal links (Tier B, #796)', () => {
             await expect(sheet.locator('[data-faction-field="faction"] [data-action="clearFactionLink"]')).toBeVisible();
             // The Allegiance stays free text on the NPC tab.
             await expect(sheet.locator('[data-faction-field="allegiance"] input[name="system.allegiance"]')).toHaveValue(FREE_FACTION);
+            // The header's Faction row sits below the sidebar's fold: bring it into view for the shots.
+            await sheet.locator('[data-sidebar-field="system.faction"]').scrollIntoViewIfNeeded();
             await clearScreenOverlays(page, sheetId);
             expect(await snap(page, 'faction-link-sheet', { selector: `#${sheetId}` })).not.toBeNull();
+            expect(await snap(page, 'faction-link-field-closeup', { selector: `#${sheetId} [data-sidebar-field="system.faction"]` })).not.toBeNull();
 
             await link.click();
             const journalSheet = page.locator(`[id$="JournalEntry-${journal.id}"]`);
@@ -142,7 +145,7 @@ test.describe.serial('Faction journal links (Tier B, #796)', () => {
             const card = dashboard.locator(`[data-wh40k-hook="evt-faction-card"][data-faction-key="${journal.uuid}"]`);
             await expect(card.locator(`a.content-link[data-uuid="${journal.uuid}"]`)).toHaveText(JOURNAL_NAME);
             // The linked Commissar and the trooper naming the journal by text share the card.
-            await expect(card.locator('[data-faction-member]')).toHaveText([/Commissar Vane.*Faction/, /Trooper Halk.*Allegiance/]);
+            await expect(card.locator('[data-faction-member]')).toHaveText([/Commissar Vane[\s\S]*Faction/, /Trooper Halk[\s\S]*Allegiance/]);
             const gangers = dashboard.locator('[data-wh40k-hook="evt-faction-card"][data-faction-key="name:e2e-796 hive gangers"]');
             await expect(gangers.locator('[data-faction-member]')).toHaveText([/Commissar Vane/]);
             await card.scrollIntoViewIfNeeded();
