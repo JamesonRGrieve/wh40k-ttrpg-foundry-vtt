@@ -175,6 +175,8 @@ test.describe.serial('DH2 starting Influence (Tier B, #807)', () => {
                     read.pointBuyValue === c.start &&
                     read.pointBuyRolled.length === 0;
                 passed.set(c.flow, ok ? null : JSON.stringify(read));
+                // eslint-disable-next-line no-await-in-loop -- bring the Influence row and its formula into the capture
+                await page.locator(`#${read.builderId} [data-action="rollInfluence"]`).scrollIntoViewIfNeeded();
                 // eslint-disable-next-line no-await-in-loop -- capture before the builder closes
                 await snap(page, c.shot, { selector: `#${read.builderId}`, closeWindows: true, keepWindow: read.builderId });
                 // eslint-disable-next-line no-await-in-loop -- clear before the next builder opens
