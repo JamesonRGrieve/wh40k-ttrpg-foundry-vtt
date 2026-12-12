@@ -41,5 +41,8 @@
         </label>
         {{/if}}
         {{> systems/wh40k-rpg/templates/actor/partial/armour-silhouette.hbs armourDisplay=armourDisplay equippedGear=equippedGear compact=compact}}
+        {{#if (and @root.inEditMode @root.isNPC)}}
+        {{> systems/wh40k-rpg/templates/actor/partial/body-plan-editor.hbs plan=@root.system.bodyPlan}}
+        {{/if}}
     </div>
 </div>

@@ -1,0 +1,27 @@
+{{!-- An NPC's homebrew body plan, edited in edit mode (#791). Per location, the name it
+     goes by on this creature (blank keeps the standard name) and whether the creature
+     lacks it (its hits then land on the Body). The Body itself cannot be lacking.
+     Params: plan (system.bodyPlan). --}}
+<details class="tw-mt-2 tw-text-xs tw-text-[var(--wh40k-text-dark,#333)]" data-body-plan-editor {{#if plan.enabled}}open{{/if}}>
+    <summary class="tw-cursor-pointer tw-font-semibold tw-uppercase tw-tracking-[0.06em]">{{localize "WH40K.BodyPlan.Sheet.Title"}}</summary>
+    <p class="tw-my-1 tw-text-[color:var(--wh40k-text-muted,#8a7a6a)]">{{localize "WH40K.BodyPlan.Sheet.Hint"}}</p>
+    <label class="tw-flex tw-items-center tw-gap-2">
+        <input type="checkbox" name="system.bodyPlan.enabled" data-dtype="Boolean" {{checked plan.enabled}} />
+        {{localize "WH40K.BodyPlan.Sheet.Enabled"}}
+    </label>
+    <div class="tw-mt-1 tw-grid tw-grid-cols-[auto_1fr_auto] tw-items-center tw-gap-x-2 tw-gap-y-1">
+        {{#each plan.locations as |loc id|}}
+        <span class="tw-whitespace-nowrap">{{hitLocationLabel id}}</span>
+        <input type="text" class="tw-text-xs" name="system.bodyPlan.locations.{{id}}.label" value="{{loc.label}}"
+               placeholder="{{hitLocationLabel id}}" aria-label="{{localize 'WH40K.BodyPlan.Sheet.NameFor' location=(hitLocationLabel id)}}" />
+        {{#if (eq id "body")}}
+        <span></span>
+        {{else}}
+        <label class="tw-flex tw-items-center tw-gap-1 tw-whitespace-nowrap">
+            <input type="checkbox" name="system.bodyPlan.locations.{{id}}.absent" data-dtype="Boolean" {{checked loc.absent}} />
+            {{localize "WH40K.BodyPlan.Sheet.Lacks"}}
+        </label>
+        {{/if}}
+        {{/each}}
+    </div>
+</details>

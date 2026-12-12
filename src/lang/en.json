@@ -2442,6 +2442,29 @@
             "Body": "Body",
             "Leg": "Leg"
         },
+        "BodyPlan": {
+            "Sheet": {
+                "Title": "Body plan (homebrew)",
+                "Hint": "For a creature without a human shape. Give a location the name it goes by on this creature, or mark one it lacks: hits there land on the Body. Leave this off to keep the standard six locations.",
+                "Enabled": "Use this body plan",
+                "NameFor": "Name of the {location} on this creature",
+                "Lacks": "Lacks it",
+                "Absent": "Hits land on the Body"
+            },
+            "Card": {
+                "Folded": "This creature has no {location}: the hit lands on the {body}.",
+                "RulingTitle": "GM ruling",
+                "Ruling": "This effect was read on the {table} table, which does not describe the {label}. Raise its severity until it suits the {label}, or describe it to fit.",
+                "Escalate": "Read severity {severity}",
+                "EscalateTip": "Read the same table one severity higher and whisper it to the GM."
+            },
+            "Escalation": {
+                "Title": "{actor}: Critical Effect for the {label}",
+                "Source": "{table} table, severity {severity}",
+                "Apply": "Apply this result by hand if it suits the location better.",
+                "NoRow": "That Critical Effects table has no row at the next severity."
+            }
+        },
         "CriticalInjury": {
             "Label": "Critical Injury",
             "ItemName": "Critical Injury - {location} ({damageType})",

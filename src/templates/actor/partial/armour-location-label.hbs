@@ -1,0 +1,7 @@
+{{!-- A silhouette location's name, and a note when the creature lacks it (#791).
+     Params: label (the name shown), absent (the creature's body plan lacks this
+     location, so its hits land on the Body). --}}
+<span class="tw-text-[0.6rem] tw-font-bold tw-uppercase tw-tracking-[0.08em] tw-text-[color:var(--wh40k-text-muted,#8a7a6a)] tw-leading-none tw-mb-[var(--wh40k-space-xs,4px)] tw-whitespace-nowrap">{{label}}</span>
+{{#if absent}}
+<span class="tw-text-[0.5rem] tw-italic tw-text-[color:var(--wh40k-text-muted,#8a7a6a)] tw-leading-none tw-mb-[var(--wh40k-space-xs,4px)] tw-whitespace-nowrap" data-body-plan-absent>{{localize "WH40K.BodyPlan.Sheet.Absent"}}</span>
+{{/if}}

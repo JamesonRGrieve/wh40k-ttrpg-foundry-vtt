@@ -4,7 +4,7 @@
         {{! Header }}
         <div class="tw-relative tw-px-4 tw-py-3 tw-bg-gradient-to-r tw-from-[var(--wh40k-accent-overlay)] tw-to-transparent tw-border-b tw-border-[var(--wh40k-border-color)]">
             <div class="tw-text-xs tw-text-[var(--wh40k-card-muted)] tw-uppercase tw-tracking-widest tw-mb-1">{{this.actor.name}}</div>
-            {{#if hasDamage}}<h2 class="tw-font-display tw-text-lg tw-font-semibold {{themeClassFor 'chatAccent'}} tw-uppercase tw-tracking-wide tw-m-0 tw-shadow-[0_2px_4px_var(--wh40k-shadow-medium)]">{{localize "WH40K.Chat.AssignDamage.Hit" location=(hitLocationLabel this.hit.location)}}</h2>{{else}}<h2 class="tw-font-display tw-text-lg tw-font-semibold {{themeClassFor 'chatAccent'}} tw-uppercase tw-tracking-wide tw-m-0 tw-shadow-[0_2px_4px_var(--wh40k-shadow-medium)]">{{localize "WH40K.Chat.AssignDamage.Applied"}}</h2>{{/if}}
+            {{#if hasDamage}}<h2 class="tw-font-display tw-text-lg tw-font-semibold {{themeClassFor 'chatAccent'}} tw-uppercase tw-tracking-wide tw-m-0 tw-shadow-[0_2px_4px_var(--wh40k-shadow-medium)]">{{localize "WH40K.Chat.AssignDamage.Hit" location=(or this.bodyPlan.label (hitLocationLabel this.struckLocation))}}</h2>{{else}}<h2 class="tw-font-display tw-text-lg tw-font-semibold {{themeClassFor 'chatAccent'}} tw-uppercase tw-tracking-wide tw-m-0 tw-shadow-[0_2px_4px_var(--wh40k-shadow-medium)]">{{localize "WH40K.Chat.AssignDamage.Applied"}}</h2>{{/if}}
         </div>
 
         {{! Body }}
@@ -62,7 +62,7 @@
             {{#if this.hasDamage}}
                 {{> systems/wh40k-rpg/templates/chat/partial/wounds-callout.hbs
                     labelKey="WH40K.Combat.WoundsTaken"
-                    badge=(hitLocationLabel this.hit.location)
+                    badge=(or this.bodyPlan.label (hitLocationLabel this.struckLocation))
                     value=this.damageTaken
                     caption=this.hit.damageType
                     tooltipData=this.woundTransitionTooltip
@@ -82,6 +82,22 @@
                 <div class="tw-my-2 tw-p-3 tw-bg-[var(--wh40k-fate-bg)] tw-border-2 tw-border-[var(--wh40k-card-gold)] tw-rounded-md tw-text-center">
                     <div class="tw-font-display tw-text-base tw-font-bold tw-text-[var(--wh40k-card-gold)] tw-uppercase tw-tracking-widest tw-shadow-[0_0_10px_rgba(255,215,0,0.5)]">⚠ {{localize "WH40K.Chat.AssignDamage.CriticalDamage" value=this.criticalDamageTaken}} ⚠</div>
                     <div class="tw-text-sm tw-text-[var(--wh40k-card-text)] tw-mt-2 tw-leading-snug">{{this.criticalEffect}}</div>
+                </div>
+            {{/if}}
+
+            {{!-- #791: a homebrew body plan moved the hit to the Body, or names a location
+                  its Critical Effects table does not describe. --}}
+            {{#if this.bodyPlan.foldedFrom}}
+                <div class="tw-my-2 tw-px-3 tw-py-2 tw-text-xs tw-text-[var(--wh40k-card-text)] tw-bg-[var(--wh40k-panel-bg-translucent)] tw-border-l-2 tw-border-[var(--wh40k-card-gold)] tw-rounded-r-md" data-body-plan-folded="{{this.bodyPlan.foldedFrom}}">
+                    {{localize "WH40K.BodyPlan.Card.Folded" location=(hitLocationLabel this.bodyPlan.foldedFrom) body=(or this.bodyPlan.label (hitLocationLabel "body"))}}
+                </div>
+            {{/if}}
+            {{#if (and this.hasCriticalDamage (and this.bodyPlan.critRuling this.criticalRecord))}}
+                <div class="tw-my-2 tw-p-3 tw-flex tw-flex-col tw-gap-2 tw-text-sm tw-text-[var(--wh40k-card-text)] tw-bg-[var(--wh40k-panel-bg-translucent)] tw-border tw-border-dashed tw-border-[var(--wh40k-card-gold)] tw-rounded-md" data-body-plan-crit-ruling>
+                    <span class="tw-font-display tw-text-xs tw-font-bold {{themeClassFor 'chatAccent'}} tw-uppercase tw-tracking-widest">{{localize "WH40K.BodyPlan.Card.RulingTitle"}}</span>
+                    <span>{{localize "WH40K.BodyPlan.Card.Ruling" label=this.bodyPlan.label table=(localize (concat "WH40K.BodyPart." this.criticalRecord.bodyPart))}}</span>
+                    {{> systems/wh40k-rpg/templates/chat/partial/critical-escalate-button.hbs
+                        actorUuid=this.actor.uuid damageType=this.criticalRecord.damageType location=this.struckLocation severity=this.criticalRecord.severity label=this.bodyPlan.label}}
                 </div>
             {{/if}}
 

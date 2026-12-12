@@ -1,0 +1,13 @@
+{{!-- #791: the GM raises a Critical Effect's severity by one, on the same table, for a
+     creature whose body plan names a location the table does not describe. Below
+     the top severity only.
+     Params: actorUuid, damageType, location (the table's location id), severity (the
+     severity the effect was read at), label (the creature's name for the location). --}}
+{{#if (lt severity 10)}}
+<button type="button" class="roll-control__escalate-critical tw-self-start {{chatActionButton 'gold' 'sm'}}"
+        data-actor-uuid="{{actorUuid}}" data-damage-type="{{damageType}}" data-location="{{location}}"
+        data-severity="{{severity}}" data-label="{{label}}"
+        data-tooltip="{{localize 'WH40K.BodyPlan.Card.EscalateTip'}}">
+    <i class="fas fa-angles-up"></i> {{localize "WH40K.BodyPlan.Card.Escalate" severity=(add severity 1)}}
+</button>
+{{/if}}

@@ -20,6 +20,7 @@ import type { WH40KBaseActor } from '../documents/base-actor.ts';
 import type { WH40KItem } from '../documents/item.ts';
 import type { EventTracker } from '../managers/event-tracker.ts';
 import type { ModifierSourcesShape } from '../rolls/passive-modifiers.ts';
+import type { BodyPlan } from '../rules/body-plan.ts';
 import type { FateSource } from '../rules/fate.ts';
 import type { RollTableUtils } from '../utils/roll-table-utils.ts';
 
@@ -272,6 +273,8 @@ export type WH40KActorSystemData = ActorDataModel & {
     threatTier?: string;
     tags?: string[];
     horde?: { enabled: boolean; magnitude: { max: number; current: number } };
+    /** An NPC's optional homebrew body plan (#791). */
+    bodyPlan?: BodyPlan;
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry DataModel `system.crew` open sub-object (RT starship)
     crew?: Record<string, unknown>;
     integrity?: { value: number; max: number };

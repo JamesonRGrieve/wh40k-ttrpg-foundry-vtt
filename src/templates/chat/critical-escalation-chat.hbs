@@ -1,0 +1,14 @@
+{{!-- #791: the Critical Effect one severity up, posted to the GM when a creature's body
+     plan names a location its table does not describe. The GM applies whichever fits.
+     Context: actorName, actorUuid, damageType, location, label, table (localized table
+     name), severity, effect. --}}
+<div class="tw-flex tw-flex-col tw-gap-2 tw-p-3 tw-rounded-md tw-bg-[var(--wh40k-fate-bg)] tw-border-2 tw-border-[var(--wh40k-card-gold)] tw-text-[var(--wh40k-card-text)]" data-critical-escalation="{{severity}}">
+    <div class="tw-font-display tw-text-sm tw-font-bold tw-text-[var(--wh40k-card-gold)] tw-uppercase tw-tracking-widest">
+        {{localize "WH40K.BodyPlan.Escalation.Title" actor=actorName label=label}}
+    </div>
+    <div class="tw-text-xs tw-text-[color:var(--wh40k-card-muted)]">{{localize "WH40K.BodyPlan.Escalation.Source" table=table severity=severity}}</div>
+    <div class="tw-text-sm tw-leading-snug">{{effect}}</div>
+    <div class="tw-text-xs tw-text-[color:var(--wh40k-card-muted)]">{{localize "WH40K.BodyPlan.Escalation.Apply"}}</div>
+    {{> systems/wh40k-rpg/templates/chat/partial/critical-escalate-button.hbs
+        actorUuid=actorUuid damageType=damageType location=location severity=severity label=label}}
+</div>

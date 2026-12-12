@@ -1,5 +1,6 @@
 import { SystemConfigRegistry } from '../../config/game-systems/index.ts';
 import type { DispositionModelDef } from '../../config/game-systems/types.ts';
+import type { BodyPlan } from '../../rules/body-plan.ts';
 import { DISPOSITION_MODELS, migrateDispositionSource, type NpcPersonality, PERSONALITY_SKILLS } from '../../rules/disposition.ts';
 import { deriveFatigueTrack, type FatigueTrack } from '../../rules/fatigue.ts';
 import {
@@ -24,6 +25,7 @@ import { tierBandFor } from '../../utils/threat-bands.ts';
 import { WH40KSettings } from '../../wh40k-rpg-settings.ts';
 import ActorDataModel from '../abstract/actor-data-model.ts';
 import { type BiographyData, biographyField } from '../shared/biography-field.ts';
+import { bodyPlanSchema } from '../shared/body-locations.ts';
 import { applyCharacteristicRollData, applyEffectiveCharacteristicFields, computeCharacteristicTotals } from '../shared/characteristic-math.ts';
 import { buildCharacteristicFields } from '../shared/characteristics.ts';
 import { fatigueModelForLine } from '../shared/fatigue-model.ts';
@@ -307,6 +309,8 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
         simple: NPCV2SimpleWeapon[];
     };
     declare armour: NpcArmour;
+    /** Optional homebrew body plan: renamed or lacking hit locations (#791). */
+    declare bodyPlan: BodyPlan;
     declare specialAbilities: string;
     declare customStats: {
         enabled: boolean;
@@ -568,6 +572,9 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
                     rightLeg: new NumberField({ required: true, initial: 0, min: 0, integer: true }),
                 }),
             }),
+
+            // === BODY PLAN === (#791) optional homebrew names for, or lack of, hit locations
+            bodyPlan: bodyPlanSchema(),
 
             // === BIOGRAPHY === (identity and appearance; the Biography tab edits it)
             bio: biographyField(),

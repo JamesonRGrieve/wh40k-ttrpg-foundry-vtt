@@ -11,6 +11,7 @@ import type { WH40KItem } from '../../../documents/item.ts';
 import { buildEffectView, type EffectChangeRaw, type EffectView } from '../../../helpers/effects.ts';
 import { actionBudgetForActor } from '../../../rules/action-economy.ts';
 import { armourNotice } from '../../../rules/armour-notice.ts';
+import { activeBodyPlan, bodyPlanLabel, bodyPlanLacks } from '../../../rules/body-plan.ts';
 import { isGrenadeWeapon } from '../../../rules/grenade-weapon.ts';
 import { computeHandBudget, handsForWeapon, resolveAvailableHands } from '../../../rules/hand-budget.ts';
 import { HIT_LOCATION_IDS, hitLocationLabel, hitLocationRollRange, hitLocationShortLabel } from '../../../rules/hit-locations.ts';
@@ -306,9 +307,12 @@ function prepareArmourDisplayLocations(this: CharacterSheet, system: WH40KActorS
     // yield [] and no armour icon ever reached the silhouette (#486). Every other
     // equipped-read in this file already uses the nested path.
     const equippedArmour = armourItems.filter(isWorn);
+    // A homebrew body plan renames locations, or marks ones the creature lacks (#791).
+    const plan = activeBodyPlan(system.bodyPlan);
 
     return HIT_LOCATION_IDS.map((locationKey) => {
-        const locationLabel = hitLocationLabel(locationKey);
+        const planLabel = bodyPlanLabel(plan, locationKey);
+        const locationLabel = planLabel ?? hitLocationLabel(locationKey);
         const armourData = this._armourAtLocation(system, locationKey);
         const coveringItems = equippedArmour
             .map((item) => {
@@ -351,7 +355,9 @@ function prepareArmourDisplayLocations(this: CharacterSheet, system: WH40KActorS
             key: locationKey,
             rollRange: hitLocationRollRange(locationKey),
             label: locationLabel,
-            shortLabel: hitLocationShortLabel(locationKey),
+            shortLabel: planLabel ?? hitLocationShortLabel(locationKey),
+            /** The creature lacks this location: its hits land on the Body (#791). */
+            absent: bodyPlanLacks(plan, locationKey),
             total: armourData.total,
             tooltipData: this.prepareArmorTooltip(locationKey, armourData, coveringItems),
             items: coveringItems,

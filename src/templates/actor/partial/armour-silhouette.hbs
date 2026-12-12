@@ -5,7 +5,9 @@
 
     Required context:
         armourDisplay — { head | rightArm | leftArm | body | rightLeg | leftLeg }
-                        each with `.total`, `.items[]`, `.tooltipData`.
+                        each with `.total`, `.items[]`, `.tooltipData`, and
+                        optionally `.label` / `.shortLabel` (a body plan's name for
+                        it, else the standard name) and `.absent` (#791).
 
     Optional context:
         compact      — when true, drop the extra fitted-items strip and roll-range
@@ -24,7 +26,7 @@
      the two middle columns (each justified toward the centre line so they meet under
      the torso). max-w 300→340px keeps the two 65px legs + two 80px arm columns from
      overflowing. --}}
-<div class="tw-grid {{#if compact}}[grid-template-columns:1fr_1fr_1fr_1fr] tw-max-w-full{{else}}[grid-template-columns:80px_1fr_1fr_80px] tw-max-w-[340px]{{/if}} [grid-template-rows:auto_auto_auto] [grid-template-areas:'gear_head_head_.'_'rarm_body_body_larm'_'._rleg_lleg_.'] tw-gap-x-0 tw-gap-y-[var(--wh40k-space-xs)] tw-p-[var(--wh40k-space-xs,4px)] tw-w-full tw-mx-auto">
+<div class="tw-grid [&_[data-absent]]:tw-opacity-50 {{#if compact}}[grid-template-columns:1fr_1fr_1fr_1fr] tw-max-w-full{{else}}[grid-template-columns:80px_1fr_1fr_80px] tw-max-w-[340px]{{/if}} [grid-template-rows:auto_auto_auto] [grid-template-areas:'gear_head_head_.'_'rarm_body_body_larm'_'._rleg_lleg_.'] tw-gap-x-0 tw-gap-y-[var(--wh40k-space-xs)] tw-p-[var(--wh40k-space-xs,4px)] tw-w-full tw-mx-auto">
     {{! Equipped gear (top-left, beside head) }}
     {{#if equippedGear.length}}
     <div class="[grid-area:gear] tw-flex tw-flex-col tw-items-center tw-justify-start tw-gap-1 tw-pt-1">
@@ -51,8 +53,9 @@
          data-roll-max="10"
          data-wh40k-tooltip="armor"
          data-wh40k-tooltip-data="{{armourDisplay.head.tooltipData}}"
-         aria-label="{{localize 'WH40K.ArmourSilhouette.LocationRoll' location=(localize 'WH40K.BodyLocation.Head') range='01-10'}}">
-        <span class="tw-text-[0.6rem] tw-font-bold tw-uppercase tw-tracking-[0.08em] tw-text-[color:var(--wh40k-text-muted,#8a7a6a)] tw-leading-none tw-mb-[var(--wh40k-space-xs,4px)] tw-whitespace-nowrap">{{localize "WH40K.BodyLocation.Head"}}</span>
+         {{#if armourDisplay.head.absent}}data-absent{{/if}}
+         aria-label="{{localize 'WH40K.ArmourSilhouette.LocationRoll' location=(or armourDisplay.head.label (localize 'WH40K.BodyLocation.Head')) range='01-10'}}">
+        {{> systems/wh40k-rpg/templates/actor/partial/armour-location-label.hbs label=(or armourDisplay.head.label (localize "WH40K.BodyLocation.Head")) absent=armourDisplay.head.absent}}
         {{> systems/wh40k-rpg/templates/actor/partial/armour-location-value.hbs loc="head" total=armourDisplay.head.total}}
         {{#unless compact}}
         <div class="tw-flex tw-flex-wrap tw-justify-center tw-gap-1 tw-min-h-6 tw-mt-1 tw-w-full tw-max-w-full">
@@ -79,8 +82,9 @@
          data-roll-max="20"
          data-wh40k-tooltip="armor"
          data-wh40k-tooltip-data="{{armourDisplay.rightArm.tooltipData}}"
-         aria-label="{{localize 'WH40K.ArmourSilhouette.LocationRoll' location=(localize 'WH40K.BodyLocation.RightArm') range='11-20'}}">
-        <span class="tw-text-[0.6rem] tw-font-bold tw-uppercase tw-tracking-[0.08em] tw-text-[color:var(--wh40k-text-muted,#8a7a6a)] tw-leading-none tw-mb-[var(--wh40k-space-xs,4px)] tw-whitespace-nowrap">{{localize "WH40K.ArmourSilhouette.ShortRightArm"}}</span>
+         {{#if armourDisplay.rightArm.absent}}data-absent{{/if}}
+         aria-label="{{localize 'WH40K.ArmourSilhouette.LocationRoll' location=(or armourDisplay.rightArm.label (localize 'WH40K.BodyLocation.RightArm')) range='11-20'}}">
+        {{> systems/wh40k-rpg/templates/actor/partial/armour-location-label.hbs label=(or armourDisplay.rightArm.shortLabel (localize "WH40K.ArmourSilhouette.ShortRightArm")) absent=armourDisplay.rightArm.absent}}
         {{> systems/wh40k-rpg/templates/actor/partial/armour-location-value.hbs loc="rightArm" total=armourDisplay.rightArm.total}}
         {{#unless compact}}
         <div class="tw-flex tw-flex-wrap tw-justify-center tw-gap-1 tw-min-h-6 tw-mt-1 tw-w-full tw-max-w-full">
@@ -107,8 +111,9 @@
          data-roll-max="30"
          data-wh40k-tooltip="armor"
          data-wh40k-tooltip-data="{{armourDisplay.leftArm.tooltipData}}"
-         aria-label="{{localize 'WH40K.ArmourSilhouette.LocationRoll' location=(localize 'WH40K.BodyLocation.LeftArm') range='21-30'}}">
-        <span class="tw-text-[0.6rem] tw-font-bold tw-uppercase tw-tracking-[0.08em] tw-text-[color:var(--wh40k-text-muted,#8a7a6a)] tw-leading-none tw-mb-[var(--wh40k-space-xs,4px)] tw-whitespace-nowrap">{{localize "WH40K.ArmourSilhouette.ShortLeftArm"}}</span>
+         {{#if armourDisplay.leftArm.absent}}data-absent{{/if}}
+         aria-label="{{localize 'WH40K.ArmourSilhouette.LocationRoll' location=(or armourDisplay.leftArm.label (localize 'WH40K.BodyLocation.LeftArm')) range='21-30'}}">
+        {{> systems/wh40k-rpg/templates/actor/partial/armour-location-label.hbs label=(or armourDisplay.leftArm.shortLabel (localize "WH40K.ArmourSilhouette.ShortLeftArm")) absent=armourDisplay.leftArm.absent}}
         {{> systems/wh40k-rpg/templates/actor/partial/armour-location-value.hbs loc="leftArm" total=armourDisplay.leftArm.total}}
         {{#unless compact}}
         <div class="tw-flex tw-flex-wrap tw-justify-center tw-gap-1 tw-min-h-6 tw-mt-1 tw-w-full tw-max-w-full">
@@ -135,8 +140,8 @@
          data-roll-max="70"
          data-wh40k-tooltip="armor"
          data-wh40k-tooltip-data="{{armourDisplay.body.tooltipData}}"
-         aria-label="{{localize 'WH40K.ArmourSilhouette.LocationRoll' location=(localize 'WH40K.BodyLocation.Body') range='31-70'}}">
-        <span class="tw-text-[0.6rem] tw-font-bold tw-uppercase tw-tracking-[0.08em] tw-text-[color:var(--wh40k-text-muted,#8a7a6a)] tw-leading-none tw-mb-[var(--wh40k-space-xs,4px)] tw-whitespace-nowrap">{{localize "WH40K.BodyLocation.Body"}}</span>
+         aria-label="{{localize 'WH40K.ArmourSilhouette.LocationRoll' location=(or armourDisplay.body.label (localize 'WH40K.BodyLocation.Body')) range='31-70'}}">
+        {{> systems/wh40k-rpg/templates/actor/partial/armour-location-label.hbs label=(or armourDisplay.body.label (localize "WH40K.BodyLocation.Body")) absent=false}}
         {{> systems/wh40k-rpg/templates/actor/partial/armour-location-value.hbs loc="body" total=armourDisplay.body.total large=true}}
         {{#unless compact}}
         <div class="tw-flex tw-flex-wrap tw-justify-center tw-gap-1 tw-min-h-6 tw-mt-1 tw-w-full tw-max-w-full">
@@ -163,8 +168,9 @@
          data-roll-max="85"
          data-wh40k-tooltip="armor"
          data-wh40k-tooltip-data="{{armourDisplay.rightLeg.tooltipData}}"
-         aria-label="{{localize 'WH40K.ArmourSilhouette.LocationRoll' location=(localize 'WH40K.BodyLocation.RightLeg') range='71-85'}}">
-        <span class="tw-text-[0.6rem] tw-font-bold tw-uppercase tw-tracking-[0.08em] tw-text-[color:var(--wh40k-text-muted,#8a7a6a)] tw-leading-none tw-mb-[var(--wh40k-space-xs,4px)] tw-whitespace-nowrap">{{localize "WH40K.ArmourSilhouette.ShortRightLeg"}}</span>
+         {{#if armourDisplay.rightLeg.absent}}data-absent{{/if}}
+         aria-label="{{localize 'WH40K.ArmourSilhouette.LocationRoll' location=(or armourDisplay.rightLeg.label (localize 'WH40K.BodyLocation.RightLeg')) range='71-85'}}">
+        {{> systems/wh40k-rpg/templates/actor/partial/armour-location-label.hbs label=(or armourDisplay.rightLeg.shortLabel (localize "WH40K.ArmourSilhouette.ShortRightLeg")) absent=armourDisplay.rightLeg.absent}}
         {{> systems/wh40k-rpg/templates/actor/partial/armour-location-value.hbs loc="rightLeg" total=armourDisplay.rightLeg.total}}
         {{#unless compact}}
         <div class="tw-flex tw-flex-wrap tw-justify-center tw-gap-1 tw-min-h-6 tw-mt-1 tw-w-full tw-max-w-full">
@@ -191,8 +197,9 @@
          data-roll-max="100"
          data-wh40k-tooltip="armor"
          data-wh40k-tooltip-data="{{armourDisplay.leftLeg.tooltipData}}"
-         aria-label="{{localize 'WH40K.ArmourSilhouette.LocationRoll' location=(localize 'WH40K.BodyLocation.LeftLeg') range='86-00'}}">
-        <span class="tw-text-[0.6rem] tw-font-bold tw-uppercase tw-tracking-[0.08em] tw-text-[color:var(--wh40k-text-muted,#8a7a6a)] tw-leading-none tw-mb-[var(--wh40k-space-xs,4px)] tw-whitespace-nowrap">{{localize "WH40K.ArmourSilhouette.ShortLeftLeg"}}</span>
+         {{#if armourDisplay.leftLeg.absent}}data-absent{{/if}}
+         aria-label="{{localize 'WH40K.ArmourSilhouette.LocationRoll' location=(or armourDisplay.leftLeg.label (localize 'WH40K.BodyLocation.LeftLeg')) range='86-00'}}">
+        {{> systems/wh40k-rpg/templates/actor/partial/armour-location-label.hbs label=(or armourDisplay.leftLeg.shortLabel (localize "WH40K.ArmourSilhouette.ShortLeftLeg")) absent=armourDisplay.leftLeg.absent}}
         {{> systems/wh40k-rpg/templates/actor/partial/armour-location-value.hbs loc="leftLeg" total=armourDisplay.leftLeg.total}}
         {{#unless compact}}
         <div class="tw-flex tw-flex-wrap tw-justify-center tw-gap-1 tw-min-h-6 tw-mt-1 tw-w-full tw-max-w-full">

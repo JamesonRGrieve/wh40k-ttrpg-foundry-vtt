@@ -10,6 +10,26 @@ export const BODY_LOCATIONS = ['head', 'body', 'leftArm', 'rightArm', 'leftLeg',
 export type BodyLocationId = (typeof BODY_LOCATIONS)[number];
 
 /**
+ * The optional homebrew body plan of a creature (#791): per location, the name it
+ * goes by on this creature (blank keeps the standard name) and whether the creature
+ * lacks it, in which case its hits land on the Body. RAW keeps the six standard
+ * locations, so the plan is off until the GM switches it on.
+ * @returns {SchemaField}
+ */
+export function bodyPlanSchema(): foundry.data.fields.SchemaField.Any {
+    const fields = foundry.data.fields;
+    const location = (): foundry.data.fields.SchemaField.Any =>
+        new fields.SchemaField({
+            label: new fields.StringField({ required: true, initial: '', blank: true }),
+            absent: new fields.BooleanField({ required: true, initial: false }),
+        });
+    return new fields.SchemaField({
+        enabled: new fields.BooleanField({ required: true, initial: false }),
+        locations: new fields.SchemaField(Object.fromEntries(BODY_LOCATIONS.map((id) => [id, location()]))),
+    });
+}
+
+/**
  * Build a SchemaField for the six standard body locations.
  * @returns {SchemaField}
  */

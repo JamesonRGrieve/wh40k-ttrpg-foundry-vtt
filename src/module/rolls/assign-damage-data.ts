@@ -2,6 +2,7 @@ import { vehicleCombatRulesFor } from '../config/game-systems/index.ts';
 import { SYSTEM_ID } from '../constants.ts';
 import type { HordeTrait } from '../data/actor/mixins/horde-template.ts';
 import { applyCriticalDamageConditions, type CriticalSideEffectReport } from '../rules/active-effects.ts';
+import { activeBodyPlan, type BodyPlan, type BodyPlanHit, bodyPlanHit } from '../rules/body-plan.ts';
 import { DAMAGE_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter } from '../rules/card-undo.ts';
 import { classifyCriticalEffect, type CriticalDamageRecord, getCriticalDamageRecord, stripOuterParagraph } from '../rules/critical-damage.ts';
 import { damageTypeDropdown, normalizeBodyPart } from '../rules/damage-type.ts';
@@ -16,6 +17,7 @@ import {
     type DynamicModifierItemLike,
     type DynamicModifierSituation,
 } from '../rules/dynamic-modifiers.ts';
+import { resolveHitLocationId } from '../rules/hit-locations.ts';
 import { type ActorStateSource, collectActorStates } from '../rules/situation-tags.ts';
 import { isStructuredTime } from '../rules/structured-time.ts';
 import { locationSoak, type SoakPart, type SoakSource, type TargetArmour } from '../rules/target-soak.ts';
@@ -62,6 +64,8 @@ export interface ActorLike extends ActorStateSource {
         gameSystem?: string;
         /** Optional horde state (set on NPC DataModels via the mixin). */
         horde?: ActorHordeState;
+        /** Optional homebrew body plan (#791): renamed or lacking hit locations. */
+        bodyPlan?: BodyPlan;
     };
     hasTalent: (name: string) => boolean;
     /** The Foundry document id — matched against the combat's current combatant for turn-bound hooks. */
@@ -165,6 +169,18 @@ export class AssignDamageData {
     /** Convenience flag for Handlebars: the crit produced surfaceable side effects. */
     hasCriticalSideEffects = false;
 
+    /**
+     * The hit read against the target's homebrew body plan (#791), or null when the
+     * target has none: where it lands, the creature's own name for that location, and
+     * whether a Critical Effect there needs the GM's ruling.
+     */
+    bodyPlan: BodyPlanHit | null = null;
+
+    /** The location the hit lands on: the one rolled, or the Body when the creature lacks it (#791). */
+    get struckLocation(): string {
+        return this.bodyPlan?.location ?? this.hit.location;
+    }
+
     /** True when this hit resolved against a DW horde (#166). */
     hasHordeDamage = false;
     /** Magnitude removed by this hit when {@link hasHordeDamage} is true. */
@@ -227,9 +243,14 @@ export class AssignDamageData {
             this._updateVehicleArmour(vehicle);
             return;
         }
+        // A homebrew body plan renames locations, or moves a hit on a location the
+        // creature lacks to its Body (#791).
+        const plan = activeBodyPlan(this.actor.system.bodyPlan);
+        const rolled = resolveHitLocationId(this.hit.location);
+        this.bodyPlan = plan === null || rolled === undefined ? null : bodyPlanHit(plan, rolled);
         // One accessor for a PC's per-location armour and an NPC's armour block (#248).
         if (this.hit.location !== '') {
-            const soak = locationSoak(this.actor.system, this.hit.location);
+            const soak = locationSoak(this.actor.system, this.struckLocation);
             this.armour = soak.armour;
             this.soakParts = soak.parts;
             this.tb = soak.toughnessBonus;
@@ -425,7 +446,7 @@ export class AssignDamageData {
             // classified riders) so the applied conditions (#108) come from the
             // same lookup as the chat-card effect text.
             const criticalValue = this.actor.system.wounds.critical + this.criticalDamageTaken;
-            const standard = await getCriticalDamageRecord(this.hit.damageType, this.hit.location, criticalValue, this.actor.system.gameSystem);
+            const standard = await getCriticalDamageRecord(this.hit.damageType, this.struckLocation, criticalValue, this.actor.system.gameSystem);
             this.criticalRecord = await this._onCriticalChart(standard, criticalValue);
             this.criticalEffect = this.criticalRecord?.effect ?? '';
         }
@@ -692,7 +713,7 @@ export class AssignDamageData {
         const clampedSeverity = Math.min(severity, 10);
 
         // Collapse the hit location onto its Critical Effects body part
-        const bodyPart = normalizeBodyPart(this.hit.location) ?? 'Body';
+        const bodyPart = normalizeBodyPart(this.struckLocation) ?? 'Body';
 
         // Normalize damage type
         const damageType = (this.hit.damageType || 'impact').toLowerCase();

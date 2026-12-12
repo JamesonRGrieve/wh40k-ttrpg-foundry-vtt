@@ -65,6 +65,7 @@ import { WH40KSettings } from '../wh40k-rpg-settings.ts';
 import { cardMessage, markAppliedHits, recordAppliedHit } from './applied-hit-actions.ts';
 import { renderCardUndo, type UndoMessage } from './card-undo-actions.ts';
 import { onClickOnce } from './click-once.ts';
+import { postCriticalEscalation } from './critical-escalation-actions.ts';
 import { damageControlReroll, disableSpentDamageControl } from './damage-control.ts';
 import { grapplePushFromCard } from './grapple-controls.ts';
 import { applyGrappleWritesFromMessage, postGrappleStart } from './grapple-relay.ts';
@@ -167,6 +168,11 @@ export class BasicActionManager {
             });
             html.querySelectorAll('.roll-control__horde-break-test').forEach((el) => {
                 onClickOnce(el, async (ev: Event) => this._hordeBreakTest(ev));
+            });
+            html.querySelectorAll<HTMLButtonElement>('.roll-control__escalate-critical').forEach((el) => {
+                // Only the GM rules on a Critical Effect (#791).
+                if (!game.user.isGM) el.remove();
+                else onClickOnce(el, async () => postCriticalEscalation(el));
             });
             html.querySelectorAll<HTMLButtonElement>('.roll-control__counter-attack').forEach((el) => {
                 onClickOnce(el, async (ev: Event) => this._counterAttack(ev));

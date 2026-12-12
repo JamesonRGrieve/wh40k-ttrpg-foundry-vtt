@@ -16,6 +16,8 @@
  */
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { expect, within } from 'storybook/test';
+import { BODY_LOCATIONS, type BodyLocationId } from '../../src/module/data/shared/body-locations.ts';
+import { type BodyPlan, bodyPlanLabel, bodyPlanLacks } from '../../src/module/rules/body-plan.ts';
 import combatStationSrc from '../../src/templates/actor/panel/combat-station-panel.hbs?raw';
 import { mockNpcSheetContext, mockPlayerSheetContext } from '../mocks/sheet-contexts';
 import { renderSheet } from '../test-helpers';
@@ -178,5 +180,72 @@ export const NpcArmourAndMovementFitEveryWidth: Story = {
     play: async ({ canvasElement }) => {
         await expect(canvasElement.querySelectorAll('[data-location]').length).toBe(6 * LAYOUT_WIDTHS_PX.length);
         await expect(clippedPieces(canvasElement)).toEqual([]);
+    },
+};
+
+/** A homebrew body plan (#791): a serpent whose legs are one tail and who has no arms. */
+const SERPENT_PLAN: BodyPlan = {
+    enabled: true,
+    locations: {
+        head: { label: '', absent: false },
+        body: { label: 'Coils', absent: false },
+        leftArm: { label: '', absent: true },
+        rightArm: { label: '', absent: true },
+        leftLeg: { label: 'Tail', absent: false },
+        rightLeg: { label: '', absent: true },
+    },
+};
+
+/** The silhouette's locations for a body plan, as the sheet prepares them. */
+function bodyPlanDisplay(plan: BodyPlan): Record<BodyLocationId, object> {
+    const standard: Record<BodyLocationId, string> = {
+        head: 'Head',
+        body: 'Body',
+        leftArm: 'L.Arm',
+        rightArm: 'R.Arm',
+        leftLeg: 'L.Leg',
+        rightLeg: 'R.Leg',
+    };
+    const display = Object.fromEntries(
+        BODY_LOCATIONS.map((id) => {
+            const label = bodyPlanLabel(plan, id);
+            return [id, { total: id === 'body' ? 5 : 3, label: label ?? standard[id], shortLabel: label ?? standard[id], absent: bodyPlanLacks(plan, id) }];
+        }),
+    );
+    return display as Record<BodyLocationId, object>;
+}
+
+/** The NPC's silhouette under the plan: the tail and coils named, the missing limbs dimmed and marked. */
+export const NpcBodyPlan: Story = {
+    args: combatContext(mockNpcSheetContext({ systemId: 'ow' }), { isNPC: true, npcFateHidden: true, armourDisplay: bodyPlanDisplay(SERPENT_PLAN) }),
+    play: async ({ canvasElement }) => {
+        const absent = Array.from(canvasElement.querySelectorAll('[data-location][data-absent]'), (el) => el.getAttribute('data-location'));
+        await expect(absent).toEqual(['rightArm', 'leftArm', 'rightLeg']);
+        await expect(canvasElement.querySelectorAll('[data-body-plan-absent]').length).toBe(3);
+        await expect(canvasElement.querySelector('[data-location="leftLeg"]')?.textContent).toContain('Tail');
+        await expect(canvasElement.querySelector('[data-location="body"]')?.getAttribute('aria-label')).toContain('Coils');
+        // Not in edit mode: no editor.
+        await expect(canvasElement.querySelector('[data-body-plan-editor]')).toBeNull();
+    },
+};
+
+/** In edit mode the NPC's armour panel carries the plan's editor, open while the plan is on. */
+export const NpcBodyPlanEditor: Story = {
+    args: (() => {
+        const base = mockNpcSheetContext({ systemId: 'dh2' });
+        return combatContext(
+            { ...base, system: { ...base.system, bodyPlan: SERPENT_PLAN } },
+            { isNPC: true, npcFateHidden: true, inEditMode: true, armourDisplay: bodyPlanDisplay(SERPENT_PLAN) },
+        );
+    })(),
+    play: async ({ canvasElement }) => {
+        const editor = canvasElement.querySelector<HTMLDetailsElement>('[data-body-plan-editor]');
+        await expect(editor?.open).toBe(true);
+        await expect(editor?.querySelector<HTMLInputElement>('[name="system.bodyPlan.enabled"]')?.checked).toBe(true);
+        await expect(editor?.querySelector<HTMLInputElement>('[name="system.bodyPlan.locations.leftLeg.label"]')?.value).toBe('Tail');
+        await expect(editor?.querySelector<HTMLInputElement>('[name="system.bodyPlan.locations.rightArm.absent"]')?.checked).toBe(true);
+        // Every location can be renamed; the Body cannot be lacking.
+        await expect(editor?.querySelectorAll('input[type="text"]').length).toBe(6);
+        await expect(editor?.querySelector('[name="system.bodyPlan.locations.body.absent"]')).toBeNull();
     },
 };
