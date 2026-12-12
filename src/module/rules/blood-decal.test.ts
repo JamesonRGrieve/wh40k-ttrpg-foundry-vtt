@@ -61,7 +61,15 @@ describe('bloodDecalData (#790)', () => {
     const decal = bloodDecalData(SOURCE, 11, 'wh40k-rpg');
 
     it('is a solid, unstroked, smoothed polygon in the actor’s blood colour', () => {
-        expect(decal).toMatchObject({ shape: { type: 'p' }, bezierFactor: 0.5, fillType: 1, fillColor: '#2f6b1a', strokeWidth: 0, fillAlpha: 0.8, locked: false });
+        expect(decal).toMatchObject({
+            shape: { type: 'p' },
+            bezierFactor: 0.5,
+            fillType: 1,
+            fillColor: '#2f6b1a',
+            strokeWidth: 0,
+            fillAlpha: 0.8,
+            locked: false,
+        });
         expect(decal.shape.width).toBe(decal.shape.height);
     });
 
