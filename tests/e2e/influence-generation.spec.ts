@@ -81,6 +81,8 @@ async function readInfluence(page: Page, actorId: string, homeWorld: string): Pr
             builder.selections.set('homeWorld', builder._itemToSelectionData(originNamed(wanted, 'homeWorld')));
             builder.selections.set('background', builder._itemToSelectionData(originNamed(background, 'background')));
             builder.currentStepIndex = builder.orderedSteps.findIndex((s) => s.key === 'background');
+            // The button lives on the rendered builder; the action saves its scroll position.
+            await builder.render({ force: true });
 
             const rollInfluence = mod.default.DEFAULT_OPTIONS.actions.rollInfluence;
             // Record the formula of every Roll the action makes.
