@@ -30,7 +30,7 @@ describe('splatPoints (#790)', () => {
     it('outlines a closed splat inside its box', () => {
         const points = splatPoints(42, 30);
         const outline = pairs(points);
-        expect(outline).toHaveLength(19);
+        expect(outline).toHaveLength(33);
         expect(outline.at(-1)).toEqual(outline.at(0));
         for (const [x, y] of outline) {
             expect(x).toBeGreaterThanOrEqual(0);
@@ -45,32 +45,49 @@ describe('splatPoints (#790)', () => {
         expect(splatPoints(7, 30)).not.toEqual(splatPoints(8, 30));
     });
 
-    it('is irregular: lobes reach further than the dips between them', () => {
-        const outline = pairs(splatPoints(3, 50));
-        const reach = outline.slice(0, -1).map(([x, y]) => Math.hypot(x - 50, y - 50));
-        const lobes = reach.filter((_, i) => i % 2 === 0);
-        const dips = reach.filter((_, i) => i % 2 === 1);
-        expect(Math.min(...lobes)).toBeGreaterThan(Math.max(...dips));
+    it('is an irregular pool: its edge bulges and dips, never down to a spike', () => {
+        for (const seed of [1, 2, 3, 4, 5]) {
+            const outline = pairs(splatPoints(seed, 100));
+            const reach = outline.slice(0, -1).map(([x, y]) => Math.hypot(x - 100, y - 100));
+            expect(Math.max(...reach) - Math.min(...reach), `seed ${seed} varies`).toBeGreaterThan(8);
+            // Neighbouring points differ by at most about a third of the radius: no starburst.
+            const steps = reach.map((r, i) => Math.abs(r - (reach[(i + 1) % reach.length] ?? r)));
+            expect(Math.max(...steps), `seed ${seed} smooth`).toBeLessThan(35);
+        }
     });
 });
 
 describe('bloodDecalData (#790)', () => {
     const decal = bloodDecalData(SOURCE, 11, 'wh40k-rpg');
 
-    it('is a solid, unstroked polygon in the actor’s blood colour', () => {
-        expect(decal).toMatchObject({ shape: { type: 'p' }, fillType: 1, fillColor: '#2f6b1a', strokeWidth: 0, fillAlpha: 0.8, locked: false });
+    it('is a solid, unstroked, smoothed polygon in the actor’s blood colour', () => {
+        expect(decal).toMatchObject({ shape: { type: 'p' }, bezierFactor: 0.5, fillType: 1, fillColor: '#2f6b1a', strokeWidth: 0, fillAlpha: 0.8, locked: false });
         expect(decal.shape.width).toBe(decal.shape.height);
     });
 
-    it('falls under the token: on its level and elevation, within its footprint', () => {
+    it('falls under the token: on its level and elevation, centred near it', () => {
         expect(decal.levels).toEqual(['groundLevel00001']);
         expect(decal.elevation).toBe(0);
         const radius = decal.shape.width / 2;
-        expect(radius).toBeGreaterThanOrEqual(22);
-        expect(radius).toBeLessThanOrEqual(32);
-        // The decal's centre is within a quarter footprint of the token's centre.
-        expect(Math.abs(decal.x + radius - 550)).toBeLessThanOrEqual(25);
-        expect(Math.abs(decal.y + radius - 350)).toBeLessThanOrEqual(25);
+        expect(radius).toBeGreaterThanOrEqual(100);
+        expect(radius).toBeLessThanOrEqual(130);
+        // The decal's centre is within a fifth of the footprint of the token's centre (and its rounding).
+        expect(Math.abs(decal.x + radius - 550)).toBeLessThanOrEqual(21);
+        expect(Math.abs(decal.y + radius - 350)).toBeLessThanOrEqual(21);
+    });
+
+    it('spreads a little wider than the token, so the pool shows round it', () => {
+        for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+            const pool = bloodDecalData(SOURCE, seed, 'wh40k-rpg');
+            const r = pool.shape.width / 2;
+            const reach = pairs(pool.shape.points)
+                .slice(0, -1)
+                .map(([x, y]) => Math.hypot(x - r, y - r));
+            const mean = reach.reduce((sum, d) => sum + d, 0) / reach.length;
+            // A one-square token is 100 px across: its pool averages 55–72 px from its centre.
+            expect(mean, `seed ${seed}`).toBeGreaterThan(50);
+            expect(mean, `seed ${seed}`).toBeLessThan(80);
+        }
     });
 
     it('records the bleeding actor under the system flag', () => {
