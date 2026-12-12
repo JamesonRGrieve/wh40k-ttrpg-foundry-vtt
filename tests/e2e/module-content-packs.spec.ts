@@ -97,16 +97,16 @@ interface LoadedWindow {
 async function readLoaded(page: Page, ids: PackIds): Promise<Loaded> {
     return page.evaluate(
         ({ packIds, conditionId }) => {
-        // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
-        const w = globalThis as unknown as LoadedWindow;
-        const pack = w.game.packs.get(packIds.pack);
-        const uuidName = new Map(Object.entries(w.Handlebars.helpers)).get('uuid-name');
-        if (pack === undefined || uuidName === undefined) throw new Error('pack or uuid-name helper missing');
-        return {
-            packageName: pack.metadata.packageName,
-            status: w.CONFIG.statusEffects.find((row) => row.id === conditionId)?.name ?? null,
-            names: [packIds.condition, packIds.grant].map((id) => uuidName(`Compendium.${packIds.pack}.Item.${id}`)),
-        };
+            // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+            const w = globalThis as unknown as LoadedWindow;
+            const pack = w.game.packs.get(packIds.pack);
+            const uuidName = new Map(Object.entries(w.Handlebars.helpers)).get('uuid-name');
+            if (pack === undefined || uuidName === undefined) throw new Error('pack or uuid-name helper missing');
+            return {
+                packageName: pack.metadata.packageName,
+                status: w.CONFIG.statusEffects.find((row) => row.id === conditionId)?.name ?? null,
+                names: [packIds.condition, packIds.grant].map((id) => uuidName(`Compendium.${packIds.pack}.Item.${id}`)),
+            };
         },
         { packIds: ids, conditionId: CONDITION_ID },
     );

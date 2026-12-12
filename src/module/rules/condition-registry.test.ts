@@ -331,7 +331,10 @@ describe('registered-status fallback for the condition picker', () => {
 
 describe("loadConditionCatalog reads a module's flagged condition packs (#811)", () => {
     /** The fixture's condition packs as Item packs shipped by `module`, declaring their flags unless `flagged` is false. */
-    function modulePacks(module: string, flagged = true): Array<{
+    function modulePacks(
+        module: string,
+        flagged = true,
+    ): Array<{
         documentName: string;
         metadata: PackMetadataLike & { packageName: string };
         getIndex: () => Promise<ConditionIndexRow[]>;

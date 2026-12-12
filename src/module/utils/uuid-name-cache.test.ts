@@ -107,7 +107,7 @@ describe('uuidNameCache.findByName reads homebrew packs after the line (#723)', 
     });
 });
 
-describe('uuidNameCache reads a module\'s flagged packs (#811)', () => {
+describe("uuidNameCache reads a module's flagged packs (#811)", () => {
     /** A pack of `module` named `name`, its entries in `names`; flagged as a dh2 pack unless `flagged` is false. */
     function modulePack(module: string, name: string, names: string[], flagged = true): object {
         const flags = flagged ? { flags: { 'wh40k-rpg': { line: 'dh2', category: 'origins-homeworlds', homebrew: false } } } : {};
