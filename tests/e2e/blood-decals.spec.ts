@@ -64,7 +64,7 @@ async function setDecalsEnabled(page: Page, on: boolean): Promise<void> {
     await page.evaluate(
         async (args) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global is injected by the licensed app; no shipped types
-            const g = globalThis as unknown as { game: { settings: { set: (scope: string, key: string, value: boolean) => Promise<unknown> } } };
+            const g = globalThis as unknown as { game: { settings: { set: (scope: string, key: string, value: boolean) => Promise<boolean> } } };
             await g.game.settings.set('wh40k-rpg', args.key, args.on);
         },
         { key: SETTING, on },
@@ -77,8 +77,8 @@ async function onActor(page: Page, actorId: string, call: 'critical' | 'bloodLos
         async (args) => {
             interface ActorDoc {
                 system: { wounds: { critical: number } };
-                update: (data: object) => Promise<unknown>;
-                toggleStatusEffect: (id: string, options: { active: boolean }) => Promise<unknown>;
+                update: (data: object) => Promise<object>;
+                toggleStatusEffect: (id: string, options: { active: boolean }) => Promise<object>;
             }
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global is injected by the licensed app; no shipped types
             const g = globalThis as unknown as { game: { actors: { get: (id: string) => ActorDoc | undefined } } };
@@ -95,7 +95,7 @@ async function onActor(page: Page, actorId: string, call: 'critical' | 'bloodLos
 async function nextTurn(page: Page, combatId: string): Promise<void> {
     await page.evaluate(async (id: string) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global is injected by the licensed app; no shipped types
-        const g = globalThis as unknown as { game: { combats: { get: (cid: string) => { nextTurn: () => Promise<unknown> } | undefined } } };
+        const g = globalThis as unknown as { game: { combats: { get: (cid: string) => { nextTurn: () => Promise<object> } | undefined } } };
         await g.game.combats.get(id)?.nextTurn();
     }, combatId);
 }
@@ -104,8 +104,14 @@ async function nextTurn(page: Page, combatId: string): Promise<void> {
 async function moveToken(page: Page, tokenId: string, to: { x: number; y: number }): Promise<void> {
     await page.evaluate(
         async (args) => {
+            interface TokenDoc {
+                update: (d: object, o: object) => Promise<object>;
+            }
+            interface MoveGlobals {
+                canvas: { scene: { tokens: { get: (id: string) => TokenDoc | undefined } } };
+            }
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `canvas` global is injected by the licensed app; no shipped types
-            const c = (globalThis as unknown as { canvas: { scene: { tokens: { get: (id: string) => { update: (d: object, o: object) => Promise<unknown> } | undefined } } } }).canvas;
+            const c = (globalThis as unknown as MoveGlobals).canvas;
             await c.scene.tokens.get(args.tokenId)?.update({ x: args.to.x, y: args.to.y }, { animate: false });
         },
         { tokenId, to },
@@ -120,7 +126,7 @@ async function snapGround(page: Page, label: string): Promise<void> {
         { x: XENOS.x + half, y: XENOS.y + half },
         { x: HUMAN.x + half, y: HUMAN.y + 300 + half },
     ];
-    await page.evaluate(() => globalThis.wh40kE2E.settle(500));
+    await page.evaluate(async () => globalThis.wh40kE2E.settle(500));
     const clip = await canvasClip(page, points, 120);
     expect(clip, `${label} frame`).not.toBeNull();
     const shot = await snap(page, label, clip === null ? {} : { clip });
@@ -150,13 +156,13 @@ test.describe.serial('ground blood decals (#790)', () => {
             // 1. Setting off: a Critical hit leaves nothing.
             await setDecalsEnabled(page, false);
             await onActor(page, humanId, 'critical');
-            await page.evaluate(() => globalThis.wh40kE2E.settle(1500));
+            await page.evaluate(async () => globalThis.wh40kE2E.settle(1500));
             expect(await decals(page), 'no blood with the setting off').toEqual([]);
             await setDecalsEnabled(page, true);
 
             // 2. A Critical hit stains the ground red under the human…
             await onActor(page, humanId, 'critical');
-            const [red] = await waitForDecals(page, 1);
+            const red = (await waitForDecals(page, 1)).find((d) => d.actor.includes(humanId));
             expect(red?.fillColor, 'default blood').toBe(RED);
             expect(red?.actor, 'decal records its actor').toContain(humanId);
             expect(Math.abs((red?.x ?? 0) - HUMAN.x), 'under the human').toBeLessThan(PROBE_GRID);
@@ -173,14 +179,18 @@ test.describe.serial('ground blood decals (#790)', () => {
             expect(probe.combatId, 'combat').not.toBeNull();
             await nextTurn(page, probe.combatId ?? '');
             const afterTurn = await waitForDecals(page, 3);
-            expect(afterTurn.filter((d) => d.actor.includes(xenosId)), 'a stain per bleeding turn').toHaveLength(2);
+            expect(
+                afterTurn.filter((d) => d.actor.includes(xenosId)),
+                'a stain per bleeding turn',
+            ).toHaveLength(2);
             await snapGround(page, 'blood-decals-on-ground');
 
             // 4. The stains stay where they fell when the token moves.
             await moveToken(page, humanToken, { x: HUMAN.x, y: HUMAN.y + 300 });
-            await page.evaluate(() => globalThis.wh40kE2E.settle(800));
+            await page.evaluate(async () => globalThis.wh40kE2E.settle(800));
             const afterMove = await decals(page);
-            expect(afterMove.map((d) => [d.id, d.x, d.y]).sort(), 'stains did not follow the token').toEqual(afterTurn.map((d) => [d.id, d.x, d.y]).sort());
+            const spots = (list: Decal[]): string[] => list.map((d) => `${d.id}@${d.x},${d.y}`).sort((a, b) => a.localeCompare(b));
+            expect(spots(afterMove), 'stains did not follow the token').toEqual(spots(afterTurn));
             await snapGround(page, 'blood-decals-after-move');
 
             // 5. The GM clears them from the WH40K toolbar.

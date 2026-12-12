@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { BLOOD_DECAL_FLAG, bloodColour, bloodDecalData, criticalDamageRose, DEFAULT_BLOOD_COLOUR, type DecalSource, hasBloodLoss, splatPoints } from './blood-decal.ts';
+import {
+    BLOOD_DECAL_FLAG,
+    bloodColour,
+    bloodDecalData,
+    criticalDamageRose,
+    DEFAULT_BLOOD_COLOUR,
+    type DecalSource,
+    hasBloodLoss,
+    splatPoints,
+} from './blood-decal.ts';
 
 /** A one-square token (100 px grid) centred at (550, 350). */
 const SOURCE: DecalSource = {

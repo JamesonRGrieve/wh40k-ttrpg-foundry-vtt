@@ -43,10 +43,10 @@ import { registerAreaRegionBehavior } from './canvas/apply-condition-behavior.ts
 import { registerAreaRegions, registerAreaRegionSocket } from './canvas/area-regions.ts';
 import { registerAuspexScanSocket } from './canvas/auspex-scan-canvas.ts';
 import { onRenderWallConfig } from './canvas/auspex-wall-config.ts';
+import { registerBloodDecals } from './canvas/blood-decals.ts';
 import { registerBracing } from './canvas/brace.ts';
 import { onCogitatorTokenHUD } from './canvas/cogitator-hud.ts';
 import { registerExplorationMovement } from './canvas/exploration-movement-canvas.ts';
-import { registerBloodDecals } from './canvas/blood-decals.ts';
 import { registerGmNotesMode } from './canvas/gm-notes-mode.ts';
 import { registerLeaveMelee } from './canvas/leave-melee-canvas.ts';
 import TokenRulerWH40K from './canvas/ruler.ts';

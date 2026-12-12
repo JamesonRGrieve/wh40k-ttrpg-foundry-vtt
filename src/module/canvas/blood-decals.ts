@@ -85,14 +85,14 @@ async function bleed(actor: BleedingActor): Promise<void> {
 
 /** The blood decals on a scene. */
 function decalsOn(scene: Scene.Implementation): string[] {
-    return scene.drawings.filter((drawing) => foundry.utils.hasProperty(drawing.flags, `${SYSTEM_ID}.${BLOOD_DECAL_FLAG}`)).map((drawing) => drawing.id ?? '');
+    return scene.drawings.filter((drawing) => foundry.utils.hasProperty(drawing.flags, `${SYSTEM_ID}.${BLOOD_DECAL_FLAG}`)).map((drawing) => drawing.id);
 }
 
 /** Delete every blood decal on the viewed scene (GM). */
 async function clearDecals(): Promise<void> {
     const scene = canvas.scene;
     if (scene === null) return;
-    const ids = decalsOn(scene).filter((id) => id !== '');
+    const ids = decalsOn(scene);
     if (ids.length > 0) await scene.deleteEmbeddedDocuments('Drawing', ids);
     ui.notifications.info(t('WH40K.BloodDecals.Cleared', { count: ids.length }));
 }
