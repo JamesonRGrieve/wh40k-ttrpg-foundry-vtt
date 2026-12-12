@@ -125,6 +125,19 @@ async function readInfluence(page: Page, actorId: string, homeWorld: string): Pr
     );
 }
 
+/** Set the DH2 ruleset variant and return the one it replaced. #807 is the RAW rule; the world defaults to homebrew, whose Influence is not rolled. */
+async function setDh2Ruleset(page: Page, ruleset: string): Promise<string> {
+    return page.evaluate(async (value: string) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game.settings` has no shipped types
+        const g = globalThis as unknown as {
+            game: { settings: { get: (scope: string, key: string) => string; set: (scope: string, key: string, v: string) => Promise<unknown> } };
+        };
+        const before = g.game.settings.get('wh40k-rpg', 'dh2-ruleset');
+        await g.game.settings.set('wh40k-rpg', 'dh2-ruleset', value);
+        return before;
+    }, ruleset);
+}
+
 /** Close a builder window by its element id. */
 async function closeBuilder(page: Page, builderId: string): Promise<void> {
     await page.evaluate(async (id: string) => {
@@ -146,6 +159,7 @@ test.describe.serial('DH2 starting Influence (Tier B, #807)', () => {
         await joinOrSkip(page);
         const passed = new Map<FlowName, string | null>();
         const actors: string[] = [];
+        const rulesetBefore = await setDh2Ruleset(page, 'raw');
         try {
             const actorId = await createProbeActor(page, { name: 'e2e-807-dh2', type: 'dh2-character', system: { gameSystem: 'dh2' } });
             if (actorId === null) throw new Error('dh2 probe actor was not created');
@@ -170,6 +184,7 @@ test.describe.serial('DH2 starting Influence (Tier B, #807)', () => {
             }
         } finally {
             await deleteProbeActors(page, actors);
+            await setDh2Ruleset(page, rulesetBefore);
         }
 
         const failures: string[] = [];
