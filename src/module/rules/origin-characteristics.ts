@@ -19,7 +19,7 @@
 export const ORIGIN_PATH_SOURCE_TYPE = 'originPath';
 
 /** A characteristic modifier an origin's choices resolved to. */
-export interface OriginActiveModifier {
+interface OriginActiveModifier {
     type?: string | undefined;
     key?: string | undefined;
     value?: number | string | null | undefined;

@@ -10,7 +10,7 @@ import type { WH40KItem } from '../../documents/item.ts';
 import { hitLocationLabel } from '../../rules/hit-locations.ts';
 import { ORIGIN_PATH_SOURCE_TYPE } from '../../rules/origin-characteristics.ts';
 import { untrainedSkillBase } from '../../rules/untrained-skill.ts';
-import type { WH40KCharacteristic, WH40KSkill, WH40KArmourLocation } from '../../types/global.d.ts';
+import type { WH40KArmourLocation, WH40KCharacteristic, WH40KSkill } from '../../types/global.d.ts';
 import { capitalize, formatSigned } from '../../utils/format.ts';
 import { inferActiveGameLine, materializeItemVariants, normalizeGameLineKey } from '../../utils/item-variant-utils.ts';
 import { packLineFlags, skillReferencePack } from '../../utils/line-packs.ts';

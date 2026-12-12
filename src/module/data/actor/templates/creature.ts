@@ -6,8 +6,8 @@ import { SkillKeyHelper } from '../../../helpers/skill-key-helper.ts';
 import { giftDefFromMutation, isGiftItem, resolveGiftForAlignment } from '../../../rules/bc-gifts.ts';
 import { fateTotalWithLegacyThreshold, originFateContribution } from '../../../rules/fate.ts';
 import { deriveFatigueTrack, type FatigueTrack, getFatigueHalvedCharacteristic } from '../../../rules/fatigue.ts';
-import { ORIGIN_PATH_SOURCE_TYPE } from '../../../rules/origin-characteristics.ts';
 import { contributesItemModifiers } from '../../../rules/item-modifier-eligibility.ts';
+import { ORIGIN_PATH_SOURCE_TYPE } from '../../../rules/origin-characteristics.ts';
 import { resolveCraftsmanshipGatedModifiers } from '../../../rules/ow-craftsmanship.ts';
 import {
     actorEnvironmentContext,

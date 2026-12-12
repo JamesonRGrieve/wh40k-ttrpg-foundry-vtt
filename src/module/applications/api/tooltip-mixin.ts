@@ -41,7 +41,11 @@ export default function TooltipMixin<T extends ApplicationV2Ctor>(Base: T): T {
          * @param {Record<string, unknown>} [modifierSources]  Modifier sources; origin-path rows are listed as part of the base (#793).
          * @returns {string}  JSON string for data-wh40k-tooltip-data attribute.
          */
-        prepareCharacteristicTooltip(key: string, characteristic: WH40KCharacteristic, modifierSources: Record<string, readonly CharacteristicSourceInput[]> = {}): string {
+        prepareCharacteristicTooltip(
+            key: string,
+            characteristic: WH40KCharacteristic,
+            modifierSources: Record<string, readonly CharacteristicSourceInput[]> = {},
+        ): string {
             return prepareCharacteristicTooltipData(key, characteristic, modifierSources);
         }
 

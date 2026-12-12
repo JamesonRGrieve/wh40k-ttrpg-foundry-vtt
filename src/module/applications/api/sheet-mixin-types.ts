@@ -110,7 +110,11 @@ export interface PrimarySheetMixinAPI extends DragDropMixinAPI {
 
 /** API surface added by TooltipMixin */
 interface TooltipMixinAPI {
-    prepareCharacteristicTooltip: (key: string, characteristic: WH40KCharacteristic, modifierSources?: Record<string, readonly CharacteristicSourceInput[]>) => string;
+    prepareCharacteristicTooltip: (
+        key: string,
+        characteristic: WH40KCharacteristic,
+        modifierSources?: Record<string, readonly CharacteristicSourceInput[]>,
+    ) => string;
     prepareSkillTooltip: (key: string, skill: WH40KSkill, characteristics: Record<string, WH40KCharacteristic>) => string;
     prepareArmorTooltip: (location: string, armorData: WH40KArmourLocation, equipped?: ArmorTooltipEquippedPiece[]) => string;
     prepareWeaponTooltip: (weapon: WH40KItem) => string;
