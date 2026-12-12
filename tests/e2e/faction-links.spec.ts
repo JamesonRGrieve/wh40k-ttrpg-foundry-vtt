@@ -70,7 +70,8 @@ async function openRelations(page: Page): Promise<void> {
         };
         const tracker = g.game.wh40k.EventTracker;
         g.__factionProbeGraph = tracker._graph;
-        tracker._graph ??= {};
+        // A copy (empty when no graph is loaded), so the dashboard opens; the stash restores the original.
+        tracker._graph = { ...tracker._graph };
         tracker.open();
     });
     await page.locator(DASHBOARD).waitFor();

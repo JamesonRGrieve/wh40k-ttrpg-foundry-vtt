@@ -19,7 +19,7 @@ export const FACTION_FIELDS = ['faction', 'subfaction', 'allegiance'] as const;
 export type FactionField = (typeof FACTION_FIELDS)[number];
 
 /** A faction field's stored value, read. */
-export interface FactionRef {
+interface FactionRef {
     /** The journal the value links, or null. */
     uuid: string | null;
     /** The display name: the journal's name for a link, the text itself otherwise. */
@@ -61,7 +61,7 @@ export interface FactionMemberSource {
 }
 
 /** An actor that belongs to a faction, with the fields that put it there. */
-export interface FactionMember {
+interface FactionMember {
     name: string;
     uuid: string;
     fields: FactionField[];

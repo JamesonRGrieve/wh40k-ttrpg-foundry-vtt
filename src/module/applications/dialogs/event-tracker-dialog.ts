@@ -32,7 +32,7 @@ import {
     stepCampaignDay,
     type VaultJournalIdentity,
 } from '../../managers/event-graph.ts';
-import { worldFactionRosters } from '../../managers/faction-links.ts';
+import { worldFactionRosters } from '../../managers/faction-rosters.ts';
 import { isAttitude } from '../../rules/attitude-vocabulary.ts';
 import {
     ALL_GRAPHS,
@@ -181,7 +181,7 @@ export default class EventTrackerDialog extends HandlebarsApplicationMixin(Appli
             sceneNames: new Set(scenes.flatMap((scene) => [scene.name, sceneLocationName(scene)])),
             journalLink: (ref) => source.resolveJournalLink(ref),
             factions: source.factions,
-            factionRosters: this.#activeTab === 'relations' ? worldFactionRosters() : [],
+            factionRosters: this.#activeTab === 'relations' ? worldFactionRosters((ref) => source.resolveJournalLink(ref)) : [],
             factionStandings: source.getFactionStandings(),
         });
         return { ...context, ...view };

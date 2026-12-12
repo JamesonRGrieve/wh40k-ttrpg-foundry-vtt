@@ -595,6 +595,7 @@ const FACTION_FIELD_LABEL_KEYS: Readonly<Record<FactionField, string>> = {
 
 /** A faction before it becomes a card: the world's roster and the campaign's authored standing, joined by key. */
 interface FactionEntry {
+    key: string;
     label: string;
     uuid: string | null;
     authored: CharacterState | null;
@@ -605,18 +606,24 @@ interface FactionEntry {
  * Every faction the Relations tab lists (#796): each one the world's actors
  * name, joined with each one the campaign authors a standing for. Both sides
  * meet on {@link factionKey}, so an authored faction and the actors that name
- * it (by journal, or by the same name) share one card.
+ * it (by journal, or by the same name) share one card. An authored faction
+ * whose name reaches no journal still joins the roster of a journal by that
+ * name.
  */
 function factionEntries(ctx: Context): FactionEntry[] {
     const { factions, factionRosters, journalLink } = ctx.input;
     const entries = new Map<string, FactionEntry>();
-    for (const roster of factionRosters) entries.set(roster.key, { label: roster.ref.label, uuid: roster.ref.uuid, authored: null, roster });
+    for (const roster of factionRosters) entries.set(roster.key, { key: roster.key, label: roster.ref.label, uuid: roster.ref.uuid, authored: null, roster });
     for (const [name, authored] of Object.entries(factions)) {
         const label = authored.label ?? name;
         const uuid = authored.link ?? journalLink({ kind: 'faction', name: label });
-        const key = factionKey({ uuid, label });
-        const roster = entries.get(key)?.roster ?? null;
-        entries.set(key, { label: roster?.ref.label ?? label, uuid, authored, roster });
+        const folded = label.trim().toLocaleLowerCase();
+        const roster =
+            entries.get(factionKey({ uuid, label }))?.roster ??
+            factionRosters.find((candidate) => candidate.ref.label.trim().toLocaleLowerCase() === folded) ??
+            null;
+        const key = roster?.key ?? factionKey({ uuid, label });
+        entries.set(key, { key, label: roster?.ref.label ?? label, uuid: roster?.ref.uuid ?? uuid, authored, roster });
     }
     return Array.from(entries.values()).sort((a, b) => a.label.localeCompare(b.label));
 }
@@ -624,7 +631,7 @@ function factionEntries(ctx: Context): FactionEntry[] {
 function factionCards(ctx: Context): FactionCardView[] {
     const { graph, resolved, factionStandings } = ctx.input;
     return factionEntries(ctx).map((entry, index): FactionCardView => {
-        const key = factionKey({ uuid: entry.uuid, label: entry.label });
+        const { key } = entry;
         const party = (entry.authored?.dispositions ?? []).filter(isPartyDisposition);
         const active = activeDisposition(party, resolved);
         const next = active === undefined ? undefined : nextDispositionShift(party, active, resolved);

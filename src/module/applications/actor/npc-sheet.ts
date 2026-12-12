@@ -10,7 +10,9 @@ import type { GameSystemId, SidebarHeaderField } from '../../config/game-systems
 import type { WH40KNPC } from '../../documents/npc.ts';
 import { NPC_CHARACTERISTIC_KEYS } from '../../helpers/characteristic-labels.ts';
 import { openJournalLink } from '../../managers/actor-journal-link.ts';
-import { applyFactionJournalDrop, brokenFactionLabel, isFactionField, worldFactionLookup } from '../../managers/faction-links.ts';
+import { EventTracker } from '../../managers/event-tracker.ts';
+import { applyFactionJournalDrop, isFactionField } from '../../managers/faction-links.ts';
+import { brokenFactionLabel, worldFactionLookup } from '../../managers/faction-rosters.ts';
 import { hasDaemonic } from '../../rules/daemonic-immunities.ts';
 import { getInteractionCap } from '../../rules/disposition.ts';
 import { type FactionFieldContext, factionFieldView } from '../../rules/faction-ref.ts';
@@ -1549,7 +1551,7 @@ export default class NPCSheet extends CharacterSheet {
 
     /** What the faction fields need to render: the world's journal lookups and whether this user may edit. */
     #factionFieldContext(): FactionFieldContext {
-        return { lookup: worldFactionLookup(), brokenLabel: brokenFactionLabel(), editable: this.isEditable };
+        return { lookup: worldFactionLookup((ref) => EventTracker.resolveJournalLink(ref)), brokenLabel: brokenFactionLabel(), editable: this.isEditable };
     }
 
     /** Open a faction's journal, under the journal's own ownership. */

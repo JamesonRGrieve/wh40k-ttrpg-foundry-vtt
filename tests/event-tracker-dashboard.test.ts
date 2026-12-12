@@ -44,6 +44,9 @@ function render(activeTab: EventTrackerTab, campaignDay = 0): HTMLElement {
         activeSceneName: '',
         sceneNames: new Set(['The Sump']),
         journalLink: (ref) => (ref.name === 'The Sump' ? 'JournalEntry.sump' : null),
+        factions: {},
+        factionRosters: [],
+        factionStandings: {},
     });
     return renderSheetParts(
         [
