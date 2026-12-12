@@ -14,7 +14,7 @@
  *     when the world carries no Critical Effects content).
  */
 import type { Page } from '@playwright/test';
-import { awaitCard, clickInCard, closeWindow, createActor, deleteDocuments, messageIds, openActorSheet, snapCard, snapWindow } from './combat-resolution-flow';
+import { awaitCard, clickInCard, closeWindow, createActor, deleteDocuments, messageIds, openActorSheet, snapCard } from './combat-resolution-flow';
 import { joinOrSkip } from './lib/join';
 import { snap } from './lib/screenshot';
 import { expect, test } from './lib/test';
@@ -85,7 +85,9 @@ async function applyHit(page: Page, messageId: string): Promise<void> {
 async function woundsOf(page: Page, actorId: string): Promise<{ value: number; critical: number }> {
     return page.evaluate((id: string) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime game global is injected by the licensed app; no shipped types
-        const g = globalThis as unknown as { game: { actors: { get: (i: string) => { system: { wounds: { value: number; critical: number } } } | undefined } } };
+        const g = globalThis as unknown as {
+            game: { actors: { get: (i: string) => { system: { wounds: { value: number; critical: number } } } | undefined } };
+        };
         const wounds = g.game.actors.get(id)?.system.wounds;
         return { value: wounds?.value ?? Number.NaN, critical: wounds?.critical ?? Number.NaN };
     }, actorId);
@@ -93,11 +95,14 @@ async function woundsOf(page: Page, actorId: string): Promise<{ value: number; c
 
 /** Delete the given chat messages. */
 async function deleteMessages(page: Page, ids: readonly string[]): Promise<void> {
-    await page.evaluate(async (list: string[]) => {
-        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime game global is injected by the licensed app; no shipped types
-        const g = globalThis as unknown as { game: { messages: { get: (i: string) => { delete: () => Promise<object> } | undefined } } };
-        for (const id of list) await g.game.messages.get(id)?.delete();
-    }, [...ids]);
+    await page.evaluate(
+        async (list: string[]) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime game global is injected by the licensed app; no shipped types
+            const g = globalThis as unknown as { game: { messages: { get: (i: string) => { delete: () => Promise<object> } | undefined } } };
+            for (const id of list) await g.game.messages.get(id)?.delete();
+        },
+        [...ids],
+    );
 }
 
 test.describe.serial('Creature body plans (Tier B, #791)', () => {
@@ -108,7 +113,9 @@ test.describe.serial('Creature body plans (Tier B, #791)', () => {
             const sheetId = await openActorSheet(page, actorId, 'combat');
             const silhouette = page.locator(`#${sheetId} [data-location="leftLeg"]`).first();
             await expect(silhouette).toContainText('Tail');
-            const absent = await page.locator(`#${sheetId} [data-location][data-absent]`).evaluateAll((els) => els.map((el) => el.getAttribute('data-location')));
+            const absent = await page
+                .locator(`#${sheetId} [data-location][data-absent]`)
+                .evaluateAll((els) => els.map((el) => el.getAttribute('data-location')));
             expect(absent, 'the missing limbs are marked').toEqual(['rightArm', 'leftArm', 'rightLeg']);
             expect(await snap(page, 'body-plan-silhouette', { selector: `#${sheetId} [data-combat-armour-movement]` })).not.toBeNull();
 
@@ -171,7 +178,8 @@ test.describe.serial('Creature body plans (Tier B, #791)', () => {
                     const known = new Set(seen);
                     const whisper = (): { id: string; content: string } | undefined =>
                         g.game.messages.contents.find((m) => !known.has(m.id) && m.content.includes('data-critical-escalation'));
-                    const warned = (): boolean => [...document.querySelectorAll('#notifications .notification')].some((n) => n.textContent.includes('no row at the next severity'));
+                    const warned = (): boolean =>
+                        [...document.querySelectorAll('#notifications .notification')].some((n) => n.textContent.includes('no row at the next severity'));
                     await globalThis.wh40kE2E.waitFor(() => whisper() !== undefined || warned(), 'the next severity or the no-row notice');
                     return { id: whisper()?.id ?? null, html: whisper()?.content ?? '' };
                 },

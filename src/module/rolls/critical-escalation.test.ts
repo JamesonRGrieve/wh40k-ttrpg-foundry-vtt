@@ -17,9 +17,7 @@ describe('raising a Critical Effect for a body plan (#791)', () => {
     afterEach(() => vi.unstubAllGlobals());
 
     it('reads the button', () => {
-        const request = parseEscalationRequest(
-            dataset({ actorUuid: 'Actor.worm', damageType: 'Rending', location: 'leftLeg', severity: '3', label: 'Tail' }),
-        );
+        const request = parseEscalationRequest(dataset({ actorUuid: 'Actor.worm', damageType: 'Rending', location: 'leftLeg', severity: '3', label: 'Tail' }));
         expect(request).toEqual({ actorUuid: 'Actor.worm', damageType: 'Rending', location: 'leftLeg', severity: 3, label: 'Tail' });
     });
 

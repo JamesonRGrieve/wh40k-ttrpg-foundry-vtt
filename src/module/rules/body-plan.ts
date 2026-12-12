@@ -61,8 +61,8 @@ export function bodyPlanLacks(plan: BodyPlan | null, id: BodyLocationId): boolea
 /** Resolve a hit at a location against a creature's body plan. */
 export function bodyPlanHit(plan: BodyPlan | null, id: BodyLocationId): BodyPlanHit {
     if (bodyPlanLacks(plan, id)) {
-        const label = bodyPlanLabel(plan, 'body');
-        return { location: 'body', foldedFrom: id, label, critRuling: label !== null };
+        const bodyLabel = bodyPlanLabel(plan, 'body');
+        return { location: 'body', foldedFrom: id, label: bodyLabel, critRuling: bodyLabel !== null };
     }
     const label = bodyPlanLabel(plan, id);
     return { location: id, foldedFrom: null, label, critRuling: label !== null };

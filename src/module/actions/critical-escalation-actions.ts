@@ -22,6 +22,8 @@ async function escalationActor(actorUuid: string): Promise<{ name: string; gameS
 export async function postCriticalEscalation(button: HTMLButtonElement): Promise<void> {
     const request = parseEscalationRequest(button.dataset);
     if (request === null) return;
+    // One press per severity: the whisper carries the button for the next one.
+    button.disabled = true;
     const actor = await escalationActor(request.actorUuid);
     if (actor === null) return;
     const card = await escalationCard(request, actor);
@@ -31,5 +33,4 @@ export async function postCriticalEscalation(button: HTMLButtonElement): Promise
     }
     const content = await foundry.applications.handlebars.renderTemplate(ESCALATION_TEMPLATE, card);
     await ChatMessage.create({ user: game.user.id, content, whisper: ChatMessage.getWhisperRecipients('GM') });
-    button.disabled = true;
 }

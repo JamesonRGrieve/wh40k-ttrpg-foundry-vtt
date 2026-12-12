@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BODY_LOCATIONS, type BodyLocationId } from '../data/shared/body-locations.ts';
 import type { BodyPlan } from '../rules/body-plan.ts';
-import type { CriticalDamageRecord } from '../rules/critical-damage.ts';
+import type * as CriticalDamageModule from '../rules/critical-damage.ts';
 import { installApplicationV2Stub } from '../testing/app-v2-stub.ts';
 import type { ActorLike } from './assign-damage-data.ts';
 
@@ -14,13 +14,19 @@ import type { ActorLike } from './assign-damage-data.ts';
 /** The locations whose Critical Effects table was read, in order. */
 const lookups = vi.hoisted((): string[] => []);
 vi.mock('../rules/critical-damage.ts', async (importOriginal) => {
-    const original = await importOriginal<typeof import('../rules/critical-damage.ts')>();
+    const original = await importOriginal<typeof CriticalDamageModule>();
     return {
         ...original,
-        getCriticalDamageRecord: async (_type: string, location: string, value: number): Promise<CriticalDamageRecord> => {
+        getCriticalDamageRecord: async (_type: string, location: string, value: number): Promise<CriticalDamageModule.CriticalDamageRecord> => {
             lookups.push(location);
             const effect = 'Effect text.';
-            return Promise.resolve({ damageType: 'Impact', bodyPart: location === 'body' ? 'Body' : 'Leg', severity: value, effect, riders: original.classifyCriticalEffect(effect) });
+            return Promise.resolve({
+                damageType: 'Impact',
+                bodyPart: location === 'body' ? 'Body' : 'Leg',
+                severity: value,
+                effect,
+                riders: original.classifyCriticalEffect(effect),
+            });
         },
     };
 });
@@ -76,14 +82,15 @@ describe('a creature’s body plan on the damage path (#791)', () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
-    it('keeps the six locations with no plan, or a plan switched off', async () => {
-        for (const target of [creature(undefined), creature(plan({ rightLeg: { absent: true } }, false))]) {
-            const assign = await strike(target, 'rightLeg', 10);
-            expect(assign.bodyPlan).toBeNull();
-            expect(assign.struckLocation).toBe('rightLeg');
-            // Leg AP 1 + TB 3.
-            expect(assign.damageTaken).toBe(6);
-        }
+    it.each([
+        ['no plan', undefined],
+        ['a plan switched off', plan({ rightLeg: { absent: true } }, false)],
+    ])('keeps the six locations with %s', async (_case, bodyPlan) => {
+        const assign = await strike(creature(bodyPlan), 'rightLeg', 10);
+        expect(assign.bodyPlan).toBeNull();
+        expect(assign.struckLocation).toBe('rightLeg');
+        // Leg AP 1 + TB 3.
+        expect(assign.damageTaken).toBe(6);
     });
 
     it('lands a hit on a location the creature lacks on its Body, with the Body’s armour', async () => {

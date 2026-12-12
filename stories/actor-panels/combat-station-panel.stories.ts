@@ -197,7 +197,7 @@ const SERPENT_PLAN: BodyPlan = {
 };
 
 /** The silhouette's locations for a body plan, as the sheet prepares them. */
-function bodyPlanDisplay(plan: BodyPlan): Record<BodyLocationId, object> {
+function bodyPlanDisplay(plan: BodyPlan): Partial<Record<BodyLocationId, object>> {
     const standard: Record<BodyLocationId, string> = {
         head: 'Head',
         body: 'Body',
@@ -206,13 +206,12 @@ function bodyPlanDisplay(plan: BodyPlan): Record<BodyLocationId, object> {
         leftLeg: 'L.Leg',
         rightLeg: 'R.Leg',
     };
-    const display = Object.fromEntries(
-        BODY_LOCATIONS.map((id) => {
-            const label = bodyPlanLabel(plan, id);
-            return [id, { total: id === 'body' ? 5 : 3, label: label ?? standard[id], shortLabel: label ?? standard[id], absent: bodyPlanLacks(plan, id) }];
-        }),
-    );
-    return display as Record<BodyLocationId, object>;
+    const display: Partial<Record<BodyLocationId, object>> = {};
+    for (const id of BODY_LOCATIONS) {
+        const label = bodyPlanLabel(plan, id) ?? standard[id];
+        display[id] = { total: id === 'body' ? 5 : 3, label, shortLabel: label, absent: bodyPlanLacks(plan, id) };
+    }
+    return display;
 }
 
 /** The NPC's silhouette under the plan: the tail and coils named, the missing limbs dimmed and marked. */
