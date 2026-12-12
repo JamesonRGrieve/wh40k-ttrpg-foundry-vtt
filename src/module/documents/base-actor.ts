@@ -986,7 +986,10 @@ export class WH40KBaseActor extends Actor {
      */
     async syncCriticalDamageAfterInjuryRemoval(removed: readonly WH40KItem[]): Promise<void> {
         if (!isActorWritable(this)) return;
-        const severity = (item: WH40KItem): number => (item.system as { severity?: number }).severity ?? 0;
+        const severity = (item: WH40KItem): number => {
+            const { severity: level } = item.system as { severity?: number };
+            return typeof level === 'number' ? level : 0;
+        };
         const current = this.wounds.critical;
         const remaining = this.items.filter((item) => item.type === 'criticalInjury').map(severity);
         const next = criticalDamageAfterInjuryRemoval(current, removed.map(severity), remaining);

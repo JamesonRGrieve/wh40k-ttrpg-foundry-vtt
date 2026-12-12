@@ -92,7 +92,9 @@ async function messageIds(page: Page): Promise<string[]> {
 async function tokenCritical(page: Page, tokenId: string): Promise<number> {
     return page.evaluate((token) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
-        const g = globalThis as unknown as { canvas: { tokens: { get: (i: string) => { actor: { system: { wounds: { critical: number } } } | null } | undefined } } };
+        const g = globalThis as unknown as {
+            canvas: { tokens: { get: (i: string) => { actor: { system: { wounds: { critical: number } } } | null } | undefined } };
+        };
         return g.canvas.tokens.get(token)?.actor?.system.wounds.critical ?? Number.NaN;
     }, tokenId);
 }
@@ -145,7 +147,7 @@ test.describe.serial('First Aid damage tier (Tier B, #792)', () => {
                                 | {
                                       actor: {
                                           items: { filter: (f: (i: { type: string }) => boolean) => Array<{ id: string }> };
-                                          deleteEmbeddedDocuments: (t: string, ids: string[]) => Promise<unknown>;
+                                          deleteEmbeddedDocuments: (t: string, ids: string[]) => Promise<object[]>;
                                       } | null;
                                   }
                                 | undefined;

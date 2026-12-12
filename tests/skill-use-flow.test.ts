@@ -226,7 +226,7 @@ interface ShapedRollData {
     isOpposed: boolean;
     opposedChar: string;
     modifiers: Record<string, number>;
-    expandedBuckets: Record<string, Array<{ key: string; label: string; value: number; source: string }>>;
+    expandedBuckets: Partial<Record<string, Array<{ key: string; label: string; value: number; source: string }>>>;
     targetActor: FakeTarget | null;
 }
 

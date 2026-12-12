@@ -264,7 +264,9 @@ describe('WH40KBaseActor.syncCriticalDamageAfterInjuryRemoval (#792)', () => {
         Object.defineProperty(actor, 'name', { value: 'Ibnad', writable: true });
         Object.defineProperty(actor, 'update', { value: update, writable: true });
         vi.stubGlobal('ui', { notifications: { info } });
-        vi.stubGlobal('game', { i18n: { localize: (key: string) => key, format: (key: string, data: Record<string, string>) => `${key}|${JSON.stringify(data)}` } });
+        vi.stubGlobal('game', {
+            i18n: { localize: (key: string) => key, format: (key: string, data: Record<string, string>) => `${key}|${JSON.stringify(data)}` },
+        });
         return { actor, update, info };
     }
 
