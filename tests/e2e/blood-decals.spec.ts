@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { canvasClip } from './lib/canvas-capture';
 import { joinOrSkip } from './lib/join';
-import { snap } from './lib/screenshot';
+import { clearScreenOverlays, snap } from './lib/screenshot';
 import { expect, test } from './lib/test';
 import { scaledMs } from './lib/timing';
 import { createProbeScene, deleteProbeScene, PROBE_GRID, type ProbeScene, startCombat } from './scene-probe';
@@ -126,10 +126,19 @@ async function snapGround(page: Page, label: string): Promise<void> {
         { x: XENOS.x + half, y: XENOS.y + half },
         { x: HUMAN.x + half, y: HUMAN.y + 300 + half },
     ];
-    await page.evaluate(async () => globalThis.wh40kE2E.settle(500));
+    // Centre the stage on the tokens at full scale, and close the floating widgets
+    // (the scene-environment widget sat over the human's square).
+    await clearScreenOverlays(page);
+    const centre = { x: (HUMAN.x + XENOS.x) / 2 + half, y: HUMAN.y + 150 + half };
+    await page.evaluate(async (at) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `canvas` global is injected by the licensed app; no shipped types
+        const c = (globalThis as unknown as { canvas: { animatePan: (o: object) => Promise<boolean> } }).canvas;
+        await c.animatePan({ ...at, scale: 1, duration: 0 });
+        await globalThis.wh40kE2E.settle(500);
+    }, centre);
     const clip = await canvasClip(page, points, 120);
     expect(clip, `${label} frame`).not.toBeNull();
-    const shot = await snap(page, label, clip === null ? {} : { clip });
+    const shot = await snap(page, label, clip === null ? { closeWindows: true } : { clip, closeWindows: true });
     expect(shot, `snap ${label}`).not.toBeNull();
 }
 
@@ -197,7 +206,7 @@ test.describe.serial('ground blood decals (#790)', () => {
             await page.locator('#scene-controls [data-control="wh40k"]').first().click();
             const clear = page.locator('#scene-controls [data-tool="clearBloodDecals"]').first();
             await expect(clear, 'Clear blood tool').toBeVisible();
-            await snap(page, 'blood-decals-clear-tool', { selector: '#scene-controls' });
+            await snap(page, 'blood-decals-clear-tool', { selector: '#scene-controls [data-tool="clearBloodDecals"]' });
             await clear.click();
             await waitForDecals(page, 0);
             await snapGround(page, 'blood-decals-cleared');
