@@ -15,7 +15,7 @@ export const DEFAULT_BLOOD_COLOUR = '#7a0a0a';
 export const BLOOD_DECAL_FLAG = 'bloodDecal';
 
 /** The condition id of Blood Loss (the id the Critical Effects riders apply). */
-export const BLOOD_LOSS_STATUS = 'blood-loss';
+const BLOOD_LOSS_STATUS = 'blood-loss';
 
 /** `CONST.DRAWING_FILL_TYPES.SOLID`, which pure code cannot read off Foundry's globals. */
 const SOLID_FILL = 1;
@@ -54,7 +54,7 @@ export function splatPoints(seed: number, radius: number): number[] {
 }
 
 /** Where and how big a decal falls under a token. */
-export interface DecalPlacement {
+interface DecalPlacement {
     /** The token's centre, in scene pixels. */
     centerX: number;
     centerY: number;

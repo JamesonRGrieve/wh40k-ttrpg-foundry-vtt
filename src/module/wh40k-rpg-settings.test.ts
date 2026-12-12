@@ -597,6 +597,15 @@ describe('WH40KSettings.registerSettings — structural-shape guard (#299)', () 
               "scope": "client",
               "type": "Number",
             },
+            {
+              "choices": undefined,
+              "config": true,
+              "default": "true",
+              "key": "blood-decals",
+              "requiresReload": undefined,
+              "scope": "world",
+              "type": "Boolean",
+            },
           ]
         `);
     });
