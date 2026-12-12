@@ -167,8 +167,15 @@ test.describe.serial('content packs from another package (Tier B, #811)', () => 
         expect(statuses).toContain(CONDITION_ID);
 
         await showSheetTab(page, actorId, 'combat');
-        await expect(page.locator(`#${sheetId}`)).toContainText(GRANT_NAME);
+        const sheet = page.locator(`#${sheetId}`);
+        await expect(sheet.getByText(CONDITION_NAME)).toBeVisible();
         await clearScreenOverlays(page, sheetId);
+        await snap(page, 'module-pack-condition', { selector: `#${sheetId}` });
+
+        // The granted weapon sits below the armour panel; bring its row into view.
+        const grant = sheet.getByText(GRANT_NAME).first();
+        await grant.scrollIntoViewIfNeeded();
+        await expect(grant).toBeVisible();
         await snap(page, 'module-pack-default-grant', { selector: `#${sheetId}` });
         recordCoverage('sheet.render', 'actor.modulePackContent');
     });
