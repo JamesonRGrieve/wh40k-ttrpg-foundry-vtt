@@ -130,7 +130,7 @@ async function setDh2Ruleset(page: Page, ruleset: string): Promise<string> {
     return page.evaluate(async (value: string) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game.settings` has no shipped types
         const g = globalThis as unknown as {
-            game: { settings: { get: (scope: string, key: string) => string; set: (scope: string, key: string, v: string) => Promise<unknown> } };
+            game: { settings: { get: (scope: string, key: string) => string; set: (scope: string, key: string, v: string) => Promise<string> } };
         };
         const before = g.game.settings.get('wh40k-rpg', 'dh2-ruleset');
         await g.game.settings.set('wh40k-rpg', 'dh2-ruleset', value);
