@@ -16,6 +16,7 @@ import {
     computeCharacterStates,
     type EventDef,
     type EventGraph,
+    type FactionStandingMap,
     eventDayNumber,
     eventLocationName,
     eventSourceName,
@@ -47,6 +48,7 @@ import {
     NUANCE_ATTITUDES,
     vocabularyKeySegment,
 } from '../../rules/attitude-vocabulary.ts';
+import { type FactionField, type FactionRoster, factionKey } from '../../rules/faction-ref.ts';
 
 /** The graph filter that shows every loaded graph (the campaign and each adventure). */
 export const ALL_GRAPHS = '*';
@@ -265,6 +267,29 @@ interface NpcCardView {
     pcs: PcAttitudeView[];
 }
 
+/** An actor on a faction card, with the fields that name the faction (Faction, Subfaction, Allegiance). */
+interface FactionMemberView {
+    actor: JournalLinkView;
+    fieldKeys: string[];
+}
+
+/** One faction on the Relations tab (#796): the party's standing, what moves it, and its members. */
+interface FactionCardView {
+    name: JournalLinkView;
+    /** The key the standing is stored under (the journal UUID, else the folded name). */
+    factionKey: string;
+    /** The standing shown: the GM's, else the authored disposition in force; null when neither. */
+    standing: VocabularyLabelView | null;
+    toneClass: string;
+    /** True when the GM set the standing by hand (it overrides the authored one). */
+    standingIsManual: boolean;
+    note: string;
+    triggerName: string | null;
+    next: { attitude: VocabularyLabelView; triggerName: string } | null;
+    members: FactionMemberView[];
+    standingSelect: { inputId: string; value: string; groups: AttitudeOptionGroupView[]; unknownValue: string | null };
+}
+
 interface EventTrackerTabView {
     id: EventTrackerTab;
     labelKey: string;
@@ -295,6 +320,7 @@ export interface EventTrackerView {
     stats: { resolved: number; total: number; available: number };
     groups: EventGroupView[];
     npcs: NpcCardView[];
+    factions: FactionCardView[];
     hasPcs: boolean;
 }
 
@@ -316,6 +342,12 @@ export interface EventTrackerViewInput {
     sceneNames: ReadonlySet<string>;
     /** Resolves a named reference to a journal UUID, or null. */
     journalLink: (ref: JournalRef) => string | null;
+    /** The campaign's authored faction standings, keyed by faction name (#796). */
+    factions: Readonly<Record<string, CharacterState>>;
+    /** The factions the world's actors name, with their members (#796). */
+    factionRosters: readonly FactionRoster[];
+    /** The party's standing per faction as the GM set it, keyed by faction key (#796). */
+    factionStandings: FactionStandingMap;
 }
 
 interface Context {
@@ -496,10 +528,15 @@ function locationGroups(ctx: Context): EventGroupView[] {
     });
 }
 
+/** The name of the event that set a state, or null when nothing set it. */
+function triggerEventName(graph: EventGraph, id: string | undefined): string | null {
+    return id === undefined || id === '' ? null : eventName(graph, id);
+}
+
 function npcCards(ctx: Context): NpcCardView[] {
     const { characters, graph, resolved, pcNames, pcAttitudes } = ctx.input;
     if (characters === null) return [];
-    const triggerName = (id: string | undefined): string | null => (id === undefined || id === '' ? null : eventName(graph, id));
+    const triggerName = (id: string | undefined): string | null => triggerEventName(graph, id);
     const computed = computeCharacterStates(characters, resolved);
     const shownGraph = ctx.input.activeGraph;
     const label = (key: string): string => lookup(characters, key)?.label ?? key;
@@ -549,6 +586,74 @@ function npcCards(ctx: Context): NpcCardView[] {
         });
 }
 
+/** The langpack label of each faction field, for a member's "why they are listed" line. */
+const FACTION_FIELD_LABEL_KEYS: Readonly<Record<FactionField, string>> = {
+    faction: 'WH40K.NPC.Faction',
+    subfaction: 'WH40K.NPC.Subfaction',
+    allegiance: 'WH40K.NPC.Allegiance',
+};
+
+/** A faction before it becomes a card: the world's roster and the campaign's authored standing, joined by key. */
+interface FactionEntry {
+    label: string;
+    uuid: string | null;
+    authored: CharacterState | null;
+    roster: FactionRoster | null;
+}
+
+/**
+ * Every faction the Relations tab lists (#796): each one the world's actors
+ * name, joined with each one the campaign authors a standing for. Both sides
+ * meet on {@link factionKey}, so an authored faction and the actors that name
+ * it (by journal, or by the same name) share one card.
+ */
+function factionEntries(ctx: Context): FactionEntry[] {
+    const { factions, factionRosters, journalLink } = ctx.input;
+    const entries = new Map<string, FactionEntry>();
+    for (const roster of factionRosters) entries.set(roster.key, { label: roster.ref.label, uuid: roster.ref.uuid, authored: null, roster });
+    for (const [name, authored] of Object.entries(factions)) {
+        const label = authored.label ?? name;
+        const uuid = authored.link ?? journalLink({ kind: 'faction', name: label });
+        const key = factionKey({ uuid, label });
+        const roster = entries.get(key)?.roster ?? null;
+        entries.set(key, { label: roster?.ref.label ?? label, uuid, authored, roster });
+    }
+    return Array.from(entries.values()).sort((a, b) => a.label.localeCompare(b.label));
+}
+
+function factionCards(ctx: Context): FactionCardView[] {
+    const { graph, resolved, factionStandings } = ctx.input;
+    return factionEntries(ctx).map((entry, index): FactionCardView => {
+        const key = factionKey({ uuid: entry.uuid, label: entry.label });
+        const party = (entry.authored?.dispositions ?? []).filter(isPartyDisposition);
+        const active = activeDisposition(party, resolved);
+        const next = active === undefined ? undefined : nextDispositionShift(party, active, resolved);
+        // The GM's standing wins; clearing it shows the authored one again.
+        const manual = lookup(factionStandings, key) ?? '';
+        const shown = manual === '' ? active?.attitude ?? '' : manual;
+        return {
+            name: { label: entry.label, uuid: entry.uuid },
+            factionKey: key,
+            standing: shown === '' ? null : attitudeLabel(shown),
+            toneClass: stateToneClass(shown),
+            standingIsManual: manual !== '',
+            note: manual === '' ? active?.note ?? '' : '',
+            triggerName: manual === '' ? triggerEventName(graph, active?.trigger) : null,
+            next: next === undefined ? null : { attitude: attitudeLabel(next.attitude), triggerName: eventName(graph, next.trigger) },
+            members: (entry.roster?.members ?? []).map((member) => ({
+                actor: { label: member.name, uuid: member.uuid },
+                fieldKeys: member.fields.map((field) => FACTION_FIELD_LABEL_KEYS[field]),
+            })),
+            standingSelect: {
+                inputId: `wh40k-evt-faction-${index}`,
+                value: manual,
+                groups: attitudeOptionGroups(manual),
+                unknownValue: manual === '' || isAttitude(manual) ? null : manual,
+            },
+        };
+    });
+}
+
 /** Build the dashboard's template context from a snapshot of the tracker state. */
 export function buildEventTrackerView(input: EventTrackerViewInput): EventTrackerView {
     const { activeGraph, sources } = input;
@@ -587,6 +692,7 @@ export function buildEventTrackerView(input: EventTrackerViewInput): EventTracke
         },
         groups: groupsFor[input.activeTab](),
         npcs: input.activeTab === 'relations' ? npcCards(ctx) : [],
+        factions: input.activeTab === 'relations' ? factionCards(ctx) : [],
         hasPcs: input.pcNames.length > 0,
     };
 }

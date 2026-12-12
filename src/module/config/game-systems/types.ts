@@ -3,6 +3,8 @@
  * All WH40K RPG game lines share these interfaces.
  */
 
+import type { FactionFieldView } from '../../rules/faction-ref.ts';
+
 /**
  * Canonical game system identifiers, in display order — the single source of
  * truth for "all seven systems". {@link GameSystemId} is derived from this tuple
@@ -304,8 +306,10 @@ export interface SystemConfigActor {
 export interface SidebarHeaderField {
     label: string;
     name: string;
-    type: 'text' | 'number' | 'select';
+    type: 'text' | 'number' | 'select' | 'faction';
     value: string | number;
+    /** A faction field's link view (#796); set for `type: 'faction'`. */
+    faction?: FactionFieldView;
     placeholder?: string;
     options?: Record<string, string>;
     min?: number;

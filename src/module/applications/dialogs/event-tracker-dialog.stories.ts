@@ -20,7 +20,17 @@ import { assertActiveTab, renderSheetParts } from '../../../../stories/test-help
 import bodySrc from '../../../templates/dialogs/event-tracker/body.hbs?raw';
 import headerSrc from '../../../templates/dialogs/event-tracker/header.hbs?raw';
 import { CAMPAIGN_GRAPH_ID, type GraphSource } from '../../managers/adventure-event-graph.ts';
-import { type CharacterState, type EventGraph, type PcAttitudeMap, type ResolvedState, stepCampaignDay, withPcAttitude } from '../../managers/event-graph.ts';
+import {
+    type CharacterState,
+    type EventGraph,
+    type FactionStandingMap,
+    type PcAttitudeMap,
+    type ResolvedState,
+    stepCampaignDay,
+    withFactionStanding,
+    withPcAttitude,
+} from '../../managers/event-graph.ts';
+import { factionRosters } from '../../rules/faction-ref.ts';
 import { ALL_GRAPHS, asEventTrackerTab, asGraphFilter, buildEventTrackerView, type EventTrackerTab, eventTrackerTitleName } from './event-tracker-view.ts';
 
 initializeStoryHandlebars();
@@ -103,16 +113,49 @@ const JOURNALS = new Map([
     ['Garrick Varo', 'JournalEntry.varo'],
 ]);
 
+/** A faction journal (#796): Garrick's Faction links it, Sister Ilse names it by text, so both land on one card. */
+const MINISTORUM = 'JournalEntry.ministorum0000a1';
+const FACTION_LOOKUP = {
+    journalName: (uuid: string): string | null => (uuid === MINISTORUM ? 'Adeptus Ministorum' : null),
+    journalByName: (name: string): string | null => (name === 'Adeptus Ministorum' ? MINISTORUM : null),
+};
+const FACTION_ROSTERS = factionRosters(
+    [
+        { name: 'Garrick Varo', uuid: 'Actor.varo', fields: { faction: MINISTORUM } },
+        { name: 'Sister Ilse', uuid: 'Actor.ilse', fields: { allegiance: 'Adeptus Ministorum' } },
+        { name: 'Abel Harsk', uuid: 'Actor.harsk', fields: { faction: 'Dock Union' } },
+    ],
+    FACTION_LOOKUP,
+    'Missing journal',
+);
+/** The campaign's authored standing with the Ministorum: wary, until the briefing vouches for the party. */
+const FACTIONS: Record<string, CharacterState> = {
+    'Adeptus Ministorum': {
+        dispositions: [
+            { target: 'party', attitude: 'wary', default: true },
+            { target: 'party', attitude: 'cooperative', trigger: 'BRIEFING', note: 'The briefing vouched for the party.' },
+        ],
+    },
+};
+
 interface TrackerState {
     activeTab: EventTrackerTab;
     activeGraph: string;
     campaignDay: number;
     resolved: ResolvedState;
     pcAttitudes: PcAttitudeMap;
+    factionStandings: FactionStandingMap;
 }
 
 function initialState(activeTab: EventTrackerTab): TrackerState {
-    return { activeTab, activeGraph: ALL_GRAPHS, campaignDay: 0, resolved: { BRIEFING: AT }, pcAttitudes: { 'Garrick Varo': { Ibnad: 'trusting' } } };
+    return {
+        activeTab,
+        activeGraph: ALL_GRAPHS,
+        campaignDay: 0,
+        resolved: { BRIEFING: AT },
+        pcAttitudes: { 'Garrick Varo': { Ibnad: 'trusting' } },
+        factionStandings: {},
+    };
 }
 
 function renderInto(root: HTMLElement, state: TrackerState): void {
@@ -129,6 +172,9 @@ function renderInto(root: HTMLElement, state: TrackerState): void {
         activeSceneName: 'The Sump',
         sceneNames: new Set(['The Sump']),
         journalLink: (ref) => JOURNALS.get(ref.name) ?? null,
+        factions: FACTIONS,
+        factionRosters: FACTION_ROSTERS,
+        factionStandings: state.factionStandings,
     });
     root.replaceChildren(
         renderSheetParts(
@@ -163,8 +209,11 @@ function mountTracker(activeTab: EventTrackerTab): HTMLElement {
     });
     root.addEventListener('change', (event) => {
         const input = event.target;
-        if (!(input instanceof HTMLInputElement) || input.dataset['npc'] === undefined || input.dataset['pc'] === undefined) return;
-        state.pcAttitudes = withPcAttitude(state.pcAttitudes, input.dataset['npc'], input.dataset['pc'], input.value);
+        if (!(input instanceof HTMLInputElement) && !(input instanceof HTMLSelectElement)) return;
+        const { factionKey, npc, pc } = input.dataset;
+        if (factionKey !== undefined) state.factionStandings = withFactionStanding(state.factionStandings, factionKey, input.value);
+        else if (npc !== undefined && pc !== undefined) state.pcAttitudes = withPcAttitude(state.pcAttitudes, npc, pc, input.value);
+        else return;
         renderInto(root, state);
     });
     renderInto(root, state);
@@ -322,5 +371,49 @@ export const Relations: Story = {
                 .map((select) => Math.round(select.getBoundingClientRect().left)),
         );
         await expect(lefts.size).toBe(1);
+    },
+};
+
+/** #796: factions on the Relations tab, with the party's standing and the actors that name each. */
+export const Factions: Story = {
+    render: () => mountTracker('relations'),
+    play: async ({ canvasElement }) => {
+        const card = (key: string): HTMLElement | null => canvasElement.querySelector<HTMLElement>(`[data-wh40k-hook="evt-faction-card"][data-faction-key="${key}"]`);
+        const cards = [...canvasElement.querySelectorAll<HTMLElement>('[data-wh40k-hook="evt-faction-card"]')];
+        await expect(cards.map((element) => element.dataset['factionKey'])).toEqual([MINISTORUM, 'name:dock union']);
+
+        // The Ministorum links its journal; the linked and the by-name members share its card.
+        const ministorum = card(MINISTORUM);
+        await expect(ministorum?.querySelector(`a.content-link[data-uuid="${MINISTORUM}"]`)?.textContent.trim()).toBe('Adeptus Ministorum');
+        const members = [...(ministorum?.querySelectorAll<HTMLElement>('[data-faction-member]') ?? [])];
+        await expect(members.map((member) => member.dataset['factionMember'])).toEqual(['Garrick Varo', 'Sister Ilse']);
+        await expect(members.at(1)?.textContent).toContain('Allegiance');
+        await expect(ministorum?.querySelector('a.content-link[data-uuid="Actor.varo"]')).not.toBeNull();
+
+        // The authored standing the briefing put in force, and its note.
+        await expect(ministorum?.querySelector('[data-wh40k-hook="evt-faction-standing"]')?.textContent.trim()).toBe('Cooperative');
+        await expect(ministorum?.textContent).toContain('The briefing vouched for the party.');
+
+        // The Dock Union has no journal and no authored standing.
+        await expect(card('name:dock union')?.querySelector('a.content-link')).toBeNull();
+        await expect(card('name:dock union')?.querySelector('[data-wh40k-hook="evt-faction-standing"]')?.textContent.trim()).toBe('No standing');
+
+        // The GM sets the party's standing with the Dock Union; "From events" restores the authored one.
+        const select = card('name:dock union')?.querySelector<HTMLSelectElement>('[data-wh40k-hook="evt-faction-standing-select"]');
+        await expect(select?.selectedOptions[0]?.textContent.trim()).toBe('From events');
+        if (select === null || select === undefined) return;
+        select.value = 'hostile';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        await expect(card('name:dock union')?.querySelector('[data-wh40k-hook="evt-faction-standing"]')?.textContent.trim()).toBe('Hostile');
+        const ministorumSelect = card(MINISTORUM)?.querySelector<HTMLSelectElement>('[data-wh40k-hook="evt-faction-standing-select"]');
+        if (ministorumSelect === null || ministorumSelect === undefined) return;
+        ministorumSelect.value = 'enraged';
+        ministorumSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        await expect(card(MINISTORUM)?.querySelector('[data-wh40k-hook="evt-faction-standing"]')?.textContent.trim()).toBe('Enraged');
+        const cleared = card(MINISTORUM)?.querySelector<HTMLSelectElement>('[data-wh40k-hook="evt-faction-standing-select"]');
+        if (cleared === null || cleared === undefined) return;
+        cleared.value = '';
+        cleared.dispatchEvent(new Event('change', { bubbles: true }));
+        await expect(card(MINISTORUM)?.querySelector('[data-wh40k-hook="evt-faction-standing"]')?.textContent.trim()).toBe('Cooperative');
     },
 };

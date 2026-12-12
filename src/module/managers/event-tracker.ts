@@ -47,6 +47,8 @@ import {
     findLocationVaultIdentity,
     isEventAvailable,
     isEventIdList,
+    type FactionStandingMap,
+    isFactionStandingMap,
     isPcAttitudeMap,
     isResolved,
     isResolvedState,
@@ -62,6 +64,7 @@ import {
     type ResolvedState,
     resolveJournalUuid,
     type VaultJournalIdentity,
+    withFactionStanding,
     withPcAttitude,
 } from './event-graph.ts';
 
@@ -69,6 +72,8 @@ interface EventDataFile {
     events: EventGraph;
     version?: number;
     characters?: Record<string, CharacterState> | null;
+    /** Factions the campaign authors standing for, keyed by name (#796): the party's dispositions toward each, shifted by events. */
+    factions?: Record<string, CharacterState> | null;
 }
 
 /**
@@ -115,6 +120,16 @@ const EVENT_TRACKER_TABLE = {
         default: {},
         accept: isPcAttitudeMap,
     }),
+    /** `{ [factionKey]: attitude }`: the party's standing with each faction, as the GM set it (#796). */
+    factionStandings: objectSetting({
+        key: 'event-tracker-faction-standings',
+        name: 'WH40K.EventTracker.Setting.FactionStandingsName',
+        hint: 'WH40K.EventTracker.Setting.FactionStandingsHint',
+        scope: 'world',
+        config: false,
+        default: {},
+        accept: isFactionStandingMap,
+    }),
 };
 
 /** The types `game.settings.get` returns for the tracker's settings (augmented in `wh40k-rpg-settings.ts`, #712). */
@@ -128,6 +143,7 @@ export const EVENT_TRACKER_HOOKS = {
     eventResolved: 'wh40k-rpg.eventResolved',
     campaignDayChanged: 'wh40k-rpg.campaignDayChanged',
     pcAttitudeChanged: 'wh40k-rpg.pcAttitudeChanged',
+    factionStandingChanged: 'wh40k-rpg.factionStandingChanged',
 } as const;
 
 /** Options accepted by every Event Tracker setter. */
@@ -264,6 +280,7 @@ function changeContext(options: EventTrackerChangeOptions): EventTrackerChangeCo
 export class EventTracker {
     static _graph: EventGraph | null = null;
     static _characters: Record<string, CharacterState> | null = null;
+    static _factions: Record<string, CharacterState> = {};
     static _dataVersion = 1;
     static _sources: GraphSource[] = [];
     static #journalResolver: JournalLinkResolver | null = null;
@@ -284,6 +301,11 @@ export class EventTracker {
     /** Per-character dispositions / relationships, or null when the graph carries none. */
     static get characters(): Record<string, CharacterState> | null {
         return EventTracker._characters;
+    }
+
+    /** The campaign's authored faction standings (#796), keyed by faction name; empty when the graph carries none. */
+    static get factions(): Record<string, CharacterState> {
+        return EventTracker._factions;
     }
 
     /** Schema version of the loaded graph. */
@@ -368,6 +390,7 @@ export class EventTracker {
             EventTracker._graph = merged.events;
             EventTracker._dataVersion = data?.version ?? 1;
             EventTracker._characters = data?.characters != null || Object.keys(merged.characters).length > 0 ? merged.characters : null;
+            EventTracker._factions = data?.factions ?? {};
             EventTracker._sources = [
                 // The dashboard labels the campaign from the langpack.
                 ...(data === undefined ? [] : [{ id: CAMPAIGN_GRAPH_ID, label: '' }]),
@@ -494,6 +517,27 @@ export class EventTracker {
         if ((lookup(lookup(map, npc) ?? {}, pc) ?? '') === value) return;
         await writeSetting(EVENT_TRACKER_TABLE.pcAttitudes, withPcAttitude(map, npc, pc, value));
         Hooks.callAll(EVENT_TRACKER_HOOKS.pcAttitudeChanged, npc, pc, value, changeContext(options));
+    }
+
+    /** The party's standing with each faction, as the GM set it (#796): `{ [factionKey]: attitude }`. */
+    static getFactionStandings(): FactionStandingMap {
+        return readSetting(EVENT_TRACKER_TABLE.factionStandings);
+    }
+
+    /**
+     * Set the party's standing with a faction, keyed as `factionKey` reads it. A blank
+     * standing clears it, so the authored dispositions (if any) show again. GM-only.
+     * Fires `wh40k-rpg.factionStandingChanged(faction, attitude, context)` when the
+     * stored value changes.
+     */
+    static async setFactionStanding(faction: string, attitude: string, options: EventTrackerChangeOptions = {}): Promise<void> {
+        EventTracker.#assertGM('setFactionStanding');
+        if (faction === '') throw new Error('EventTracker.setFactionStanding: faction must be non-empty');
+        const map = EventTracker.getFactionStandings();
+        const value = attitude.trim();
+        if ((lookup(map, faction) ?? '') === value) return;
+        await writeSetting(EVENT_TRACKER_TABLE.factionStandings, withFactionStanding(map, faction, value));
+        Hooks.callAll(EVENT_TRACKER_HOOKS.factionStandingChanged, faction, value, changeContext(options));
     }
 
     /* -------------------------------------------- */

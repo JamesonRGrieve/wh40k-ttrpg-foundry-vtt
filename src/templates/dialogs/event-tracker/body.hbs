@@ -1,4 +1,4 @@
-{{!-- Event Tracker body: the active tab's event groups, or the Relations tab's NPC cards. --}}
+{{!-- Event Tracker body: the active tab's event groups, or the Relations tab's NPC and faction cards. --}}
 <div class="tw-px-2 tw-pt-2 tw-pb-2 tw-font-ui tw-text-[13px] tw-select-text" data-wh40k-hook="evt-body" data-active-tab="{{activeTab}}" role="tabpanel">
     {{#if (eq activeTab "relations")}}
         {{#each npcs}}
@@ -6,6 +6,14 @@
         {{else}}
             <p class="tw-p-2 tw-text-[#888]">{{localize "WH40K.EventTracker.NoCharacters"}}</p>
         {{/each}}
+        <section data-wh40k-hook="evt-factions">
+            <h3 class="tw-mt-3 tw-mb-1 tw-px-0.5 tw-text-xs tw-font-bold tw-uppercase tw-tracking-[0.5px] tw-text-[#b89a5a] tw-border-0">{{localize "WH40K.EventTracker.Faction.Heading"}}</h3>
+            {{#each factions}}
+                {{> systems/wh40k-rpg/templates/dialogs/event-tracker/faction-card.hbs faction=this}}
+            {{else}}
+                <p class="tw-p-2 tw-text-[#888]">{{localize "WH40K.EventTracker.Faction.None"}}</p>
+            {{/each}}
+        </section>
     {{else}}
         {{#each groups}}
             {{> systems/wh40k-rpg/templates/dialogs/event-tracker/event-group.hbs group=this}}

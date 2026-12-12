@@ -806,6 +806,16 @@ declare module 'fvtt-types/configuration' {
             ) => void;
 
             /**
+             * wh40k-rpg Event Tracker: the party's standing with a faction changed through
+             * `EventTracker.setFactionStanding` (#796). `attitude` is `''` when it was cleared.
+             */
+            'wh40k-rpg.factionStandingChanged': (
+                faction: string,
+                attitude: string,
+                context: import('./src/module/managers/event-tracker.ts').EventTrackerChangeContext,
+            ) => void;
+
+            /**
              * wh40k-rpg attack cues (#594): this client played one cue step — its
              * event, preset, how it was shown here, and the sound played. Fires on
              * every client that plays the plan.

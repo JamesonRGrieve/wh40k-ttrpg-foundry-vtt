@@ -14,7 +14,6 @@ import {
     applyPortraitJournalDrop,
     clearActorJournalLink,
     hasExplicitJournalLink,
-    isJournalLinkUuid,
     type JournalLinkWritableActor,
     openActorJournal,
     isLookedUpJournalVisible,
@@ -26,7 +25,7 @@ import {
     resolveActorJournalLink,
     visibleActorJournalLink,
 } from './actor-journal-link.ts';
-import type { JournalRef, VaultJournalIdentity } from './event-graph.ts';
+import { isJournalLinkUuid, type JournalRef, type VaultJournalIdentity } from './event-graph.ts';
 import { EventTracker } from './event-tracker.ts';
 
 const ENTRY = 'JournalEntry.aaaaaaaaaaaaaaaa';

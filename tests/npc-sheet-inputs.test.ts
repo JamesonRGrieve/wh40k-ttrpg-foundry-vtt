@@ -11,12 +11,19 @@ import { describe, expect, it } from 'vitest';
 import { readRepoFile } from '../src/module/testing/repo-file.ts';
 
 const tab = readRepoFile('src/templates/actor/npc/tab-npc.hbs');
+const factionField = readRepoFile('src/templates/actor/partial/faction-link-field.hbs');
 const baseSheet = readRepoFile('src/module/applications/actor/base-actor-sheet.ts');
 const vitals = readRepoFile('src/templates/actor/panel/overview-vitals-panel.hbs');
 
 describe('NPC tab inputs hold their values', () => {
-    it.each(['subfaction', 'allegiance'])('the %s input shows the stored system.%s', (field) => {
-        expect(tab).toContain(`name="system.${field}" value="{{system.${field}}}"`);
+    // Since #796 each renders through the faction field partial, whose view carries the stored value
+    // (`factionFieldView` reads `system.<field>`, unit-tested in rules/faction-ref.test.ts).
+    it.each(['subfaction', 'allegiance'])('the %s field renders its own faction field view', (field) => {
+        expect(tab).toContain(`faction-link-field.hbs field=factionFields.${field} `);
+    });
+
+    it('the faction field input writes back to the path it shows', () => {
+        expect(factionField).toContain('name="{{field.name}}" value="{{field.value}}"');
     });
 
     it('no faction input reads the source reference as if it were the system data', () => {

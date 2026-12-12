@@ -1,0 +1,40 @@
+{{!-- One faction on the Relations tab (#796): the party's standing (the GM's, else the authored disposition
+     the resolved events put in force), what moves it next, an editable standing, and the actors that name it.
+     Context: faction = FactionCardView --}}
+<article class="tw-mb-2 tw-px-2.5 tw-py-2 tw-rounded tw-border tw-border-solid tw-border-[#5a4a2a] tw-bg-[rgba(0,0,0,0.1)]" data-wh40k-hook="evt-faction-card" data-faction-key="{{faction.factionKey}}">
+    <header class="tw-flex tw-items-center tw-justify-between tw-mb-1">
+        <span class="tw-text-sm tw-font-bold"><i class="fa-solid fa-flag tw-mr-1 tw-text-[#b89a5a]" aria-hidden="true"></i>{{> systems/wh40k-rpg/templates/dialogs/event-tracker/journal-link.hbs link=faction.name}}</span>
+        <span class="tw-text-xs tw-font-bold tw-uppercase tw-tracking-[0.5px] {{faction.toneClass}}" data-wh40k-hook="evt-faction-standing">{{#if faction.standing}}{{> systems/wh40k-rpg/templates/dialogs/event-tracker/vocabulary-label.hbs label=faction.standing}}{{else}}{{localize "WH40K.EventTracker.Faction.NoStanding"}}{{/if}}</span>
+    </header>
+    {{#if faction.note}}<div class="tw-mb-1 tw-text-xs tw-text-[#ccc]">{{faction.note}}</div>{{/if}}
+    {{#if faction.triggerName}}<div class="tw-text-[11px] tw-italic tw-text-[#888]">{{localize "WH40K.EventTracker.TriggeredBy" event=faction.triggerName}}</div>{{/if}}
+    {{#if faction.next}}<div class="tw-mt-0.5 tw-text-[11px] tw-text-[#68c]">{{#if faction.next.attitude.key}}{{localize "WH40K.EventTracker.NextShift" attitude=(localize faction.next.attitude.key) event=faction.next.triggerName}}{{else}}{{localize "WH40K.EventTracker.NextShift" attitude=faction.next.attitude.raw event=faction.next.triggerName}}{{/if}}</div>{{/if}}
+
+    <div class="tw-mt-1.5 tw-pt-1.5 tw-flex tw-items-center tw-gap-1.5 tw-border-0 tw-border-t tw-border-solid tw-border-[#333]">
+        <label class="tw-text-[11px] tw-uppercase tw-text-[#aaa]" for="{{faction.standingSelect.inputId}}">{{localize "WH40K.EventTracker.Faction.PartyStanding"}}</label>
+        <select id="{{faction.standingSelect.inputId}}"
+                class="tw-min-w-0 tw-flex-1 tw-px-1.5 tw-py-0.5 tw-text-xs tw-text-[#ccc] tw-rounded-sm tw-border tw-border-solid tw-bg-[rgba(0,0,0,0.2)] focus:tw-border-[#6af] focus:tw-outline-none {{#if faction.standingSelect.unknownValue}}tw-border-[#c66]{{else}}tw-border-[#444]{{/if}}"
+                {{#if faction.standingSelect.unknownValue}}data-unknown-attitude data-tooltip="{{localize "WH40K.EventTracker.AttitudeUnknown"}}"{{/if}}
+                data-wh40k-hook="evt-faction-standing-select" data-faction-key="{{faction.factionKey}}">
+            <option value="" {{#unless faction.standingSelect.value}}selected{{/unless}}>{{localize "WH40K.EventTracker.Faction.FromEvents"}}</option>
+            {{#if faction.standingSelect.unknownValue}}<option value="{{faction.standingSelect.unknownValue}}" selected>{{faction.standingSelect.unknownValue}}</option>{{/if}}
+            {{#each faction.standingSelect.groups}}
+            <optgroup label="{{localize labelKey}}">
+                {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{localize labelKey}}</option>{{/each}}
+            </optgroup>
+            {{/each}}
+        </select>
+    </div>
+
+    <div class="tw-mt-1.5 tw-pt-1.5 tw-border-0 tw-border-t tw-border-solid tw-border-[#333]" data-wh40k-hook="evt-faction-members">
+        <div class="tw-mb-0.5 tw-text-[11px] tw-uppercase tw-text-[#aaa]">{{localize "WH40K.EventTracker.Faction.Members"}}</div>
+        {{#each faction.members}}
+        <div class="tw-flex tw-flex-wrap tw-items-center tw-gap-1.5 tw-text-xs" data-faction-member="{{actor.label}}">
+            <span>{{> systems/wh40k-rpg/templates/dialogs/event-tracker/journal-link.hbs link=actor}}</span>
+            <span class="tw-text-[11px] tw-text-[#888]">{{#each fieldKeys}}{{#unless @first}}, {{/unless}}{{localize this}}{{/each}}</span>
+        </div>
+        {{else}}
+        <div class="tw-text-[11px] tw-italic tw-text-[#888]">{{localize "WH40K.EventTracker.Faction.NoMembers"}}</div>
+        {{/each}}
+    </div>
+</article>

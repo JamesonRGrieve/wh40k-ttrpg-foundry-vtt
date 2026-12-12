@@ -25,7 +25,7 @@
 import { SYSTEM_ID } from '../constants.ts';
 import { isVehicleActorType } from '../documents/actor-types.ts';
 import { t } from '../i18n/t.ts';
-import type { JournalLinkResolver, JournalRefKind } from './event-graph.ts';
+import { isJournalLinkUuid, type JournalLinkResolver, type JournalRefKind } from './event-graph.ts';
 import { EventTracker } from './event-tracker.ts';
 
 /** Actor flag key (under the system scope) holding the explicit journal link. */
@@ -34,23 +34,12 @@ export const ACTOR_JOURNAL_LINK_FLAG = 'journalLink';
 /** Drag-data document types a portrait accepts as a journal link. */
 const LINKABLE_DROP_TYPES = ['JournalEntry', 'JournalEntryPage'] as const;
 
-/**
- * A world or compendium JournalEntry UUID, optionally narrowed to one of its
- * pages: `[Compendium.<pkg>.<pack>.]JournalEntry.<id>[.JournalEntryPage.<id>]`.
- */
-const JOURNAL_UUID_PATTERN = /^(?:Compendium\.[^.\s]+\.[^.\s]+\.)?JournalEntry\.[A-Za-z0-9]{16}(?:\.JournalEntryPage\.[A-Za-z0-9]{16})?$/;
-
 const COMPENDIUM_UUID_PATTERN = /^Compendium\.([^.]+)\.([^.]+)\./;
 
 const PAGE_UUID_SEGMENT = '.JournalEntryPage.';
 
 /** The JSON payload Foundry's `TextEditor.getDragEventData` reads off a drop. */
 export type DropData = string | number | boolean | null | undefined | readonly DropData[] | { readonly [key: string]: DropData };
-
-/** True when `value` is a JournalEntry or JournalEntryPage UUID. */
-export function isJournalLinkUuid(value: string | null | undefined): value is string {
-    return typeof value === 'string' && JOURNAL_UUID_PATTERN.test(value);
-}
 
 /**
  * The journal UUID carried by drag data, or null when the drop is not a

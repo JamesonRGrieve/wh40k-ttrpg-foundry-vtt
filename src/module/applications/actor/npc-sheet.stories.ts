@@ -13,6 +13,7 @@ import { initializeStoryHandlebars } from '../../../../stories/template-support'
 import { clickAction, renderSheetParts } from '../../../../stories/test-helpers';
 import npcTabSrc from '../../../templates/actor/npc/tab-npc.hbs?raw';
 import equipmentTabSrc from '../../../templates/actor/player/tab-equipment.hbs?raw';
+import { type FactionFieldContext, factionFieldView } from '../../rules/faction-ref.ts';
 import { callerRequirementView } from '../dialogs/reinforcement-call-view.ts';
 import { NPC_EXTRA_LAYOUT } from './actor-schema-layouts.ts';
 import { encumbranceDisplay } from './encumbrance-display.ts';
@@ -234,6 +235,59 @@ export const ReinforcementPanelAbsentOffDh2: Story = {
         await expect(view.getByText('GM Tools')).toBeVisible();
         await expect(canvasElement.querySelector('[data-wh40k-hook="rc-panel"]')).toBeNull();
         await expect(canvasElement.querySelector('[data-action="callReinforcement"]')).toBeNull();
+    },
+};
+
+/** A cult's journal: the Subfaction holds its UUID, so the field links it (#796). */
+const CULT_JOURNAL = 'JournalEntry.raggedChoir00001';
+
+/** An NPC whose Subfaction links a journal and whose Allegiance is free text, for a user who may (or may not) edit it. */
+function factionLinkContext(systemId: 'dh2' | 'rt', editable: boolean): SheetContextLike {
+    const context: FactionFieldContext = {
+        lookup: { journalName: (uuid) => (uuid === CULT_JOURNAL ? 'The Ragged Choir' : null), journalByName: () => null },
+        brokenLabel: 'Missing journal',
+        editable,
+    };
+    return mockNpcSheetContext({
+        systemId,
+        contextOverrides: {
+            editable,
+            factionFields: {
+                subfaction: factionFieldView('subfaction', CULT_JOURNAL, context),
+                allegiance: factionFieldView('allegiance', 'Chaos', context),
+            },
+        },
+    });
+}
+
+/** #796: a linked Subfaction opens its journal and can be unlinked; the free-text Allegiance stays a text input. */
+export const FactionLinks: Story = {
+    name: 'Faction & Allegiance — a linked journal and free text (#796)',
+    args: factionLinkContext('dh2', true),
+    render: (args) => renderNPCSheet(args),
+    play: async ({ canvasElement }) => {
+        const subfaction = canvasElement.querySelector<HTMLElement>('[data-faction-field="subfaction"]');
+        const link = subfaction?.querySelector<HTMLElement>('[data-action="openFactionJournal"]');
+        await expect(link?.textContent.trim()).toBe('The Ragged Choir');
+        await expect(link?.dataset['uuid']).toBe(CULT_JOURNAL);
+        // Linked: no text input to overwrite the UUID with its own name.
+        await expect(subfaction?.querySelector('input')).toBeNull();
+        await expect(subfaction?.querySelector<HTMLElement>('[data-action="clearFactionLink"]')?.dataset['field']).toBe('subfaction');
+        const allegiance = canvasElement.querySelector<HTMLInputElement>('[data-faction-field="allegiance"] input[name="system.allegiance"]');
+        await expect(allegiance?.value).toBe('Chaos');
+        await expect(allegiance?.disabled).toBe(false);
+    },
+};
+
+/** #796: a player who cannot edit the NPC still opens the journal, but gets no unlink button and a locked text field. */
+export const FactionLinksReadOnlyRT: Story = {
+    name: 'Faction & Allegiance — read only, Rogue Trader (#796)',
+    args: factionLinkContext('rt', false),
+    render: (args) => renderNPCSheet(args),
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector('[data-faction-field="subfaction"] [data-action="openFactionJournal"]')).not.toBeNull();
+        await expect(canvasElement.querySelector('[data-action="clearFactionLink"]')).toBeNull();
+        await expect(canvasElement.querySelector<HTMLInputElement>('[data-faction-field="allegiance"] input')?.disabled).toBe(true);
     },
 };
 

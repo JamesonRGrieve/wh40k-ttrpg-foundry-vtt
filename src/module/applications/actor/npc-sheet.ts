@@ -9,8 +9,11 @@
 import type { GameSystemId, SidebarHeaderField } from '../../config/game-systems/types.ts';
 import type { WH40KNPC } from '../../documents/npc.ts';
 import { NPC_CHARACTERISTIC_KEYS } from '../../helpers/characteristic-labels.ts';
+import { openJournalLink } from '../../managers/actor-journal-link.ts';
+import { applyFactionJournalDrop, brokenFactionLabel, isFactionField, worldFactionLookup } from '../../managers/faction-links.ts';
 import { hasDaemonic } from '../../rules/daemonic-immunities.ts';
 import { getInteractionCap } from '../../rules/disposition.ts';
+import { type FactionFieldContext, factionFieldView } from '../../rules/faction-ref.ts';
 import { resolveSenses, senseBearersOf, tokenSensesUpdate } from '../../rules/token-senses.ts';
 import type { WH40KActorSystemData, WH40KArmourLocation } from '../../types/global.d.ts';
 import { tokenPresetFromActor } from '../../utils/token-footprint.ts';
@@ -322,6 +325,9 @@ export default class NPCSheet extends CharacterSheet {
             adjustInteractionCount: NPCSheet.#adjustInteractionCount,
             // Disposition test (DH2, #73)
             rollDisposition: NPCSheet.#rollDisposition,
+            // Faction journal links (#796)
+            openFactionJournal: NPCSheet.#openFactionJournal,
+            clearFactionLink: NPCSheet.#clearFactionLink,
         },
     };
 
@@ -434,6 +440,12 @@ export default class NPCSheet extends CharacterSheet {
         this._prepareHordeContext(context);
         this._prepareItems(context);
         this._prepareInteractionsContext(context);
+        // Subfaction and Allegiance on the NPC tab's Faction & Allegiance panel (#796); Faction is a header field.
+        const factionContext = this.#factionFieldContext();
+        context['factionFields'] = {
+            subfaction: factionFieldView('subfaction', this.npcActor.system.subfaction, factionContext),
+            allegiance: factionFieldView('allegiance', this.npcActor.system.allegiance, factionContext),
+        };
         context['npcDisposition'] = npcDispositionView(this.npcActor.dispositionState, (skill) => this.npcActor.system.skillLabel(skill));
 
         // Reinforcement Character call (DH2, #77): GM-only, for a DH2
@@ -560,8 +572,9 @@ export default class NPCSheet extends CharacterSheet {
             {
                 label: game.i18n.localize('WH40K.NPC.Faction'),
                 name: 'system.faction',
-                type: 'text' as const,
+                type: 'faction' as const,
                 value: npcActor.system.faction,
+                faction: factionFieldView('faction', npcActor.system.faction, this.#factionFieldContext()),
                 placeholder: game.i18n.localize('WH40K.NPC.Faction'),
             },
             // Source / book-reference lives on the NPC tab's Faction & Allegiance
@@ -1528,6 +1541,38 @@ export default class NPCSheet extends CharacterSheet {
     /** Open the GM's Reinforcement Character call dialog (#77). */
     static #callReinforcement(this: NPCSheet): void {
         ReinforcementCallDialog.open(this.npcActor, this._resolveGameSystemId());
+    }
+
+    /* -------------------------------------------- */
+    /*  Faction journal links (#796)                */
+    /* -------------------------------------------- */
+
+    /** What the faction fields need to render: the world's journal lookups and whether this user may edit. */
+    #factionFieldContext(): FactionFieldContext {
+        return { lookup: worldFactionLookup(), brokenLabel: brokenFactionLabel(), editable: this.isEditable };
+    }
+
+    /** Open a faction's journal, under the journal's own ownership. */
+    static async #openFactionJournal(this: NPCSheet, _event: Event, target: HTMLElement): Promise<void> {
+        const uuid = target.dataset['uuid'];
+        if (uuid !== undefined && uuid !== '') await openJournalLink(uuid);
+    }
+
+    /** Unlink a faction field, leaving it empty for free text or another journal. */
+    static async #clearFactionLink(this: NPCSheet, _event: Event, target: HTMLElement): Promise<void> {
+        const field = target.dataset['field'];
+        if (!this.isEditable || !isFactionField(field)) return;
+        await this.npcActor.update({ [`system.${field}`]: '' });
+    }
+
+    /** A journal dropped on a faction field links it; every other drop takes the sheet's normal path. */
+    override async _onDrop(event: DragEvent): Promise<void> {
+        const field = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-faction-field]')?.dataset['factionField'] : undefined;
+        if (isFactionField(field)) {
+            const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+            if (await applyFactionJournalDrop(this.npcActor, field, data)) return;
+        }
+        await super._onDrop(event);
     }
 
     static async #generateInventory(this: NPCSheet, event: Event): Promise<void> {

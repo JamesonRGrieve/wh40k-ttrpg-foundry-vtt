@@ -123,6 +123,9 @@ export type ResolvedState = Record<string, ResolvedEntry>;
 /** Per-PC attitudes per NPC: `{ [npcName]: { [pcName]: attitude } }`. */
 export type PcAttitudeMap = Record<string, Record<string, string>>;
 
+/** The party's standing per faction, set by the GM: `{ [factionKey]: attitude }` (#796). */
+export type FactionStandingMap = Record<string, string>;
+
 export interface DispositionEntry<L extends LinkForm = string> {
     /** `party`, empty, or a character (its name, or in an adventure pack its actor). */
     target?: L | typeof PARTY_TARGET;
@@ -180,12 +183,23 @@ export interface ComputedCharacterState {
 }
 
 /** What a tracker name refers to, for resolving it to its Foundry journal. */
-export type JournalRefKind = 'character' | 'vehicle' | 'location' | 'event-source' | 'quest' | 'item';
+export type JournalRefKind = 'character' | 'vehicle' | 'location' | 'event-source' | 'quest' | 'item' | 'faction';
 
 /** A named reference the dashboard wants to link to its journal. */
 export interface JournalRef {
     readonly kind: JournalRefKind;
     readonly name: string;
+}
+
+/**
+ * A world or compendium JournalEntry UUID, optionally narrowed to one of its
+ * pages: `[Compendium.<pkg>.<pack>.]JournalEntry.<id>[.JournalEntryPage.<id>]`.
+ */
+const JOURNAL_UUID_PATTERN = /^(?:Compendium\.[^.\s]+\.[^.\s]+\.)?JournalEntry\.[A-Za-z0-9]{16}(?:\.JournalEntryPage\.[A-Za-z0-9]{16})?$/;
+
+/** True when `value` is a JournalEntry or JournalEntryPage UUID. */
+export function isJournalLinkUuid(value: string | null | undefined): value is string {
+    return typeof value === 'string' && JOURNAL_UUID_PATTERN.test(value);
 }
 
 /** Maps a reference to a JournalEntry / JournalEntryPage UUID, or null when it has none. */
@@ -226,6 +240,8 @@ const VAULT_TYPES_FOR_KIND: Readonly<Record<JournalRefKind, readonly VaultEntity
     'item': ['item'],
     'quest': ['quest'],
     'event-source': ['journal', 'quest'],
+    // The vault authors no faction entity type: a faction's journal is found by name alone (#796).
+    'faction': [],
 };
 
 /** The disposition target that means "the whole party". */
@@ -494,6 +510,12 @@ export function withPcAttitude(map: Readonly<PcAttitudeMap>, npc: string, pc: st
     return { ...map, [npc]: next };
 }
 
+/** The standing map with one faction's standing set; a blank standing clears it (#796). */
+export function withFactionStanding(map: Readonly<FactionStandingMap>, faction: string, attitude: string): FactionStandingMap {
+    const value = attitude.trim();
+    return value === '' ? omitKey(map, faction) : { ...map, [faction]: value };
+}
+
 /** A plain JSON object (not null, not an array). */
 // eslint-disable-next-line no-restricted-syntax -- boundary: game.settings.get returns Foundry's untyped stored value; this guard is what narrows it
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -545,6 +567,12 @@ export function isPcAttitudeMap(value: unknown): value is PcAttitudeMap {
     return (
         isPlainObject(value) && Object.values(value).every((npc) => isPlainObject(npc) && Object.values(npc).every((attitude) => typeof attitude === 'string'))
     );
+}
+
+/** Narrow a stored `event-tracker-faction-standings` setting value (#796). */
+// eslint-disable-next-line no-restricted-syntax -- boundary: game.settings.get returns Foundry's untyped stored value; this guard is what narrows it
+export function isFactionStandingMap(value: unknown): value is FactionStandingMap {
+    return isPlainObject(value) && Object.values(value).every((attitude) => typeof attitude === 'string');
 }
 
 /** The kind of journal an event's source is: a quest file, or a day plan. */

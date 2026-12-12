@@ -1,0 +1,19 @@
+{{!-- A faction field (#796): Faction, Subfaction or Allegiance. A value that reaches a journal (a dropped
+     journal's UUID, or a name some journal carries) shows as a link that opens it, with an unlink button for
+     an owner; anything else is the plain text input. A journal dropped anywhere on the field links it.
+     Context: field = FactionFieldView, placeholder = string, inputClass = the host's input styling --}}
+<div class="tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-1" data-faction-field="{{field.field}}">
+    {{#if field.link}}
+    <a class="tw-min-w-0 tw-flex-1 tw-cursor-pointer tw-overflow-hidden tw-text-ellipsis tw-whitespace-nowrap tw-px-1.5 tw-py-0.5 tw-text-[var(--wh40k-text-dark,#333)] hover:tw-underline"
+       data-action="openFactionJournal" data-uuid="{{field.link.uuid}}" data-wh40k-hook="faction-link"
+       data-tooltip="{{localize "WH40K.Faction.Open"}}"><i class="fa-solid fa-book-open tw-mr-1" aria-hidden="true"></i>{{field.link.label}}</a>
+    {{#if field.editable}}
+    <button type="button" class="tw-shrink-0 tw-h-5 tw-w-5 tw-flex tw-items-center tw-justify-center tw-p-0 tw-border-0 tw-bg-transparent tw-text-[0.7rem] tw-text-[var(--wh40k-text-medium,#666)] hover:tw-text-[var(--wh40k-text-dark,#333)]"
+            data-action="clearFactionLink" data-field="{{field.field}}" data-wh40k-hook="faction-unlink"
+            data-tooltip="{{localize "WH40K.Faction.Unlink"}}" aria-label="{{localize "WH40K.Faction.Unlink"}}"><i class="fa-solid fa-link-slash" aria-hidden="true"></i></button>
+    {{/if}}
+    {{else}}
+    <input type="text" class="{{inputClass}} tw-min-w-0 tw-flex-1" name="{{field.name}}" value="{{field.value}}" placeholder="{{placeholder}}"
+           data-tooltip="{{localize "WH40K.Faction.DropHint"}}" {{#unless field.editable}}disabled{{/unless}} />
+    {{/if}}
+</div>

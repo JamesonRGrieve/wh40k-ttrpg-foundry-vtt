@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterState, EventGraph, JournalRef } from '../../managers/event-graph.ts';
+import { factionRosters } from '../../rules/faction-ref.ts';
 import {
     ALL_GRAPHS,
     asEventTrackerTab,
@@ -62,6 +63,9 @@ function input(overrides: Partial<EventTrackerViewInput> = {}): EventTrackerView
         activeSceneName: '',
         sceneNames: new Set<string>(),
         journalLink: (ref: JournalRef) => (ref.name === 'The Sump' || ref.name === 'Garrick Varo' ? `JournalEntry.${ref.kind}` : null),
+        factions: {},
+        factionRosters: [],
+        factionStandings: {},
         ...overrides,
     };
 }
@@ -250,6 +254,83 @@ describe('buildEventTrackerView — relations', () => {
 
     it('is empty without character data', () => {
         expect(buildEventTrackerView(input({ activeTab: 'relations', characters: null })).npcs).toEqual([]);
+    });
+});
+
+describe('buildEventTrackerView — factions (#796)', () => {
+    const MINISTORUM = 'JournalEntry.ministorum0000a1';
+    const lookup = {
+        journalName: (uuid: string): string | null => (uuid === MINISTORUM ? 'Adeptus Ministorum' : null),
+        journalByName: (name: string): string | null => (name === 'Adeptus Ministorum' ? MINISTORUM : null),
+    };
+    const rosters = factionRosters(
+        [
+            { name: 'Garrick Varo', uuid: 'Actor.varo', fields: { faction: MINISTORUM, allegiance: 'Adeptus Ministorum' } },
+            { name: 'Abel Harsk', uuid: 'Actor.harsk', fields: { faction: 'Dock Union' } },
+            { name: 'Sister Ilse', uuid: 'Actor.ilse', fields: { subfaction: MINISTORUM } },
+        ],
+        lookup,
+        'Missing journal',
+    );
+
+    it('lists each faction the actors name, with its journal and members', () => {
+        const view = buildEventTrackerView(input({ activeTab: 'relations', factionRosters: rosters }));
+        expect(view.factions).toMatchObject([
+            {
+                name: { label: 'Adeptus Ministorum', uuid: MINISTORUM },
+                factionKey: MINISTORUM,
+                standing: null,
+                members: [
+                    { actor: { label: 'Garrick Varo', uuid: 'Actor.varo' }, fieldKeys: ['WH40K.NPC.Faction', 'WH40K.NPC.Allegiance'] },
+                    { actor: { label: 'Sister Ilse', uuid: 'Actor.ilse' }, fieldKeys: ['WH40K.NPC.Subfaction'] },
+                ],
+            },
+            { name: { label: 'Dock Union', uuid: null }, factionKey: 'name:dock union', members: [{ actor: { label: 'Abel Harsk' } }] },
+        ]);
+    });
+
+    it('shows the authored standing the resolved events put in force, and the next shift', () => {
+        const factions: Record<string, CharacterState> = {
+            'Adeptus Ministorum': {
+                dispositions: [
+                    { target: 'party', attitude: 'wary', default: true },
+                    { target: 'party', attitude: 'cooperative', trigger: 'BRIEFING', note: 'Vouched for.' },
+                    { target: 'party', attitude: 'hostile', trigger: 'SUMP' },
+                ],
+            },
+        };
+        const card = buildEventTrackerView(input({ activeTab: 'relations', factionRosters: rosters, factions })).factions.at(0);
+        expect(card).toMatchObject({
+            factionKey: MINISTORUM,
+            standing: { key: 'WH40K.EventTracker.Attitude.Cooperative' },
+            standingIsManual: false,
+            note: 'Vouched for.',
+            triggerName: 'Briefing',
+            next: { attitude: { key: 'WH40K.EventTracker.Attitude.Hostile' }, triggerName: 'Visit the Sump' },
+        });
+        // The authored faction met the roster on its journal: one card, members kept.
+        expect(card?.members).toHaveLength(2);
+    });
+
+    it("lets the GM's standing override the authored one, and clearing it restore the authored one", () => {
+        const factions: Record<string, CharacterState> = { 'Dock Union': { dispositions: [{ target: 'party', attitude: 'neutral', default: true }] } };
+        const manual = buildEventTrackerView(
+            input({ activeTab: 'relations', factionRosters: rosters, factions, factionStandings: { 'name:dock union': 'enraged' } }),
+        ).factions.at(1);
+        expect(manual).toMatchObject({ standing: { key: 'WH40K.EventTracker.Attitude.Enraged' }, standingIsManual: true, standingSelect: { value: 'enraged' } });
+        const authored = buildEventTrackerView(input({ activeTab: 'relations', factionRosters: rosters, factions })).factions.at(1);
+        expect(authored).toMatchObject({ standing: { key: 'WH40K.EventTracker.Attitude.Neutral' }, standingIsManual: false, standingSelect: { value: '' } });
+    });
+
+    it('lists an authored faction no actor names yet, with no members', () => {
+        const factions: Record<string, CharacterState> = { 'Mechanicus Outpost': { dispositions: [{ target: 'party', attitude: 'reserved', default: true }] } };
+        expect(buildEventTrackerView(input({ activeTab: 'relations', factions })).factions).toMatchObject([
+            { name: { label: 'Mechanicus Outpost', uuid: null }, standing: { key: 'WH40K.EventTracker.Attitude.Reserved' }, members: [] },
+        ]);
+    });
+
+    it('builds no faction cards off the relations tab', () => {
+        expect(buildEventTrackerView(input({ activeTab: 'timeline', factionRosters: rosters })).factions).toEqual([]);
     });
 });
 

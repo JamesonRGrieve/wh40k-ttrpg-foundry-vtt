@@ -22,6 +22,7 @@
 import { SystemConfigRegistry } from '../../src/module/config/game-systems';
 import type { GameSystemId, SidebarHeaderField } from '../../src/module/config/game-systems/types';
 import type { WH40KBaseActor } from '../../src/module/documents/base-actor';
+import { type FactionFieldContext, factionFieldView } from '../../src/module/rules/faction-ref';
 import { randomId, withSystem, type SystemId } from './extended';
 import { localizeKey } from './lang-localize';
 import { mockActor, type MockActor } from './index';
@@ -318,6 +319,17 @@ export interface NpcSheetContextOptions {
     activeTab?: string;
 }
 
+/**
+ * A story's faction fields (#796): no journal answers, so every faction is free
+ * text. A story that wants a linked faction passes its own lookup to
+ * `factionFieldView`.
+ */
+const STORY_FACTION_CONTEXT: FactionFieldContext = {
+    lookup: { journalName: () => null, journalByName: () => null },
+    brokenLabel: 'Missing journal',
+    editable: true,
+};
+
 const NPC_DEFAULT_HEADER_FIELDS: SidebarHeaderField[] = [
     {
         label: 'Threat',
@@ -342,7 +354,14 @@ const NPC_DEFAULT_HEADER_FIELDS: SidebarHeaderField[] = [
         value: 'daemon',
         options: { none: 'None', swarm: 'Swarm', creature: 'Creature', daemon: 'Daemon', xenos: 'Xenos' },
     },
-    { label: 'Faction', name: 'system.faction', type: 'text', value: 'Imperium Nihilus Separatists', placeholder: 'Faction' },
+    {
+        label: 'Faction',
+        name: 'system.faction',
+        type: 'faction',
+        value: 'Imperium Nihilus Separatists',
+        faction: factionFieldView('faction', 'Imperium Nihilus Separatists', STORY_FACTION_CONTEXT),
+        placeholder: 'Faction',
+    },
 ];
 
 const NPC_DEFAULT_HORDE = {
@@ -411,6 +430,10 @@ export function mockNpcSheetContext(opts: NpcSheetContextOptions = {}): SheetCon
         horde: NPC_DEFAULT_HORDE,
         transactionProfile: { mode: 'barter' },
         tags: ['leader', 'chaos', 'ranged'],
+        factionFields: {
+            subfaction: factionFieldView('subfaction', 'The Ragged Choir', STORY_FACTION_CONTEXT),
+            allegiance: factionFieldView('allegiance', 'Chaos', STORY_FACTION_CONTEXT),
+        },
         ...(opts.contextOverrides ?? {}),
     };
     return context;
