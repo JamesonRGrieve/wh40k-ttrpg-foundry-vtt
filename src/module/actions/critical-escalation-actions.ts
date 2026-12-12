@@ -31,6 +31,7 @@ export async function postCriticalEscalation(button: HTMLButtonElement): Promise
         ui.notifications.warn(t('WH40K.BodyPlan.Escalation.NoRow'));
         return;
     }
-    const content = await foundry.applications.handlebars.renderTemplate(ESCALATION_TEMPLATE, card);
+    // The spread is an object literal type, which renderTemplate's index-signature data parameter accepts; the interface is not.
+    const content = await foundry.applications.handlebars.renderTemplate(ESCALATION_TEMPLATE, { ...card });
     await ChatMessage.create({ user: game.user.id, content, whisper: ChatMessage.getWhisperRecipients('GM') });
 }
