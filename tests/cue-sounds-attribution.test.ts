@@ -83,7 +83,11 @@ describe('shipped cue sounds', () => {
 
     // Packs no longer carry the defaults (the system plays them), but a hand-authored
     // list may still point into the shipped set; each such file must exist.
-    it.skipIf(!HAS_PRIVATE_CONTENT)('resolves every sound a pack document references to a shipped file', () => {
-        expect([...referencedSounds()].filter((file) => !shipped.includes(file))).toEqual([]);
-    }, PACK_SCAN_TIMEOUT_MS);
+    it.skipIf(!HAS_PRIVATE_CONTENT)(
+        'resolves every sound a pack document references to a shipped file',
+        () => {
+            expect([...referencedSounds()].filter((file) => !shipped.includes(file))).toEqual([]);
+        },
+        PACK_SCAN_TIMEOUT_MS,
+    );
 });
