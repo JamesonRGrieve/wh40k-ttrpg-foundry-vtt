@@ -105,13 +105,17 @@ type HitActor = AttackDataLike['rollData']['sourceActor'];
 type HitWeapon = NonNullable<AttackDataLike['rollData']['weapon']> & { name: string; items: object[] };
 
 /** The acting actor's read-surface for both the to-hit and the damage paths. */
-function actor(gameSystem: string, modifierSources: ModifierSourcesShape = {}, items: DynamicModifierItemLike[] = []): HitActor {
+/** The attacker as a roll reads it: the hit surface plus the fatigue time check every roll makes at commit (#772). */
+type RollActor = HitActor & { isTaskSlowedByFatigue: (characteristicKey: string) => boolean };
+
+function actor(gameSystem: string, modifierSources: ModifierSourcesShape = {}, items: DynamicModifierItemLike[] = []): RollActor {
     return {
         items,
         system: { gameSystem, modifierSources },
         getCharacteristicFuzzy: (key: string) => ({ bonus: key === 'Strength' ? 4 : 3, effectiveBonus: key === 'Strength' ? 4 : 3 }),
         hasTalent: () => false,
         hasTalentFuzzyWords: () => false,
+        isTaskSlowedByFatigue: () => false,
     };
 }
 

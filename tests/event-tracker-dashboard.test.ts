@@ -93,12 +93,14 @@ describe('Event Tracker dashboard templates', () => {
         expect(root.querySelector('[data-wh40k-hook="evt-stats"]')).not.toBeNull();
     });
 
-    it('renders the Relations tab with editable, labelled attitude inputs', () => {
+    it('renders the Relations tab with labelled attitude selects (#755)', () => {
         const root = render('relations');
         expect(root.querySelector('[data-wh40k-hook="evt-stats"]')).toBeNull();
-        expect(root.querySelector('[data-wh40k-hook="evt-npc-attitude"]')?.textContent.trim()).toBe('neutral');
-        const inputs = [...root.querySelectorAll<HTMLInputElement>('[data-wh40k-hook="evt-pc-attitude"]')];
-        expect(inputs.map((input) => [input.dataset['npc'], input.dataset['pc'], input.value, input.placeholder, input.getAttribute('aria-label')])).toEqual([
+        expect(root.querySelector('[data-wh40k-hook="evt-npc-attitude"]')?.textContent.trim()).toBe('Neutral');
+        const selects = [...root.querySelectorAll<HTMLSelectElement>('[data-wh40k-hook="evt-pc-attitude"]')];
+        expect(
+            selects.map((select) => [select.dataset['npc'], select.dataset['pc'], select.value, select.options.item(0)?.text, select.getAttribute('aria-label')]),
+        ).toEqual([
             ['Garrick Varo', 'Gus', '', 'Not Met', 'Gus'],
             ['Garrick Varo', 'Ibnad', 'trusting', 'Not Met', 'Ibnad'],
         ]);
