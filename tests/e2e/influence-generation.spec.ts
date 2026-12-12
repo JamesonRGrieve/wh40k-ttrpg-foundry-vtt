@@ -81,6 +81,8 @@ async function readInfluence(page: Page, actorId: string, homeWorld: string): Pr
             builder.selections.set('homeWorld', builder._itemToSelectionData(originNamed(wanted, 'homeWorld')));
             builder.selections.set('background', builder._itemToSelectionData(originNamed(background, 'background')));
             builder.currentStepIndex = builder.orderedSteps.findIndex((s) => s.key === 'background');
+            builder._charGenMode = 'roll';
+            const formula = builder._influenceFormula();
             // The button lives on the rendered builder; the action saves its scroll position.
             await builder.render({ force: true });
 
@@ -94,19 +96,20 @@ async function readInfluence(page: Page, actorId: string, homeWorld: string): Pr
                     super(rollFormula, ...rest);
                 }
             };
-            builder._charGenMode = 'roll';
-            const formula = builder._influenceFormula();
+            /** Click Roll Influence under one generation mode. */
+            const rollIn = async (mode: string): Promise<void> => {
+                builder._charGenMode = mode;
+                await rollInfluence.call(builder, new Event('click'), document.createElement('button'));
+            };
             let pointBuyValue: number;
             let pointBuyRolled: string[];
             let rolled: string[];
             let rolledValue: number;
             try {
-                builder._charGenMode = 'point-buy';
-                await rollInfluence.call(builder, new Event('click'), document.createElement('button'));
+                await rollIn('point-buy');
                 pointBuyRolled = made.splice(0);
                 pointBuyValue = builder._influenceRolled;
-                builder._charGenMode = 'roll';
-                await rollInfluence.call(builder, new Event('click'), document.createElement('button'));
+                await rollIn('roll');
                 rolled = made.splice(0);
                 rolledValue = builder._influenceRolled;
             } finally {
