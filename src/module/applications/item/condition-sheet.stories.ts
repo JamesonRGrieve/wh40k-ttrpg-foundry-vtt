@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { expect, within } from 'storybook/test';
 import templateSrc from '../../../../src/templates/item/item-condition-sheet.hbs?raw';
+import type { SystemId } from '../../../../stories/mocks/extended';
+import { inForm, mockSchemaSections, playSchemaFields } from '../../../../stories/mocks/schema-sections';
+import { initializeStoryHandlebars } from '../../../../stories/template-support';
 import { renderSheet } from '../../../../stories/test-helpers';
+import type { SchemaSheetLayout } from './schema-sheet-layout.ts';
+import { ITEM_COMMON_LAYOUT } from './schema-sheet-layouts.ts';
+
+initializeStoryHandlebars();
 
 interface ConditionSystem {
     nature: string;
@@ -85,5 +92,33 @@ export const RendersTabs: Story = {
         await expect(tabs.getByText('Description')).toBeTruthy();
         await expect(tabs.getByText('Effects')).toBeTruthy();
         await expect(strip.querySelector('[data-tab="description"]')).toBeTruthy();
+    },
+};
+
+/** The common-layout section that carries `survivesDeath`, cut down to that one field, as a condition's schema exposes it (#771). */
+const SURVIVES_DEATH_LAYOUT: SchemaSheetLayout = {
+    ...ITEM_COMMON_LAYOUT,
+    sections: ITEM_COMMON_LAYOUT.sections
+        .filter((section) => section.paths.includes('survivesDeath'))
+        .map((section) => ({ ...section, paths: ['survivesDeath'] })),
+};
+
+function renderWithSurvivesDeath(systemId?: SystemId): HTMLFormElement {
+    const ctx = {
+        item: { name: 'On Fire', img: 'icons/svg/fire.svg', system: baseSystem() },
+        system: baseSystem(),
+        inEditMode: true,
+        editable: true,
+        schemaSections: mockSchemaSections(SURVIVES_DEATH_LAYOUT),
+    };
+    return inForm(renderSheet(templateSrc, ctx), systemId);
+}
+
+/** Edit mode (#771): the condition's "Survives Death" field shows on the Details tab and submits under `system.survivesDeath` on every line. */
+export const SurvivesDeathField: StoryObj = {
+    render: () => renderWithSurvivesDeath(),
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).getByText('Survives Death')).toBeTruthy();
+        playSchemaFields(canvasElement, ['system.survivesDeath'], renderWithSurvivesDeath);
     },
 };
