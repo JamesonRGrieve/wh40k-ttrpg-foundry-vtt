@@ -27,7 +27,10 @@ function fakeActor(line: string, level: number, effects: FakeEffect[] = []): Fak
         system: { gameSystem: line, fatigue: { value: level } },
         effects,
         options: [],
+        // Like Foundry, refuse an update whose options name a parent, and write the parent
+        // into the options an embedded write is given.
         update: async (data, options) => {
+            if ('parentUuid' in options) return Promise.reject(new Error('Actor is not a valid embedded Document within the Actor Document'));
             actor.system.fatigue.value = data['system.fatigue.value'];
             actor.options.push(options);
             return Promise.resolve(actor);
@@ -38,12 +41,14 @@ function fakeActor(line: string, level: number, effects: FakeEffect[] = []): Fak
                     'changes' in entry && Array.isArray(entry.changes) ? entry.changes.filter((c): c is object => typeof c === 'object' && c !== null) : [];
                 actor.effects.push({ id: `new${String(next++)}`, statuses: new Set(['fatigued']), changes });
             }
-            actor.options.push(options);
+            actor.options.push({ ...options });
+            Object.assign(options, { parentUuid: 'Actor.fake' });
             return Promise.resolve(data);
         },
         deleteEmbeddedDocuments: async (_type, ids, options) => {
             actor.effects = actor.effects.filter((effect) => !ids.includes(effect.id));
-            actor.options.push(options);
+            actor.options.push({ ...options });
+            Object.assign(options, { parentUuid: 'Actor.fake' });
             return Promise.resolve([]);
         },
     };
@@ -86,6 +91,15 @@ describe('Fatigued icons and the fatigue track stay in step (#773)', () => {
         await syncFatigueTrack(actor);
         expect(actor.system.fatigue.value).toBe(2);
         expect(actor.options).toEqual([{ [FATIGUE_SYNC_OPTION]: true }]);
+    });
+
+    it('gives every write its own options, so an icon write never leaks its parent into the track update', async () => {
+        const actor = fakeActor('dh2', 3);
+        await syncFatigueIcons(actor);
+        actor.effects.pop();
+        await syncFatigueTrack(actor);
+        expect(actor.system.fatigue.value).toBe(2);
+        expect(actor.options).toEqual([{ [FATIGUE_SYNC_OPTION]: true }, { [FATIGUE_SYNC_OPTION]: true }]);
     });
 
     it('writes nothing when the icons and the track already agree', async () => {

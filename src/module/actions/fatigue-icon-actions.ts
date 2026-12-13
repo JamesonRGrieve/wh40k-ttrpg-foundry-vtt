@@ -1,7 +1,7 @@
 /**
  * @file Keeps an actor's Fatigued icons and its fatigue track in step (#773). The
  * plan is `rules/fatigue-icons.ts`; this applies it. Only the active GM writes, and
- * every write carries {@link FATIGUE_SYNC_OPTION} so the hooks that call these skip
+ * every write carries {@link FATIGUE_SYNC_OPTION}, in its own options object, so the hooks that call these skip
  * the sync's own changes.
  */
 
@@ -25,7 +25,16 @@ interface FatigueBearer {
     deleteEmbeddedDocuments: (type: 'ActiveEffect', ids: string[], options: Record<typeof FATIGUE_SYNC_OPTION, boolean>) => Promise<object[]>;
 }
 
-const SYNC = { [FATIGUE_SYNC_OPTION]: true };
+/**
+ * Fresh operation options for one sync write. Foundry writes into the options object a
+ * write is given (`parent`, `parentUuid`, `pack`, …), so one shared object carried the
+ * icon create's `parentUuid` (the actor's own) into the next `actor.update`, which
+ * Foundry then refused as an Actor embedded in an Actor: removing an icon by hand never
+ * moved the number (#773).
+ */
+function syncOptions(): Record<typeof FATIGUE_SYNC_OPTION, boolean> {
+    return { [FATIGUE_SYNC_OPTION]: true };
+}
 
 /** The actor's fatigue level, or null when it has no fatigue track. */
 export function fatigueTrackLevel(actor: object): number | null {
@@ -51,12 +60,12 @@ export async function syncFatigueIcons(actor: FatigueBearer): Promise<void> {
     const level = fatigueTrackLevel(actor);
     if (level === null) return;
     const plan = fatigueIconPlan(level, fatigueIcons(actor));
-    if (plan.remove.length > 0) await actor.deleteEmbeddedDocuments('ActiveEffect', plan.remove, SYNC);
+    if (plan.remove.length > 0) await actor.deleteEmbeddedDocuments('ActiveEffect', plan.remove, syncOptions());
     if (plan.add === 0) return;
     const full = conditionEffectData(FATIGUED_STATUS_ID, bearerLine(actor));
     if (full === null) return;
     const icons = Array.from({ length: plan.add }, (_, index) => (index === 0 && plan.addFull ? full : { ...full, changes: [] }));
-    await actor.createEmbeddedDocuments('ActiveEffect', icons, SYNC);
+    await actor.createEmbeddedDocuments('ActiveEffect', icons, syncOptions());
 }
 
 /** Set the track to the number of Fatigued icons, after one was added or removed by hand. */
@@ -64,7 +73,7 @@ export async function syncFatigueTrack(actor: FatigueBearer): Promise<void> {
     const level = fatigueTrackLevel(actor);
     if (level === null) return;
     const count = fatigueIcons(actor).length;
-    if (count !== level) await actor.update({ 'system.fatigue.value': count }, SYNC);
+    if (count !== level) await actor.update({ 'system.fatigue.value': count }, syncOptions());
 }
 
 /** Whether this client writes for the world: the active GM, exactly once. */
