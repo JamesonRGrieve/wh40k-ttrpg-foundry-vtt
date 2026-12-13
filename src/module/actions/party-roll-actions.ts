@@ -37,7 +37,7 @@ async function rowActor(actorUuid: string): Promise<WH40KBaseActorDocument | nul
  * Roll a character's row: through their own roll dialog, the GM's difficulty preset,
  * the result filling the row. Only the character's owners and the GM may, and only once.
  */
-export async function rollPartyRow(state: PartyRollState, actorUuid: string): Promise<void> {
+async function rollPartyRow(state: PartyRollState, actorUuid: string): Promise<void> {
     const row = partyRollRow(state, actorUuid);
     if (row === null) return;
     if (row.rolled) {
@@ -54,14 +54,15 @@ export async function rollPartyRow(state: PartyRollState, actorUuid: string): Pr
         return;
     }
     const instance = new PartyRollRowActionData(state.id, actorUuid, state.difficulty);
-    const label = t('WH40K.PartyRoll.RowTitle', { test: partyRollTestLabel(state.test) });
-    if (state.test.kind === 'characteristic') {
-        actor.rollCharacteristicTest(state.test.key, { label, instance, sourcedModifiers: { bucket: 'party-roll', components: [] } });
+    const partyTest = state.test;
+    const label = t('WH40K.PartyRoll.RowTitle', { test: partyRollTestLabel(partyTest) });
+    if (partyTest.kind === 'characteristic') {
+        actor.rollCharacteristicTest(partyTest.key, { label, instance, sourcedModifiers: { bucket: 'party-roll', components: [] } });
         return;
     }
     if (!canRollSkill(actor)) return;
-    const specialisation = state.test.specialisation;
-    await actor.rollSkill(state.test.key, undefined, { instance, label, ...(specialisation === '' ? {} : { specialisation }) });
+    const specialisation = partyTest.specialisation;
+    await actor.rollSkill(partyTest.key, undefined, { instance, label, ...(specialisation === '' ? {} : { specialisation }) });
 }
 
 /** Whether this user may roll the row: the GM always, a player for a character they own. */
@@ -80,15 +81,17 @@ async function mayRollRow(actorUuid: string): Promise<boolean> {
 export async function wirePartyRollCard(html: HTMLElement, message: ChatMessage): Promise<void> {
     const state = readPartyRoll(message.getFlag(SYSTEM_ID, PARTY_ROLL_FLAG));
     if (state === null) return;
-    for (const button of html.querySelectorAll<HTMLButtonElement>('.roll-control__party-roll')) {
+    const buttons = [...html.querySelectorAll<HTMLButtonElement>('.roll-control__party-roll')];
+    const allowed = await Promise.all(buttons.map(async (button) => mayRollRow(button.dataset['actorUuid'] ?? '')));
+    buttons.forEach((button, index) => {
         const actorUuid = button.dataset['actorUuid'] ?? '';
-        if (!(await mayRollRow(actorUuid))) {
+        if (allowed[index] !== true) {
             button.remove();
-            continue;
+            return;
         }
         onClickOnce(button, async (event: Event) => {
             event.preventDefault();
             await rollPartyRow(state, actorUuid);
         });
-    }
+    });
 }

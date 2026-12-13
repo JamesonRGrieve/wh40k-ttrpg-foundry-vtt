@@ -17,7 +17,7 @@ export interface PartyRollTest extends OpposingTest {
 }
 
 /** One modifier on a row's target, with where it came from (the hover rows on the card). */
-export interface PartyRollComponent {
+interface PartyRollComponent {
     readonly label: string;
     readonly value: number;
     readonly source: string;
@@ -36,7 +36,7 @@ export interface PartyRollResult {
 }
 
 /** One character's row. `result` is null until they roll; `rolled` alone is what a hidden roll shows the players. */
-export interface PartyRollRow {
+interface PartyRollRow {
     readonly actorUuid: string;
     readonly name: string;
     readonly rolled: boolean;
@@ -141,7 +141,7 @@ export function partyRollSummary(state: PartyRollState): PartyRollSummary {
     let best: { name: string; dos: number; roll: number } | null = null;
     for (const row of state.rows) {
         const result = row.result;
-        if (result === null || !result.success) continue;
+        if (result?.success !== true) continue;
         passed += 1;
         if (best === null || result.dos > best.dos || (result.dos === best.dos && result.roll < best.roll)) {
             best = { name: row.name, dos: result.dos, roll: result.roll };

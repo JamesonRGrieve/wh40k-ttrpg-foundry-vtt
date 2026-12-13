@@ -30,10 +30,13 @@ const PASS: PartyRollResult = {
 };
 
 /** A chat message holding one copy of a party roll, recording the updates it receives. */
+/** What a copy of the card carries in its flags: the roll, and the GM copy's marker. */
+type FakeFlagValue = PartyRollState | boolean;
+
 interface FakeMessage {
-    flags: Record<string, unknown>;
-    getFlag: (scope: string, key: string) => unknown;
-    update: (data: { content: string; flags: Record<string, Record<string, unknown>> }) => Promise<void>;
+    flags: Record<string, FakeFlagValue>;
+    getFlag: (scope: string, key: string) => FakeFlagValue | undefined;
+    update: (data: { content: string; flags: Record<string, Record<string, FakeFlagValue>> }) => Promise<void>;
     contents: string[];
 }
 
@@ -41,7 +44,7 @@ function fakeMessage(state: PartyRollState, ledger: boolean): FakeMessage {
     const message: FakeMessage = {
         flags: { [PARTY_ROLL_FLAG]: state, ...(ledger ? { [PARTY_ROLL_LEDGER_FLAG]: true } : {}) },
         getFlag: (_scope, key) => message.flags[key],
-        update: (data) => {
+        update: async (data) => {
             message.flags = data.flags['wh40k-rpg'] ?? {};
             message.contents.push(data.content);
             return Promise.resolve();
@@ -55,7 +58,12 @@ function stubGame(isGM: boolean, messages: FakeMessage[], activeGM: object | nul
     vi.stubGlobal('game', { i18n: buildLangStub(), user: { isGM }, users: { activeGM }, messages });
     vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
     vi.stubGlobal('foundry', {
-        applications: { handlebars: { renderTemplate: (_path: string, context: { showResults: boolean }) => Promise.resolve(`showResults=${String(context.showResults)}`) } },
+        applications: {
+            handlebars: {
+                renderTemplate: async (_path: string, context: { showResults: boolean }): Promise<string> =>
+                    Promise.resolve(`showResults=${String(context.showResults)}`),
+            },
+        },
     });
 }
 

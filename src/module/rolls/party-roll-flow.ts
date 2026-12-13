@@ -123,7 +123,7 @@ function partyRollFlags(state: PartyRollState, ledger: boolean): Record<string, 
 /** The ids of the GM users, who receive a hidden roll's copy. */
 function gmUserIds(): string[] {
     const ids: string[] = [];
-    for (const user of game.users) if (user.isGM && user.id !== null) ids.push(user.id);
+    for (const user of game.users) if (user.isGM) ids.push(user.id);
     return ids;
 }
 
@@ -140,7 +140,7 @@ export async function postPartyRoll(
     const state = createPartyRoll(foundry.utils.randomID(), test, difficulty, hidden, participants);
     const speaker = ChatMessage.getSpeaker({ alias: game.user.name });
     const post = async (ledger: boolean): Promise<void> => {
-        const content = await foundry.applications.handlebars.renderTemplate(PARTY_ROLL_TEMPLATE, partyRollCardContext(state, ledger));
+        const content = await foundry.applications.handlebars.renderTemplate(PARTY_ROLL_TEMPLATE, { ...partyRollCardContext(state, ledger) });
         await ChatMessage.create({
             content,
             speaker,
@@ -184,6 +184,7 @@ let writes: Promise<void> = Promise.resolve();
  */
 export async function applyPartyRollResult(id: string, actorUuid: string, result: PartyRollResult): Promise<void> {
     const write = writes.then(async () => writePartyRollResult(id, actorUuid, result));
+    // eslint-disable-next-line no-restricted-syntax -- boundary: Promise.prototype.catch hands over an untyped rejection reason
     writes = write.catch((err: unknown) => {
         console.error('WH40K | party roll write failed', err);
     });
@@ -195,11 +196,13 @@ async function writePartyRollResult(id: string, actorUuid: string, result: Party
     if (current === null) return;
     const next = recordPartyRollResult(current, actorUuid, result);
     if (next === current) return;
-    for (const message of partyRollMessages(id)) {
-        const ledger = message.getFlag(SYSTEM_ID, PARTY_ROLL_LEDGER_FLAG) === true;
-        const content = await foundry.applications.handlebars.renderTemplate(PARTY_ROLL_TEMPLATE, partyRollCardContext(next, ledger));
-        await message.update({ content, flags: { [SYSTEM_ID]: partyRollFlags(next, ledger) } });
-    }
+    await Promise.all(
+        partyRollMessages(id).map(async (message) => {
+            const ledger = message.getFlag(SYSTEM_ID, PARTY_ROLL_LEDGER_FLAG) === true;
+            const content = await foundry.applications.handlebars.renderTemplate(PARTY_ROLL_TEMPLATE, { ...partyRollCardContext(next, ledger) });
+            await message.update({ content, flags: { [SYSTEM_ID]: partyRollFlags(next, ledger) } });
+        }),
+    );
 }
 
 /** A player's result on its way to the GM. */

@@ -6,8 +6,8 @@
  */
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { expect, userEvent, within } from 'storybook/test';
-import templateSrc from '../../../templates/prompt/party-roll-dialog.hbs?raw';
 import { renderSheet } from '../../../../stories/test-helpers';
+import templateSrc from '../../../templates/prompt/party-roll-dialog.hbs?raw';
 import { defaultPartyRollParticipants, type PartyRollCandidate } from '../../rules/party-roll.ts';
 import { readPartyRollRequest } from './party-roll-request.ts';
 
@@ -33,7 +33,7 @@ const TEST_OPTIONS = {
     characteristics: [option('characteristic:perception', 'Perception'), option('characteristic:willpower', 'Willpower')],
 };
 
-function context(candidates: PartyRollCandidate[]): Record<string, unknown> {
+function context(candidates: PartyRollCandidate[]): object {
     const chosen = new Set(defaultPartyRollParticipants(candidates));
     return {
         testOptions: TEST_OPTIONS,
@@ -57,8 +57,7 @@ function field(root: HTMLElement, name: string): HTMLElement {
     return element;
 }
 
-const checked = (root: HTMLElement): string[] =>
-    Array.from(root.querySelectorAll<HTMLInputElement>('[name="participants"]:checked'), (input) => input.value);
+const checked = (root: HTMLElement): string[] => Array.from(root.querySelectorAll<HTMLInputElement>('[name="participants"]:checked'), (input) => input.value);
 
 /** No tokens selected: the player characters on the scene are ticked; the GM calls a hidden Common Lore (Imperium) test. */
 export const PlayerCharactersOnScene: Story = {

@@ -14,11 +14,7 @@ import {
 
 const AWARENESS = { kind: 'skill', key: 'awareness', specialisation: '' } as const;
 const IBNAD = { actorUuid: 'Actor.ibnad', name: 'Ibnad' };
-const PARTY = [
-    IBNAD,
-    { actorUuid: 'Actor.gus', name: 'Gus' },
-    { actorUuid: 'Actor.magnus', name: 'Magnus' },
-];
+const PARTY = [IBNAD, { actorUuid: 'Actor.gus', name: 'Gus' }, { actorUuid: 'Actor.magnus', name: 'Magnus' }];
 
 function result(success: boolean, dos: number, roll: number): PartyRollResult {
     return {

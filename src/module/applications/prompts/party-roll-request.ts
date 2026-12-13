@@ -7,7 +7,7 @@ import { decodeOpposingTest } from '../../rules/opposed-test.ts';
 import type { PartyRollTest } from '../../rules/party-roll.ts';
 
 /** The request as the form states it. */
-export interface PartyRollRequest {
+interface PartyRollRequest {
     test: PartyRollTest;
     difficulty: string;
     hidden: boolean;

@@ -7,7 +7,7 @@
 <div class="tw-p-4 tw-flex tw-flex-col tw-gap-3 tw-font-ui tw-text-[color:var(--wh40k-text-bright)]" data-wh40k-hook="party-roll-request">
     <label class="tw-flex tw-flex-col tw-gap-1">
         <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-[0.08em]">{{localize "WH40K.PartyRoll.Test"}}</span>
-        <select name="test" class="tw-px-2 tw-py-1 tw-rounded-sm tw-text-sm">
+        {{#> systems/wh40k-rpg/templates/prompt/partial/prompt-select.hbs name="test"}}
             <optgroup label="{{localize 'WH40K.PartyRoll.Skills'}}">
                 {{#each testOptions.skills}}<option value="{{this.value}}" {{#if this.isSelected}}selected{{/if}}>{{this.label}}</option>{{/each}}
             </optgroup>
@@ -17,7 +17,7 @@
             <optgroup label="{{localize 'WH40K.PartyRoll.Characteristics'}}">
                 {{#each testOptions.characteristics}}<option value="{{this.value}}" {{#if this.isSelected}}selected{{/if}}>{{this.label}}</option>{{/each}}
             </optgroup>
-        </select>
+        {{/systems/wh40k-rpg/templates/prompt/partial/prompt-select.hbs}}
     </label>
 
     <label class="tw-flex tw-flex-col tw-gap-1">
@@ -27,9 +27,9 @@
 
     <label class="tw-flex tw-flex-col tw-gap-1">
         <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-[0.08em]">{{localize "WH40K.PartyRoll.Difficulty"}}</span>
-        <select name="difficulty" class="tw-px-2 tw-py-1 tw-rounded-sm tw-text-sm">
+        {{#> systems/wh40k-rpg/templates/prompt/partial/prompt-select.hbs name="difficulty"}}
             {{#each difficulties}}<option value="{{this.key}}" {{#if this.isSelected}}selected{{/if}}>{{this.label}}</option>{{/each}}
-        </select>
+        {{/systems/wh40k-rpg/templates/prompt/partial/prompt-select.hbs}}
     </label>
 
     <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm">

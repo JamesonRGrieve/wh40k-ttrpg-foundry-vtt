@@ -51,7 +51,7 @@ function rolledParty(hidden: boolean): PartyRollState {
 }
 
 /** The card's context, as `partyRollCardContext` builds it. */
-function cardContext(state: PartyRollState, ledger: boolean): Record<string, unknown> {
+function cardContext(state: PartyRollState, ledger: boolean): object {
     const view = ledger ? state : partyRollPublicView(state);
     return {
         party: view,
@@ -83,7 +83,7 @@ export const InProgress: Story = {
         const view = within(canvasElement);
         await expect(view.getByText('Party roll: Awareness')).toBeTruthy();
         await expect(rowState(canvasElement)).toEqual(['passed', 'passed', 'failed', 'waiting']);
-        const summary = canvasElement.querySelector('[data-party-roll-summary]')?.textContent?.replace(/\s+/g, ' ').trim();
+        const summary = canvasElement.querySelector('[data-party-roll-summary]')?.textContent.replace(/\s+/g, ' ').trim();
         await expect(summary).toBe('2/3 passed (4 called); best: Ibnad, 3 DoS');
         await expect(view.getByText('Passed, 3 DoS')).toBeTruthy();
         await expect(view.getByText('Failed, 2 DoF')).toBeTruthy();
@@ -113,7 +113,7 @@ export const HiddenPublicCard: Story = {
         await expect(view.getAllByText('Rolled').length).toBe(3);
         await expect(view.queryByText(/DoS|DoF/)).toBeNull();
         await expect(view.getByText('Results hidden from the players')).toBeTruthy();
-        const summary = canvasElement.querySelector('[data-party-roll-summary]')?.textContent?.trim();
+        const summary = canvasElement.querySelector('[data-party-roll-summary]')?.textContent.trim();
         await expect(summary).toBe('3/4 rolled');
         await expect(canvasElement.querySelector('[data-wh40k-tooltip]')).toBeNull();
     },
@@ -133,10 +133,13 @@ export const HiddenGMCopy: Story = {
 /** Freshly posted: every row waits with its Roll button. */
 export const JustPosted: Story = {
     render: () =>
-        renderSheet(cardSrc, cardContext(createPartyRoll('story', { kind: 'skill', key: 'awareness', specialisation: '' }, 'challenging', false, PARTY), false)),
+        renderSheet(
+            cardSrc,
+            cardContext(createPartyRoll('story', { kind: 'skill', key: 'awareness', specialisation: '' }, 'challenging', false, PARTY), false),
+        ),
     play: async ({ canvasElement }) => {
         await expect(rowState(canvasElement)).toEqual(['waiting', 'waiting', 'waiting', 'waiting']);
         await expect(canvasElement.querySelectorAll('.roll-control__party-roll').length).toBe(4);
-        await expect(canvasElement.querySelector('[data-party-roll-summary]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('0/4 rolled');
+        await expect(canvasElement.querySelector('[data-party-roll-summary]')?.textContent.replace(/\s+/g, ' ').trim()).toBe('0/4 rolled');
     },
 };

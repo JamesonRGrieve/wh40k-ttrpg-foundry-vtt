@@ -78,7 +78,7 @@ async function rowStates(client: Page, messageId: string): Promise<Record<string
         const doc = new DOMParser().parseFromString(g.game.messages.get(id)?.content ?? '', 'text/html');
         const states: Record<string, string> = {};
         for (const row of doc.querySelectorAll<HTMLElement>('[data-party-roll-row]')) {
-            states[row.querySelector('.tw-font-bold')?.textContent?.trim() ?? ''] = row.dataset['partyRollState'] ?? '';
+            states[row.querySelector('.tw-font-bold')?.textContent.trim() ?? ''] = row.dataset['partyRollState'] ?? '';
         }
         return states;
     }, messageId);
@@ -90,7 +90,7 @@ async function summaryLine(client: Page, messageId: string): Promise<string> {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
         const g = globalThis as unknown as { game: { messages: { get: (i: string) => { content: string } | undefined } } };
         const doc = new DOMParser().parseFromString(g.game.messages.get(id)?.content ?? '', 'text/html');
-        return doc.querySelector('[data-party-roll-summary]')?.textContent?.replace(/\s+/gu, ' ').trim() ?? '';
+        return doc.querySelector('[data-party-roll-summary]')?.textContent.replace(/\s+/gu, ' ').trim() ?? '';
     }, messageId);
 }
 
@@ -154,7 +154,13 @@ test.describe.serial('GM party roll across clients (Tier B, DH2)', () => {
             await controlTokens(page, [ilse.id, dorn.id, sentry.id]);
             const dialog = await openRequest(page);
             const ticked = await page.locator(`${DIALOG} input[name="participants"]:checked`).evaluateAll((inputs) =>
-                inputs.map((input) => input.closest('label')?.textContent?.replace(/\(selected\)/u, '').trim() ?? ''),
+                inputs.map(
+                    (input) =>
+                        input
+                            .closest('label')
+                            ?.textContent.replace(/\(selected\)/u, '')
+                            .trim() ?? '',
+                ),
             );
             expect(ticked.sort(), 'the selected tokens are ticked').toEqual(['Dorn Hask', 'Hab Sentry', 'Ilse Varn']);
             await expect(page.locator(`${DIALOG} select[name="test"]`)).toHaveValue('skill:awareness');
@@ -191,7 +197,9 @@ test.describe.serial('GM party roll across clients (Tier B, DH2)', () => {
             await expect.poll(async () => (await rowStates(page, card.id))['Hab Sentry'], { message: "the Sentry's row fills" }).toBe('passed');
             recordCoverage('party-roll.flow', 'gm-rolls-npc-row');
 
-            await expect.poll(async () => summaryLine(one, card.id), { message: "the summary reaches player one's client" }).toMatch(/^2\/3 passed \(3 called\); best: /u);
+            await expect
+                .poll(async () => summaryLine(one, card.id), { message: "the summary reaches player one's client" })
+                .toMatch(/^2\/3 passed \(3 called\); best: /u);
             expect(await rowStates(one, card.id)).toEqual({ 'Ilse Varn': 'passed', 'Dorn Hask': 'failed', 'Hab Sentry': 'passed' });
             expect(await messageIds(page), 'the rolls filled the card; no card of their own').toEqual([...gmBefore, card.id]);
             expect(await snapCard(one, 'party-roll-filled', card.id)).not.toBeNull();
@@ -218,7 +226,9 @@ test.describe.serial('GM party roll across clients (Tier B, DH2)', () => {
             await enterRoll(one, hardDialog, 4);
             await submitRoll(one, hardDialog);
 
-            await expect.poll(async () => (await rowStates(one, hiddenCard.id))['Ilse Varn'], { message: "player one's card shows the row rolled" }).toBe('rolled');
+            await expect
+                .poll(async () => (await rowStates(one, hiddenCard.id))['Ilse Varn'], { message: "player one's card shows the row rolled" })
+                .toBe('rolled');
             const publicHtml = await one.evaluate((id) => {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
                 const g = globalThis as unknown as { game: { messages: { get: (i: string) => { content: string } | undefined } } };

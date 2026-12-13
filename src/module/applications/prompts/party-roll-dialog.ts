@@ -18,7 +18,7 @@ import { readPartyRollRequest } from './party-roll-request.ts';
 const DEFAULT_TEST: PartyRollTest = { kind: 'skill', key: 'awareness', specialisation: '' };
 
 // eslint-disable-next-line no-restricted-syntax -- boundary: Handlebars context is an open bag; Record<string, unknown> matches the mixin's return type
-export interface PartyRollDialogContext extends Record<string, unknown> {
+interface PartyRollDialogContext extends Record<string, unknown> {
     testOptions: ReturnType<typeof opposingTestOptions>;
     specialisation: string;
     difficulties: Array<{ key: string; label: string; isSelected: boolean }>;
@@ -31,21 +31,33 @@ function partyRollCandidates(): PartyRollCandidate[] {
     const candidates = new Map<string, PartyRollCandidate>();
     const scene = canvas.scene;
     const linkedOnScene = new Set<string>();
-    if (scene !== null) for (const token of scene.tokens) if (token.actorLink && token.actor !== null) linkedOnScene.add(token.actor.uuid);
+    if (scene !== null) {
+        for (const token of scene.tokens) {
+            const uuid = token.actorLink ? token.actor?.uuid : null;
+            if (typeof uuid === 'string') linkedOnScene.add(uuid);
+        }
+    }
     for (const token of canvas.tokens?.controlled ?? []) {
         const actor = token.actor;
-        if (actor === null) continue;
-        candidates.set(actor.uuid, {
-            actorUuid: actor.uuid,
+        const uuid = actor?.uuid;
+        if (actor === null || typeof uuid !== 'string') continue;
+        candidates.set(uuid, {
+            actorUuid: uuid,
             name: token.name,
             controlled: true,
             playerCharacter: actor.hasPlayerOwner,
-            onScene: linkedOnScene.has(actor.uuid),
+            onScene: linkedOnScene.has(uuid),
         });
     }
     for (const actor of game.actors) {
         if (!actor.hasPlayerOwner || candidates.has(actor.uuid)) continue;
-        candidates.set(actor.uuid, { actorUuid: actor.uuid, name: actor.name, controlled: false, playerCharacter: true, onScene: linkedOnScene.has(actor.uuid) });
+        candidates.set(actor.uuid, {
+            actorUuid: actor.uuid,
+            name: actor.name,
+            controlled: false,
+            playerCharacter: true,
+            onScene: linkedOnScene.has(actor.uuid),
+        });
     }
     return [...candidates.values()];
 }
@@ -117,7 +129,7 @@ export function openPartyRollDialog(): void {
  */
 export function addPartyRollTrackerButton(root: HTMLElement): void {
     const controls = root.querySelector('nav.encounters');
-    if (controls === null || controls.querySelector('[data-wh40k-party-roll]') !== null) return;
+    if (controls?.querySelector('[data-wh40k-party-roll]') !== null) return;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'inline-control icon fa-solid fa-people-group';

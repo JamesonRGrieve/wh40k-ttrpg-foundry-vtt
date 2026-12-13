@@ -32,9 +32,9 @@ import { openDisorderRollDialog } from './applications/prompts/disorder-roll-dia
 import { openFearTestDialog } from './applications/prompts/fear-test-dialog.ts';
 import { openHomeworldInfoDialog } from './applications/prompts/homeworld-info-dialog.ts';
 import { openMedicaeMechadendriteDialog } from './applications/prompts/medicae-mechadendrite-dialog.ts';
-import { addPartyRollTrackerButton } from './applications/prompts/party-roll-dialog.ts';
 import { openMutantBackgroundDialog } from './applications/prompts/mutant-background-dialog.ts';
 import { openMutationRollDialog } from './applications/prompts/mutation-roll-dialog.ts';
+import { addPartyRollTrackerButton } from './applications/prompts/party-roll-dialog.ts';
 import { openQuickTemplateDialog } from './applications/prompts/quick-template-dialog.ts';
 import { openServicesDialog } from './applications/prompts/services-dialog.ts';
 import { openSisterOfBattleDialog } from './applications/prompts/sister-of-battle-dialog.ts';
