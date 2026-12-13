@@ -47,6 +47,7 @@ describe('action-budget pool (#264)', () => {
             fullAvailable: true,
             halfRemaining: 2,
             reactionRemaining: 1,
+            evasionRemaining: 1,
             freeSpent: 0,
             usedPoints: 0,
             actionLimit: 'none',
@@ -56,6 +57,7 @@ describe('action-budget pool (#264)', () => {
             fullAvailable: false,
             halfRemaining: 1,
             reactionRemaining: 0,
+            evasionRemaining: 0,
             freeSpent: 0,
             usedPoints: 1,
             actionLimit: 'none',
@@ -65,7 +67,9 @@ describe('action-budget pool (#264)', () => {
     it('coerces garbage flag values to a clean budget', () => {
         expect(coerceActionsSpent(undefined)).toEqual(EMPTY_ACTIONS_SPENT);
         expect(coerceActionsSpent('nope')).toEqual(EMPTY_ACTIONS_SPENT);
-        expect(coerceActionsSpent({ full: '1', half: -2, free: 1.9, reaction: 1 })).toEqual({ full: 1, half: 0, free: 1, reaction: 1 });
+        expect(coerceActionsSpent({ full: '1', half: -2, free: 1.9, reaction: 1 })).toEqual({ full: 1, half: 0, free: 1, reaction: 1, evasion: 0 });
+        // An Evasion count can never exceed the Reactions spent (#776).
+        expect(coerceActionsSpent({ reaction: 1, evasion: 4 })).toMatchObject({ reaction: 1, evasion: 1 });
     });
 });
 

@@ -243,7 +243,8 @@ export function evasionGateFor(actor: EvasionActor): EvasionGate {
     // The turn's promises: All Out Attack gives up Evasion; Defensive Stance adds a Reaction.
     const stance = actor.id === undefined || actor.id === null ? NO_STANCE : stanceForActor(actor.id, actor.token?.id ?? null);
     return {
-        reactionRemaining: budget === null ? null : budget.reactionRemaining + stanceExtraReactions(stance),
+        // An Evasion may use the Evasion-only Reactions talents and gear grant (#776).
+        reactionRemaining: budget === null ? null : budget.evasionRemaining + stanceExtraReactions(stance),
         actionLimit: budget?.actionLimit ?? resolveActionLimit(activeConditionMechanics(actor)).limit,
         inGrapple: readGrappleState(actor.flags, SYSTEM_ID) !== 'none',
         allOutAttack: stance.allOutAttack,

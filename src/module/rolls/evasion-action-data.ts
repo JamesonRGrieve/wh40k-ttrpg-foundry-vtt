@@ -14,7 +14,7 @@ import { evasionRulesFor } from '../config/game-systems/index.ts';
 import { SYSTEM_ID } from '../constants.ts';
 import type { WH40KBaseActor } from '../documents/base-actor.ts';
 import { t } from '../i18n/t.ts';
-import { spendActionForActor, stanceForActor } from '../rules/action-economy.ts';
+import { spendEvasionForActor, stanceForActor } from '../rules/action-economy.ts';
 import { stanceEvasionBonus } from '../rules/combat-stance.ts';
 import { type CounterAttackInput, counterAttackOffer, readCombatRoundStamp, spentCounterAttack } from '../rules/counter-attack.ts';
 import { buildCharBonus, collectSkillTestComponents, type DynamicModifierContext, type DynamicModifierItemLike } from '../rules/dynamic-modifiers.ts';
@@ -167,7 +167,7 @@ export class EvasionActionData extends SimpleSkillData {
 
         const defender = this.rollData.sourceActor;
         if (defender === null) return;
-        if (defender.id !== null) spendActionForActor(defender.id, 'reaction', defender.token?.id ?? null);
+        if (defender.id !== null) spendEvasionForActor(defender.id, defender.token?.id ?? null);
         const input = this.#counterAttackInput(defender);
         this.counterAttack = this.#counterAttackFor(defender, input);
         this.counterAttackSpent = spentCounterAttack(input);

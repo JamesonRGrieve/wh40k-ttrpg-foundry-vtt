@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type ActionsSpent, EMPTY_ACTIONS_SPENT } from './action-budget.ts';
-import { actionBudgetForActor, readActionsSpent, registerActionEconomy, resetActionsForActor, spendActionForActor } from './action-economy.ts';
+import { actionBudgetForActor, readActionsSpent, registerActionEconomy, resetActionsForActor, spendActionForActor, spendEvasionForActor } from './action-economy.ts';
 import { clearTurnSubscribers, registerCombatTurnHooks, type TurnCombat } from './combat-turn-hooks.ts';
 
 interface FakeCombatant {
@@ -198,5 +198,59 @@ describe('copies of one creature keep their own budgets (#777)', () => {
         const c = makeCombatant('pc');
         stubCombat(c);
         expect(spendActionForActor('pc', 'reaction')?.reactionRemaining).toBe(0);
+    });
+});
+
+describe('extra Reactions from the bearer\'s items (#776)', () => {
+    /** A Step Aside-style item: one extra Reaction, for Evasion only. */
+    const stepAside = {
+        name: 'Step Aside',
+        type: 'talent',
+        system: {
+            modifiers: {
+                dynamicModifiers: [
+                    {
+                        target: 'additionalReactions' as const,
+                        targetKey: 'evasion',
+                        side: 'attacker' as const,
+                        mode: 'add' as const,
+                        value: 1,
+                        valueFormula: '',
+                        scale: { source: '' as const, field: 'bonus' as const, factor: 1, round: 'down' as const, multiplier: '' as const, min: null, max: null },
+                        when: 'always' as const,
+                        condition: '',
+                        conditionValue: '',
+                        duration: {
+                            unit: 'instant' as const,
+                            value: 0,
+                            valueFormula: '',
+                            sustained: false,
+                            upkeep: '' as const,
+                            stacking: 'none' as const,
+                            uses: 0,
+                            save: { characteristic: '', difficulty: 0 },
+                            aftereffect: { target: 'characteristic' as const, targetKey: '', value: 0, valueFormula: '', durationUnit: 'instant' as const, durationValue: 0 },
+                        },
+                        formula: '',
+                        label: '',
+                    },
+                ],
+            },
+        },
+    };
+
+    it('lets a Step Aside bearer Dodge twice but take only one other Reaction', () => {
+        const c = { ...makeCombatant('pc'), actor: { items: [stepAside], statuses: [], effects: [], getCharacteristicFuzzy: () => ({ bonus: 4 }) } };
+        stubCombat(c);
+        expect(actionBudgetForActor('pc')).toMatchObject({ reactionRemaining: 1, evasionRemaining: 2 });
+        expect(spendEvasionForActor('pc')).toMatchObject({ reactionRemaining: 1, evasionRemaining: 1 });
+        expect(spendEvasionForActor('pc')).toMatchObject({ reactionRemaining: 0, evasionRemaining: 0 });
+        expect(readActionsSpent(c)).toMatchObject({ reaction: 2, evasion: 2 });
+    });
+
+    it('gives a bearer with no grants the one Reaction', () => {
+        const c = { ...makeCombatant('pc'), actor: { items: [], statuses: [], effects: [], getCharacteristicFuzzy: () => ({ bonus: 4 }) } };
+        stubCombat(c);
+        expect(actionBudgetForActor('pc')).toMatchObject({ reactionRemaining: 1, evasionRemaining: 1 });
     });
 });

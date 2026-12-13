@@ -18,14 +18,20 @@ import {
     type ActionBudgetView,
     coerceActionsSpent,
     EMPTY_ACTIONS_SPENT,
+    NO_REACTION_GRANTS,
+    type ReactionGrants,
     spendAction,
+    spendEvasion,
 } from './action-budget.ts';
 import { type CombatStance, NO_STANCE, parseStance } from './combat-stance.ts';
 import { onTurnEnd, onTurnStart, type TurnCombatant } from './combat-turn-hooks.ts';
 import { type ActionLimit, resolveActionLimit } from './condition-mechanics.ts';
 import { activeConditionMechanics, type ConditionBearer } from './condition-registry.ts';
+import { buildCharBonus, type CharacteristicSource } from './dynamic-modifiers.ts';
 import { DECLARED_MOVE_FLAG } from './move-declaration.ts';
+import { collectReactionGrants, type GrantingItem } from './reaction-grants.ts';
 import type { FlagValue } from './scene-mechanisms.ts';
+import { type ActorStateSource, collectActorStates } from './situation-tags.ts';
 
 const ACTIONS_SPENT_FLAG = 'actionsSpentThisTurn';
 /** What the combatant's actions this turn promised (combat-stance.ts); cleared at its next turn. */
@@ -95,11 +101,32 @@ function combatantActionLimit(combatant: LooseCombatant): ActionLimit {
     return resolveActionLimit(activeConditionMechanics(combatant.actor)).limit;
 }
 
+/** The actor surface the Reaction grants are read from: its items, characteristics and states. */
+type GrantBearer = ActorStateSource & Partial<CharacteristicSource> & { readonly items?: Iterable<GrantingItem> };
+
+/** The extra Reactions the combatant's actor gets from its talents, traits and gear (#776). */
+function combatantReactionGrants(combatant: LooseCombatant): ReactionGrants {
+    // Combatant#actor is a Foundry Actor; its items and characteristic lookup are read structurally.
+    const actor = combatant.actor as GrantBearer | null | undefined;
+    if (actor === null || actor === undefined || actor.items === undefined || actor.getCharacteristicFuzzy === undefined) return NO_REACTION_GRANTS;
+    const ctx = {
+        charBonus: buildCharBonus({ getCharacteristicFuzzy: actor.getCharacteristicFuzzy.bind(actor) }),
+        charTotal: {},
+        dos: 0,
+        pr: 0,
+        cb: 0,
+        level: 0,
+        penetration: 0,
+        armourPoints: 0,
+    };
+    return collectReactionGrants(actor.items, ctx, { states: collectActorStates(actor) });
+}
+
 /** The current action-budget readout for an actor's combatant (by token when given), or null if not in combat. */
 export function actionBudgetForActor(actorId: string, tokenId: string | null = null): ActionBudgetView | null {
     try {
         const combatant = findCombatant(actorId, tokenId);
-        return combatant ? actionBudgetView(readActionsSpent(combatant), combatantActionLimit(combatant)) : null;
+        return combatant ? actionBudgetView(readActionsSpent(combatant), combatantActionLimit(combatant), combatantReactionGrants(combatant)) : null;
     } catch (err) {
         console.error('WH40K | action economy (view) — ignoring', err);
         return null;
@@ -112,12 +139,34 @@ export function spendActionForActor(actorId: string, kind: ActionKind, tokenId: 
         const combatant = findCombatant(actorId, tokenId);
         if (!combatant) return null;
         const limit = combatantActionLimit(combatant);
-        const next = spendAction(readActionsSpent(combatant), kind, limit);
+        const grants = combatantReactionGrants(combatant);
+        const next = spendAction(readActionsSpent(combatant), kind, limit, grants);
         writeActionsSpent(combatant, next);
         if (kind === 'reaction') void (combatant as StanceFlagAccessor).setFlag?.(SYSTEM_ID, REACTED_FLAG, true);
-        return actionBudgetView(next, limit);
+        return actionBudgetView(next, limit, grants);
     } catch (err) {
         console.error('WH40K | action economy (spend) — ignoring', err);
+        return null;
+    }
+}
+
+/**
+ * Spend a Reaction on an Evasion (Dodge or Parry) for the given actor's combatant (by
+ * token when given). An Evasion may use the Evasion-only Reactions a talent or item
+ * grants (#776). Returns the new view (or null).
+ */
+export function spendEvasionForActor(actorId: string, tokenId: string | null = null): ActionBudgetView | null {
+    try {
+        const combatant = findCombatant(actorId, tokenId);
+        if (!combatant) return null;
+        const limit = combatantActionLimit(combatant);
+        const grants = combatantReactionGrants(combatant);
+        const next = spendEvasion(readActionsSpent(combatant), limit, grants);
+        writeActionsSpent(combatant, next);
+        void (combatant as StanceFlagAccessor).setFlag?.(SYSTEM_ID, REACTED_FLAG, true);
+        return actionBudgetView(next, limit, grants);
+    } catch (err) {
+        console.error('WH40K | action economy (evasion) — ignoring', err);
         return null;
     }
 }
