@@ -13,7 +13,7 @@ import type { WH40KBaseActor } from '../documents/base-actor.ts';
 import type { WH40KItem } from '../documents/item.ts';
 import { emitChatFromTemplate } from '../rolls/roll-helpers.ts';
 import { isActorInActiveCombat } from '../rules/combat-state.ts';
-import { type MagazineSegment, reloadFill } from '../rules/magazine.ts';
+import { type MagazineSegment, reloadFill, reloadShortfall } from '../rules/magazine.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
 
 interface AmmunitionDataWithQuantity extends AmmunitionData {
@@ -151,7 +151,7 @@ export class ReloadActionManager {
         if (!hasSpare && !untrackedReload) {
             return {
                 success: false,
-                message: game.i18n.format('WH40K.Reload.NoCompatibleAmmo', { name: weapon.name }),
+                message: this.shortfallMessage(actor, weapon),
                 actionsSpent: { half: 0, full: 0, label: '' },
             };
         }
@@ -452,6 +452,20 @@ export class ReloadActionManager {
         });
 
         return compatible;
+    }
+
+    /**
+     * Why a reload found nothing to draw from (#786): with standard ammunition
+     * tracked, a bearer who carries no ammunition at all is told so, rather than
+     * that none of it fits.
+     */
+    static shortfallMessage(actor: WH40KBaseActor | null, weapon: WH40KItem): string {
+        const carriesAmmunition = actor?.items.some((item: WH40KItem) => item.type === 'ammunition' && (this.getAmmoSystem(item).quantity ?? 0) > 0) ?? false;
+        const shortfall = reloadShortfall({ carriesAmmunition, standardAmmoTracked: WH40KSettings.isStandardAmmoTrackingEnabled() });
+        if (shortfall === 'none-carried' && actor !== null) {
+            return game.i18n.format('WH40K.Reload.NoAmmunitionCarried', { actor: actor.name, name: weapon.name });
+        }
+        return game.i18n.format('WH40K.Reload.NoCompatibleAmmo', { name: weapon.name });
     }
 
     /**

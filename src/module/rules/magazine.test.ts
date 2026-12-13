@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { consumeRounds, frontSegment, type MagazineSegment, magazineFromLegacy, magazineTotal, refundRounds, reloadFill, ammoStock } from './magazine.ts';
+import {
+    consumeRounds,
+    frontSegment,
+    type MagazineSegment,
+    magazineFromLegacy,
+    magazineTotal,
+    refundRounds,
+    reloadFill,
+    reloadShortfall,
+    ammoStock,
+} from './magazine.ts';
 
 function seg(over: Partial<MagazineSegment> = {}): MagazineSegment {
     return {
@@ -195,5 +205,20 @@ describe('ammoStock', () => {
 
     it('never counts below zero', () => {
         expect(ammoStock(-3, [30])).toEqual({ rounds: 0, magazines: 0, loose: 0 });
+    });
+});
+
+describe('reloadShortfall (#786)', () => {
+    it('says the bearer carries none when standard ammunition is tracked and nothing is carried', () => {
+        expect(reloadShortfall({ carriesAmmunition: false, standardAmmoTracked: true })).toBe('none-carried');
+    });
+
+    it('says nothing fits when the bearer carries ammunition of another kind', () => {
+        expect(reloadShortfall({ carriesAmmunition: true, standardAmmoTracked: true })).toBe('none-fits');
+    });
+
+    it('says nothing fits when standard ammunition is untracked', () => {
+        expect(reloadShortfall({ carriesAmmunition: false, standardAmmoTracked: false })).toBe('none-fits');
+        expect(reloadShortfall({ carriesAmmunition: true, standardAmmoTracked: false })).toBe('none-fits');
     });
 });

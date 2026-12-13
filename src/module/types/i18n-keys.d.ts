@@ -6955,6 +6955,7 @@ export type I18nKey =
     | 'WH40K.Reload.InvalidWeapon'
     | 'WH40K.Reload.NamedAlreadyFull'
     | 'WH40K.Reload.NamedNotUsesAmmo'
+    | 'WH40K.Reload.NoAmmunitionCarried'
     | 'WH40K.Reload.NoCompatibleAmmo'
     | 'WH40K.Reload.NoReload'
     | 'WH40K.Reload.NotUsesAmmo'

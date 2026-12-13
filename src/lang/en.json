@@ -7922,6 +7922,7 @@
             "NamedNotUsesAmmo": "{name} does not use ammunition",
             "NamedAlreadyFull": "{name} is already fully loaded ({current}/{max})",
             "NoCompatibleAmmo": "No compatible ammunition available for {name}",
+            "NoAmmunitionCarried": "{actor} carries no ammunition to reload {name} from. Standard ammunition is tracked, so a reload draws on an ammunition item in the inventory.",
             "InvalidReloadTime": "Invalid reload time: {time}",
             "CannotReload": "{name} cannot be reloaded",
             "Cancelled": "Reload cancelled",

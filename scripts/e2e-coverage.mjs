@@ -543,6 +543,9 @@ recordDimension('evasion.two-client.flow', covered['evasion.two-client.flow'], E
 // tests/e2e/opposed-test-two-client.spec.ts — OPPOSED_FLOWS (#787: a player and the GM each answering the other).
 const OPPOSED_TEST_FLOWS = ['player-initiates', 'gm-prompted', 'gm-changes-test', 'player-card-resolved', 'gm-initiates', 'player-answers'];
 recordDimension('opposed-test.flow', covered['opposed-test.flow'], OPPOSED_TEST_FLOWS);
+// tests/e2e/reload-ammunition.spec.ts — RELOAD_FLOWS (#786: tracked ammunition fits its own weapon type; a bearer without any is told so).
+const RELOAD_AMMUNITION_FLOWS = ['wrong-type-refused', 'lean-wrong-type-refused', 'own-type-reloads', 'none-carried'];
+recordDimension('reload-ammunition.flow', covered['reload-ammunition.flow'], RELOAD_AMMUNITION_FLOWS);
 // tests/e2e/auto-fire-cap.spec.ts — AUTO_FIRE_FLOWS.
 const AUTO_FIRE_FLOWS = ['dh2-capped', 'dh2-under-cap', 'dh1-capped', 'dh1-under-cap'];
 recordDimension('auto-fire.flow', covered['auto-fire.flow'], AUTO_FIRE_FLOWS);

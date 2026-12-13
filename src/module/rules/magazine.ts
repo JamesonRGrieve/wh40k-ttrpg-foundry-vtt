@@ -177,3 +177,15 @@ export function ammoStock(rounds: number, clipSizes: readonly number[]): AmmoSto
     if (sizes.length !== 1 || size === undefined) return { rounds: total, magazines: null, loose: 0 };
     return { rounds: total, magazines: Math.floor(total / size), loose: total % size };
 }
+
+/** Why a reload found no ammunition to draw from (#786). */
+export type ReloadShortfall = 'none-carried' | 'none-fits';
+
+/**
+ * Why a reload that needs an ammunition item found none. With standard ammunition
+ * tracked, a bearer who carries no ammunition at all is told exactly that, rather
+ * than that nothing fits: the refusal is the setting working, not a mismatch.
+ */
+export function reloadShortfall(input: { carriesAmmunition: boolean; standardAmmoTracked: boolean }): ReloadShortfall {
+    return input.standardAmmoTracked && !input.carriesAmmunition ? 'none-carried' : 'none-fits';
+}
