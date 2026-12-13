@@ -113,7 +113,7 @@ describe('emitChatFromTemplate — the single-sourced template→ChatMessage idi
         rolls?: Roll[];
         flavor?: string;
         style?: number;
-        type?: unknown;
+        type?: string;
     }
 
     let chat: ChatRuntimeHandle;

@@ -194,15 +194,9 @@ export default class TraitData extends ItemDataModel.mixin(DescriptionTemplate, 
 
         // Apply roll mode
         const rollMode = (options.rollMode ?? '') !== '' ? (options.rollMode as string) : (game.settings.get('core', 'rollMode') as string);
-        /* eslint-disable no-restricted-syntax -- boundary: Foundry chat-message API */
-        ChatMessage.applyRollMode(
-            chatData as unknown as Parameters<typeof ChatMessage.applyRollMode>[0],
-            rollMode as Parameters<typeof ChatMessage.applyRollMode>[1],
-        );
-        /* eslint-enable no-restricted-syntax */
+        ChatMessage.applyRollMode(chatData, rollMode as Parameters<typeof ChatMessage.applyRollMode>[1]);
 
         // Create and return chat message
-        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry chat-message API
-        await ChatMessage.create(chatData as unknown as Parameters<typeof ChatMessage.create>[0]);
+        await ChatMessage.create(chatData);
     }
 }
