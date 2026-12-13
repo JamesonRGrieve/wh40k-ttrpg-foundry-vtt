@@ -126,7 +126,7 @@ describe('buildCareerAdvancementIndex', () => {
         await buildCareerAdvancementIndex();
         expect(pack.getIndex).toHaveBeenCalledTimes(1);
         // A career pack is an origin pack too, so its index also carries the builder step (#749).
-        expect(pack.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', ...CAREER_INDEX_FIELDS, 'system.step'] });
+        expect(pack.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', ...CAREER_INDEX_FIELDS, 'system.step', 'system.grantedByDefault'] });
     });
 
     it('maps kebab identifiers to camelCase registry keys', async () => {

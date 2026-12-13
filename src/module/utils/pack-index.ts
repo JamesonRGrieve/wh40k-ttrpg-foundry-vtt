@@ -92,12 +92,19 @@ const FIELDS_BY_CATEGORY: ReadonlyMap<string, readonly string[]> = new Map([
     ['conditions', CONDITION_INDEX_FIELDS],
 ]);
 
-/** The index fields `readPackIndex` requests for a pack: the base set plus its category's. */
+/**
+ * The default-grant flag (`default-grants.ts`), which the first creature created in a
+ * session looks for in every Item pack. Carrying it in the shared read lets that scan
+ * reuse the `ready` index instead of asking the server for every pack again (#749).
+ */
+const DEFAULT_GRANT_INDEX_FIELDS: readonly string[] = ['system.grantedByDefault'];
+
+/** The index fields `readPackIndex` requests for a pack: the base set, its category's, then the default-grant flag. */
 export function packIndexFields(metadata: PackMetadataLike): string[] {
     const category = packLineFlags(metadata)?.category;
     const extra = category === undefined ? [] : FIELDS_BY_CATEGORY.get(category) ?? [];
     const origin = isOriginPack(metadata) ? ORIGIN_PATH_INDEX_FIELDS : [];
-    return [...new Set([...BASE_INDEX_FIELDS, ...extra, ...origin])];
+    return [...new Set([...BASE_INDEX_FIELDS, ...extra, ...origin, ...DEFAULT_GRANT_INDEX_FIELDS])];
 }
 
 /** Whether `field` is `other` or lies under it (`system.modifiers.armourPoints` under `system.modifiers`). Pure. */

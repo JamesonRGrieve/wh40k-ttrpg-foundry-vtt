@@ -113,7 +113,7 @@ describe('queryItemIndex', () => {
 
         expect(names).toEqual(['Dodge', 'Hardy', 'Catfall']);
         // `name` is in every pack's shared ready field list, so the shared read serves it (#706).
-        expect(corePack.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', 'system.identifier'] });
+        expect(corePack.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', 'system.identifier', 'system.grantedByDefault'] });
     });
 
     it('skips entries where collect returns undefined', async () => {
@@ -183,14 +183,14 @@ describe('queryItemIndex shares the ready index request (#706)', () => {
         skills.metadata.flags = packMetadata('dh2-probe-skills', 'dh2', 'skills').flags;
         setPacks([skills]);
         await queryItemIndex(['system.identifier'], () => undefined);
-        expect(skills.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', ...SKILL_INDEX_FIELDS] });
+        expect(skills.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', ...SKILL_INDEX_FIELDS, 'system.grantedByDefault'] });
     });
 
     it('asks for the shared fields and its own when it needs a field outside them', async () => {
         const talents = pack({ id: 'wh40k-rpg.dh2-talents', name: 'dh2-talents', line: 'dh2' });
         setPacks([talents]);
         await queryItemIndex(['system.step'], () => undefined);
-        expect(talents.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', 'system.identifier', 'system.step'] });
+        expect(talents.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', 'system.identifier', 'system.step', 'system.grantedByDefault'] });
     });
 });
 
@@ -352,6 +352,6 @@ describe('recoverOwnedItemLink', () => {
             'Compendium.dh2.b',
         );
         expect(dh1Pack.getIndex).not.toHaveBeenCalled();
-        expect(dh2Pack.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', 'system.identifier'] });
+        expect(dh2Pack.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', 'system.identifier', 'system.grantedByDefault'] });
     });
 });

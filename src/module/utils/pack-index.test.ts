@@ -14,6 +14,9 @@ import {
 } from './pack-index.ts';
 import { uuidNameCache } from './uuid-name-cache.ts';
 
+/** The default-grant flag every pack's shared read carries last (#749). */
+const GRANT = 'system.grantedByDefault';
+
 /**
  * One index request per compendium pack on `ready` (#706). Foundry's `getIndex`
  * refetches a pack's whole index for any field it has not indexed and shares no
@@ -54,20 +57,20 @@ afterEach(() => {
 });
 
 describe('packIndexFields', () => {
-    it("asks every pack for name, type and identifier, plus its category's readers' fields", () => {
+    it("asks every pack for name, type, identifier and the default-grant flag, plus its category's readers' fields", () => {
         // `system.identifier` for every pack: identifier lookups while origins are reapplied
         // on ready would otherwise refetch each pack's index with one more field.
-        expect(packIndexFields(packMetadata('dh2-talents', 'dh2', 'talents'))).toEqual(['name', 'type', 'system.identifier']);
-        expect(packIndexFields(packMetadata('dh2-skills', 'dh2', 'skills'))).toEqual(['name', 'type', ...SKILL_INDEX_FIELDS]);
-        expect(packIndexFields(packMetadata('rt-wq', 'rt', 'weapon-qualities'))).toEqual(['name', 'type', ...WEAPON_QUALITY_INDEX_FIELDS]);
-        expect(packIndexFields(packMetadata('rt-careers', 'rt', 'origins-careers'))).toEqual(['name', 'type', ...CAREER_INDEX_FIELDS, 'system.step']);
+        expect(packIndexFields(packMetadata('dh2-talents', 'dh2', 'talents'))).toEqual(['name', 'type', 'system.identifier', GRANT]);
+        expect(packIndexFields(packMetadata('dh2-skills', 'dh2', 'skills'))).toEqual(['name', 'type', ...SKILL_INDEX_FIELDS, GRANT]);
+        expect(packIndexFields(packMetadata('rt-wq', 'rt', 'weapon-qualities'))).toEqual(['name', 'type', ...WEAPON_QUALITY_INDEX_FIELDS, GRANT]);
+        expect(packIndexFields(packMetadata('rt-careers', 'rt', 'origins-careers'))).toEqual(['name', 'type', ...CAREER_INDEX_FIELDS, 'system.step', GRANT]);
         // Every origin pack carries the builder step the character header reads (#749).
-        expect(packIndexFields(packMetadata('dh2-homeworlds', 'dh2', 'origins-homeworlds'))).toEqual(['name', 'type', 'system.identifier', 'system.step']);
-        expect(packIndexFields(packMetadata('dh2-conditions', 'dh2', 'conditions'))).toEqual(['name', 'type', ...CONDITION_INDEX_FIELDS]);
+        expect(packIndexFields(packMetadata('dh2-homeworlds', 'dh2', 'origins-homeworlds'))).toEqual(['name', 'type', 'system.identifier', 'system.step', GRANT]);
+        expect(packIndexFields(packMetadata('dh2-conditions', 'dh2', 'conditions'))).toEqual(['name', 'type', ...CONDITION_INDEX_FIELDS, GRANT]);
     });
 
     it('asks a pack with no declared category for the base fields only', () => {
-        expect(packIndexFields({ name: 'loose' })).toEqual(['name', 'type', 'system.identifier']);
+        expect(packIndexFields({ name: 'loose' })).toEqual(['name', 'type', 'system.identifier', GRANT]);
     });
 });
 
@@ -128,7 +131,7 @@ describe('readPackIndex', () => {
         release();
         expect([...(await first)]).toEqual([...(await second)]);
         expect(getIndex).toHaveBeenCalledTimes(1);
-        expect(getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', ...SKILL_INDEX_FIELDS] });
+        expect(getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', ...SKILL_INDEX_FIELDS, GRANT] });
     });
 
     it('asks again once the request has settled, so Foundry decides whether its cached index covers it', async () => {
@@ -152,14 +155,22 @@ describe('readPackIndexWith (#749)', () => {
         const { pack, getIndex, release } = gatedPack('dh2-skills', 'dh2', 'skills', []);
         release();
         await readPackIndexWith(pack, ['system.identifier']);
-        expect(getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', ...SKILL_INDEX_FIELDS] });
+        expect(getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', ...SKILL_INDEX_FIELDS, GRANT] });
     });
 
     it('asks for the shared fields too, so the pack keeps them indexed for the next shared read', async () => {
         const { pack, getIndex, release } = gatedPack('dh2-homeworlds', 'dh2', 'origins-homeworlds', []);
         release();
-        await readPackIndexWith(pack, ['system.grantedByDefault']);
-        expect(getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', 'system.identifier', 'system.step', 'system.grantedByDefault'] });
+        await readPackIndexWith(pack, ['system.cost']);
+        expect(getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', 'system.identifier', 'system.step', GRANT, 'system.cost'] });
+    });
+
+    it('serves the default-grant scan from the shared read, so creating an actor asks for no extra index (#749)', async () => {
+        const { pack, getIndex, release } = gatedPack('dh2-homeworlds', 'dh2', 'origins-homeworlds', []);
+        release();
+        await readPackIndexWith(pack, [GRANT]);
+        expect(getIndex).toHaveBeenCalledTimes(1);
+        expect(getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', 'system.identifier', 'system.step', GRANT] });
     });
 });
 

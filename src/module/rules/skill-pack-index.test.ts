@@ -211,7 +211,7 @@ describe('buildSkillPackIndex (#707)', () => {
         expect(dh2.getIndex).toHaveBeenCalledTimes(1);
         expect(rt.getIndex).toHaveBeenCalledTimes(1);
         // An index read with the skill fields, never whole documents (#706).
-        expect(dh2.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', ...SKILL_INDEX_FIELDS] });
+        expect(dh2.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', ...SKILL_INDEX_FIELDS, 'system.grantedByDefault'] });
         expect(getSkillVariantsForKey('awareness', 'dh2')).toEqual(AWARENESS);
         expect(getSpecializationsForSkill('commonLore', 'dh2')).toEqual(DH2_LORE);
         expect(getSpecializationsForSkill('commonLore', 'rt')).toEqual(RT_LORE);
