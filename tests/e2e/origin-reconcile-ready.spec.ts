@@ -47,9 +47,7 @@ async function reloadAndSettle(page: Page): Promise<LoadLog> {
     await page.waitForFunction(() => (globalThis as typeof globalThis & { wh40kLoadLog?: LoadLog }).wh40kLoadLog?.reconciled === true, undefined, {
         timeout: scaledMs(90_000),
     });
-    return page.evaluate(
-        () => (globalThis as typeof globalThis & { wh40kLoadLog?: LoadLog }).wh40kLoadLog ?? { updates: {}, reconciled: false },
-    );
+    return page.evaluate(() => (globalThis as typeof globalThis & { wh40kLoadLog?: LoadLog }).wh40kLoadLog ?? { updates: {}, reconciled: false });
 }
 
 async function woundsMax(page: Page, actorId: string): Promise<number> {
