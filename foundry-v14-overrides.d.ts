@@ -736,6 +736,12 @@ declare module 'fvtt-types/configuration' {
             'wh40k-rpg.campaignDayChanged': (day: number, context: import('./src/module/managers/event-tracker.ts').EventTrackerChangeContext) => void;
 
             /**
+             * wh40k-rpg: the GM's boot-time origin-grant reconcile pass finished (or failed and
+             * was logged), so the origin widgets may read settled grants (#750).
+             */
+            'wh40k-rpg.originsReconciled': () => void;
+
+            /**
              * wh40k-rpg Event Tracker: a PC's attitude toward an NPC changed through
              * `EventTracker.setPcAttitude`. `attitude` is `''` when it was cleared.
              */

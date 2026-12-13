@@ -128,13 +128,13 @@ describe('action-economy combat glue (#264)', () => {
     });
 
     it('reports the action-budget view for an actor in combat', () => {
-        const c = makeCombatant('a1', { full: 1, half: 0, free: 0, reaction: 0 });
+        const c = makeCombatant('a1', { full: 1, half: 0, free: 0, reaction: 0, evasion: 0 });
         stubCombat(c);
         expect(actionBudgetForActor('a1')).toMatchObject({ fullAvailable: false, halfRemaining: 0, usedPoints: 2 });
     });
 
     it('resets an actor budget to a fresh turn', () => {
-        const c = makeCombatant('a1', { full: 0, half: 2, free: 0, reaction: 1 });
+        const c = makeCombatant('a1', { full: 0, half: 2, free: 0, reaction: 1, evasion: 0 });
         stubCombat(c);
         resetActionsForActor('a1');
         expect(readActionsSpent(c)).toEqual(EMPTY_ACTIONS_SPENT);
@@ -153,7 +153,7 @@ describe('action-economy combat glue (#264)', () => {
         vi.stubGlobal('game', { users: { activeGM: { isSelf: true } } });
         vi.stubGlobal('console', { ...console, error: vi.fn() });
 
-        const started = makeCombatant('a1', { full: 0, half: 2, free: 3, reaction: 1 });
+        const started = makeCombatant('a1', { full: 0, half: 2, free: 3, reaction: 1, evasion: 0 });
         registerCombatTurnHooks();
         registerActionEconomy();
         expect(updateCombatHandler).toBeTypeOf('function');

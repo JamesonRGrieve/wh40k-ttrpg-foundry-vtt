@@ -54,7 +54,8 @@ export async function prepareBiographyContext(this: CharacterSheet, context: Par
 
 /** An origin pack's index row, as the header options read it. */
 interface OriginIndexRow {
-    readonly name: string;
+    // A Foundry index entry's name is optional in its type.
+    readonly name?: string | undefined;
     readonly type?: string;
     readonly system?: { readonly step?: string };
 }
@@ -82,7 +83,7 @@ export async function getOriginPathOptions(gameSystem: GameSystemId): Promise<Re
         for (const entry of index) {
             if (entry.type !== 'originPath') continue;
             const step = entry.system?.step;
-            if (step === undefined || step === '') continue;
+            if (step === undefined || step === '' || entry.name === undefined) continue;
             // eslint-disable-next-line no-restricted-syntax -- ??= used to lazily initialize per-step Set; stepNames is a local accumulator not owned by any DataModel
             stepNames[step] ??= new Set();
             stepNames[step].add(entry.name);

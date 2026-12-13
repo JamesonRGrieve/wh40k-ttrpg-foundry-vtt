@@ -28,9 +28,10 @@ interface FatigueBearer {
 const SYNC = { [FATIGUE_SYNC_OPTION]: true };
 
 /** The actor's fatigue level, or null when it has no fatigue track. */
-export function fatigueTrackLevel(actor: { readonly system?: object | undefined }): number | null {
+export function fatigueTrackLevel(actor: object): number | null {
+    if (!('system' in actor)) return null;
     const system = actor.system;
-    if (system === undefined || !('fatigue' in system)) return null;
+    if (typeof system !== 'object' || system === null || !('fatigue' in system)) return null;
     const fatigue = system.fatigue;
     if (typeof fatigue !== 'object' || fatigue === null || !('value' in fatigue) || typeof fatigue.value !== 'number') return null;
     return fatigue.value;
