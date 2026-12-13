@@ -6642,7 +6642,9 @@
             "MaxAgility": "Max {value}",
             "HasLevel": "Has Level",
             "HasLevelValue": "Has Level ({level})",
-            "NoResults": "No items match your filters"
+            "NoResults": "No items match your filters",
+            "ResultsCapped": "Showing {shown} of {total}. Search or filter to narrow them.",
+            "ShowAllResults": "Show all"
         },
         "OriginRollDialog": {
             "Formula": "Formula:",

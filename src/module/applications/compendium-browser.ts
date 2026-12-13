@@ -4,7 +4,8 @@
  */
 
 import { HIT_LOCATION_IDS, hitLocationAbbreviation } from '../rules/hit-locations.ts';
-import { queryItemIndex } from '../utils/compendium-query.ts';
+import { capResults, distinctLabels } from '../utils/browser-rows.ts';
+import { type QueriedPackMetadata, queryItemIndex } from '../utils/compendium-query.ts';
 import { formatSigned } from '../utils/format.ts';
 import { indexEntrySourceBook, packLine } from '../utils/index-source.ts';
 import type { PackMetadataLike } from '../utils/line-packs.ts';
@@ -26,6 +27,49 @@ interface BrowserResult extends CompendiumIndexEntry {
     qualityData?: Record<string, unknown>;
 }
 /* eslint-enable no-restricted-syntax */
+
+/* eslint-disable no-restricted-syntax -- boundary: index entries' system/flags are compendium payloads with no typed schema */
+/** A pack index entry with the payload fields the browser reads. */
+type BrowserIndexEntry = CompendiumIndexEntry & { system?: Record<string, unknown>; flags?: Record<string, unknown> };
+/* eslint-enable no-restricted-syntax */
+
+/** One index entry with its pack and its labels, read once per open (#748). */
+interface BrowserRow {
+    readonly entry: BrowserIndexEntry;
+    readonly pack: { readonly metadata: QueriedPackMetadata };
+    readonly isItem: boolean;
+    readonly sourceLabel: string;
+    readonly categoryLabel: string;
+}
+
+/** Every index field the browser reads, asked for in one request per pack (#748). */
+const BROWSER_INDEX_FIELDS = [
+    'name',
+    'type',
+    'img',
+    'system.source',
+    'system.category',
+    'flags',
+    // Armour-specific fields
+    'system.type',
+    'system.armourPoints',
+    'system.coverage',
+    'system.maxAgility',
+    'system.properties',
+    // Armour modification fields
+    'system.restrictions.armourTypes',
+    'system.modifiers.armourPoints',
+    'system.modifiers.maxAgility',
+    'system.modifiers.weight',
+    'system.addedProperties',
+    'system.removedProperties',
+];
+
+/** Rows rendered before "Show all" (#748): an empty search over every pack is thousands of rows. */
+const RESULT_LIMIT = 200;
+
+/** The search box waits this long after the last keystroke before re-filtering (#748). */
+const SEARCH_DEBOUNCE_MS = 200;
 
 /** Minimal document interface returned by {@link fromUuid}. */
 interface FoundryDocWithSheet {
@@ -103,6 +147,7 @@ export class RTCompendiumBrowser extends ApplicationV2Mixin(applicationV2Base())
         actions: {
             clearFilters: RTCompendiumBrowser.#clearFilters,
             openItem: RTCompendiumBrowser.#openItem,
+            showAllResults: RTCompendiumBrowser.#showAllResults,
         },
         position: {
             width: 900,
@@ -173,7 +218,11 @@ export class RTCompendiumBrowser extends ApplicationV2Mixin(applicationV2Base())
         const results = await this._getFilteredResults();
         context['results'] = results;
         context['groupByOptions'] = this._getGroupByOptions();
-        context['groupedResults'] = this._groupResults(results);
+        // The list renders a bounded number of rows until the user asks for all (#748).
+        const capped = capResults(results, RESULT_LIMIT, this.#showAll);
+        context['resultsTruncated'] = capped.truncated;
+        context['resultsShown'] = capped.shown.length;
+        context['groupedResults'] = this._groupResults([...capped.shown]);
 
         // Add armour-specific filters if filtering armour
         const hasArmour = results.some((r) => r.type === 'armour');
@@ -232,98 +281,86 @@ export class RTCompendiumBrowser extends ApplicationV2Mixin(applicationV2Base())
             .querySelector<HTMLInputElement>('[data-wh40k-hook="cb-filter-has-properties"]')
             ?.addEventListener('change', (e) => this._onFilterHasProperties(e));
 
-        // Set up drag handlers for compendium items
-        this.element.querySelectorAll('[data-wh40k-hook="cb-item"]').forEach((el) => {
-            const hEl = el as HTMLElement;
-            hEl.setAttribute('draggable', 'true');
-            hEl.addEventListener('dragstart', this._onDragStart.bind(this));
-            hEl.addEventListener('click', (e) => {
-                void this._onItemClick(e);
+        // Drag and click on a result row: one delegated listener each on the window,
+        // which outlives re-renders, so they attach once (#748).
+        if (!this.#rowListeners) {
+            this.#rowListeners = true;
+            this.element.addEventListener('dragstart', (event) => this._onDragStart(event));
+            this.element.addEventListener('click', (event) => {
+                const row = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-wh40k-hook="cb-item"]');
+                if (row !== null && row !== undefined) void this._openRow(event, row);
             });
-        });
+        }
     }
+
+    /** Set once the delegated row listeners are on the window element. */
+    #rowListeners = false;
 
     /* -------------------------------------------- */
     /*  Data Methods                                */
     /* -------------------------------------------- */
 
-    // eslint-disable-next-line no-restricted-syntax -- boundary: _getSources stores result in context[]; Promise<unknown> matches how caller consumes it
-    async _getSources(): Promise<unknown> {
-        const collected = await queryItemIndex(
-            ['system.source'],
-            // eslint-disable-next-line no-restricted-syntax -- boundary: index entry's system field is an untyped compendium payload
-            (entry, pack) => {
-                const s = this._getEntrySource(entry, pack.metadata);
-                return s !== '' ? s : undefined;
-            },
-            true,
-        );
-        return Array.from(new Set<string>(collected)).sort((a, b) => a.localeCompare(b));
+    /** Every pack's rows, read once per open through one index request per pack (#748). */
+    async _rows(): Promise<BrowserRow[]> {
+        if (this.#rows === null) {
+            const itemPacks = new Set(game.packs.filter((pack) => pack.documentName === 'Item').map((pack) => pack.metadata.id));
+            this.#rows = queryItemIndex<BrowserRow>(BROWSER_INDEX_FIELDS, (indexEntry, pack) => {
+                const entry = indexEntry as BrowserIndexEntry;
+                return {
+                    entry,
+                    pack,
+                    isItem: itemPacks.has(pack.metadata.id),
+                    sourceLabel: this._getEntrySource(entry, pack.metadata),
+                    categoryLabel: this._getEntryCategory(entry),
+                };
+            });
+        }
+        return this.#rows;
     }
 
-    // eslint-disable-next-line no-restricted-syntax -- boundary: _getCategories stores result in context[]; Promise<unknown> matches caller usage
-    async _getCategories(): Promise<unknown> {
-        const collected = await queryItemIndex(
-            ['system.category', 'flags'],
-            // eslint-disable-next-line no-restricted-syntax -- boundary: index entry's system/flags fields are untyped compendium payloads
-            (entry) => {
-                const c = this._getEntryCategory(entry);
-                return c !== '' ? c : undefined;
-            },
-            true,
+    /** The rows read on this open; filters and searches only re-read them. */
+    #rows: Promise<BrowserRow[]> | null = null;
+
+    /** Set by "Show all": the result list renders every row. */
+    #showAll = false;
+
+    /** The Item packs' source books, for the source filter. */
+    async _getSources(): Promise<string[]> {
+        const rows = await this._rows();
+        return distinctLabels(
+            rows.filter((row) => row.isItem),
+            (row) => row.sourceLabel,
         );
-        return Array.from(new Set<string>(collected)).sort((a, b) => a.localeCompare(b));
+    }
+
+    /** The Item packs' categories, for the category filter. */
+    async _getCategories(): Promise<string[]> {
+        const rows = await this._rows();
+        return distinctLabels(
+            rows.filter((row) => row.isItem),
+            (row) => row.categoryLabel,
+        );
     }
 
     async _getFilteredResults(): Promise<BrowserResult[]> {
-        /* eslint-disable no-restricted-syntax -- boundary: Foundry getIndex entries are minimally typed; system/flags are compendium payloads */
-        const results = await queryItemIndex<BrowserResult>(
-            [
-                'name',
-                'type',
-                'img',
-                'system.source',
-                'system.category',
-                'flags',
-                // Armour-specific fields
-                'system.type',
-                'system.armourPoints',
-                'system.coverage',
-                'system.maxAgility',
-                'system.properties',
-                // Armour modification fields
-                'system.restrictions.armourTypes',
-                'system.modifiers.armourPoints',
-                'system.modifiers.maxAgility',
-                'system.modifiers.weight',
-                'system.addedProperties',
-                'system.removedProperties',
-            ],
-            (entry, pack) => {
-                const e = entry as CompendiumIndexEntry & { system?: Record<string, unknown>; flags?: Record<string, unknown> };
-                if (!this._passesFilters(e, pack)) return undefined;
-
-                const sourceLabel = this._getEntrySource(e, pack.metadata);
-                const categoryLabel = this._getEntryCategory(e);
-
-                const result: BrowserResult = {
-                    ...e,
-                    pack: pack.metadata.label,
-                    packId: pack.metadata.id,
-                    sourceLabel,
-                    categoryLabel,
-                    uuid: `Compendium.${pack.metadata.id}.${e._id}`,
-                };
-
-                if (e.type === 'armour' && e.system) result.armourData = this._prepareArmourData(e.system);
-                if (e.type === 'armourModification' && e.system) result.armourModData = this._prepareArmourModData(e.system);
-                if (e.type === 'weaponQuality' && e.system) result.qualityData = this._prepareQualityData(e.system);
-
-                return result;
-            },
-        );
-        /* eslint-enable no-restricted-syntax */
-
+        const rows = await this._rows();
+        const results: BrowserResult[] = [];
+        for (const row of rows) {
+            const e = row.entry;
+            if (!this._passesFilters(e, row.pack)) continue;
+            const result: BrowserResult = {
+                ...e,
+                pack: row.pack.metadata.label,
+                packId: row.pack.metadata.id,
+                sourceLabel: row.sourceLabel,
+                categoryLabel: row.categoryLabel,
+                uuid: `Compendium.${row.pack.metadata.id}.${e._id}`,
+            };
+            if (e.type === 'armour' && e.system) result.armourData = this._prepareArmourData(e.system);
+            if (e.type === 'armourModification' && e.system) result.armourModData = this._prepareArmourModData(e.system);
+            if (e.type === 'weaponQuality' && e.system) result.qualityData = this._prepareQualityData(e.system);
+            results.push(result);
+        }
         results.sort((a, b) => a.name.localeCompare(b.name));
         return results;
     }
@@ -679,10 +716,22 @@ export class RTCompendiumBrowser extends ApplicationV2Mixin(applicationV2Base())
 
     _onSearch(event: InputEvent): void {
         this._filters.search = (event.target as HTMLInputElement).value;
-        // Each keystroke re-renders the window; keep typing in the box.
+        // The re-render waits for a pause in the typing (#748) and keeps typing in the box.
         this.#refocusSearch = true;
-        void this.render();
+        this.#renderAfterTyping();
     }
+
+    /** Re-render once the typing pauses: each keystroke resets the wait (#748). */
+    #renderAfterTyping(): void {
+        if (this.#typingTimer !== undefined) clearTimeout(this.#typingTimer);
+        this.#typingTimer = setTimeout(() => {
+            this.#typingTimer = undefined;
+            void this.render();
+        }, SEARCH_DEBOUNCE_MS);
+    }
+
+    /** The pending re-render while the user types. */
+    #typingTimer: ReturnType<typeof setTimeout> | undefined = undefined;
 
     /** Set by a search keystroke so the re-render hands focus back to the search box. */
     #refocusSearch = false;
@@ -733,8 +782,13 @@ export class RTCompendiumBrowser extends ApplicationV2Mixin(applicationV2Base())
     }
 
     async _onItemClick(event: PointerEvent): Promise<void> {
+        await this._openRow(event, event.currentTarget as HTMLElement);
+    }
+
+    /** Open the document a result row names. */
+    async _openRow(event: Event, row: HTMLElement): Promise<void> {
         event.preventDefault();
-        const uuid = (event.currentTarget as HTMLElement).dataset['uuid'];
+        const uuid = row.dataset['uuid'];
         if (uuid === undefined) return;
         const doc = await fromUuid(uuid);
         // eslint-disable-next-line no-restricted-syntax -- boundary: fromUuid returns Document with untyped sheet; FoundryDocWithSheet is the minimal local interface
@@ -742,7 +796,7 @@ export class RTCompendiumBrowser extends ApplicationV2Mixin(applicationV2Base())
     }
 
     _onDragStart(event: DragEvent): void {
-        const uuid = (event.currentTarget as HTMLElement).dataset['uuid'];
+        const uuid = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-wh40k-hook="cb-item"]')?.dataset['uuid'];
         if (uuid === undefined || event.dataTransfer === null) return;
         event.dataTransfer.setData(
             'text/plain',
@@ -765,6 +819,12 @@ export class RTCompendiumBrowser extends ApplicationV2Mixin(applicationV2Base())
      */
     static #clearFilters(this: RTCompendiumBrowser, _event: Event, _target: HTMLElement): void {
         this._filters = { type: 'all', search: '', source: 'all', category: 'all', groupBy: 'source' };
+        void this.render();
+    }
+
+    /** Render every result row, past the row budget (#748). */
+    static #showAllResults(this: RTCompendiumBrowser, _event: Event, _target: HTMLElement): void {
+        this.#showAll = true;
         void this.render();
     }
 

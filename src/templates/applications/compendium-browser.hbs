@@ -114,6 +114,13 @@
         <main class="tw-flex-1 tw-flex tw-flex-col tw-overflow-hidden">
             <div class="tw-p-4 tw-bg-[rgba(0,0,0,0.1)] tw-border-b tw-border-[var(--color-border-dark)]">
                 <h3 class="tw-m-0 tw-text-[1.1rem] tw-text-[color:var(--color-text-light)]">{{localize "WH40K.CompendiumBrowser.Results" count=results.length}}</h3>
+                {{!-- The list renders a bounded number of rows until the user asks for all (#748). --}}
+                {{#if resultsTruncated}}
+                <div class="tw-flex tw-items-center tw-gap-2 tw-mt-1 tw-text-[0.85rem] tw-text-[color:var(--color-text-dark)]" data-wh40k-hook="cb-results-capped">
+                    <span>{{localize "WH40K.CompendiumBrowser.ResultsCapped" shown=resultsShown total=results.length}}</span>
+                    <button type="button" class="tw-w-auto tw-px-2 tw-py-0 tw-text-[0.8rem]" data-action="showAllResults">{{localize "WH40K.CompendiumBrowser.ShowAllResults"}}</button>
+                </div>
+                {{/if}}
             </div>
 
             <div class="tw-flex-1 tw-overflow-y-auto tw-p-4">

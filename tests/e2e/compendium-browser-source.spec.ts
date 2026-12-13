@@ -107,11 +107,17 @@ test.describe.serial('Compendium Browser sources and controls (Tier B, #658)', (
             const browser = page.locator(`#${id}`);
             expect((await readBrowser(page, id)).subtitle).not.toContain('Rogue Trader');
 
-            // Typing re-renders on each keystroke; the box keeps its focus and its text.
+            // Typing re-renders once the typing pauses (#748); the box keeps its focus and its text.
             await browser.locator('[data-wh40k-hook="cb-search"]').pressSequentially('Pistol');
             await expect(browser.locator('[data-wh40k-hook="cb-search"]')).toHaveValue('Pistol');
+            await expect
+                .poll(async () => browser.locator('[data-wh40k-hook="cb-item"]').evaluateAll((rows) => rows.every((row) => /pistol/i.test(row.textContent))))
+                .toBe(true);
+            expect((await readBrowser(page, id)).searchFocused, 'the search box keeps focus while typing').toBe(true);
+            // The list renders a bounded number of rows (#748): show them all, to count every book.
+            await page.evaluate((appId) => document.querySelector<HTMLElement>(`#${appId} [data-action="showAllResults"]`)?.click(), id);
+            await expect(browser.locator('[data-action="showAllResults"]')).toHaveCount(0);
             const searched = await readBrowser(page, id);
-            expect(searched.searchFocused, 'the search box keeps focus while typing').toBe(true);
             await snap(page, 'compendium-browser-grouped-by-source', { selector: `#${id}`, keepWindow: id });
             // Each row names its source book (the chip rendered the `sourceLabel` helper, i.e. nothing).
             await expect(browser.locator('[data-field="result-source"]').first()).not.toBeEmpty();
