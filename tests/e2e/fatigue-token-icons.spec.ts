@@ -69,6 +69,8 @@ interface HookProbeLog {
     updateHooks: Array<{ changed: string; options: string[] }>;
     rejections: string[];
 }
+/** What a rejected promise carries, as far as the probe prints it. */
+type RejectionReason = Error | string | null;
 interface HookProbeActor {
     update: (data: object, options?: object) => Promise<object | undefined>;
 }
@@ -81,7 +83,7 @@ interface HookProbeGlobal {
         off: (event: string, id: number) => void;
     };
     game: { users: { activeGM: { isSelf: boolean } | null }; actors: { get: (id: string) => HookProbeActor | undefined } };
-    addEventListener: (type: 'unhandledrejection', fn: (event: { reason: unknown }) => void) => void;
+    addEventListener: (type: 'unhandledrejection', fn: (event: { reason: RejectionReason }) => void) => void;
     wh40kFatigueProbe?: HookProbeLog;
 }
 
@@ -148,14 +150,14 @@ test('the token shows one Fatigued icon per level, kept in step with the number 
     const hookId = await page.evaluate((actorId: string): number => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
         const g = globalThis as unknown as HookProbeGlobal;
-        const probe: HookProbeLog = { deletes: [], updates: [], updateHooks: [], rejections: [] };
-        g.wh40kFatigueProbe = probe;
+        const log: HookProbeLog = { deletes: [], updates: [], updateHooks: [], rejections: [] };
+        g.wh40kFatigueProbe = log;
         const actor = g.game.actors.get(actorId);
         if (actor !== undefined) {
             const original = actor.update.bind(actor);
             actor.update = async (data: object, options?: object): Promise<object | undefined> => {
                 const row: HookProbeUpdate = { data: JSON.stringify(data), options: Object.keys(options ?? {}), outcome: 'pending' };
-                probe.updates.push(row);
+                log.updates.push(row);
                 try {
                     const result = await original(data, options);
                     row.outcome = result === undefined ? 'resolved undefined' : 'resolved';
@@ -166,12 +168,12 @@ test('the token shows one Fatigued icon per level, kept in step with the number 
                 }
             };
         }
-        g.addEventListener('unhandledrejection', (event: { reason: unknown }) => probe.rejections.push(String(event.reason)));
+        g.addEventListener('unhandledrejection', (event: { reason: RejectionReason }) => log.rejections.push(String(event.reason)));
         g.Hooks.on('updateActor', (_doc: object, changed: object, options: object) => {
-            probe.updateHooks.push({ changed: JSON.stringify(changed), options: Object.keys(options) });
+            log.updateHooks.push({ changed: JSON.stringify(changed), options: Object.keys(options) });
         });
         return g.Hooks.on('deleteActiveEffect', (effect: HookProbeEffect, options: object) => {
-            probe.deletes.push({
+            log.deletes.push({
                 activeGmIsSelf: g.game.users.activeGM?.isSelf ?? null,
                 hasParent: effect.parent !== null && effect.parent !== undefined,
                 statuses: [...(effect.statuses ?? [])],
