@@ -182,8 +182,7 @@ export default class TraitData extends ItemDataModel.mixin(DescriptionTemplate, 
         const chatData = {
             user: game.user.id,
             speaker: ChatMessage.getSpeaker(),
-            // eslint-disable-next-line @typescript-eslint/no-deprecated -- V14 still supports CHAT_MESSAGE_TYPES; migration tracked separately
-            type: CONST.CHAT_MESSAGE_TYPES.OTHER,
+            style: CONST.CHAT_MESSAGE_STYLES.OTHER,
             content: content,
             flags: {
                 'wh40k-rpg': {

@@ -289,8 +289,9 @@ export interface EmitChatOptions {
     rolls?: Roll[] | undefined;
     /** Flavor line rendered above the card content. */
     flavor?: string | undefined;
-    /** Chat message type (a `CONST.CHAT_MESSAGE_TYPES` value). */
-    type?: number | undefined;
+    /** Chat message style (a `CONST.CHAT_MESSAGE_STYLES` value). V14 removed the
+     * numeric `CHAT_MESSAGE_TYPES`; a message's `type` is now its document subtype. */
+    style?: number | undefined;
     /** System-scoped flags for the clients that react to the card. */
     flags?: ChatCardFlags | undefined;
     /** User ids to whisper the card to (overrides any roll-mode whisper). */
@@ -299,7 +300,7 @@ export interface EmitChatOptions {
 
 /**
  * Assemble the standard `{ user, rollMode, content }` chat payload (plus the
- * optional `speaker` / `rolls` / `flavor` / `type` keys), default `rollMode`
+ * optional `speaker` / `rolls` / `flavor` / `style` keys), default `rollMode`
  * to the `core.rollMode` world setting, and apply roll-mode whispers when
  * requested. The single home of the payload shaping that {@link postChatCard}
  * and {@link emitChatFromTemplate} previously duplicated (#368 P3).
@@ -315,7 +316,7 @@ function buildChatPayload(content: string, opts: EmitChatOptions): Record<string
     if (opts.rolls !== undefined) chatData['rolls'] = opts.rolls;
     if (opts.speaker !== undefined) chatData['speaker'] = opts.speaker;
     if (opts.flavor !== undefined) chatData['flavor'] = opts.flavor;
-    if (opts.type !== undefined) chatData['type'] = opts.type;
+    if (opts.style !== undefined) chatData['style'] = opts.style;
     if (opts.flags !== undefined && Object.keys(opts.flags).length > 0) chatData['flags'] = { [SYSTEM_ID]: opts.flags };
     if (opts.applyWhispers === true) applyRollModeWhispers(chatData);
     if (opts.whisper !== undefined) chatData['whisper'] = [...opts.whisper];
@@ -333,7 +334,7 @@ function buildChatPayload(content: string, opts: EmitChatOptions): Record<string
  * The payload is shaped by {@link buildChatPayload}: `user` defaults to the
  * current user and `rollMode` to the `core.rollMode` world setting; pass
  * `applyWhispers` to honour whisper modes, `speaker` to attribute the message,
- * or `rolls` / `flavor` / `type` for the action-manager cards routed here (#368).
+ * or `rolls` / `flavor` / `style` for the action-manager cards routed here (#368).
  */
 // eslint-disable-next-line no-restricted-syntax -- boundary: ChatMessage.create payload (Foundry framework type) — `data` is the untyped Handlebars context bag fed to renderTemplate then ChatMessage.create
 export async function emitChatFromTemplate(template: string, data: Record<string, unknown>, opts: EmitChatOptions = {}): Promise<void> {

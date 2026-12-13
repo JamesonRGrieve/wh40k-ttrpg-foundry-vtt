@@ -411,12 +411,10 @@ export class ReloadActionManager {
             clipMax: system.effectiveClipMax,
         };
 
-        // eslint-disable-next-line @typescript-eslint/no-deprecated -- Foundry V14 transition: CHAT_MESSAGE_TYPES still works while CHAT_MESSAGE_STYLES rolls out
-        const messageType = CONST.CHAT_MESSAGE_TYPES.OTHER;
         // `_gameSystemId` is derived by the helper from `templateData.actor` (#422).
         await emitChatFromTemplate('systems/wh40k-rpg/templates/chat/reload-action-chat.hbs', templateData, {
             speaker: ChatMessage.getSpeaker({ actor }),
-            type: messageType,
+            style: CONST.CHAT_MESSAGE_STYLES.OTHER,
             flavor: game.i18n.format('WH40K.Reload.ChatFlavor', { weapon: weapon.name }),
             applyWhispers: true,
         });

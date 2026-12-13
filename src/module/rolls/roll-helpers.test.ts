@@ -112,7 +112,8 @@ describe('emitChatFromTemplate — the single-sourced template→ChatMessage idi
         whisper?: string[];
         rolls?: Roll[];
         flavor?: string;
-        type?: number;
+        style?: number;
+        type?: unknown;
     }
 
     let chat: ChatRuntimeHandle;
@@ -172,14 +173,15 @@ describe('emitChatFromTemplate — the single-sourced template→ChatMessage idi
         expect(Array.isArray(payload.whisper)).toBe(true);
     });
 
-    it('passes rolls / flavor / type through to the created message (#368)', async () => {
+    it('passes rolls / flavor / style through to the created message and never a numeric type (#368, #786)', async () => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: minimal Roll stubs for a pass-through assertion; Foundry's Roll has no lightweight shipped mock.
         const rolls = [{ total: 42 }, { total: 7 }] as unknown as Roll[];
-        await emitChatFromTemplate('tpl.hbs', {}, { rolls, flavor: 'Bolt Pistol - Reload', type: 5 });
+        await emitChatFromTemplate('tpl.hbs', {}, { rolls, flavor: 'Bolt Pistol - Reload', style: 0 });
         const payload = lastPayload();
         expect(payload.rolls).toBe(rolls);
         expect(payload.flavor).toBe('Bolt Pistol - Reload');
-        expect(payload.type).toBe(5);
+        expect(payload.style).toBe(0);
+        expect(payload.type).toBeUndefined();
     });
 
     it('derives _gameSystemId from the render data actor and surfaces it on the card (#422)', async () => {
