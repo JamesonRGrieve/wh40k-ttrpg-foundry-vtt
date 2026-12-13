@@ -42,6 +42,26 @@ interface ProbeGlobal {
     };
 }
 
+/** An ActiveEffect as the delete-hook probe reads it. */
+interface HookProbeEffect {
+    parent?: { system?: { fatigue?: { value?: number } }; effects?: { size: number } } | null;
+    statuses?: Set<string>;
+}
+/** One delete-hook call, as the probe records it. */
+interface HookProbeRow {
+    activeGmIsSelf: boolean | null;
+    hasParent: boolean;
+    statuses: string[];
+    level: number | null;
+    effects: number | null;
+    options: string[];
+}
+interface HookProbeGlobal {
+    Hooks: { on: (event: string, fn: (effect: HookProbeEffect, options: object) => void) => number; off: (event: string, id: number) => void };
+    game: { users: { activeGM: { isSelf: boolean } | null } };
+    wh40kFatigueProbe?: HookProbeRow[];
+}
+
 /** The token's centre in canvas pixels: placed at (300, 300) on the default 100 px grid. */
 const TOKEN_CENTRE = { x: 350, y: 350 };
 
@@ -99,6 +119,22 @@ test('the token shows one Fatigued icon per level, kept in step with the number 
     await expect.poll(async () => (await state()).icons.length, { message: 'three levels put three icons on the token' }).toBe(3);
     await snapToken(page, 'fatigue-token-icons-three');
 
+    // What the sync's own delete hook sees, so a failure below says why the number held.
+    const hookId = await page.evaluate((): number => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
+        const g = globalThis as unknown as HookProbeGlobal;
+        g.wh40kFatigueProbe = [];
+        return g.Hooks.on('deleteActiveEffect', (effect: HookProbeEffect, options: object) => {
+            g.wh40kFatigueProbe?.push({
+                activeGmIsSelf: g.game.users.activeGM?.isSelf ?? null,
+                hasParent: effect.parent !== null && effect.parent !== undefined,
+                statuses: [...(effect.statuses ?? [])],
+                level: effect.parent?.system?.fatigue?.value ?? null,
+                effects: effect.parent?.effects?.size ?? null,
+                options: Object.keys(options),
+            });
+        });
+    });
     const removed = (await state()).icons.at(-1) ?? '';
     await page.evaluate(
         async ({ id, effectId }: { id: string; effectId: string }) => {
@@ -107,7 +143,18 @@ test('the token shows one Fatigued icon per level, kept in step with the number 
         },
         { id: ids.actorId, effectId: removed },
     );
-    await expect.poll(async () => (await state()).level, { message: 'removing an icon by hand lowers the number' }).toBe(2);
+    const lowered = await expect
+        .poll(async () => (await state()).level)
+        .toBe(2)
+        .then(() => true)
+        .catch(() => false);
+    const probe = await page.evaluate((id: number): HookProbeRow[] => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
+        const g = globalThis as unknown as HookProbeGlobal;
+        g.Hooks.off('deleteActiveEffect', id);
+        return g.wh40kFatigueProbe ?? [];
+    }, hookId);
+    expect(lowered, `removing an icon by hand lowers the number; the delete hook saw ${JSON.stringify(probe)}, level now ${(await state()).level}`).toBe(true);
     expect((await state()).icons).toHaveLength(2);
     await snapToken(page, 'fatigue-token-icons-two');
 
