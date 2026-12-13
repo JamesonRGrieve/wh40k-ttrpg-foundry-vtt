@@ -61,6 +61,19 @@ async function tileArt(dialog: Locator, name: string): Promise<{ src: string; lo
     return img.evaluate((el: HTMLImageElement) => ({ src: el.currentSrc || el.src, loaded: el.naturalWidth > 0 }));
 }
 
+/** Every picker tile: its name, image source and whether the image loaded (#752). */
+async function everyTileArt(dialog: Locator): Promise<Array<{ name: string; src: string; loaded: boolean }>> {
+    const tiles = dialog.locator('[data-action="selectCondition"]');
+    // Wait for every hotlinked image to finish loading before reading its natural size.
+    await expect.poll(async () => tiles.locator('img').evaluateAll((imgs: HTMLImageElement[]) => imgs.every((img) => img.complete))).toBe(true);
+    return tiles.evaluateAll((els: HTMLElement[]) =>
+        els.map((el) => {
+            const img = el.querySelector('img');
+            return { name: el.textContent.trim(), src: img === null ? '' : img.currentSrc || img.src, loaded: img !== null && img.naturalWidth > 0 };
+        }),
+    );
+}
+
 async function deleteActor(page: Page, actorId: string): Promise<void> {
     await page.evaluate(async (id: string) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global is injected by the licensed app; no shipped types
@@ -107,4 +120,25 @@ test.describe.serial('Condition picker art (Tier B)', () => {
             await deleteActor(page, actorId);
         }
     });
+
+    // Every line's grid, every tile (#752): a Black Crusade picker showed empty squares.
+    for (const line of ['bc', 'dh1', 'dw', 'ow'] as const) {
+        test(`${line.toUpperCase()}: every condition in the picker shows loaded art`, async ({ page }) => {
+            await joinOrSkip(page);
+            const { dialog, actorId } = await openConditionPicker(page, `${line}-character`, line);
+            try {
+                const tiles = await everyTileArt(dialog);
+                expect(tiles.length, 'the picker lists conditions').toBeGreaterThan(0);
+                for (const tile of tiles) {
+                    expect(tile.src, `${tile.name} uses the game-icons art`).toContain(GAME_ICONS);
+                    expect(tile.loaded, `${tile.name}'s image loaded`).toBe(true);
+                }
+                const id = (await dialog.getAttribute('id')) ?? '';
+                await clearScreenOverlays(page, id);
+                expect(await snap(page, `condition-picker-art-${line}`, { selector: `#${id}` })).not.toBeNull();
+            } finally {
+                await deleteActor(page, actorId);
+            }
+        });
+    }
 });
