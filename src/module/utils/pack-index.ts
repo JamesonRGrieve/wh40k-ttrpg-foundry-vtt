@@ -70,6 +70,7 @@ export const CONDITION_INDEX_FIELDS: readonly string[] = [
     'system.autoFail',
     'system.tick',
     'system.removal',
+    'system.survivesDeath',
     'system.source',
     'system.visual',
 ];

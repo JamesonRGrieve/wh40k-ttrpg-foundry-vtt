@@ -9,6 +9,8 @@
 import { performAuspexScan } from './actions/auspex-scan.ts';
 import { DHBasicActionManager } from './actions/basic-action-manager.ts';
 import { DHCombatActionManager } from './actions/combat-action-manager.ts';
+import { endEffectsOnDeathFromHook, registerDeathRevive } from './actions/death-sweep-actions.ts';
+import { registerFatigueIconSync } from './actions/fatigue-icon-actions.ts';
 import { clearComradeFearAtCombatEnd } from './actions/ow-comrade-actions.ts';
 import { registerStructuredTimeRefresh } from './actions/structured-time-refresh.ts';
 import { DHTargetedActionManager } from './actions/targeted-action-manager.ts';
@@ -496,7 +498,8 @@ export class HooksManager {
             // The dying token itself for an unlinked NPC (its synthetic actor knows it), never another copy's body.
             const token = lootPileToken(lootable, canvas.tokens?.placeables ?? []);
             const enabled = WH40KSettings.isDeathLootPilesEnabled();
-            void convertDeadActorToPile(lootable, token, enabled);
+            // Death first ends what needs a living subject (#771), then the body becomes a pile.
+            void endEffectsOnDeathFromHook(effect).then(async () => convertDeadActorToPile(lootable, token, enabled));
         };
         // eslint-disable-next-line no-restricted-syntax -- boundary: ActiveEffect hook payloads are framework-typed; narrowed inside the handler
         hooksOn('createActiveEffect', (effect: Parameters<typeof onDeadStatusChange>[0]) => onDeadStatusChange(effect));
@@ -1430,6 +1433,8 @@ export class HooksManager {
         game.tours.register(SYSTEM_ID, 'main-tour', new DHTourMain());
         registerGMProxy();
         registerPartyRollSocket();
+        registerDeathRevive();
+        registerFatigueIconSync();
         registerAttackCueSocket();
         registerAreaRegionSocket();
         // Door passes and cogitator commands a player asks the GM to make.

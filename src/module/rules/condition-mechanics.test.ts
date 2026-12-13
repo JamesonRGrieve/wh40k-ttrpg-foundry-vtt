@@ -37,6 +37,7 @@ describe('coerceConditionMechanics', () => {
         const m = coerceConditionMechanics('x', 'X', {
             targeted: [{ attack: 'melee', value: 10, exceptRange: ' pointBlank ', label: '' }],
             helplessTarget: true,
+            survivesDeath: true,
             actionLimit: 'halfActionOnly',
             autoFail: ['ballisticSkill', ' Visual '],
             tick: {
@@ -51,6 +52,7 @@ describe('coerceConditionMechanics', () => {
         });
         expect(m.targeted).toEqual([{ attack: 'melee', value: 10, exceptRange: 'pointBlank', label: '' }]);
         expect(m.helplessTarget).toBe(true);
+        expect(m.survivesDeath).toBe(true);
         expect(m.actionLimit).toBe('halfActionOnly');
         expect(m.autoFail).toEqual(['ballisticSkill', 'Visual']);
         expect(m.tick).toEqual({
@@ -68,6 +70,7 @@ describe('coerceConditionMechanics', () => {
         const m = coerceConditionMechanics('x', 'X', {
             targeted: [{ attack: 'thrown', value: 10 }, { attack: 'any', value: 0 }, 'junk'],
             helplessTarget: 'yes',
+            survivesDeath: 'yes',
             actionLimit: 'sleep',
             autoFail: ['', 3],
             tick: { interval: 'hour', fatigue: -2, test: { characteristic: '' } },

@@ -585,6 +585,7 @@ const COMMON_CONCEPT_SECTIONS: readonly SchemaSheetSection[] = [
             'awardedFor',
             'squadBonus',
             'helplessTarget',
+            'survivesDeath',
             'actionLimit',
             'autoFail[]',
             'marks[]',

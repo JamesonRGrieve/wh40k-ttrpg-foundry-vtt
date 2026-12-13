@@ -34,6 +34,8 @@ export default class ConditionData extends ItemDataModel.mixin(DescriptionTempla
     declare targeted: TargetedConditionEntry[];
     /** Attacks against the bearer auto-hit and roll damage twice, keeping the better. */
     declare helplessTarget: boolean;
+    /** The condition carries on after its bearer dies (read by `rules/death-sweep.ts`, #771). */
+    declare survivesDeath: boolean;
     /** What the bearer may do on its turn (read by `rules/action-budget.ts`). */
     declare actionLimit: ActionLimit;
     /** Characteristic keys and test-variant names the bearer automatically fails. */
@@ -101,6 +103,7 @@ export default class ConditionData extends ItemDataModel.mixin(DescriptionTempla
                 { required: true, initial: [] },
             ),
             helplessTarget: new fields.BooleanField({ required: true, initial: false }),
+            survivesDeath: new fields.BooleanField({ required: true, initial: false }),
             actionLimit: new fields.StringField({ required: true, initial: 'none', choices: [...ACTION_LIMITS] }),
             autoFail: new fields.ArrayField(new fields.StringField({ required: true, blank: false }), { required: true, initial: [] }),
             tick: new fields.SchemaField({

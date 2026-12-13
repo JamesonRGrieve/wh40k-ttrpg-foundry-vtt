@@ -82,6 +82,8 @@ export interface ConditionMechanics {
     tick: ConditionTick;
     /** The condition's removal text (HTML), surfaced on tick cards. */
     removal: string;
+    /** True when the condition acts on the body or the area and carries on after death (On Fire, a lost limb); false when it needs a living subject (#771). */
+    survivesDeath: boolean;
 }
 
 /** A tick that does nothing — the schema's initial value. */
@@ -170,6 +172,7 @@ export type ConditionMechanicsInput = {
     readonly autoFail?: RawValue;
     readonly tick?: RawValue;
     readonly removal?: RawValue;
+    readonly survivesDeath?: RawValue;
 };
 
 /**
@@ -196,6 +199,7 @@ export function coerceConditionMechanics(identifier: string, name: string, syste
         autoFail,
         tick: coerceTick(system.tick),
         removal: asString(system.removal),
+        survivesDeath: system.survivesDeath === true,
     };
 }
 

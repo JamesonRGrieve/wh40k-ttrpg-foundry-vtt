@@ -89,6 +89,7 @@ function sharedConditions(pack: string): ConditionIndexRow[] {
                 onFail: '',
             },
             removal: '<p>Drop Prone and pass a Hard (−20) Agility test.</p>',
+            survivesDeath: true,
         }),
         row(pack, 'blood-loss', 'Blood Loss', 'icons/svg/blood.svg', {
             nature: 'harmful',
