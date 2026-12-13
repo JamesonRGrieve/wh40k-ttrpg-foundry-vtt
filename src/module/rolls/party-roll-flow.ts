@@ -9,10 +9,12 @@
  * Only a GM may update the card, so a player's result goes to the active GM over the
  * system socket, and the GM's client writes it. A hidden roll is two messages: the
  * public card, whose flag never carries a result (the players see who has rolled),
- * and the GM's copy, whispered to the GMs, which carries every result. Foundry does
- * not send a whispered message to anyone else, so no player's chat log holds a hidden
- * result. (The result does cross the system socket on its way to the GM, which every
- * client receives; it is neither stored nor shown there.)
+ * and the GM's copy, whispered to the GMs, which carries every result. Foundry sends a
+ * whispered message to every client but shows it only to its author and recipients
+ * (`ChatMessage#visible`; the copy is not a roll message, so the roll exception does
+ * not apply), so no player's chat log shows a hidden result. This hides the result on
+ * screen, as #785 asks; it is not a secret from a player who reads the client's data,
+ * and neither is the result crossing the system socket on its way to the GM.
  */
 
 import { WH40K } from '../config.ts';

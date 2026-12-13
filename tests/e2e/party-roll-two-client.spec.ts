@@ -235,7 +235,15 @@ test.describe.serial('GM party roll across clients (Tier B, DH2)', () => {
                 return g.game.messages.get(id)?.content ?? '';
             }, hiddenCard.id);
             expect(publicHtml, 'no result on the players’ card').not.toMatch(/DoS|DoF| vs /u);
-            expect(await messageIds(one), 'the GM copy never reaches a player').not.toContain(ledger.id);
+            // Foundry delivers a whisper to every client and hides it from non-recipients, so
+            // the check is what the player is shown, not what their client holds.
+            const ledgerVisibleToOne = await one.evaluate((id) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
+                const g = globalThis as unknown as { game: { messages: { get: (i: string) => { visible: boolean } | undefined } } };
+                return g.game.messages.get(id)?.visible ?? false;
+            }, ledger.id);
+            expect(ledgerVisibleToOne, 'the GM copy is not visible to a player').toBe(false);
+            await expect(one.locator(`[data-message-id="${ledger.id}"]`), 'the GM copy is never rendered for a player').toHaveCount(0);
             expect(await snapCard(one, 'party-roll-hidden-public', hiddenCard.id)).not.toBeNull();
             recordCoverage('party-roll.flow', 'hidden-public-card');
 
