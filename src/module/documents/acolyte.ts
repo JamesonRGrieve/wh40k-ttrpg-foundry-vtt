@@ -182,8 +182,8 @@ export class WH40KAcolyte extends WH40KBaseActor {
 
     /** The characteristic the character's own skill row names, else the catalog's. */
     override skillCharacteristicKey(skillKey: string): string {
-        const skill: WH40KSkill | undefined = this.system.skills[skillKey];
-        return resolveSkillCharacteristic(skillKey, skill?.characteristic);
+        const skills: Partial<Record<string, WH40KSkill>> = this.system.skills;
+        return resolveSkillCharacteristic(skillKey, skills[skillKey]?.characteristic);
     }
     get fatigue(): WH40KFatigue {
         return this.system.fatigue;
