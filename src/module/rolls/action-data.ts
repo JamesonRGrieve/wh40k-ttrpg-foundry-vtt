@@ -1068,6 +1068,22 @@ export class ActionData {
     }
 
     /**
+     * Post a skill or characteristic test's card (the dialog's simple path, which
+     * never runs {@link performActionAndSendToChat}). An opposed test against a chosen
+     * opponent (#787) is held in memory with its message id, so the opponent's answer
+     * can re-render the card, and its prompt is sent.
+     */
+    async sendSimpleTestToChat(): Promise<void> {
+        if (this.opposed === null) {
+            await sendActionDataToChat(this);
+            return;
+        }
+        actionCardHandlers().storeActionData(this);
+        this.messageId = await sendActionDataToChat(this);
+        await this.promptOpposedTest();
+    }
+
+    /**
      * Decide the contest once the opponent's result arrives (#787): the full RAW
      * ladder (success, degrees, characteristic bonus, roll), the winner's margin on
      * the roll data for anything that scales on it, and the card's verdict line.

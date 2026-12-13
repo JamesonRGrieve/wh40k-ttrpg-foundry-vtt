@@ -3177,7 +3177,8 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
      * weapons and powers, so they are cued here.
      */
     async #postSimpleAction(): Promise<void> {
-        await sendActionDataToChat(this.actionData);
+        // An opposed test against a chosen opponent (#787) is held for the answer and prompts the opponent.
+        await this.actionData.sendSimpleTestToChat();
         cueAttackResolved(this.actionData);
     }
 
