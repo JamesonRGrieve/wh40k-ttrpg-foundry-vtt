@@ -201,4 +201,10 @@ describe("default grants come from a module's flagged packs too (#811)", () => {
     it("grants nothing from another package's pack that declares neither", async () => {
         expect(await grantedFrom([grantPack('some-module', false)])).toEqual([]);
     });
+
+    it("asks for the pack's shared index fields as well, so creating an actor never drops them (#749)", async () => {
+        const getIndex = vi.fn(async (_options: { fields: string[] }) => Promise.resolve<GrantPackEntry[]>([{ _id: 'unarmed', system: { grantedByDefault: true } }]));
+        expect(await grantedFrom([{ ...grantPack('my-books', true), getIndex }])).toEqual(['Unarmed']);
+        expect(getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', 'system.identifier', 'system.grantedByDefault'] });
+    });
 });

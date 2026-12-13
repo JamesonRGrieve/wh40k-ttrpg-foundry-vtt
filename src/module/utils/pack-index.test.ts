@@ -8,6 +8,7 @@ import {
     mergeIndexFields,
     packIndexFields,
     readPackIndex,
+    readPackIndexWith,
     SKILL_INDEX_FIELDS,
     WEAPON_QUALITY_INDEX_FIELDS,
 } from './pack-index.ts';
@@ -143,6 +144,22 @@ describe('readPackIndex', () => {
         const pack = { metadata: packMetadata('dh2-talents', 'dh2', 'talents'), getIndex };
         await expect(readPackIndex(pack)).rejects.toThrow('socket closed');
         await expect(readPackIndex(pack)).resolves.toEqual([]);
+    });
+});
+
+describe('readPackIndexWith (#749)', () => {
+    it('uses the shared read when the shared fields already cover the ones asked for', async () => {
+        const { pack, getIndex, release } = gatedPack('dh2-skills', 'dh2', 'skills', []);
+        release();
+        await readPackIndexWith(pack, ['system.identifier']);
+        expect(getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', ...SKILL_INDEX_FIELDS] });
+    });
+
+    it('asks for the shared fields too, so the pack keeps them indexed for the next shared read', async () => {
+        const { pack, getIndex, release } = gatedPack('dh2-homeworlds', 'dh2', 'origins-homeworlds', []);
+        release();
+        await readPackIndexWith(pack, ['system.grantedByDefault']);
+        expect(getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', 'system.identifier', 'system.step', 'system.grantedByDefault'] });
     });
 });
 

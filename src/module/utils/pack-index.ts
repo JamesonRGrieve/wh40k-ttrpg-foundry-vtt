@@ -148,3 +148,16 @@ export async function readPackIndex<E extends object>(pack: IndexablePack<E>): P
         inFlight.delete(pack);
     }
 }
+
+/**
+ * A pack's index carrying `fields` as well as the shared `ready` fields. When the
+ * shared list already covers `fields`, this is the shared read, in flight or cached.
+ * Otherwise the request asks for both: Foundry's `getIndex` replaces the pack's
+ * record of indexed fields with each request's own, so asking for `fields` alone
+ * would make the next shared read refetch the whole pack (#749).
+ */
+export async function readPackIndexWith<E extends object>(pack: IndexablePack<E>, fields: readonly string[]): Promise<Iterable<E>> {
+    const shared = packIndexFields(pack.metadata);
+    if (indexFieldsCover(shared, fields)) return readPackIndex(pack);
+    return pack.getIndex({ fields: mergeIndexFields(shared, fields) });
+}

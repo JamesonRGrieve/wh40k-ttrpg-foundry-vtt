@@ -1,6 +1,7 @@
 import { SYSTEM_ID } from './constants.ts';
 import { isActorWritable } from './documents/actor-liveness.ts';
 import { isSystemContentPack, type PackSourceLike } from './utils/line-packs.ts';
+import { readPackIndexWith } from './utils/pack-index.ts';
 
 /**
  * Default item grants.
@@ -194,7 +195,8 @@ async function scanForDefaultGrantSources(): Promise<ItemSourceData[]> {
     await Promise.all(
         packs.map(async (pack) => {
             try {
-                const index = await pack.getIndex({ fields: ['system.grantedByDefault'] });
+                // With the shared ready fields, so creating an actor never drops them from the pack's index (#749).
+                const index = await readPackIndexWith(pack, ['system.grantedByDefault']);
                 const flaggedIds: string[] = [];
                 for (const entry of index) {
                     if (entry.system?.grantedByDefault === true && typeof entry._id === 'string') flaggedIds.push(entry._id);
