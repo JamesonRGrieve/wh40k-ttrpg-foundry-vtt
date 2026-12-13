@@ -65,17 +65,14 @@ async function reloadFromSheet(page: Page, actorId: string, weaponId: string, am
             const before = new Set(Array.from(document.querySelectorAll('#notifications .notification')));
             item.sheet.element?.querySelector<HTMLElement>('[data-action="reload"]')?.click();
             let notice = '';
-            await globalThis.wh40kE2E.waitFor(
-                () => {
-                    const fresh = Array.from(document.querySelectorAll('#notifications .notification')).find((el) => !before.has(el));
-                    notice = fresh?.textContent?.trim() ?? '';
-                    return notice !== '';
-                },
-                'the reload notification',
-            );
+            await globalThis.wh40kE2E.waitFor(() => {
+                const fresh = Array.from(document.querySelectorAll('#notifications .notification')).find((el) => !before.has(el));
+                notice = fresh?.textContent.trim() ?? '';
+                return notice !== '';
+            }, 'the reload notification');
             await globalThis.wh40kE2E.settle(200);
             const clip = owner.items.get(weapon)?.system.clip?.value ?? -1;
-            const ammoLeft = ammo === null ? null : (owner.items.get(ammo)?.system.quantity ?? null);
+            const ammoLeft = ammo === null ? null : owner.items.get(ammo)?.system.quantity ?? null;
             await item.sheet.close();
             return { notice, clip, ammoLeft };
         },
