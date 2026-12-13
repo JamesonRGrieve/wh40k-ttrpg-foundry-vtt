@@ -5,8 +5,8 @@ import { WeaponRollData } from './roll-data';
 
 /** An attacker standing in a scene whose environment flag is `environment`. */
 function attackerIn(line: string, environment: object): WeaponRollData['sourceActor'] {
-    // eslint-disable-next-line no-restricted-syntax -- test: a synthetic token actor reduced to the surface the environment collector reads (type + token.parent.getFlag)
-    return { type: `${line}-character`, token: { parent: { getFlag: () => environment } } } as unknown as WeaponRollData['sourceActor'];
+    // eslint-disable-next-line no-restricted-syntax -- test: a synthetic token actor reduced to the surface the environment collector and the passive-row reader read (type, system, token.parent.getFlag)
+    return { type: `${line}-character`, system: {}, token: { parent: { getFlag: () => environment } } } as unknown as WeaponRollData['sourceActor'];
 }
 
 function attack(line: string, environment: object, baseCharacteristicKey: string): WeaponRollData {

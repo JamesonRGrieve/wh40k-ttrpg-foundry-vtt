@@ -125,7 +125,8 @@ describe('buildCareerAdvancementIndex', () => {
         vi.stubGlobal('game', { packs: [pack] });
         await buildCareerAdvancementIndex();
         expect(pack.getIndex).toHaveBeenCalledTimes(1);
-        expect(pack.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', ...CAREER_INDEX_FIELDS] });
+        // A career pack is an origin pack too, so its index also carries the builder step (#749).
+        expect(pack.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', ...CAREER_INDEX_FIELDS, 'system.step'] });
     });
 
     it('maps kebab identifiers to camelCase registry keys', async () => {
