@@ -88,8 +88,8 @@ async function instrumentPage(page: Page, testInfo: TestInfo, clientLabel: strin
     });
     page.on('pageerror', (err) => {
         // The stack's first frames name the line that threw (map them through dist/module/wh40k-rpg.js.map).
-        const frames = (err.stack ?? '').split('\n').slice(1, 9).join('\n');
-        note(`pageerror: ${err.message.slice(0, 400)}${frames === '' ? '' : `\n${frames}`}`);
+        const stackFrames = (err.stack ?? '').split('\n').slice(1, 9).join('\n');
+        note(`pageerror: ${err.message.slice(0, 400)}${stackFrames === '' ? '' : `\n${stackFrames}`}`);
     });
     page.on('framenavigated', (frame) => {
         if (frame === page.mainFrame()) note(`navigated: ${frame.url()}`);
