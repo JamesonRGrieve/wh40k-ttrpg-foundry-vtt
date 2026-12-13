@@ -56,10 +56,33 @@ interface HookProbeRow {
     effects: number | null;
     options: string[];
 }
+/** One call of the actor's update, and how it settled. */
+interface HookProbeUpdate {
+    data: string;
+    options: string[];
+    outcome: string;
+}
+/** Everything the probe records while an icon is removed by hand. */
+interface HookProbeLog {
+    deletes: HookProbeRow[];
+    updates: HookProbeUpdate[];
+    updateHooks: Array<{ changed: string; options: string[] }>;
+    rejections: string[];
+}
+interface HookProbeActor {
+    update: (data: object, options?: object) => Promise<object | undefined>;
+}
 interface HookProbeGlobal {
-    Hooks: { on: (event: string, fn: (effect: HookProbeEffect, options: object) => void) => number; off: (event: string, id: number) => void };
-    game: { users: { activeGM: { isSelf: boolean } | null } };
-    wh40kFatigueProbe?: HookProbeRow[];
+    Hooks: {
+        on: {
+            (event: 'deleteActiveEffect', fn: (effect: HookProbeEffect, options: object) => void): number;
+            (event: 'updateActor', fn: (doc: object, changed: object, options: object) => void): number;
+        };
+        off: (event: string, id: number) => void;
+    };
+    game: { users: { activeGM: { isSelf: boolean } | null }; actors: { get: (id: string) => HookProbeActor | undefined } };
+    addEventListener: (type: 'unhandledrejection', fn: (event: { reason: unknown }) => void) => void;
+    wh40kFatigueProbe?: HookProbeLog;
 }
 
 /** The token's centre in canvas pixels: placed at (300, 300) on the default 100 px grid. */
@@ -120,12 +143,35 @@ test('the token shows one Fatigued icon per level, kept in step with the number 
     await snapToken(page, 'fatigue-token-icons-three');
 
     // What the sync's own delete hook sees, so a failure below says why the number held.
-    const hookId = await page.evaluate((): number => {
+    // It also records the actor's update calls (with their outcome), the updateActor hook and
+    // any unhandled rejection: the sync's write is not awaited, so its failure would be silent.
+    const hookId = await page.evaluate((actorId: string): number => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
         const g = globalThis as unknown as HookProbeGlobal;
-        g.wh40kFatigueProbe = [];
+        const probe: HookProbeLog = { deletes: [], updates: [], updateHooks: [], rejections: [] };
+        g.wh40kFatigueProbe = probe;
+        const actor = g.game.actors.get(actorId);
+        if (actor !== undefined) {
+            const original = actor.update.bind(actor);
+            actor.update = async (data: object, options?: object): Promise<object | undefined> => {
+                const row: HookProbeUpdate = { data: JSON.stringify(data), options: Object.keys(options ?? {}), outcome: 'pending' };
+                probe.updates.push(row);
+                try {
+                    const result = await original(data, options);
+                    row.outcome = result === undefined ? 'resolved undefined' : 'resolved';
+                    return result;
+                } catch (error) {
+                    row.outcome = `rejected: ${String(error)}`;
+                    throw error;
+                }
+            };
+        }
+        g.addEventListener('unhandledrejection', (event: { reason: unknown }) => probe.rejections.push(String(event.reason)));
+        g.Hooks.on('updateActor', (_doc: object, changed: object, options: object) => {
+            probe.updateHooks.push({ changed: JSON.stringify(changed), options: Object.keys(options) });
+        });
         return g.Hooks.on('deleteActiveEffect', (effect: HookProbeEffect, options: object) => {
-            g.wh40kFatigueProbe?.push({
+            probe.deletes.push({
                 activeGmIsSelf: g.game.users.activeGM?.isSelf ?? null,
                 hasParent: effect.parent !== null && effect.parent !== undefined,
                 statuses: [...(effect.statuses ?? [])],
@@ -134,7 +180,7 @@ test('the token shows one Fatigued icon per level, kept in step with the number 
                 options: Object.keys(options),
             });
         });
-    });
+    }, ids.actorId);
     const removed = (await state()).icons.at(-1) ?? '';
     await page.evaluate(
         async ({ id, effectId }: { id: string; effectId: string }) => {
@@ -148,11 +194,11 @@ test('the token shows one Fatigued icon per level, kept in step with the number 
         .toBe(2)
         .then(() => true)
         .catch(() => false);
-    const probe = await page.evaluate((id: number): HookProbeRow[] => {
+    const probe = await page.evaluate((id: number): HookProbeLog | null => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
         const g = globalThis as unknown as HookProbeGlobal;
         g.Hooks.off('deleteActiveEffect', id);
-        return g.wh40kFatigueProbe ?? [];
+        return g.wh40kFatigueProbe ?? null;
     }, hookId);
     expect(lowered, `removing an icon by hand lowers the number; the delete hook saw ${JSON.stringify(probe)}, level now ${(await state()).level}`).toBe(true);
     expect((await state()).icons).toHaveLength(2);
