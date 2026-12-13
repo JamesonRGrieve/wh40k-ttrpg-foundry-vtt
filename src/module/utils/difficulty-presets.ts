@@ -57,6 +57,15 @@ const FALLBACK_ICON = 'fa-question';
  * key → label/modifier map with the presentation table. CONFIG insertion order
  * (trivial … hellish) is preserved.
  */
+/**
+ * The preset a roll dialog opens on: the one named by `key` (a GM party roll's
+ * difficulty, #785), else the ladder's default; -1 for an empty ladder.
+ */
+export function presetDifficultyIndex(presets: readonly Pick<DifficultyPreset, 'key' | 'default'>[], key: string | null): number {
+    const named = key === null ? -1 : presets.findIndex((preset) => preset.key === key);
+    return named === -1 ? presets.findIndex((preset) => preset.default === true) : named;
+}
+
 export function buildDifficultyPresets(): DifficultyPreset[] {
     return Object.entries(WH40K.difficulties).map(([key, { label, modifier }]) => {
         const presentation = Object.entries(DIFFICULTY_PRESENTATION).find(([presentationKey]) => presentationKey === key)?.[1];

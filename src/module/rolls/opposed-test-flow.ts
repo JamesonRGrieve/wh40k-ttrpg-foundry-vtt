@@ -68,6 +68,8 @@ interface OpposingTestOption {
 interface OpposingTestOptionGroups {
     skills: OpposingTestOption[];
     characteristics: OpposingTestOption[];
+    /** The line's specialist skills, tested by one specialisation (a party roll offers them, #785; the opposed select does not). */
+    specialists: OpposingTestOption[];
 }
 
 /**
@@ -83,15 +85,16 @@ export function opposingTestOptions(gameSystemId: string | undefined, selected: 
         const value = encodeOpposingTest(test);
         return { value, label: opposingTestLabel(test), isSelected: value === chosen };
     };
-    const skills = Object.entries(SKILL_DEFINITIONS)
-        .filter(
-            ([, definition]) =>
-                !definition.hasEntries && (gameSystemId === undefined || definition.systems === undefined || definition.systems.includes(gameSystemId)),
-        )
-        .map(([key]) => option({ kind: 'skill', key }))
-        .sort((a, b) => a.label.localeCompare(b.label));
+    const lineSkills = Object.entries(SKILL_DEFINITIONS).filter(
+        ([, definition]) => gameSystemId === undefined || definition.systems === undefined || definition.systems.includes(gameSystemId),
+    );
+    const skillOptions = (specialist: boolean): OpposingTestOption[] =>
+        lineSkills
+            .filter(([, definition]) => definition.hasEntries === specialist)
+            .map(([key]) => option({ kind: 'skill', key }))
+            .sort((a, b) => a.label.localeCompare(b.label));
     const characteristics = NPC_CHARACTERISTIC_KEYS.map((key) => option({ kind: 'characteristic', key }));
-    return { skills, characteristics };
+    return { skills: skillOptions(false), characteristics, specialists: skillOptions(true) };
 }
 
 /** The display name of an opposing test ("Awareness", "Willpower"). */

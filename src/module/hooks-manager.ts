@@ -32,6 +32,7 @@ import { openDisorderRollDialog } from './applications/prompts/disorder-roll-dia
 import { openFearTestDialog } from './applications/prompts/fear-test-dialog.ts';
 import { openHomeworldInfoDialog } from './applications/prompts/homeworld-info-dialog.ts';
 import { openMedicaeMechadendriteDialog } from './applications/prompts/medicae-mechadendrite-dialog.ts';
+import { addPartyRollTrackerButton } from './applications/prompts/party-roll-dialog.ts';
 import { openMutantBackgroundDialog } from './applications/prompts/mutant-background-dialog.ts';
 import { openMutationRollDialog } from './applications/prompts/mutation-roll-dialog.ts';
 import { openQuickTemplateDialog } from './applications/prompts/quick-template-dialog.ts';
@@ -85,6 +86,7 @@ import { ItemDropManager } from './managers/item-drop-manager.ts';
 import { reconcileWorldOriginGrants } from './origin-grant-reconcile.ts';
 import type { ActionData } from './rolls/action-data.ts';
 import { registerAttackCueSocket } from './rolls/attack-cue-trigger.ts';
+import { registerPartyRollSocket } from './rolls/party-roll-flow.ts';
 import { registerKeepExtremeModifier } from './rolls/roll-keep.ts';
 import { registerRollPrompts } from './rolls/roll-prompt.ts';
 import { registerActionEconomy } from './rules/action-economy.ts';
@@ -352,6 +354,18 @@ export class HooksManager {
                 button: true,
                 order: order++,
             };
+            // #785: one test called for from several characters, on one card.
+            tools['partyRoll'] = {
+                name: 'partyRoll',
+                title: 'WH40K.PartyRoll.Request',
+                icon: 'fa-solid fa-people-group',
+                visible: game.user.isGM,
+                onChange: () => {
+                    void import('./applications/prompts/party-roll-dialog.ts').then(({ openPartyRollDialog }) => openPartyRollDialog());
+                },
+                button: true,
+                order: order++,
+            };
             // #118: falling / suffocation for the selected tokens, per their own game line.
             tools['hazard'] = {
                 name: 'hazard',
@@ -417,6 +431,10 @@ export class HooksManager {
         // Surface each combatant's action budget on the combat-tracker sidebar
         // and keep open combat tabs live (#264).
         registerCombatTrackerEconomy();
+        // #785: the GM's Request Party Roll among the tracker's encounter controls.
+        hooksOn('renderCombatTracker', (_app: object, html: HTMLElement) => {
+            if (game.user.isGM) addPartyRollTrackerButton(html);
+        });
 
         // Keep the UUID → display-name cache warm as world docs change.
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry document hook payloads carry framework-typed loose shapes
@@ -1411,6 +1429,7 @@ export class HooksManager {
         // lands even if a later await throws on a minimal/seed world.
         game.tours.register(SYSTEM_ID, 'main-tour', new DHTourMain());
         registerGMProxy();
+        registerPartyRollSocket();
         registerAttackCueSocket();
         registerAreaRegionSocket();
         // Door passes and cogitator commands a player asks the GM to make.

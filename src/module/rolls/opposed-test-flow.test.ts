@@ -144,6 +144,14 @@ describe('the "Opposed by" choices', () => {
         expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
     });
 
+    it('lists the specialist skills apart, for a party roll that names a specialisation (#785)', () => {
+        const groups = opposingTestOptions('dh2', { kind: 'skill', key: 'commonLore' });
+        const specialistValues = groups.specialists.map((option) => option.value);
+        expect(specialistValues).toContain('skill:commonLore');
+        expect(specialistValues).not.toContain('skill:awareness');
+        expect(groups.specialists.filter((option) => option.isSelected).map((option) => option.value)).toEqual(['skill:commonLore']);
+    });
+
     it('a DH1 roll lists the DH1 skills', () => {
         expect(opposingTestOptions('dh1', { kind: 'characteristic', key: 'willpower' }).skills.map((option) => option.value)).toContain('skill:silentMove');
     });

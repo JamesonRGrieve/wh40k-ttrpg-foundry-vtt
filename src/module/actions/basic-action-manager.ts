@@ -72,6 +72,7 @@ import { applyGrappleWritesFromMessage, postGrappleStart } from './grapple-relay
 import { type RiderSource, type RiderToken, resolveRiderAgainst, riderSourceOf } from './grenade-rider-actions.ts';
 import { onOpposedTestMessage, wireOpposedPrompt } from './opposed-test-actions.ts';
 import { applyComradeHitFromMessage, COMRADE_HIT_FLAG } from './ow-comrade-actions.ts';
+import { wirePartyRollCard } from './party-roll-actions.ts';
 import { rollPinningFromCard } from './pinning-actions.ts';
 import { DHTargetedActionManager } from './targeted-action-manager.ts';
 
@@ -183,6 +184,8 @@ export class BasicActionManager {
             if (prompt !== null) this.#wireEvasionPrompt(html, prompt);
             // Opposed test prompt (#787): the opponent's owners / the GM roll the opposing test.
             wireOpposedPrompt(html, message);
+            // Party roll card (#785): each row's owners / the GM roll that row.
+            void wirePartyRollCard(html, message);
             html.querySelectorAll('.roll-control__resolve-area').forEach((el) => {
                 onClickOnce(el, async (ev: Event) => this._resolveArea(ev));
             });

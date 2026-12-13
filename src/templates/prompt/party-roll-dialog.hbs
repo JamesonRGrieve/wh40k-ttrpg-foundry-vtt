@@ -1,0 +1,57 @@
+{{!--
+    GM party roll request (#785): the test, the difficulty, hidden results, and who
+    rolls. Posting puts one card in chat with a row per character.
+
+    Context: PartyRollDialog._prepareContext (applications/prompts/party-roll-dialog.ts).
+--}}
+<div class="tw-p-4 tw-flex tw-flex-col tw-gap-3 tw-font-ui tw-text-[color:var(--wh40k-text-bright)]" data-wh40k-hook="party-roll-request">
+    <label class="tw-flex tw-flex-col tw-gap-1">
+        <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-[0.08em]">{{localize "WH40K.PartyRoll.Test"}}</span>
+        <select name="test" class="tw-px-2 tw-py-1 tw-rounded-sm tw-text-sm">
+            <optgroup label="{{localize 'WH40K.PartyRoll.Skills'}}">
+                {{#each testOptions.skills}}<option value="{{this.value}}" {{#if this.isSelected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+            </optgroup>
+            <optgroup label="{{localize 'WH40K.PartyRoll.Specialists'}}">
+                {{#each testOptions.specialists}}<option value="{{this.value}}" {{#if this.isSelected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+            </optgroup>
+            <optgroup label="{{localize 'WH40K.PartyRoll.Characteristics'}}">
+                {{#each testOptions.characteristics}}<option value="{{this.value}}" {{#if this.isSelected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+            </optgroup>
+        </select>
+    </label>
+
+    <label class="tw-flex tw-flex-col tw-gap-1">
+        <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-[0.08em]">{{localize "WH40K.PartyRoll.Specialisation"}}</span>
+        <input type="text" name="specialisation" value="{{specialisation}}" placeholder="{{localize 'WH40K.PartyRoll.SpecialisationHint'}}" class="tw-px-2 tw-py-1 tw-rounded-sm tw-text-sm" />
+    </label>
+
+    <label class="tw-flex tw-flex-col tw-gap-1">
+        <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-[0.08em]">{{localize "WH40K.PartyRoll.Difficulty"}}</span>
+        <select name="difficulty" class="tw-px-2 tw-py-1 tw-rounded-sm tw-text-sm">
+            {{#each difficulties}}<option value="{{this.key}}" {{#if this.isSelected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+        </select>
+    </label>
+
+    <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm">
+        <input type="checkbox" name="hidden" {{#if hidden}}checked{{/if}} />
+        <span>{{localize "WH40K.PartyRoll.Hidden"}}</span>
+    </label>
+
+    <fieldset class="tw-flex tw-flex-col tw-gap-1 tw-m-0 tw-p-2 tw-rounded-sm tw-border tw-border-solid tw-border-[color:var(--wh40k-border-color-light)]">
+        <legend class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-[0.08em]">{{localize "WH40K.PartyRoll.Participants"}}</legend>
+        {{#each candidates}}
+        <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm" data-party-roll-candidate="{{this.actorUuid}}">
+            <input type="checkbox" name="participants" value="{{this.actorUuid}}" {{#if this.checked}}checked{{/if}} />
+            <span>{{this.name}}</span>
+            {{#if this.controlled}}<span class="tw-text-[0.7rem] tw-text-[color:var(--wh40k-text-muted)]">{{localize "WH40K.PartyRoll.Selected"}}</span>{{/if}}
+        </label>
+        {{else}}
+        <p class="tw-m-0 tw-text-sm tw-italic tw-text-[color:var(--wh40k-text-muted)]">{{localize "WH40K.PartyRoll.NoCandidates"}}</p>
+        {{/each}}
+    </fieldset>
+
+    <div class="tw-flex tw-justify-end tw-gap-2">
+        <button type="button" data-action="cancel" class="tw-px-3 tw-py-1 tw-text-sm">{{localize "WH40K.PartyRoll.Cancel"}}</button>
+        <button type="button" data-action="post" class="tw-px-3 tw-py-1 tw-text-sm tw-font-semibold"><i class="fas fa-people-group" aria-hidden="true"></i> {{localize "WH40K.PartyRoll.Post"}}</button>
+    </div>
+</div>

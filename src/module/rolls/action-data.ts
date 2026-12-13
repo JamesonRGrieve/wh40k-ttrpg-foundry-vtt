@@ -195,6 +195,8 @@ export class ActionData {
     messageId: string | null = null;
     /** System-scoped flags the action's card carries for the clients that react to it (#414). */
     chatFlags: ChatCardFlags = {};
+    /** A difficulty key (`WH40K.difficulties`) the roll dialog opens on, in place of its default; null for the default (#785). */
+    presetDifficulty: string | null = null;
     /** A burst's damage, rendered onto its own attack card instead of a separate damage card; '' until rolled. */
     embeddedDamage = '';
     /** Apply all hits has been used on this attack's damage. */

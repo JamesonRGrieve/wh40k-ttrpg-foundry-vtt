@@ -92,7 +92,7 @@ import {
 import { getTryAgainAdvice, type RetryAdvice } from '../../rules/trying-again.ts';
 import { resolveUntrainedTarget, untrainedTestForbidden } from '../../rules/untrained-skill.ts';
 import { detectTargetVisibility } from '../../utils/cover-geometry.ts';
-import { buildDifficultyPresets, type DifficultyPreset } from '../../utils/difficulty-presets.ts';
+import { buildDifficultyPresets, type DifficultyPreset, presetDifficultyIndex } from '../../utils/difficulty-presets.ts';
 import { capitalize, formatSigned } from '../../utils/format.ts';
 import { hooksOn } from '../../utils/hooks-on.ts';
 import { prepareModifierTooltipData } from '../../utils/modifier-tooltip.ts';
@@ -354,7 +354,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
     constructor(actionData: ActionData, options: Partial<ApplicationV2Config.DefaultOptions> = {}) {
         super(options);
         this.actionData = actionData;
-        this._selectedDifficultyIndex = UnifiedRollDialog.DIFFICULTIES.findIndex((d) => d.default === true);
+        this._selectedDifficultyIndex = presetDifficultyIndex(UnifiedRollDialog.DIFFICULTIES, actionData.presetDifficulty);
         this._situationalModifiers = {};
         this._customModifier = 0;
         this._manualRollTens = null;

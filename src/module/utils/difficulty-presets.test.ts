@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WH40K } from '../config.ts';
 import { buildLangStub } from '../testing/lang-stub.ts';
-import { buildDifficultyPresets } from './difficulty-presets.ts';
+import { buildDifficultyPresets, presetDifficultyIndex } from './difficulty-presets.ts';
 
 /**
  * The difficulty ladder is derived from the canonical `WH40K.difficulties`
@@ -48,5 +48,18 @@ describe('buildDifficultyPresets', () => {
             expect(preset.label).toBeTruthy();
             expect(preset.description).toBeTruthy();
         }
+    });
+});
+
+describe('presetDifficultyIndex (#785)', () => {
+    const ladder = [{ key: 'easy' }, { key: 'challenging', default: true }, { key: 'hard' }];
+
+    it('opens on the named band', () => {
+        expect(presetDifficultyIndex(ladder, 'hard')).toBe(2);
+    });
+
+    it('falls back to the default band for no preset or an unknown key', () => {
+        expect(presetDifficultyIndex(ladder, null)).toBe(1);
+        expect(presetDifficultyIndex(ladder, 'impossible')).toBe(1);
     });
 });
