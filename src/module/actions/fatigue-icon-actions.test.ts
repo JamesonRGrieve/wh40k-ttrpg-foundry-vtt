@@ -34,7 +34,8 @@ function fakeActor(line: string, level: number, effects: FakeEffect[] = []): Fak
         },
         createEmbeddedDocuments: async (_type, data, options) => {
             for (const entry of data) {
-                const changes = 'changes' in entry && Array.isArray(entry.changes) ? entry.changes.filter((c): c is object => typeof c === 'object' && c !== null) : [];
+                const changes =
+                    'changes' in entry && Array.isArray(entry.changes) ? entry.changes.filter((c): c is object => typeof c === 'object' && c !== null) : [];
                 actor.effects.push({ id: `new${String(next++)}`, statuses: new Set(['fatigued']), changes });
             }
             actor.options.push(options);
