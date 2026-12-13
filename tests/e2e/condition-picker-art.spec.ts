@@ -17,6 +17,13 @@ import { scaledMs } from './lib/timing';
 
 const EFFECT_DIALOG = '.wh40k-effect-creation-dialog';
 const GAME_ICONS = 'https://cdn.jsdelivr.net/gh/game-icons/icons@master/';
+/** Foundry's own status icons, which some conditions (Unconscious, Stunned, …) carry as their art. */
+const CORE_ICONS = /\/icons\/svg\/[\w-]+\.svg$/;
+
+/** Whether `src` is real condition art: a game-icons hotlink or one of Foundry's own icons, never the removed vendored art. */
+function isConditionArt(src: string): boolean {
+    return src.startsWith(GAME_ICONS) || CORE_ICONS.test(src);
+}
 
 /** Open a fresh `type` character's Create Effect dialog on the Condition category; returns the dialog and the actor id. */
 async function openConditionPicker(page: Page, type: string, gameSystem: string): Promise<{ dialog: Locator; actorId: string }> {
@@ -130,7 +137,7 @@ test.describe.serial('Condition picker art (Tier B)', () => {
                 const tiles = await everyTileArt(dialog);
                 expect(tiles.length, 'the picker lists conditions').toBeGreaterThan(0);
                 for (const tile of tiles) {
-                    expect(tile.src, `${tile.name} uses the game-icons art`).toContain(GAME_ICONS);
+                    expect(isConditionArt(tile.src), `${tile.name} uses game-icons or Foundry art (${tile.src})`).toBe(true);
                     expect(tile.loaded, `${tile.name}'s image loaded`).toBe(true);
                 }
                 const id = (await dialog.getAttribute('id')) ?? '';
