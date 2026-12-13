@@ -51,7 +51,7 @@ async function opponentOf(prompt: OpposedPromptContext): Promise<WH40KBaseActorD
  * @param prompt  The contest being answered.
  * @param test    The test to roll: the prompt's, or the one the GM picked on it.
  */
-export async function answerOpposedPrompt(prompt: OpposedPromptContext, opposing: OpposingTest): Promise<void> {
+async function answerOpposedPrompt(prompt: OpposedPromptContext, opposing: OpposingTest): Promise<void> {
     const opponent = await opponentOf(prompt);
     if (opponent === null) {
         ui.notifications.warn(t('WH40K.OpposedTest.NoOpponent'));
@@ -112,7 +112,7 @@ interface OpposedTestHolder {
  * @param holder   The action manager that stored the first test.
  * @param outcome  The opponent's result.
  */
-export async function applyOpposedOutcome(holder: OpposedTestHolder, outcome: OpposedOutcome): Promise<void> {
+async function applyOpposedOutcome(holder: OpposedTestHolder, outcome: OpposedOutcome): Promise<void> {
     const actionData = holder.getActionData(outcome.opposedId);
     if (actionData?.opposed?.status !== 'pending') return;
     actionData.resolveOpposedTest(outcome);

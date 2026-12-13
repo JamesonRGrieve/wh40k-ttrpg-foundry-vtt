@@ -26,11 +26,12 @@ const skillTest = (key: string): OpposingTest => ({ kind: 'skill', key });
 const characteristicTest = (key: string): OpposingTest => ({ kind: 'characteristic', key });
 
 /**
- * The test each skill is opposed by, where the skill chapters name one (DH2 core:
+ * The test each skill is opposed by, where the skill rules name one (Dark Heresy 2e:
  * Awareness and Stealth oppose each other, Deceive and Scrutiny, Sleight of Hand is
  * opposed by Awareness, Charm / Intimidate / Interrogation by Willpower, Commerce by
- * Commerce; DH1 core: Concealment, Silent Move and Shadowing by Awareness, Disguise by
- * Scrutiny). A skill or characteristic not listed is opposed by the same test.
+ * Commerce; the first-edition skills: Concealment, Silent Move and Shadowing by
+ * Awareness, Disguise by Scrutiny). A skill or characteristic not listed is opposed
+ * by the same test. Kept beside the Special Uses' own oppositions (rules/skill-uses.ts).
  */
 const OPPOSING_TESTS: Readonly<Record<string, OpposingTest>> = {
     awareness: skillTest('stealth'),

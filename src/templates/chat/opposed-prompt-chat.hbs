@@ -17,7 +17,7 @@
     <div class="tw-flex tw-flex-col tw-gap-1.5" data-opposed-prompt="{{prompt.opposedId}}">
         <label class="tw-flex tw-flex-col tw-gap-1 tw-text-[0.75rem] tw-text-[var(--wh40k-card-muted)]" data-opposed-test-picker>
             <span class="tw-uppercase tw-tracking-[0.05em]">{{localize "WH40K.OpposedTest.ChangeTest"}}</span>
-            <select data-opposed-test-select class="tw-w-full tw-py-1 tw-px-2 tw-bg-[rgba(0,0,0,0.25)] tw-border tw-border-[var(--wh40k-border-color)] tw-rounded tw-text-[0.8rem] tw-text-[var(--wh40k-card-text)]">
+            <select data-opposed-test-select class="tw-w-full tw-h-8 tw-py-0 tw-px-2 tw-leading-normaltw-bg-[rgba(0,0,0,0.25)] tw-border tw-border-[var(--wh40k-border-color)] tw-rounded tw-text-[0.8rem] tw-text-[var(--wh40k-card-text)]">
                 <optgroup label="{{localize 'WH40K.OpposedTest.SkillGroup'}}">
                     {{#each testOptions.skills}}
                     <option value="{{value}}" {{#if isSelected}}selected{{/if}}>{{label}}</option>
