@@ -81,17 +81,20 @@ async function mayRollRow(actorUuid: string): Promise<boolean> {
 export async function wirePartyRollCard(html: HTMLElement, message: ChatMessage): Promise<void> {
     const state = readPartyRoll(message.getFlag(SYSTEM_ID, PARTY_ROLL_FLAG));
     if (state === null) return;
-    const buttons = [...html.querySelectorAll<HTMLButtonElement>('.roll-control__party-roll')];
-    const allowed = await Promise.all(buttons.map(async (button) => mayRollRow(button.dataset['actorUuid'] ?? '')));
-    buttons.forEach((button, index) => {
-        const actorUuid = button.dataset['actorUuid'] ?? '';
-        if (allowed[index] !== true) {
+    const rows = await Promise.all(
+        [...html.querySelectorAll<HTMLButtonElement>('.roll-control__party-roll')].map(async (button) => {
+            const actorUuid = button.dataset['actorUuid'] ?? '';
+            return { button, actorUuid, allowed: await mayRollRow(actorUuid) };
+        }),
+    );
+    for (const { button, actorUuid, allowed } of rows) {
+        if (!allowed) {
             button.remove();
-            return;
+            continue;
         }
         onClickOnce(button, async (event: Event) => {
             event.preventDefault();
             await rollPartyRow(state, actorUuid);
         });
-    });
+    }
 }
