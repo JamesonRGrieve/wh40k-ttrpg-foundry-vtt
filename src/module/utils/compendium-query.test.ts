@@ -190,7 +190,7 @@ describe('queryItemIndex shares the ready index request (#706)', () => {
         const talents = pack({ id: 'wh40k-rpg.dh2-talents', name: 'dh2-talents', line: 'dh2' });
         setPacks([talents]);
         await queryItemIndex(['system.step'], () => undefined);
-        expect(talents.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', 'system.identifier', 'system.step', 'system.grantedByDefault'] });
+        expect(talents.getIndex).toHaveBeenCalledWith({ fields: ['name', 'type', 'system.identifier', 'system.grantedByDefault', 'system.step'] });
     });
 });
 
