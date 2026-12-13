@@ -44,8 +44,8 @@ test('opening a character sheet asks for no origin-path index (#749)', async ({ 
         };
         try {
             const actor = await g.Actor.create({ name: 'Origin Options Probe', type: 'dh2-character', system: { gameSystem: 'dh2' } });
-            if (actor === null || actor.sheet === null) throw new Error('no actor sheet');
-            const sheet = actor.sheet;
+            const sheet = actor?.sheet;
+            if (actor === null || sheet == null) throw new Error('no actor sheet');
             await sheet.render(true);
             await pollUntil(() => sheet.rendered && sheet.element !== null, scaledMs(30_000));
             return { actorId: actor.id, sheetId: sheet.id, stepRequests };
@@ -60,7 +60,9 @@ test('opening a character sheet asks for no origin-path index (#749)', async ({ 
     } finally {
         await page.evaluate(async (id: string) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
-            await (globalThis as unknown as { game: { actors: { get: (i: string) => { delete: () => Promise<object> } | undefined } } }).game.actors.get(id)?.delete();
+            await (globalThis as unknown as { game: { actors: { get: (i: string) => { delete: () => Promise<object> } | undefined } } }).game.actors
+                .get(id)
+                ?.delete();
         }, reading.actorId);
     }
 });

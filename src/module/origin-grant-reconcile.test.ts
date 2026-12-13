@@ -16,7 +16,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, type Mock, vi } 
 interface FakeOrigin {
     name: string;
     isOriginPath: boolean;
-    applyOriginToActor: ReturnType<typeof vi.fn>;
+    applyOriginToActor: Mock<(...args: unknown[]) => Promise<void>>;
 }
 interface FakeActor {
     name: string;
@@ -40,7 +40,10 @@ function origin(name: string, opts: { isOriginPath?: boolean; rejects?: boolean 
     return {
         name,
         isOriginPath: opts.isOriginPath ?? true,
-        applyOriginToActor: opts.rejects === true ? vi.fn().mockRejectedValue(new Error(`boom: ${name}`)) : vi.fn().mockResolvedValue(undefined),
+        applyOriginToActor:
+            opts.rejects === true
+                ? vi.fn<(...args: unknown[]) => Promise<void>>().mockRejectedValue(new Error(`boom: ${name}`))
+                : vi.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined),
     };
 }
 
@@ -130,14 +133,14 @@ describe('reconcileWorldOriginGrants', () => {
             order.push('a:hive:end');
         });
         const second = origin('Scavenger');
-        second.applyOriginToActor.mockImplementation(() => {
+        second.applyOriginToActor.mockImplementation(async () => {
             order.push('a:scavenger');
-            return Promise.resolve();
+            await Promise.resolve();
         });
         const other = origin('Feral World');
-        other.applyOriginToActor.mockImplementation(() => {
+        other.applyOriginToActor.mockImplementation(async () => {
             order.push('b:feral');
-            return Promise.resolve();
+            await Promise.resolve();
         });
         setGame({ isGM: true, enabled: true, actors: [fakeActor('A', [held, second]), fakeActor('B', [other])] });
 

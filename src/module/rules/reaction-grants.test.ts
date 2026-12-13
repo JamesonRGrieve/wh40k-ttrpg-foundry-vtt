@@ -42,12 +42,18 @@ const CTX: DynamicModifierContext = { charBonus: { ag: 5 }, charTotal: {}, dos: 
 
 describe('collectReactionGrants (#776)', () => {
     it('sums general and Evasion-only grants apart', () => {
-        const items = [item('Step Aside', [grant({ targetKey: 'evasion' })]), item('Combat Sense', [grant()]), item('Clone Field', [grant({ targetKey: 'dodge' })])];
+        const items = [
+            item('Step Aside', [grant({ targetKey: 'evasion' })]),
+            item('Combat Sense', [grant()]),
+            item('Clone Field', [grant({ targetKey: 'dodge' })]),
+        ];
         expect(collectReactionGrants(items, CTX)).toEqual({ any: 1, evasion: 2 });
     });
 
     it('scales a grant by a characteristic bonus', () => {
-        const temple = item('Temple Assassin', [grant({ targetKey: 'evasion', scale: { source: 'ag', field: 'bonus', factor: 1, round: 'down', multiplier: '', min: null, max: null } })]);
+        const temple = item('Temple Assassin', [
+            grant({ targetKey: 'evasion', scale: { source: 'ag', field: 'bonus', factor: 1, round: 'down', multiplier: '', min: null, max: null } }),
+        ]);
         expect(collectReactionGrants([temple], CTX)).toEqual({ any: 0, evasion: 5 });
     });
 

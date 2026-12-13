@@ -30,7 +30,11 @@ async function startCounting(page: Page): Promise<void> {
             get: (cls: object, request: Request, user: object) => Promise<object[]>;
         }
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
-        const g = globalThis as unknown as { CONFIG: { Item: { documentClass: { database: Database } } }; wh40kRequests?: RequestLog; wh40kRestoreGet?: () => void };
+        const g = globalThis as unknown as {
+            CONFIG: { Item: { documentClass: { database: Database } } };
+            wh40kRequests?: RequestLog;
+            wh40kRestoreGet?: () => void;
+        };
         const database = g.CONFIG.Item.documentClass.database;
         const original = database.get.bind(database);
         const log: RequestLog = { perPack: {} };

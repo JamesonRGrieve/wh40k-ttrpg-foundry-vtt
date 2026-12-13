@@ -35,8 +35,14 @@ test('a Step Aside bearer gets a second Reaction for Evasion only (#776)', async
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
             const g = globalThis as unknown as {
                 Actor: { create: (data: object) => Promise<ProbeActor | null> };
-                Scene: { create: (data: object) => Promise<{ id: string; createEmbeddedDocuments: (t: string, d: object[]) => Promise<Array<{ id: string }>> }> };
-                Combat: { create: (d: object) => Promise<{ id: string; createEmbeddedDocuments: (t: string, d: object[]) => Promise<object[]>; startCombat: () => Promise<object> }> };
+                Scene: {
+                    create: (data: object) => Promise<{ id: string; createEmbeddedDocuments: (t: string, d: object[]) => Promise<Array<{ id: string }>> }>;
+                };
+                Combat: {
+                    create: (
+                        d: object,
+                    ) => Promise<{ id: string; createEmbeddedDocuments: (t: string, d: object[]) => Promise<object[]>; startCombat: () => Promise<object> }>;
+                };
                 fromUuid: (uuid: string) => Promise<{ toObject: () => object } | null>;
             };
             const { pollUntil, scaledMs } = globalThis.wh40kE2E;
@@ -48,8 +54,18 @@ test('a Step Aside bearer gets a second Reaction for Evasion only (#776)', async
                 evasionGateFor: (actor: object) => { reactionRemaining: number | null };
             };
 
-            const dodger = await g.Actor.create({ name: 'Step Aside Probe', type: 'dh2-character', system: { gameSystem: 'dh2' }, prototypeToken: { actorLink: true } });
-            const plain = await g.Actor.create({ name: 'Plain Probe', type: 'dh2-character', system: { gameSystem: 'dh2' }, prototypeToken: { actorLink: true } });
+            const dodger = await g.Actor.create({
+                name: 'Step Aside Probe',
+                type: 'dh2-character',
+                system: { gameSystem: 'dh2' },
+                prototypeToken: { actorLink: true },
+            });
+            const plain = await g.Actor.create({
+                name: 'Plain Probe',
+                type: 'dh2-character',
+                system: { gameSystem: 'dh2' },
+                prototypeToken: { actorLink: true },
+            });
             if (dodger === null || plain === null) throw new Error('Actor.create returned null');
             const talent = await g.fromUuid(talentUuid);
             if (talent === null) throw new Error('Step Aside is missing from the compendium');
@@ -100,21 +116,18 @@ test('a Step Aside bearer gets a second Reaction for Evasion only (#776)', async
         expect(probe.readings.afterTwo, 'two Dodges spend both').toBe(0);
         await snap(page, 'reaction-grants-step-aside-spent', { selector: `#${probe.sheetId}`, closeWindows: true, keepWindow: probe.sheetId });
     } finally {
-        await page.evaluate(
-            async ({ combatId, sceneId, actorIds }) => {
-                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
-                const g = globalThis as unknown as {
-                    game: {
-                        combats: { get: (i: string) => { delete: () => Promise<object> } | undefined };
-                        scenes: { get: (i: string) => { delete: () => Promise<object> } | undefined };
-                        actors: { get: (i: string) => { delete: () => Promise<object> } | undefined };
-                    };
+        await page.evaluate(async ({ combatId, sceneId, actorIds }) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+            const g = globalThis as unknown as {
+                game: {
+                    combats: { get: (i: string) => { delete: () => Promise<object> } | undefined };
+                    scenes: { get: (i: string) => { delete: () => Promise<object> } | undefined };
+                    actors: { get: (i: string) => { delete: () => Promise<object> } | undefined };
                 };
-                await g.game.combats.get(combatId)?.delete();
-                await g.game.scenes.get(sceneId)?.delete();
-                for (const id of actorIds) await g.game.actors.get(id)?.delete();
-            },
-            probe,
-        );
+            };
+            await g.game.combats.get(combatId)?.delete();
+            await g.game.scenes.get(sceneId)?.delete();
+            for (const id of actorIds) await g.game.actors.get(id)?.delete();
+        }, probe);
     }
 });

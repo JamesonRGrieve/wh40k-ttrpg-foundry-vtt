@@ -52,14 +52,22 @@ test('the token shows one Fatigued icon per level, kept in step with the number 
         // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
         const g = globalThis as unknown as ProbeGlobal;
         const { pollUntil, scaledMs } = globalThis.wh40kE2E;
-        const actor = await g.Actor.create({ name: 'Fatigue Icon Probe', type: 'dh2-character', system: { gameSystem: 'dh2' }, prototypeToken: { actorLink: true } });
+        const actor = await g.Actor.create({
+            name: 'Fatigue Icon Probe',
+            type: 'dh2-character',
+            system: { gameSystem: 'dh2' },
+            prototypeToken: { actorLink: true },
+        });
         if (actor === null) throw new Error('Actor.create returned null');
         const scene = await g.Scene.create({ name: 'Fatigue Icon Probe', width: 800, height: 800 });
         const data = await actor.getTokenDocument({ x: 300, y: 300 });
         const token = (await scene.createEmbeddedDocuments('Token', [data.toObject()])).at(0);
         if (token === undefined) throw new Error('token placement failed');
         await scene.view();
-        await pollUntil(() => g.canvas.ready && g.canvas.scene?.id === scene.id && (g.canvas.tokens?.placeables.some((t) => t.id === token.id) ?? false), scaledMs(60_000));
+        await pollUntil(
+            () => g.canvas.ready && g.canvas.scene?.id === scene.id && (g.canvas.tokens?.placeables.some((t) => t.id === token.id) ?? false),
+            scaledMs(60_000),
+        );
         await g.canvas.animatePan({ x: 350, y: 350, scale: 2, duration: 0 });
         return { actorId: actor.id, sceneId: scene.id };
     });

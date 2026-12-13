@@ -108,7 +108,7 @@ type GrantBearer = ActorStateSource & Partial<CharacteristicSource> & { readonly
 function combatantReactionGrants(combatant: LooseCombatant): ReactionGrants {
     // Combatant#actor is a Foundry Actor; its items and characteristic lookup are read structurally.
     const actor = combatant.actor as GrantBearer | null | undefined;
-    if (actor === null || actor === undefined || actor.items === undefined || actor.getCharacteristicFuzzy === undefined) return NO_REACTION_GRANTS;
+    if (actor?.items === undefined || actor.getCharacteristicFuzzy === undefined) return NO_REACTION_GRANTS;
     const ctx = {
         charBonus: buildCharBonus({ getCharacteristicFuzzy: actor.getCharacteristicFuzzy.bind(actor) }),
         charTotal: {},

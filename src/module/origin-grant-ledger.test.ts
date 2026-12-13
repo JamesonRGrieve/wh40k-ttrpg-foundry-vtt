@@ -459,7 +459,9 @@ describe('origin-grant-ledger: reconcileResourceDeltas path-map parameterization
 
 describe('origin-grant-ledger: an unchanged re-apply writes nothing (#750)', () => {
     it('reads a missing entry as 0 when comparing deltas', () => {
-        expect(sameOriginDelta({ wounds: 2, characteristics: { toughness: 5 } }, { wounds: 2, fate: 0, characteristics: { toughness: 5, agility: 0 } })).toBe(true);
+        expect(sameOriginDelta({ wounds: 2, characteristics: { toughness: 5 } }, { wounds: 2, fate: 0, characteristics: { toughness: 5, agility: 0 } })).toBe(
+            true,
+        );
         expect(sameOriginDelta({ wounds: 2 }, { wounds: 3 })).toBe(false);
         expect(sameOriginDelta({ characteristics: { toughness: 5 } }, {})).toBe(false);
     });

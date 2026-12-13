@@ -21,11 +21,7 @@ export type GrantingItem = DynamicModifierItemLike & { readonly system: { readon
  * Sum the Reactions the bearer's items grant, in the situation the bearer is in
  * (its states, for a grant that only holds while, say, fatigued).
  */
-export function collectReactionGrants(
-    items: Iterable<GrantingItem>,
-    ctx: DynamicModifierContext,
-    situation: DynamicModifierSituation = {},
-): ReactionGrants {
+export function collectReactionGrants(items: Iterable<GrantingItem>, ctx: DynamicModifierContext, situation: DynamicModifierSituation = {}): ReactionGrants {
     let any = 0;
     let evasion = 0;
     const granting = [...items].filter((item) => item.system.equipped !== false);

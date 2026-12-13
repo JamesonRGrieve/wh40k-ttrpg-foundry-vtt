@@ -232,7 +232,9 @@ test.describe.serial('Effect creation dialog (Tier B, #516)', () => {
                 // The tiles hotlink their art: wait until every image settles, so the capture
                 // can't record a load race as missing art (#752).
                 await expect
-                    .poll(async () => conditions.locator('img').evaluateAll((imgs: HTMLImageElement[]) => imgs.every((img) => img.complete && img.naturalWidth > 0)))
+                    .poll(async () =>
+                        conditions.locator('img').evaluateAll((imgs: HTMLImageElement[]) => imgs.every((img) => img.complete && img.naturalWidth > 0)),
+                    )
                     .toBe(true);
                 expect(await snap(page, `effect-creation-condition-picker-${lineCase.line}`, { selector: `#${await dialogId(dialog)}` })).not.toBeNull();
                 recordCoverage('effect-creation.flow', `condition-picker-${lineCase.line}`);
