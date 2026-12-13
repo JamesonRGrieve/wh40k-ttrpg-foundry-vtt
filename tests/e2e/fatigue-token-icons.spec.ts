@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+import { canvasClip } from './lib/canvas-capture';
 import { joinOrSkip } from './lib/join';
 import { snap } from './lib/screenshot';
 import { expect, test } from './lib/test';
@@ -38,6 +40,16 @@ interface ProbeGlobal {
         tokens?: { placeables: Array<{ id: string }> };
         animatePan: (o: { x: number; y: number; scale: number; duration: number }) => Promise<void>;
     };
+}
+
+/** The token's centre in canvas pixels: placed at (300, 300) on the default 100 px grid. */
+const TOKEN_CENTRE = { x: 350, y: 350 };
+
+/** Snap the token and its status icons, framed off the live canvas (a canvas has no application window to capture). */
+async function snapToken(page: Page, label: string): Promise<void> {
+    const clip = await canvasClip(page, [TOKEN_CENTRE], 100);
+    expect(clip, `${label}: the token is on screen`).not.toBeNull();
+    if (clip !== null) await snap(page, label, { clip });
 }
 
 interface FatigueState {
@@ -85,7 +97,7 @@ test('the token shows one Fatigued icon per level, kept in step with the number 
         await (globalThis as unknown as ProbeGlobal).game.actors.get(id)?.update({ 'system.fatigue.value': 3 });
     }, ids.actorId);
     await expect.poll(async () => (await state()).icons.length, { message: 'three levels put three icons on the token' }).toBe(3);
-    await snap(page, 'fatigue-token-icons-three');
+    await snapToken(page, 'fatigue-token-icons-three');
 
     const removed = (await state()).icons.at(-1) ?? '';
     await page.evaluate(
@@ -97,14 +109,14 @@ test('the token shows one Fatigued icon per level, kept in step with the number 
     );
     await expect.poll(async () => (await state()).level, { message: 'removing an icon by hand lowers the number' }).toBe(2);
     expect((await state()).icons).toHaveLength(2);
-    await snap(page, 'fatigue-token-icons-two');
+    await snapToken(page, 'fatigue-token-icons-two');
 
     await page.evaluate(async (id: string) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
         await (globalThis as unknown as ProbeGlobal).game.actors.get(id)?.update({ 'system.fatigue.value': 0 });
     }, ids.actorId);
     await expect.poll(async () => (await state()).icons.length, { message: 'no fatigue clears the icons' }).toBe(0);
-    await snap(page, 'fatigue-token-icons-none');
+    await snapToken(page, 'fatigue-token-icons-none');
 
     await page.evaluate(async ({ actorId, sceneId }: { actorId: string; sceneId: string }) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
