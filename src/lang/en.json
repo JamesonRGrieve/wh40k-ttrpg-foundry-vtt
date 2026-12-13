@@ -2394,6 +2394,8 @@
             "HalfAction": "Half",
             "FreeAction": "Free",
             "ReactionAction": "Reaction",
+            "EvasionReactions": "Evasion",
+            "EvasionReactionsTooltip": "Reactions left for Evasion (Dodge or Parry): the general ones plus any that only Evasion may use.",
             "ResetActions": "Reset action budget for a fresh turn",
             "AttemptDodge": "Dodge",
             "AttemptDodgeTooltip": "Attempt a Dodge — roll the target's Dodge and spend their Reaction for the round.",

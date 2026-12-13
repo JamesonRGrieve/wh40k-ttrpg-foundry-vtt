@@ -42,6 +42,14 @@
             <span class="tw-text-[0.7rem] tw-font-semibold tw-uppercase tw-text-[color:var(--wh40k-text-primary)]">{{localize "WH40K.Combat.FreeAction"}}</span>
             <span class="tw-text-[0.7rem] tw-font-bold tw-text-[color:var(--wh40k-accent-gold)]">{{actionBudget.freeSpent}}</span>
         </button>
+        {{#if (gt actionBudget.evasionRemaining actionBudget.reactionRemaining)}}
+        {{! An Evasion-only Reaction (#776) is spent by the Dodge/Parry roll, not this panel, so it reads as a count, not a button. }}
+        <div class="tw-col-span-full tw-flex tw-items-center tw-justify-center tw-gap-1.5 tw-text-[0.7rem]" data-evasion-reactions data-tooltip="{{localize 'WH40K.Combat.EvasionReactionsTooltip'}}">
+            <i class="fas fa-running tw-text-[0.85rem] tw-text-[color:var(--wh40k-accent-skills)]"></i>
+            <span class="tw-font-semibold tw-uppercase tw-text-[color:var(--wh40k-text-primary)]">{{localize "WH40K.Combat.EvasionReactions"}}</span>
+            <span class="tw-font-bold tw-text-[color:var(--wh40k-accent-gold)]">{{actionBudget.evasionRemaining}}</span>
+        </div>
+        {{/if}}
     </div>
 </div>
 {{/if}}

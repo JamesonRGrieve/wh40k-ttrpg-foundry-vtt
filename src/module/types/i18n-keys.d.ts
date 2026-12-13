@@ -1432,6 +1432,8 @@ export type I18nKey =
     | 'WH40K.Combat.EmptySlot'
     | 'WH40K.Combat.Engaged'
     | 'WH40K.Combat.EngagedWith'
+    | 'WH40K.Combat.EvasionReactions'
+    | 'WH40K.Combat.EvasionReactionsTooltip'
     | 'WH40K.Combat.Fate'
     | 'WH40K.Combat.Fatigue'
     | 'WH40K.Combat.FocusTest'
