@@ -3,6 +3,7 @@ import {
     deltaFromModifiers,
     ORIGIN_RESOURCE_PATHS,
     originContribution,
+    originApplyWrites,
     originDeltaFlagPath,
     originIdentityKey,
     readOriginDelta,
@@ -978,8 +979,9 @@ export class WH40KItem extends WH40KItemContainer {
         // A starting-mutation origin's Corruption queues no Malignancy Test.
         Object.assign(updates, startingCorruptionHoldsMalignancy(this.system, resourceUpdates, actor.system));
 
-        // Record the delta this apply commits, so the next apply can reverse it.
-        updates[originDeltaFlagPath(identityKey)] = newDelta;
+        // Record the delta this apply commits, so the next apply can reverse it. An
+        // unchanged origin writes nothing (#750).
+        if (originApplyWrites(updates, priorDelta, newDelta)) updates[originDeltaFlagPath(identityKey)] = newDelta;
 
         // An origin's skills and talents are granted through `system.grants` (resolved by
         // UUID when the origin is committed), never here: `modifiers.skills` is the

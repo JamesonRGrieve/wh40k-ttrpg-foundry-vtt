@@ -10,12 +10,14 @@ import {
     type OriginIdentityItemLike,
     type OriginModifierBag,
     type OriginResource,
+    originApplyWrites,
     originContribution,
     originDeltaFlagPath,
     originIdentityKey,
     priorAfterBuilderWrites,
     readOriginDelta,
     reconcileResourceDeltas,
+    sameOriginDelta,
 } from './origin-grant-ledger.ts';
 
 /**
@@ -452,5 +454,27 @@ describe('origin-grant-ledger: reconcileResourceDeltas path-map parameterization
         expect(updates['system.characteristics.ballisticSkill.base']).toBeUndefined();
         // …but it is still recorded as a contributed delta (matching deltaFromModifiers).
         expect(newDelta.characteristics).toEqual({ weaponSkill: 5, ballisticSkill: 4 });
+    });
+});
+
+describe('origin-grant-ledger: an unchanged re-apply writes nothing (#750)', () => {
+    it('reads a missing entry as 0 when comparing deltas', () => {
+        expect(sameOriginDelta({ wounds: 2, characteristics: { toughness: 5 } }, { wounds: 2, fate: 0, characteristics: { toughness: 5, agility: 0 } })).toBe(true);
+        expect(sameOriginDelta({ wounds: 2 }, { wounds: 3 })).toBe(false);
+        expect(sameOriginDelta({ characteristics: { toughness: 5 } }, {})).toBe(false);
+    });
+
+    it('writes on the first apply and not on an unchanged second one', () => {
+        const system = { wounds: { max: 10 } };
+        const contribution = originContribution(deltaFromModifiers({ resources: { wounds: 2 } }));
+        const first = reconcileResourceDeltas(system, contribution, {}, ORIGIN_RESOURCE_PATHS);
+        expect(originApplyWrites(first.updates, {}, first.newDelta)).toBe(true);
+        const settled = { wounds: { max: 12 } };
+        const second = reconcileResourceDeltas(settled, contribution, first.newDelta, ORIGIN_RESOURCE_PATHS);
+        expect(originApplyWrites(second.updates, first.newDelta, second.newDelta)).toBe(false);
+    });
+
+    it('writes when the origin’s grant changed even though no resource path exists to move', () => {
+        expect(originApplyWrites({}, { wounds: 2 }, { wounds: 3 })).toBe(true);
     });
 });

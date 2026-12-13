@@ -105,6 +105,22 @@ describe('WH40KItem.applyOriginToActor idempotency', () => {
         // resource reconciliation is what proves non-double-counting here).
     });
 
+    it('a re-apply that changes nothing writes nothing (#750)', async () => {
+        const mod = await importModelOrSkip(import('./item.ts'));
+        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
+        if (mod === undefined) return;
+        const apply = getApply(mod);
+        const actor = makeOriginActor();
+        const origin = makeOriginThis({ characteristics: { willpower: 5 }, wounds: 3, fate: 1 });
+
+        await apply.call(origin, actor, { silent: true });
+        await apply.call(origin, actor, { silent: true });
+        await apply.call(origin, actor, { silent: true });
+
+        expect(actor.update).toHaveBeenCalledTimes(1);
+        expect(actor.readState()).toEqual({ wp: 5, wounds: 3, fate: 1 });
+    });
+
     it('does not duplicate characteristic advances across repeated applies', async () => {
         const mod = await importModelOrSkip(import('./item.ts'));
         // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch

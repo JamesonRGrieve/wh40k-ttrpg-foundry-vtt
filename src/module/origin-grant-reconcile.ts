@@ -32,6 +32,9 @@ type ReconcileActorLike = {
 };
 /* eslint-enable no-restricted-syntax */
 
+/** Fired on every client once ready()'s origin reconcile pass has settled (#750). */
+export const ORIGINS_RECONCILED_HOOK = 'wh40k-rpg.originsReconciled';
+
 /**
  * Re-apply every embedded origin path on every world actor idempotently, then
  * reconcile every actor's item resource ledger. Active GM only (#713). The origin pass is
@@ -50,32 +53,34 @@ export async function reconcileWorldOriginGrants(): Promise<void> {
     await Promise.all(actors.map(async (actor) => actor.syncItemResourceDeltas()));
 }
 
-/** Re-apply every actor's embedded origin paths, one at a time per actor. */
+/**
+ * Re-apply every actor's embedded origin paths. Actors run side by side (#750); one
+ * actor's origins run one at a time, since each apply reads and writes that actor's
+ * flags and resources and concurrent applies would race the delta record.
+ */
 async function reapplyOrigins(actors: readonly ReconcileActorLike[]): Promise<void> {
-    let actorsTouched = 0;
-    let originsReconciled = 0;
-
-    for (const actor of actors) {
-        const origins = actor.items.contents.filter((i) => i.isOriginPath);
-        if (origins.length === 0) continue;
-
-        let touchedThisActor = false;
-        for (const origin of origins) {
-            try {
-                // eslint-disable-next-line no-await-in-loop -- sequential by design: each apply reads/writes the same actor's flags + resources; concurrent applies would race the delta record
-                await origin.applyOriginToActor(actor, { silent: true });
-                originsReconciled += 1;
-                touchedThisActor = true;
-            } catch (err) {
-                // One malformed origin must not abort the whole pass.
-                console.warn(`[wh40k-rpg] origin-grant reconcile: failed to reconcile origin "${origin.name}" on actor "${actor.name}"; skipping.`, err);
-            }
-        }
-        if (touchedThisActor) actorsTouched += 1;
-    }
+    const reconciled = await Promise.all(actors.map(async (actor) => reapplyActorOrigins(actor)));
+    const originsReconciled = reconciled.reduce((sum, count) => sum + count, 0);
+    const actorsTouched = reconciled.filter((count) => count > 0).length;
 
     if (originsReconciled > 0) {
         // eslint-disable-next-line no-console
         console.log(`[wh40k-rpg] origin-grant reconcile: ${originsReconciled} origin(s) reconciled across ${actorsTouched} actor(s)`);
     }
+}
+
+/** Re-apply one actor's origin paths in order; returns how many reconciled. */
+async function reapplyActorOrigins(actor: ReconcileActorLike): Promise<number> {
+    let reconciled = 0;
+    for (const origin of actor.items.contents.filter((i) => i.isOriginPath)) {
+        try {
+            // eslint-disable-next-line no-await-in-loop -- sequential by design: each apply reads/writes the same actor's flags + resources; concurrent applies would race the delta record
+            await origin.applyOriginToActor(actor, { silent: true });
+            reconciled += 1;
+        } catch (err) {
+            // One malformed origin must not abort the whole pass.
+            console.warn(`[wh40k-rpg] origin-grant reconcile: failed to reconcile origin "${origin.name}" on actor "${actor.name}"; skipping.`, err);
+        }
+    }
+    return reconciled;
 }

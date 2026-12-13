@@ -117,6 +117,41 @@ describe('reconcileWorldOriginGrants', () => {
         expect(o.applyOriginToActor).toHaveBeenCalledTimes(1);
     });
 
+    it('reconciles actors side by side, and one actor’s origins one after another (#750)', async () => {
+        const order: string[] = [];
+        let releaseFirst = (): void => undefined;
+        const firstHeld = new Promise<void>((resolve) => {
+            releaseFirst = resolve;
+        });
+        const held = origin('Hive World');
+        held.applyOriginToActor.mockImplementation(async () => {
+            order.push('a:hive:start');
+            await firstHeld;
+            order.push('a:hive:end');
+        });
+        const second = origin('Scavenger');
+        second.applyOriginToActor.mockImplementation(() => {
+            order.push('a:scavenger');
+            return Promise.resolve();
+        });
+        const other = origin('Feral World');
+        other.applyOriginToActor.mockImplementation(() => {
+            order.push('b:feral');
+            return Promise.resolve();
+        });
+        setGame({ isGM: true, enabled: true, actors: [fakeActor('A', [held, second]), fakeActor('B', [other])] });
+
+        const pass = reconcileWorldOriginGrants();
+        await vi.waitFor(() => {
+            expect(order).toContain('b:feral');
+        });
+        // B reconciled while A's first origin was still in flight; A's second waits for its first.
+        expect(order).toEqual(['a:hive:start', 'b:feral']);
+        releaseFirst();
+        await pass;
+        expect(order).toEqual(['a:hive:start', 'b:feral', 'a:hive:end', 'a:scavenger']);
+    });
+
     it('re-applies every origin-path item silently and skips non-origin items', async () => {
         const homeWorld = origin('Hive World');
         const background = origin('Scavenger');

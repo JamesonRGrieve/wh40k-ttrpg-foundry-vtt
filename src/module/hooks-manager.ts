@@ -83,7 +83,7 @@ import {
 import { registerEventCompletionHooks } from './managers/event-completion.ts';
 import { EventTracker } from './managers/event-tracker.ts';
 import { ItemDropManager } from './managers/item-drop-manager.ts';
-import { reconcileWorldOriginGrants } from './origin-grant-reconcile.ts';
+import { ORIGINS_RECONCILED_HOOK, reconcileWorldOriginGrants } from './origin-grant-reconcile.ts';
 import type { ActionData } from './rolls/action-data.ts';
 import { registerAttackCueSocket } from './rolls/attack-cue-trigger.ts';
 import { registerPartyRollSocket } from './rolls/party-roll-flow.ts';
@@ -1451,7 +1451,9 @@ export class HooksManager {
             buildSkillPackIndex(),
             buildCareerAdvancementIndex(),
         ]);
-        await reconcileWorldOriginGrants();
+        // Reconciling origins only adjusts stored resources, so the GM's tools and the
+        // world-time widget don't wait for it (#750); ready() still ends after it.
+        const reconcile = HooksManager.reconcileOriginGrantsReporting();
         // #33: the campaign event graph now lives in a GM-only JournalEntry in the
         // world (it used to be fetched from `systems/wh40k-rpg/events.json`, which
         // Foundry serves to every authenticated client). On a player client the
@@ -1478,6 +1480,17 @@ export class HooksManager {
         }
 
         WorldTimeWidget.show();
+        await reconcile;
+    }
+
+    /** The origin reconcile pass, its failure logged rather than left unhandled while ready() goes on. */
+    static async reconcileOriginGrantsReporting(): Promise<void> {
+        try {
+            await reconcileWorldOriginGrants();
+        } catch (error) {
+            console.error(`${SYSTEM_ID} | origin-grant reconcile failed`, error);
+        }
+        Hooks.callAll(ORIGINS_RECONCILED_HOOK);
     }
 
     /* eslint-disable no-restricted-syntax -- boundary: hotbarDrop payload is an untyped Record from Foundry; _bar is unknown per hook contract */

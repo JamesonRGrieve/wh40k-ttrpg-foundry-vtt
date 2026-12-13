@@ -160,6 +160,24 @@ export function originDeltaFlagPath(identityKey: string): string {
     return `flags.${SYSTEM_ID}.${ORIGIN_GRANT_DELTAS_FLAG}.${identityKey}`;
 }
 
+/** Whether two recorded deltas grant the same: an absent entry reads as 0. */
+export function sameOriginDelta(a: OriginAppliedDelta, b: OriginAppliedDelta): boolean {
+    const charsA = a.characteristics ?? {};
+    const charsB = b.characteristics ?? {};
+    const keys = new Set([...Object.keys(charsA), ...Object.keys(charsB)]);
+    for (const key of keys) if ((charsA[key] ?? 0) !== (charsB[key] ?? 0)) return false;
+    return ORIGIN_RESOURCES.every((resource) => (a[resource] ?? 0) === (b[resource] ?? 0));
+}
+
+/**
+ * Whether a re-apply must write: it moves a resource, or its recorded delta changed.
+ * An unchanged origin writes nothing, so the reconcile pass on every GM load makes
+ * no updates on a world where nothing moved (#750).
+ */
+export function originApplyWrites(resourceUpdates: object, priorDelta: OriginAppliedDelta, newDelta: OriginAppliedDelta): boolean {
+    return Object.keys(resourceUpdates).length > 0 || !sameOriginDelta(priorDelta, newDelta);
+}
+
 /**
  * Per-resource `system.*` sub-paths the reverse-then-add writes for one applier.
  * Each resource maps to one prior-delta scalar but may fan out to several
