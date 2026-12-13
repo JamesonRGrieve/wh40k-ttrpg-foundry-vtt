@@ -54,7 +54,7 @@ import { WH40KSettings } from '../wh40k-rpg-settings.ts';
 import { aggregateModifierTotal, aggregateRollTarget } from './aggregate-target.ts';
 import { comradeOrderModifiersFor } from './comrade-order-modifiers.ts';
 import type { HitCeilingCard } from './hit-ceiling.ts';
-import { passiveCombatModifiers } from './passive-modifiers.ts';
+import { type PassiveBaseComponent, passiveCombatModifiers, selectPassiveModifierRows, splitPassiveBase } from './passive-modifiers.ts';
 import { actorGameSystemId, type DegreesMethod, printedDegreesFromCount } from './roll-helpers.ts';
 import type { RollKeepMode } from './roll-keep.ts';
 import type { VehicleTargetProfile } from './vehicle-strike.ts';
@@ -257,6 +257,13 @@ export class RollData {
      * Vivisection's Medicae for WS/BS). Empty → the card's generic "Base".
      */
     baseLabel: string = '';
+    /**
+     * The base target's own value, without the passive bonuses folded into it, and
+     * those bonuses as sourced rows: the card prints "Base 35 / Superior Chirurgeon
+     * +20" rather than "Base 55" (#781). Set at commit by {@link buildModifierSources}.
+     */
+    baseOwnTarget: number = 0;
+    basePassive: PassiveBaseComponent[] = [];
     /**
      * The skill a test rolled, for a test titled after something else (a vehicle's
      * trait test, #677): "Operate (Surface), untrained". Shown as the dialog's and
@@ -556,6 +563,10 @@ export class RollData {
      */
     buildModifierSources(): void {
         this.modifierSources = buildModifierComponents(this.modifiers, this.expandedBuckets);
+        const passive = selectPassiveModifierRows(this.type, this.rollKey, this.sourceActor?.system.modifierSources, this.baseCharacteristicKey);
+        const split = splitPassiveBase(this.baseTarget, passive);
+        this.baseOwnTarget = split.own;
+        this.basePassive = split.components;
     }
 
     /**

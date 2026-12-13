@@ -575,6 +575,30 @@ export const ParryBreakdown: Story = {
     },
 };
 
+/**
+ * A Medicae test with Superior Chirurgeon (#781): the +20 already inside the base is
+ * its own row by source, "Base 35 +20 (Superior Chirurgeon)", not "Base 55".
+ */
+export const PassiveBonusInBase: Story = {
+    args: baseContext({
+        rollName: 'Medicae',
+        rollSubtitle: 'Skill',
+        baseTarget: 55,
+        baseOwnTarget: 35,
+        basePassive: [component('passive-0', 'Superior Chirurgeon', 20, 'talent')],
+        finalTarget: 55,
+        targetComponents: [],
+    }),
+    render: (args: Ctx) => renderSheetParts(PARTS, args, { systemId: 'dh2' }),
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector('[data-wh40k-hook="target-base"]')?.textContent).toContain('35');
+        const passive = canvasElement.querySelector<HTMLElement>('[data-wh40k-hook="target-passive"]');
+        await expect(passive?.textContent.replace(/\s+/g, ' ').trim()).toBe('+20 (Superior Chirurgeon)');
+        await expect(passive?.dataset['wh40kTooltip']).toBe('modifier');
+        await expect(canvasElement.querySelector('.urd-target__number')?.textContent).toContain('55');
+    },
+};
+
 /** A BS attack in a zero-gravity, storm-lashed scene (#604): both environment rows show. */
 export const EnvironmentBreakdown: Story = {
     args: baseContext({

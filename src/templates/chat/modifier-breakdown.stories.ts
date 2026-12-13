@@ -49,6 +49,9 @@ interface BreakdownCtx {
     baseLabel?: string;
     targetLabel?: string;
     gameSystem?: SystemId;
+    /** Passive bonuses already inside the base, shown after it (#781). */
+    basePassive?: SourcedComponent[];
+    baseOwnTarget?: number;
 }
 
 /**
@@ -113,6 +116,29 @@ const meta: Meta<BreakdownCtx> = {
 };
 export default meta;
 type Story = StoryObj<BreakdownCtx>;
+
+// ── 0. Passive bonuses inside the base (#781) ─────────────────────────────────
+
+export const PassiveBonusInBase: Story = {
+    name: 'Base — passive bonuses itemised by source (#781)',
+    args: {
+        baseTarget: 55,
+        baseOwnTarget: 35,
+        basePassive: [sourced('Superior Chirurgeon', 20, 'talent')],
+        modifiedTarget: 55,
+        activeModifiers: {},
+    },
+    render: (args) => renderBreakdown(args),
+    play: async ({ canvasElement }) => {
+        const values = [...canvasElement.querySelectorAll('[data-breakdown-value]')].map((el) => el.textContent.trim());
+        const labels = [...canvasElement.querySelectorAll('[data-breakdown-label]')].map((el) => el.textContent.trim());
+        // "Base 35" then "Superior Chirurgeon +20", not "Base 55".
+        await expect(labels.slice(0, 2)).toEqual(['Base', 'Superior Chirurgeon']);
+        await expect(values.slice(0, 2)).toEqual(['35', '+20']);
+        const passive = canvasElement.querySelector<HTMLElement>('[data-breakdown-passive]');
+        await expect(passive?.dataset['wh40kTooltip']).toBe('modifier');
+    },
+};
 
 // ── 1. Sourced provenance-bearing breakdown ───────────────────────────────────
 

@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { type ModifierSourcesShape, passiveBaseKind, passiveModifierNoteKey, selectPassiveModifierRows } from './passive-modifiers.ts';
+import { type ModifierSourcesShape, passiveBaseKind, passiveModifierNoteKey, selectPassiveModifierRows, splitPassiveBase } from './passive-modifiers.ts';
 
 const superiorChirurgeon: ModifierSourcesShape = {
     skills: { medicae: [{ name: 'Superior Chirurgeon', type: 'talent', value: 20 }] },
@@ -114,5 +114,33 @@ describe('passiveBaseKind / passiveModifierNoteKey — the note names the right 
         // An attack's rows come from the characteristic bucket, so its note must too.
         expect(selectPassiveModifierRows('Attack', '', superiorChirurgeon, 'intelligence')).toHaveLength(1);
         expect(passiveBaseKind('Attack', '')).toBe('characteristic');
+    });
+});
+
+describe('splitPassiveBase (#781)', () => {
+    it('reads "Base 35 +20 (Superior Chirurgeon)" instead of "Base 55"', () => {
+        const split = splitPassiveBase(55, selectPassiveModifierRows('Skill', 'medicae', superiorChirurgeon));
+        expect(split.own).toBe(35);
+        expect(split.components).toEqual([
+            {
+                key: 'passive-0',
+                label: 'Superior Chirurgeon',
+                value: 20,
+                source: 'talent',
+                tooltipData: JSON.stringify({ title: 'Superior Chirurgeon', sources: [{ name: 'talent', value: 20 }] }),
+            },
+        ]);
+    });
+
+    it('keeps a penalty as its own row, raising the own value', () => {
+        const split = splitPassiveBase(25, [{ label: 'Lost Hand', value: -10, valueLabel: '–', type: 'condition' }]);
+        expect(split.own).toBe(35);
+        expect(split.components.map((c) => c.value)).toEqual([-10]);
+    });
+
+    it('shows the base whole when there is nothing folded in, or the rows do not fit inside it', () => {
+        expect(splitPassiveBase(40, [])).toEqual({ own: 40, components: [] });
+        // An untrained test halves the base, so a +20 no longer fits inside a base of 15.
+        expect(splitPassiveBase(15, selectPassiveModifierRows('Skill', 'medicae', superiorChirurgeon))).toEqual({ own: 15, components: [] });
     });
 });

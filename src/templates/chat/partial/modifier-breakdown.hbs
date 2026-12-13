@@ -25,12 +25,24 @@
         accentRole        — optional theme role for the Target value: default `chatAccent` (the
                             parchment message); a dark card passes `accent`
         baseTooltipData   — optional, a "modifier" tooltip payload making the base row hoverable to its source
+        basePassive       — optional, [{label, value, source, tooltipData}] passive bonuses already inside
+                            the base (#781); when present the base row shows `baseOwnTarget` and each bonus
+                            follows it as its own hoverable row
+        baseOwnTarget     — optional, the base without the passive bonuses (read with `basePassive`)
         targetLabel       — optional, default "Target"
 --}}
 <div class="tw-flex tw-justify-between tw-items-center tw-py-1 tw-text-[0.9rem]{{#if baseTooltipData}} tw-cursor-help{{/if}}"{{#if baseTooltipData}} data-wh40k-tooltip="modifier" data-wh40k-tooltip-data="{{baseTooltipData}}"{{/if}}>
     <span class="tw-min-w-0 tw-text-[var(--wh40k-card-muted)] tw-font-medium" data-breakdown-label>{{#if baseLabel}}{{baseLabel}}{{else}}{{localize "WH40K.CharacteristicSetup.Base"}}{{/if}}</span>
-    <span class="tw-ml-2 tw-shrink-0 tw-whitespace-nowrap tw-tabular-nums tw-font-semibold tw-text-[var(--wh40k-card-text)]" data-breakdown-value>{{baseTarget}}</span>
+    <span class="tw-ml-2 tw-shrink-0 tw-whitespace-nowrap tw-tabular-nums tw-font-semibold tw-text-[var(--wh40k-card-text)]" data-breakdown-value>{{#if basePassive.length}}{{baseOwnTarget}}{{else}}{{baseTarget}}{{/if}}</span>
 </div>
+{{#each basePassive as |component|}}
+    <div class="tw-flex tw-justify-between tw-items-center tw-py-1 tw-text-[0.9rem] tw-pl-3 tw-border-l-2 tw-border-l-[var(--wh40k-border-color)] tw-ml-1 tw-cursor-help" data-breakdown-passive data-wh40k-tooltip="modifier" data-wh40k-tooltip-data="{{component.tooltipData}}">
+        <span class="tw-min-w-0 tw-text-[var(--wh40k-card-muted)] tw-font-medium" data-breakdown-label>{{component.label}}</span>
+        <span data-breakdown-value class="tw-ml-2 tw-shrink-0 tw-font-semibold tw-whitespace-nowrap tw-tabular-nums {{#if (gt component.value 0)}}tw-text-[var(--wh40k-success-secondary)]{{else}}tw-text-[var(--wh40k-danger-secondary)]{{/if}}">
+            {{#if (gt component.value 0)}}+{{/if}}{{component.value}}
+        </span>
+    </div>
+{{/each}}
 
 {{#if modifierSources.length}}
     {{#each modifierSources as |component|}}

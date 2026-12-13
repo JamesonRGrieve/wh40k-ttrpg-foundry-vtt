@@ -136,3 +136,46 @@ export function selectPassiveModifierRows(
             type: entry.type ?? '',
         }));
 }
+
+/** One passive bonus inside the base target, as a sourced, hoverable row (#781). */
+export interface PassiveBaseComponent {
+    key: string;
+    /** The contributing item's name (Superior Chirurgeon). */
+    label: string;
+    value: number;
+    /** The item's type, shown as its provenance. */
+    source: string;
+    /** The `wh40k-tooltip` "modifier" payload for the row. */
+    tooltipData: string;
+}
+
+/** The base target split into its own value and the passive bonuses folded into it (#781). */
+export interface PassiveBaseSplit {
+    /** The characteristic or skill's own value, without the passive bonuses. */
+    own: number;
+    /** One row per passive bonus; empty when there are none or they do not fit inside the base. */
+    components: PassiveBaseComponent[];
+}
+
+/**
+ * Split a roll's base target into the characteristic or skill's own value plus each
+ * passive bonus already folded into it, so "Base 55" reads "Base 35 +20 (Superior
+ * Chirurgeon)". The rows are display only: they are already inside the base, so the
+ * target is unchanged. When the rows would leave a negative own value (the base was
+ * replaced, such as an untrained test's halving), the base is shown whole.
+ */
+export function splitPassiveBase(baseTarget: number, rows: readonly PassiveModifierRow[]): PassiveBaseSplit {
+    const folded = rows.reduce((sum, row) => sum + row.value, 0);
+    const own = baseTarget - folded;
+    if (rows.length === 0 || own < 0) return { own: baseTarget, components: [] };
+    return {
+        own,
+        components: rows.map((row, index) => ({
+            key: `passive-${index}`,
+            label: row.label,
+            value: row.value,
+            source: row.type,
+            tooltipData: JSON.stringify({ title: row.label, sources: [{ name: row.type === '' ? row.label : row.type, value: row.value }] }),
+        })),
+    };
+}

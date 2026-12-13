@@ -1,15 +1,20 @@
 import type { Page } from '@playwright/test';
 import {
     attackWith,
+    awaitCard,
     awaitRollDialog,
     closeWindow,
     createActor,
     deleteDocuments,
+    enterRoll,
+    messageIds,
     openActorSheet,
     prepareStage,
     restoreSettings,
     setWorldSettings,
+    snapCard,
     snapWindow,
+    submitRoll,
 } from './combat-resolution-flow';
 import { recordCoverage } from './lib/coverage-tracker';
 import { joinOrSkip } from './lib/join';
@@ -78,6 +83,43 @@ test.describe.serial('Passive modifiers in the Roll Test dialog (Tier B, #484)',
             expect(await snapWindow(page, 'passive-modifiers-medicae-dialog', dialogId)).not.toBeNull();
             await closeWindow(page, dialogId);
             recordCoverage('passive-modifiers.flow', 'skill-test');
+        } finally {
+            await deleteDocuments(page, { actors: [medic.id] });
+        }
+    });
+
+    test('the base target itemises Superior Chirurgeon in the dialog and on the card (#781)', async ({ page }) => {
+        await joinOrSkip(page);
+        await prepareStage(page);
+        const medic = await createActor(page, {
+            data: {
+                name: 'Itemised Medic',
+                type: 'dh2-character',
+                system: { gameSystem: 'dh2', characteristics: { intelligence: { base: 40, advance: 0, modifier: 0 } } },
+            },
+            compendiumItems: [{ uuid: SUPERIOR_CHIRURGEON_UUID }],
+        });
+        try {
+            const sheetId = await openActorSheet(page, medic.id, 'skills');
+            await page.locator(`#${sheetId} [data-action="roll"][data-roll-type="skill"][data-roll-target="medicae"]`).first().click();
+            const dialogId = await awaitRollDialog(page);
+            await closeWindow(page, sheetId);
+            const line = await page.evaluate((id) => {
+                const dialog = document.getElementById(id);
+                const text = (selector: string): string => (dialog?.querySelector(selector)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+                return { base: text('[data-wh40k-hook="target-base"]'), passive: text('[data-wh40k-hook="target-passive"]') };
+            }, dialogId);
+            // Untrained Medicae on Intelligence 40 is 20, plus the talent's +20.
+            expect(line.passive, 'the talent is its own row under the difficulty').toBe('+20 (Superior Chirurgeon)');
+            expect(line.base, 'the base is the skill without the talent').toMatch(/\b20$/);
+            expect(await snapWindow(page, 'passive-modifiers-base-itemised-dialog', dialogId)).not.toBeNull();
+
+            const before = await messageIds(page);
+            await enterRoll(page, dialogId, 10);
+            await submitRoll(page, dialogId);
+            const card = await awaitCard(page, before, 'data-breakdown-passive');
+            expect(card.html, 'the card carries the same row').toContain('Superior Chirurgeon');
+            expect(await snapCard(page, 'passive-modifiers-base-itemised-card', card.id)).not.toBeNull();
         } finally {
             await deleteDocuments(page, { actors: [medic.id] });
         }

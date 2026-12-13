@@ -27,6 +27,7 @@ import {
     passiveBaseKind,
     passiveModifierNoteKey,
     selectPassiveModifierRows,
+    splitPassiveBase,
 } from '../../rolls/passive-modifiers.ts';
 import { buildModifierComponents, type RollData, type RollModifierComponent, WeaponRollData } from '../../rolls/roll-data.ts';
 import { degreesResultFormula, getDegreeForMode, isD100Success, printedDegrees, resolveDegreesMethod, sendActionDataToChat } from '../../rolls/roll-helpers.ts';
@@ -747,8 +748,12 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         const breakdown = isForceField ? null : this._targetBreakdown(baseTarget);
         const finalTarget = breakdown?.finalTarget ?? Math.max(0, baseTarget);
         const targetComponents = breakdown?.components ?? [];
+        // The passive bonuses already inside the base, each by its source (#781):
+        // "Base 35 | Superior Chirurgeon +20" rather than "Base 55".
+        const baseSplit = isForceField ? splitPassiveBase(baseTarget, []) : splitPassiveBase(baseTarget, this._passiveModifierRows());
         const targetTooltipData = prepareModifierTooltipData(game.i18n.localize('WH40K.Roll.TargetLabel'), [
-            { name: game.i18n.localize('WH40K.CharacteristicSetup.Base'), value: baseTarget },
+            { name: game.i18n.localize('WH40K.CharacteristicSetup.Base'), value: baseSplit.own },
+            ...baseSplit.components.map((component) => ({ name: component.label, value: component.value })),
             ...targetComponents.map((component) => ({ name: component.label, value: component.value })),
         ]);
         const isAthletics = this._isAthletics();
@@ -848,6 +853,8 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             rollName,
             rollSubtitle,
             baseTarget,
+            baseOwnTarget: baseSplit.own,
+            basePassive: baseSplit.components,
             finalTarget,
             targetColorClass,
             // One hoverable row per component of the target, the card's rows (#489).
