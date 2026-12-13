@@ -99,6 +99,8 @@ test.describe.serial('Passive modifiers in the Roll Test dialog (Tier B, #484)',
             },
             compendiumItems: [{ uuid: SUPERIOR_CHIRURGEON_UUID }],
         });
+        // The roll is typed in by hand, which the world must allow.
+        const settings = await setWorldSettings(page, { 'allow-manual-roll': true });
         try {
             const sheetId = await openActorSheet(page, medic.id, 'skills');
             await page.locator(`#${sheetId} [data-action="roll"][data-roll-type="skill"][data-roll-target="medicae"]`).first().click();
@@ -121,6 +123,7 @@ test.describe.serial('Passive modifiers in the Roll Test dialog (Tier B, #484)',
             expect(card.html, 'the card carries the same row').toContain('Superior Chirurgeon');
             expect(await snapCard(page, 'passive-modifiers-base-itemised-card', card.id)).not.toBeNull();
         } finally {
+            await restoreSettings(page, settings);
             await deleteDocuments(page, { actors: [medic.id] });
         }
     });
