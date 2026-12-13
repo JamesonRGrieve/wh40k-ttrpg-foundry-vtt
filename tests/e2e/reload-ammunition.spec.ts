@@ -29,6 +29,8 @@ const RELOAD_FLOWS = ['wrong-type-refused', 'lean-wrong-type-refused', 'own-type
 
 const AUTOGUN = compendiumUuid({ line: 'dh2', category: 'weapons' }, 'r5S6t7U8v9W0x1Y2');
 const LASPISTOL = compendiumUuid({ line: 'dh2', category: 'weapons' }, 'f1G2h3I4j5K6l7M8');
+/** The notification the last reload raised, as {@link reloadFromSheet} marks it. */
+const NOTICE = '[data-e2e-reload-notice]';
 const AUTOGUN_MAGAZINE = compendiumUuid({ line: 'dh2', category: 'ammo', homebrew: true }, 'AutogunMagDh2001');
 
 /** What a reload left behind: the warning or notice it raised, the weapon's clip and the ammunition's quantity. */
@@ -65,9 +67,12 @@ async function reloadFromSheet(page: Page, actorId: string, weaponId: string, am
             const before = new Set(Array.from(document.querySelectorAll('#notifications .notification')));
             item.sheet.element?.querySelector<HTMLElement>('[data-action="reload"]')?.click();
             let notice = '';
+            for (const old of Array.from(document.querySelectorAll('[data-e2e-reload-notice]'))) old.removeAttribute('data-e2e-reload-notice');
             await globalThis.wh40kE2E.waitFor(() => {
                 const fresh = Array.from(document.querySelectorAll('#notifications .notification')).find((el) => !before.has(el));
                 notice = fresh?.textContent.trim() ?? '';
+                // Marked so the capture frames this notification; the list holding it has no box of its own.
+                fresh?.setAttribute('data-e2e-reload-notice', '');
                 return notice !== '';
             }, 'the reload notification');
             await globalThis.wh40kE2E.settle(200);
@@ -142,7 +147,7 @@ test.describe.serial('Reloading from carried ammunition (Tier B, DH2)', () => {
             expect(wrongType.notice, 'an Autogun Magazine is refused for a Laspistol').toBe(noFit);
             expect(wrongType.clip, 'the Laspistol stays empty').toBe(0);
             expect(wrongType.ammoLeft, 'the magazine keeps its rounds').toBe(30);
-            await snap(page, 'reload-wrong-type-refused', { selector: '#notifications' });
+            await snap(page, 'reload-wrong-type-refused', { selector: NOTICE });
             recordCoverage('reload-ammunition.flow', 'wrong-type-refused');
 
             /* ---- 2. The lean, joined magazine reads its weapon types and is refused too ---- */
@@ -157,7 +162,7 @@ test.describe.serial('Reloading from carried ammunition (Tier B, DH2)', () => {
             const ownType = await reloadFromSheet(page, gunner.id, gunnerAutogun, gunnerMagazine);
             expect(ownType.clip, 'the Autogun is reloaded to a full clip').toBe(30);
             expect(ownType.ammoLeft, 'the magazine gave up its rounds').toBe(0);
-            await snap(page, 'reload-own-type', { selector: '#notifications' });
+            await snap(page, 'reload-own-type', { selector: NOTICE });
             recordCoverage('reload-ammunition.flow', 'own-type-reloads');
 
             /* ---- 4. A bearer with no ammunition is told so ---- */
@@ -165,7 +170,7 @@ test.describe.serial('Reloading from carried ammunition (Tier B, DH2)', () => {
             const nothing = await reloadFromSheet(page, empty.id, emptyAutogun, null);
             expect(nothing.notice, 'a bearer with no ammunition is told they carry none').toBe(noneCarried);
             expect(nothing.clip, 'the Autogun stays empty').toBe(0);
-            await snap(page, 'reload-none-carried', { selector: '#notifications' });
+            await snap(page, 'reload-none-carried', { selector: NOTICE });
             recordCoverage('reload-ammunition.flow', 'none-carried');
             expect(RELOAD_FLOWS).toHaveLength(4);
         } finally {
