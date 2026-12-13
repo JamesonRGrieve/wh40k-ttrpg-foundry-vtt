@@ -13,10 +13,12 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, type Mock, vi } 
  * refreshed per test.
  */
 
+/** The applier's call shape as the reconcile pass makes it: the actor, then `{ silent: true }`. */
+type ApplyOrigin = (actor: FakeActor, options?: { silent?: boolean }) => Promise<void>;
 interface FakeOrigin {
     name: string;
     isOriginPath: boolean;
-    applyOriginToActor: Mock<(...args: unknown[]) => Promise<void>>;
+    applyOriginToActor: Mock<ApplyOrigin>;
 }
 interface FakeActor {
     name: string;
@@ -41,9 +43,7 @@ function origin(name: string, opts: { isOriginPath?: boolean; rejects?: boolean 
         name,
         isOriginPath: opts.isOriginPath ?? true,
         applyOriginToActor:
-            opts.rejects === true
-                ? vi.fn<(...args: unknown[]) => Promise<void>>().mockRejectedValue(new Error(`boom: ${name}`))
-                : vi.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined),
+            opts.rejects === true ? vi.fn<ApplyOrigin>().mockRejectedValue(new Error(`boom: ${name}`)) : vi.fn<ApplyOrigin>().mockResolvedValue(undefined),
     };
 }
 
