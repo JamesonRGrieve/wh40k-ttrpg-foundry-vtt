@@ -50,7 +50,11 @@ describe('the "Opposed by" value', () => {
 
 describe('the verdict follows the RAW ladder', () => {
     it('a success beats a failure, by the degrees between them', () => {
-        expect(opposedTestVerdict(side({ dos: 2 }), side({ success: false, dos: 0, dof: 1 }))).toEqual({ winner: 'initiator', margin: 3, decidedBy: 'degrees' });
+        expect(opposedTestVerdict(side({ dos: 2 }), side({ success: false, dos: 0, dof: 1 }))).toEqual({
+            winner: 'initiator',
+            margin: 3,
+            decidedBy: 'degrees',
+        });
         expect(opposedTestVerdict(side({ success: false, dos: 0, dof: 2 }), side({ dos: 1 }))).toEqual({ winner: 'target', margin: 3, decidedBy: 'degrees' });
     });
 

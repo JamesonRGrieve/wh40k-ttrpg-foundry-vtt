@@ -29,6 +29,7 @@ import { EvasionActionData } from '../rolls/evasion-action-data.ts';
 import type { EvasionPromptContext } from '../rolls/evasion-flow.ts';
 import { ForceFieldActionData } from '../rolls/force-field-data.ts';
 import { resolveGainedMalignancy } from '../rolls/malignancy-outcome.ts';
+import { isPlainSkillTest } from '../rolls/opposed-test-flow.ts';
 import { openDamagePrompt, openRollPrompt } from '../rolls/roll-prompt.ts';
 import { firstTargetedActor, promptItemChoice } from '../rolls/skill-use-picker.ts';
 import {
@@ -686,7 +687,7 @@ export class WH40KAcolyte extends WH40KBaseActor {
                     ? undefined
                     : this.#testedSkill(skill, resolvedSkillName, options.specialisation ?? specialityLabel ?? null, skillRank),
             // A test made for a purpose (an evasion, an opponent's answer, a vehicle test) is not made opposed (#787).
-            opposable: options.instance === undefined && options.sourcedModifiers === undefined,
+            opposable: isPlainSkillTest(options),
         });
         openRollPrompt(simpleSkillData);
         return Promise.resolve();

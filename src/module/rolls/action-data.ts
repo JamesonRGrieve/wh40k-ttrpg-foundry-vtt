@@ -1025,14 +1025,14 @@ export class ActionData {
      * card shows it pending, and nobody rolls for the opponent. True when one opened.
      */
     openOpposedTest(): boolean {
-        const test = this.rollData.opposedTest;
-        if (test === null) return false;
+        const opposing = this.rollData.opposedTest;
+        if (opposing === null) return false;
         const opponent = this.rollData.targetActor;
         if (opponent === null) {
             ui.notifications.warn(t('WH40K.OpposedTest.NoTarget'));
             return false;
         }
-        this.opposed = pendingOpposedCard(opponent.name, opposingTestLabel(test));
+        this.opposed = pendingOpposedCard(opponent.name, opposingTestLabel(opposing));
         return true;
     }
 
@@ -1041,20 +1041,25 @@ export class ActionData {
      * (#787); a no-op unless a contest is pending. The GM may pick another test on it.
      */
     async promptOpposedTest(): Promise<void> {
-        const test = this.rollData.opposedTest;
+        const opposing = this.rollData.opposedTest;
         const opponent = this.rollData.targetActor;
-        if (this.opposed?.status !== 'pending' || test === null || opponent?.uuid == null) return;
+        if (this.opposed?.status !== 'pending' || opposing === null || opponent?.uuid == null) return;
         const prompt: OpposedPromptContext = {
             opposedId: this.id,
             initiatorName: this.rollData.sourceActor?.name ?? '',
             initiatorTest: this.rollData.name,
             opponentUuid: opponent.uuid,
             opponentName: opponent.name,
-            test,
+            test: opposing,
         };
         await emitChatFromTemplate(
             OPPOSED_PROMPT_TEMPLATE,
-            { prompt, testLabel: opposingTestLabel(test), testOptions: opposingTestOptions(this.rollData.gameSystemId, test), sourceActor: this.rollData.sourceActor },
+            {
+                prompt,
+                testLabel: opposingTestLabel(opposing),
+                testOptions: opposingTestOptions(this.rollData.gameSystemId, opposing),
+                sourceActor: this.rollData.sourceActor,
+            },
             {
                 whisper: evasionRecipients(game.users, (user) => opponent.testUserPermission(user, 'OWNER')),
                 flags: { [OPPOSED_PROMPT_FLAG]: prompt },

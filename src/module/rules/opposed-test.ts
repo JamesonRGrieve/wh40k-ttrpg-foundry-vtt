@@ -103,7 +103,13 @@ export interface OpposedTestVerdict {
  * both failing is a stalemate.
  */
 export function opposedTestVerdict(initiator: OpposedTestSide, target: OpposedTestSide): OpposedTestVerdict {
-    const toSide = (side: OpposedTestSide): OpposedSide => ({ success: side.success, dos: side.dos, dof: side.dof, charBonus: side.charBonus, roll: side.roll });
+    const toSide = (side: OpposedTestSide): OpposedSide => ({
+        success: side.success,
+        dos: side.dos,
+        dof: side.dof,
+        charBonus: side.charBonus,
+        roll: side.roll,
+    });
     const result = resolveOpposed(toSide(initiator), toSide(target));
     if (result.winner === 'stalemate') {
         return { winner: 'stalemate', margin: 0, decidedBy: initiator.success ? 'deadHeat' : 'bothFailed' };

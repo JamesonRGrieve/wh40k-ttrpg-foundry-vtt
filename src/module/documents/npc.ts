@@ -4,6 +4,7 @@ import { characteristicFromAbbrev, characteristicLabel } from '../helpers/charac
 import type { SkillRollOptions } from '../rolls/action-data.ts';
 import { EvasionActionData } from '../rolls/evasion-action-data.ts';
 import type { EvasionPromptContext } from '../rolls/evasion-flow.ts';
+import { isPlainSkillTest } from '../rolls/opposed-test-flow.ts';
 import { openRollPrompt } from '../rolls/roll-prompt.ts';
 import { DISPOSITION_ROLL_KEY, type DispositionState } from '../rules/disposition.ts';
 import type { EvasionSkill } from '../rules/evasion.ts';
@@ -300,7 +301,7 @@ export class WH40KNPC extends WH40KBaseActor {
             skillSpecialisation: options.specialisation ?? title,
             instance: options.instance,
             // A test made for a purpose (an evasion, an opponent's answer) is not made opposed (#787).
-            opposable: options.instance === undefined && options.sourcedModifiers === undefined,
+            opposable: isPlainSkillTest(options),
             sourcedModifiers: options.sourcedModifiers,
             // A test titled after something else (a vehicle's trait test) names the skill it rolled (#677).
             tested: options.label === undefined ? undefined : this.#testedSkill(skillName, skillLabel, options.specialisation ?? null, entry),

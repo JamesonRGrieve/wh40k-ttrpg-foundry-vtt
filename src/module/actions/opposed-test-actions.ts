@@ -51,7 +51,7 @@ async function opponentOf(prompt: OpposedPromptContext): Promise<WH40KBaseActorD
  * @param prompt  The contest being answered.
  * @param test    The test to roll: the prompt's, or the one the GM picked on it.
  */
-export async function answerOpposedPrompt(prompt: OpposedPromptContext, test: OpposingTest): Promise<void> {
+export async function answerOpposedPrompt(prompt: OpposedPromptContext, opposing: OpposingTest): Promise<void> {
     const opponent = await opponentOf(prompt);
     if (opponent === null) {
         ui.notifications.warn(t('WH40K.OpposedTest.NoOpponent'));
@@ -65,13 +65,13 @@ export async function answerOpposedPrompt(prompt: OpposedPromptContext, test: Op
         ui.notifications.warn(t('WH40K.OpposedTest.AlreadyAnswered'));
         return;
     }
-    const instance = new OpposedResponseActionData(prompt, test);
-    const label = t('WH40K.OpposedTest.ResponseTitle', { test: opposingTestLabel(test) });
-    if (test.kind === 'characteristic') {
-        opponent.rollCharacteristicTest(test.key, { label, instance, sourcedModifiers: { bucket: 'opposed-test', components: [] } });
+    const instance = new OpposedResponseActionData(prompt, opposing);
+    const label = t('WH40K.OpposedTest.ResponseTitle', { test: opposingTestLabel(opposing) });
+    if (opposing.kind === 'characteristic') {
+        opponent.rollCharacteristicTest(opposing.key, { label, instance, sourcedModifiers: { bucket: 'opposed-test', components: [] } });
         return;
     }
-    if (canRollSkill(opponent)) await opponent.rollSkill(test.key, undefined, { instance, label });
+    if (canRollSkill(opponent)) await opponent.rollSkill(opposing.key, undefined, { instance, label });
 }
 
 /**

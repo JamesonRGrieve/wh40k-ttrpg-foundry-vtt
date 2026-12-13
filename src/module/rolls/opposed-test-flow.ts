@@ -15,9 +15,9 @@
 import { SYSTEM_ID } from '../constants.ts';
 import { SKILL_DEFINITIONS, skillLabel } from '../data/shared/skill-definitions.ts';
 import { characteristicLabel, NPC_CHARACTERISTIC_KEYS } from '../helpers/characteristic-labels.ts';
+import { pluralKey } from '../i18n/plural.ts';
 import { t } from '../i18n/t.ts';
 import { decodeOpposingTest, encodeOpposingTest, type OpposedTestSide, type OpposedTestVerdict, type OpposingTest } from '../rules/opposed-test.ts';
-import { pluralKey } from '../i18n/plural.ts';
 
 /** The flag key a whispered opposed-test prompt carries its contest under. */
 export const OPPOSED_PROMPT_FLAG = 'opposedPrompt';
@@ -84,7 +84,10 @@ export function opposingTestOptions(gameSystemId: string | undefined, selected: 
         return { value, label: opposingTestLabel(test), isSelected: value === chosen };
     };
     const skills = Object.entries(SKILL_DEFINITIONS)
-        .filter(([, definition]) => !definition.hasEntries && (gameSystemId === undefined || definition.systems === undefined || definition.systems.includes(gameSystemId)))
+        .filter(
+            ([, definition]) =>
+                !definition.hasEntries && (gameSystemId === undefined || definition.systems === undefined || definition.systems.includes(gameSystemId)),
+        )
         .map(([key]) => option({ kind: 'skill', key }))
         .sort((a, b) => a.label.localeCompare(b.label));
     const characteristics = NPC_CHARACTERISTIC_KEYS.map((key) => option({ kind: 'characteristic', key }));
@@ -94,6 +97,16 @@ export function opposingTestOptions(gameSystemId: string | undefined, selected: 
 /** The display name of an opposing test ("Awareness", "Willpower"). */
 export function opposingTestLabel(test: OpposingTest): string {
     return test.kind === 'skill' ? skillLabel(test.key) : characteristicLabel(test.key);
+}
+
+/**
+ * Whether a skill test is a plain one the roller may make opposed (#787): not
+ * routed through an action subclass (an evasion, an opponent's answer) and not
+ * carrying a caller's sourced rows (a vehicle test).
+ * @param options  The skill test's roll options.
+ */
+export function isPlainSkillTest(options: { instance?: object | undefined; sourcedModifiers?: object | undefined }): boolean {
+    return options.instance === undefined && options.sourcedModifiers === undefined;
 }
 
 /** A characteristic as the tie-break reads it. */
@@ -141,9 +154,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry ChatMessage flags are an untyped JSON bag
 export function readOpposedPrompt(flag: unknown): OpposedPromptContext | null {
     if (!isRecord(flag)) return null;
-    const { opposedId, initiatorName, initiatorTest, opponentUuid, opponentName, test } = flag;
-    if (typeof opposedId !== 'string' || typeof opponentUuid !== 'string' || !isRecord(test)) return null;
-    const decoded = typeof test['kind'] === 'string' && typeof test['key'] === 'string' ? decodeOpposingTest(`${test['kind']}:${test['key']}`) : null;
+    const { opposedId, initiatorName, initiatorTest, opponentUuid, opponentName, test: opposing } = flag;
+    if (typeof opposedId !== 'string' || typeof opponentUuid !== 'string' || !isRecord(opposing)) return null;
+    const decoded =
+        typeof opposing['kind'] === 'string' && typeof opposing['key'] === 'string' ? decodeOpposingTest(`${opposing['kind']}:${opposing['key']}`) : null;
     if (decoded === null) return null;
     return {
         opposedId,

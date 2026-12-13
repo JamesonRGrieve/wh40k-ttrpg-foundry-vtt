@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     closeOpposedPrompt,
     findOpposedOutcome,
+    isPlainSkillTest,
     type OpposedOutcome,
     type OpposedPromptContext,
     opposingTestLabel,
@@ -113,7 +114,9 @@ describe('card text', () => {
         expect(resolvedOpposedCard('Vex', OUTCOME, { winner: 'initiator', margin: 0, decidedBy: 'charBonus' }).summary).toBe(
             'WH40K.OpposedTest.WonOnBonus{winner=Vex,loser=Sentry}',
         );
-        expect(resolvedOpposedCard('Vex', OUTCOME, { winner: 'target', margin: 0, decidedBy: 'roll' }).summary).toBe('WH40K.OpposedTest.WonOnRoll{winner=Sentry,loser=Vex}');
+        expect(resolvedOpposedCard('Vex', OUTCOME, { winner: 'target', margin: 0, decidedBy: 'roll' }).summary).toBe(
+            'WH40K.OpposedTest.WonOnRoll{winner=Sentry,loser=Vex}',
+        );
         expect(resolvedOpposedCard('Vex', OUTCOME, { winner: 'stalemate', margin: 0, decidedBy: 'bothFailed' }).summary).toBe('WH40K.OpposedTest.Stalemate');
         expect(resolvedOpposedCard('Vex', OUTCOME, { winner: 'stalemate', margin: 0, decidedBy: 'deadHeat' }).summary).toBe('WH40K.OpposedTest.DeadHeat');
     });
@@ -146,12 +149,21 @@ describe('the "Opposed by" choices', () => {
     });
 });
 
+describe('which skill tests may be made opposed', () => {
+    it('a plain test may; one routed through an action or carrying sourced rows may not', () => {
+        expect(isPlainSkillTest({})).toBe(true);
+        expect(isPlainSkillTest({ instance: {} })).toBe(false);
+        expect(isPlainSkillTest({ sourcedModifiers: { bucket: 'vehicle', components: [] } })).toBe(false);
+    });
+});
+
 describe('the tie-break bonus', () => {
     const characteristics: Record<string, { bonus: number; effectiveBonus?: number }> = {
         agility: { bonus: 4 },
         perception: { bonus: 3, effectiveBonus: 5 },
     };
-    const lookup = (key: string): { bonus: number; effectiveBonus?: number } | undefined => characteristics[key.toLowerCase()] ?? (key === 'Per' ? characteristics['perception'] : undefined);
+    const lookup = (key: string): { bonus: number; effectiveBonus?: number } | undefined =>
+        characteristics[key.toLowerCase()] ?? (key === 'Per' ? characteristics['perception'] : undefined);
 
     it("reads the test's characteristic, preferring the effective bonus", () => {
         const actor = { getCharacteristicFuzzy: lookup, system: {} };

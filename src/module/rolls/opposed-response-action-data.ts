@@ -42,6 +42,9 @@ export class OpposedResponseActionData extends SimpleSkillData {
         };
         this.outcome = outcome;
         this.chatFlags = { ...this.chatFlags, [OPPOSED_OUTCOME_FLAG]: outcome };
-        this.addEffect(t('WH40K.OpposedTest.EffectTitle'), t('WH40K.OpposedTest.Answered', { initiator: this.prompt.initiatorName, test: this.prompt.initiatorTest }));
+        this.addEffect(
+            t('WH40K.OpposedTest.EffectTitle'),
+            t('WH40K.OpposedTest.Answered', { initiator: this.prompt.initiatorName, test: this.prompt.initiatorTest }),
+        );
     }
 }

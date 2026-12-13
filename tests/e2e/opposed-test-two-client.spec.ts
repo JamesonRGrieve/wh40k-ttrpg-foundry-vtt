@@ -195,7 +195,9 @@ test.describe.serial('Opposed tests across clients (Tier B, DH2)', () => {
             await clickInCard(player, playerPrompt.id, '.roll-control__opposed-respond');
             const scrutinyDialog = await awaitRollDialog(player);
             await rollFixed(player, scrutinyDialog, 10, 'data-roll-effect');
-            await expect.poll(async () => cardHtml(page, deceiveCard.id), { message: "the GM's card re-renders with the verdict" }).toContain('data-opposed-result="resolved"');
+            await expect
+                .poll(async () => cardHtml(page, deceiveCard.id), { message: "the GM's card re-renders with the verdict" })
+                .toContain('data-opposed-result="resolved"');
             expect(await cardHtml(page, deceiveCard.id)).toMatch(/Vex Arlo beats Hab Sentry by \d+ degrees?\./u);
             expect(await snapCard(page, 'opposed-test-gm-resolved', deceiveCard.id)).not.toBeNull();
             recordCoverage('opposed-test.flow', 'player-answers');

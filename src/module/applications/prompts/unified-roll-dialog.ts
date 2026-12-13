@@ -2677,12 +2677,12 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         opposedTestOptions: ReturnType<typeof opposingTestOptions> | null;
     } {
         const offered = this.#offersOpposedTest();
-        const test = offered ? this.rollData.opposedTest : null;
+        const opposing = offered ? this.rollData.opposedTest : null;
         return {
             offersOpposedTest: offered,
-            opposedTestEnabled: test !== null,
+            opposedTestEnabled: opposing !== null,
             opposedTestInputId: `${this.id}-opposing-test`,
-            opposedTestOptions: test === null ? null : opposingTestOptions(this.rollData.gameSystemId, test),
+            opposedTestOptions: opposing === null ? null : opposingTestOptions(this.rollData.gameSystemId, opposing),
         };
     }
 
