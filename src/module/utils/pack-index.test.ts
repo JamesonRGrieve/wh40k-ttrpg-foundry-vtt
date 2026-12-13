@@ -59,7 +59,9 @@ describe('packIndexFields', () => {
         expect(packIndexFields(packMetadata('dh2-talents', 'dh2', 'talents'))).toEqual(['name', 'type', 'system.identifier']);
         expect(packIndexFields(packMetadata('dh2-skills', 'dh2', 'skills'))).toEqual(['name', 'type', ...SKILL_INDEX_FIELDS]);
         expect(packIndexFields(packMetadata('rt-wq', 'rt', 'weapon-qualities'))).toEqual(['name', 'type', ...WEAPON_QUALITY_INDEX_FIELDS]);
-        expect(packIndexFields(packMetadata('rt-careers', 'rt', 'origins-careers'))).toEqual(['name', 'type', ...CAREER_INDEX_FIELDS]);
+        expect(packIndexFields(packMetadata('rt-careers', 'rt', 'origins-careers'))).toEqual(['name', 'type', ...CAREER_INDEX_FIELDS, 'system.step']);
+        // Every origin pack carries the builder step the character header reads (#749).
+        expect(packIndexFields(packMetadata('dh2-homeworlds', 'dh2', 'origins-homeworlds'))).toEqual(['name', 'type', 'system.identifier', 'system.step']);
         expect(packIndexFields(packMetadata('dh2-conditions', 'dh2', 'conditions'))).toEqual(['name', 'type', ...CONDITION_INDEX_FIELDS]);
     });
 

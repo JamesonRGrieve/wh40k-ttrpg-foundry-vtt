@@ -137,9 +137,6 @@ export default class CharacterSheet extends BaseActorSheet {
      */
     declare readonly _gameSystemId?: GameSystemId;
 
-    /** Origin-path option cache keyed by game system id (packs don't change at runtime). */
-    readonly _originOptionsCache = new Map<GameSystemId, Record<string, string[]>>();
-
     /**
      * Resolve the active rules line for this sheet instance.
      * Shared parent logic must derive this from the concrete child/system state
@@ -861,7 +858,7 @@ export default class CharacterSheet extends BaseActorSheet {
         const ctx = context as CharacterSheetContext;
         // Build dynamic origin path select options from compendium packs
         const gameSystem = this._resolveGameSystemId();
-        const originOptions = gameSystem ? await OriginContext.getOriginPathOptions.call(this, gameSystem) : {};
+        const originOptions = gameSystem ? await OriginContext.getOriginPathOptions(gameSystem) : {};
         ctx.originOptions = originOptions;
         ctx.headerFields = this._getSidebarHeaderFields(gameSystem);
 

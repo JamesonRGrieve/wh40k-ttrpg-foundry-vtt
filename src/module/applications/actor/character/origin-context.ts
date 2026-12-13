@@ -13,6 +13,7 @@ import type { WH40KItemSystemData } from '../../../types/global.d.ts';
 import { orderAptitudesGeneralFirst } from '../../../utils/aptitude-order.ts';
 import { isLinePack } from '../../../utils/compendium-query.ts';
 import { capitalize } from '../../../utils/format.ts';
+import { isOriginPack, readPackIndex } from '../../../utils/pack-index.ts';
 import type CharacterSheet from '../character-sheet.ts';
 import { TextEditor, type CharacterSheetContext, type OriginSummary, type PartContext } from './sheet-support.ts';
 
@@ -51,33 +52,31 @@ export async function prepareBiographyContext(this: CharacterSheet, context: Par
     return ctx;
 }
 
+/** An origin pack's index row, as the header options read it. */
+interface OriginIndexRow {
+    readonly name: string;
+    readonly type?: string;
+    readonly system?: { readonly step?: string };
+}
+
+/** Origin path options by line. Packs don't change at runtime, so every sheet shares one read (#749). */
+const originOptionsByLine = new Map<GameSystemId, Record<string, string[]>>();
+
 /**
- * Fetch unique origin path names grouped by step from compendium packs.
+ * Unique origin path names grouped by step, from the line's origin packs. Reads the
+ * shared `ready` index (`readPackIndex`, which carries `system.step` for origin
+ * packs), so opening a sheet makes no index request of its own (#749).
  * @param {string} gameSystem - The game system ID (e.g. 'dh2', 'rt')
  * @returns {Promise<Record<string, string[]>>}
- * @private
  */
-export async function getOriginPathOptions(this: CharacterSheet, gameSystem: GameSystemId): Promise<Record<string, string[]>> {
-    // Use cached options if available (packs don't change at runtime)
-    const cached = this._originOptionsCache.get(gameSystem);
+export async function getOriginPathOptions(gameSystem: GameSystemId): Promise<Record<string, string[]>> {
+    const cached = originOptionsByLine.get(gameSystem);
     if (cached !== undefined) return cached;
 
     const stepNames: Record<string, Set<string>> = {};
 
-    const relevantPacks = [...game.packs].filter((pack) => pack.documentName === 'Item' && isLinePack(pack.metadata, gameSystem));
-
-    const indexes = await Promise.all(
-        relevantPacks.map(
-            async (pack) =>
-                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry pack.getIndex() returns Collection with no typed item shape; double-cast to concrete interface
-                (await pack.getIndex({ fields: ['type', 'system.step'] })) as unknown as Array<{
-                    _id: string;
-                    name: string;
-                    type?: string;
-                    system?: { step?: string };
-                }>,
-        ),
-    );
+    const originPacks = [...game.packs].filter((pack) => pack.documentName === 'Item' && isLinePack(pack.metadata, gameSystem) && isOriginPack(pack.metadata));
+    const indexes = await Promise.all(originPacks.map(async (pack) => readPackIndex<OriginIndexRow>(pack)));
 
     for (const index of indexes) {
         for (const entry of index) {
@@ -96,7 +95,7 @@ export async function getOriginPathOptions(this: CharacterSheet, gameSystem: Gam
         result[step] = [...names].sort();
     }
 
-    this._originOptionsCache.set(gameSystem, result);
+    originOptionsByLine.set(gameSystem, result);
     return result;
 }
 

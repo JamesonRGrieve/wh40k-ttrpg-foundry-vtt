@@ -48,6 +48,17 @@ export const WEAPON_QUALITY_INDEX_FIELDS: readonly string[] = ['system.identifie
 /** A career's advancement table (`config/advancements/career-advancement-cache.ts`). */
 export const CAREER_INDEX_FIELDS: readonly string[] = ['system.identifier', 'system.careerAdvancement'];
 
+/** An origin path's builder step, which the character header groups its options by (#749). */
+const ORIGIN_PATH_INDEX_FIELDS: readonly string[] = ['system.step'];
+
+/** The prefix every origin pack category carries (`origins-homeworlds`, `origins-roles`, …). */
+const ORIGIN_CATEGORY_PREFIX = 'origins-';
+
+/** Whether a pack is one of its line's origin packs, the only packs that hold origin paths. */
+export function isOriginPack(metadata: PackMetadataLike): boolean {
+    return packLineFlags(metadata)?.category.startsWith(ORIGIN_CATEGORY_PREFIX) === true;
+}
+
 /** What the condition catalog needs beyond Foundry's defaults (`rules/condition-registry.ts`). */
 export const CONDITION_INDEX_FIELDS: readonly string[] = [
     'system.identifier',
@@ -84,7 +95,8 @@ const FIELDS_BY_CATEGORY: ReadonlyMap<string, readonly string[]> = new Map([
 export function packIndexFields(metadata: PackMetadataLike): string[] {
     const category = packLineFlags(metadata)?.category;
     const extra = category === undefined ? [] : FIELDS_BY_CATEGORY.get(category) ?? [];
-    return [...new Set([...BASE_INDEX_FIELDS, ...extra])];
+    const origin = isOriginPack(metadata) ? ORIGIN_PATH_INDEX_FIELDS : [];
+    return [...new Set([...BASE_INDEX_FIELDS, ...extra, ...origin])];
 }
 
 /** Whether `field` is `other` or lies under it (`system.modifiers.armourPoints` under `system.modifiers`). Pure. */
