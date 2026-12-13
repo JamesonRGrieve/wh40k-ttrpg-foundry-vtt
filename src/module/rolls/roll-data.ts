@@ -29,6 +29,7 @@ import {
 } from '../rules/dynamic-modifiers.ts';
 import { canAttemptGrapple } from '../rules/grapple.ts';
 import type { AllocationStrategy, AllocationTarget } from '../rules/hit-allocation.ts';
+import type { OpposingTest } from '../rules/opposed-test.ts';
 import { COMRADE_ORDER_BUCKET, sumComradeOrderComponents } from '../rules/ow-orders.ts';
 import type { PinningCall } from '../rules/pinning.ts';
 import { calculatePsychicPowerRange, calculateWeaponRange } from '../rules/range.ts';
@@ -309,6 +310,12 @@ export class RollData {
     opposedRoll: Roll | null = null;
     /** Winner's degrees of victory from the opposed resolution (#449); consumers scale on it. */
     opposedMargin: number = 0;
+    /**
+     * The test the chosen opponent resists a plain skill or characteristic test with,
+     * when the roller made it an opposed test (#787); null for an unopposed test.
+     * The opponent rolls it on a prompt rather than this client rolling it for them.
+     */
+    opposedTest: OpposingTest | null = null;
 
     baseAim: number = 0;
     modifiers: Record<string, number> = {

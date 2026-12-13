@@ -26,6 +26,7 @@ import { type AllocationTarget, allocateHits } from '../rules/hit-allocation.ts'
 import { getHitLocationForRoll } from '../rules/hit-locations.ts';
 import { type ItemRepairRules, repairDestroysItem } from '../rules/item-repair.ts';
 import { getMaleficCorruptionCost } from '../rules/malefic-corruption.ts';
+import { type OpposedTestSide, opposedTestVerdict } from '../rules/opposed-test.ts';
 import { type OpposedSide, opposedDegrees, resolveOpposed } from '../rules/opposed.ts';
 import {
     type ComradeHitStrike,
@@ -104,6 +105,18 @@ import {
 import type { ExtendedTestChatContext } from './extended-test-data.ts';
 import { localizeHitCeiling } from './hit-ceiling.ts';
 import { resolveGainedMalignancy } from './malignancy-outcome.ts';
+import {
+    OPPOSED_PROMPT_FLAG,
+    OPPOSED_PROMPT_TEMPLATE,
+    type OpposedCardState,
+    type OpposedOutcome,
+    type OpposedPromptContext,
+    opposingTestLabel,
+    opposingTestOptions,
+    pendingOpposedCard,
+    resolvedOpposedCard,
+    tieBreakBonus,
+} from './opposed-test-flow.ts';
 import { PsychicRollData, RollData, type RollModifierComponent, WeaponRollData } from './roll-data.ts';
 import {
     type ChatCardFlags,
@@ -192,6 +205,12 @@ export class ActionData {
      * hits the evasion negated. Null when the attack offers no evasion.
      */
     evasion: AttackEvasion | null = null;
+    /**
+     * The contest an opposed skill or characteristic test opened against its chosen
+     * opponent (#787): pending until the opponent rolls the opposing test, then
+     * resolved with the winner. Null for an unopposed test.
+     */
+    opposed: OpposedCardState | null = null;
     /**
      * The hit that struck the target's Comrade instead (#152; OW: a
      * successful hit roll on doubles against a PC whose Comrade is in Cohesion). Set
@@ -399,6 +418,8 @@ export class ActionData {
     }
 
     async checkForOpposed(): Promise<void> {
+        // An opposed test against a chosen opponent (#787): the opponent rolls on a prompt.
+        if (this.openOpposedTest()) return;
         if (this.rollData.isOpposed && this.rollData.targetActor !== null) {
             this.applyOpposedCheck(await this.rollData.targetActor.rollCharacteristicCheck(this.rollData.opposedChar));
         }
@@ -999,6 +1020,72 @@ export class ActionData {
         return Promise.resolve();
     }
 
+    /**
+     * Open the contest of an opposed test made against a chosen opponent (#787): the
+     * card shows it pending, and nobody rolls for the opponent. True when one opened.
+     */
+    openOpposedTest(): boolean {
+        const test = this.rollData.opposedTest;
+        if (test === null) return false;
+        const opponent = this.rollData.targetActor;
+        if (opponent === null) {
+            ui.notifications.warn(t('WH40K.OpposedTest.NoTarget'));
+            return false;
+        }
+        this.opposed = pendingOpposedCard(opponent.name, opposingTestLabel(test));
+        return true;
+    }
+
+    /**
+     * Whisper the opponent's owners and the GMs the prompt to roll the opposing test
+     * (#787); a no-op unless a contest is pending. The GM may pick another test on it.
+     */
+    async promptOpposedTest(): Promise<void> {
+        const test = this.rollData.opposedTest;
+        const opponent = this.rollData.targetActor;
+        if (this.opposed?.status !== 'pending' || test === null || opponent?.uuid == null) return;
+        const prompt: OpposedPromptContext = {
+            opposedId: this.id,
+            initiatorName: this.rollData.sourceActor?.name ?? '',
+            initiatorTest: this.rollData.name,
+            opponentUuid: opponent.uuid,
+            opponentName: opponent.name,
+            test,
+        };
+        await emitChatFromTemplate(
+            OPPOSED_PROMPT_TEMPLATE,
+            { prompt, testLabel: opposingTestLabel(test), testOptions: opposingTestOptions(this.rollData.gameSystemId, test), sourceActor: this.rollData.sourceActor },
+            {
+                whisper: evasionRecipients(game.users, (user) => opponent.testUserPermission(user, 'OWNER')),
+                flags: { [OPPOSED_PROMPT_FLAG]: prompt },
+            },
+        );
+    }
+
+    /**
+     * Decide the contest once the opponent's result arrives (#787): the full RAW
+     * ladder (success, degrees, characteristic bonus, roll), the winner's margin on
+     * the roll data for anything that scales on it, and the card's verdict line.
+     * The test's own success stays as rolled; the verdict states who won.
+     */
+    resolveOpposedTest(outcome: OpposedOutcome): void {
+        const rollData = this.rollData;
+        const actor = rollData.sourceActor;
+        const initiator: OpposedTestSide = {
+            success: rollData.success,
+            dos: rollData.dos,
+            dof: rollData.dof,
+            charBonus: tieBreakBonus(rollData),
+            roll: rollData.roll?.total ?? 0,
+        };
+        const verdict = opposedTestVerdict(initiator, outcome);
+        rollData.opposedSuccess = outcome.success;
+        rollData.opposedDos = outcome.dos;
+        rollData.opposedDof = outcome.dof;
+        rollData.opposedMargin = verdict.margin;
+        this.opposed = resolvedOpposedCard(actor?.name ?? '', outcome, verdict);
+    }
+
     /** How many of this attack's hits land on its declared target — the hits its evasion answers. */
     protected hitsOnDeclaredTarget(): number {
         const damageData = this.damageData;
@@ -1233,6 +1320,7 @@ export class ActionData {
 
         this.messageId = await sendActionDataToChat(this);
         await this.promptEvasion();
+        await this.promptOpposedTest();
 
         // Play the attack's cue (#594) from the outcome the card shows: shots or
         // swings per hit landed, a miss past the target, a jam, an area's cone or
@@ -1609,6 +1697,13 @@ export class PsychicSkillData extends ActionData {
 }
 
 export class SimpleSkillData extends ActionData {
+    /**
+     * A plain skill or characteristic test the roller may make opposed against a
+     * chosen opponent (#787). Set by the plain test entry points; a test made for a
+     * purpose (an evasion, an opponent's answer, a Fear test) leaves it off.
+     */
+    offersOpposedTest = false;
+
     constructor() {
         super();
         this.template = 'systems/wh40k-rpg/templates/chat/simple-roll-chat.hbs';
@@ -2626,6 +2721,8 @@ export class SkillUseActionData extends SimpleSkillData {
     syncSkillUse(): void {
         const use = this.selectedSkillUse;
         if (use === null) return;
+        // A Special Use resolves its own opposition; only the plain test is made opposed (#787).
+        if (use.kind !== 'general') this.rollData.opposedTest = null;
         applySkillUseToRollData(this.rollData, use, this.skillLabel);
         this.#syncItemChoice(use);
         this.#syncDispositionModifier(use);

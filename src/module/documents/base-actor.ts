@@ -1235,6 +1235,7 @@ export class WH40KBaseActor extends Actor {
             ...(override !== undefined ? { typeOverride: override } : {}),
             // A Comrade Order in force this Turn (Ranged Volley's +5 BS, OW, #152).
             sourcedModifiers: { bucket: COMRADE_ORDER_BUCKET, components: comradeOrderModifiersFor(this, characteristicName) },
+            opposable: true,
         });
         openRollPrompt(simpleSkillData);
     }
@@ -1547,6 +1548,8 @@ export class WH40KBaseActor extends Actor {
          * base row's provenance (the characteristic and that skill).
          */
         tested?: { skill: string; baseLabel: string } | undefined;
+        /** A plain test the roll dialog offers to make opposed against a chosen opponent (#787). */
+        opposable?: boolean | undefined;
     }): SimpleSkillData {
         const TYPE_LITERAL: Record<typeof opts.type, string> = {
             characteristic: 'Characteristic',
@@ -1555,6 +1558,7 @@ export class WH40KBaseActor extends Actor {
         };
 
         const simpleSkillData = opts.instance ?? new SimpleSkillData();
+        if (opts.opposable === true) simpleSkillData.offersOpposedTest = true;
         // eslint-disable-next-line no-restricted-syntax -- boundary: SimpleSkillData.rollData is opaque; cast to RollDataLike is necessary to access typed fields
         const rollData = simpleSkillData.rollData as unknown as RollDataLike;
         rollData.actor = this;

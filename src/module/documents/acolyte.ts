@@ -600,6 +600,7 @@ export class WH40KAcolyte extends WH40KBaseActor {
             target: char.total,
             situationalKey: charKey,
             nameOverride: flavorOverride !== undefined && flavorOverride !== '' ? flavorOverride : undefined,
+            opposable: true,
         });
         openRollPrompt(simpleSkillData);
     }
@@ -684,6 +685,8 @@ export class WH40KAcolyte extends WH40KBaseActor {
                 options.label === undefined
                     ? undefined
                     : this.#testedSkill(skill, resolvedSkillName, options.specialisation ?? specialityLabel ?? null, skillRank),
+            // A test made for a purpose (an evasion, an opponent's answer, a vehicle test) is not made opposed (#787).
+            opposable: options.instance === undefined && options.sourcedModifiers === undefined,
         });
         openRollPrompt(simpleSkillData);
         return Promise.resolve();
@@ -719,6 +722,7 @@ export class WH40KAcolyte extends WH40KBaseActor {
             instance: action,
             ...(skillRank !== undefined ? { skillRank } : {}),
             skillSpecialisation: specialisation,
+            opposable: true,
         });
         action.rollData.targetActor = firstTargetedActor();
         action.syncSkillUse();

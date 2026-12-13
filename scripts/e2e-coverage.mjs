@@ -540,6 +540,9 @@ recordDimension('evasion.flow', covered['evasion.flow'], EVASION_FLOWS);
 // tests/e2e/evasion-two-client.spec.ts — TWO_CLIENT_FLOWS (#414: GM, defending player and bystander clients).
 const EVASION_TWO_CLIENT_FLOWS = ['owner-prompted', 'bystander-not-prompted', 'partial-dodge', 'reaction-spent', 'full-evade'];
 recordDimension('evasion.two-client.flow', covered['evasion.two-client.flow'], EVASION_TWO_CLIENT_FLOWS);
+// tests/e2e/opposed-test-two-client.spec.ts — OPPOSED_FLOWS (#787: a player and the GM each answering the other).
+const OPPOSED_TEST_FLOWS = ['player-initiates', 'gm-prompted', 'gm-changes-test', 'player-card-resolved', 'gm-initiates', 'player-answers'];
+recordDimension('opposed-test.flow', covered['opposed-test.flow'], OPPOSED_TEST_FLOWS);
 // tests/e2e/auto-fire-cap.spec.ts — AUTO_FIRE_FLOWS.
 const AUTO_FIRE_FLOWS = ['dh2-capped', 'dh2-under-cap', 'dh1-capped', 'dh1-under-cap'];
 recordDimension('auto-fire.flow', covered['auto-fire.flow'], AUTO_FIRE_FLOWS);

@@ -43,6 +43,15 @@
 
             {{/if}}{{!-- end isTargetOnly else --}}
 
+            {{!-- Opposed test against a chosen opponent (#787): waiting on the
+                  opponent's roll, then the verdict once it arrives. --}}
+            {{#if @root.opposed}}
+                <div class="tw-flex tw-items-start tw-gap-[var(--wh40k-space-sm)] tw-mt-2 tw-px-3 tw-py-2 tw-rounded-md tw-text-[0.85rem] {{#if (eq @root.opposed.status 'pending')}}tw-border tw-border-dashed tw-border-[rgba(201,162,39,0.3)] tw-italic tw-text-[var(--wh40k-text-muted)]{{else}}tw-bg-[var(--wh40k-panel-bg-translucent)] tw-text-[var(--wh40k-card-text)]{{/if}}" data-opposed-result="{{@root.opposed.status}}">
+                    <i class="fas fa-people-arrows tw-mt-0.5 tw-text-[color:var(--wh40k-card-gold)]" aria-hidden="true"></i>
+                    <span><span class="tw-font-semibold tw-not-italic">{{localize "WH40K.OpposedTest.EffectTitle"}}:</span> {{@root.opposed.summary}}</span>
+                </div>
+            {{/if}}
+
             {{!-- Effects the resolved test produced (a skill-use readout, an evasion
                   scored against its attack, #414) — the same rows the action card shows. --}}
             {{#each @root.effectOutput as |effect|}}

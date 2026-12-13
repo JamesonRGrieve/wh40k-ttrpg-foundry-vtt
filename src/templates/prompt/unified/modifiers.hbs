@@ -27,6 +27,9 @@
          target selector when the chosen use is target-directed. --}}
     {{> "systems/wh40k-rpg/templates/prompt/unified/skill-use-panel.hbs"}}
 
+    {{!-- Opposed test (#787): make the plain test opposed against a chosen opponent. --}}
+    {{> "systems/wh40k-rpg/templates/prompt/unified/opposed-test-panel.hbs"}}
+
     {{!-- Test variant selector (#246): homebrew skill sub-tests (e.g. Visual / Auditory).
          Picking one gates which conditional modifiers apply. --}}
     {{#if hasSkillVariants}}

@@ -1,0 +1,43 @@
+{{!--
+    Opposed test prompt (#787) — whispered to the opponent's owners and the GM when
+    a skill or characteristic test is made opposed against them. Roll answers it
+    through the opponent's own roll dialog; the GM may first pick another opposing
+    test (the picker is removed for everyone else at render). A prompt already
+    answered renders closed (`data-opposed-status`).
+
+    Context:
+        prompt       — OpposedPromptContext (initiator, the initiator's test, opponent, opposing test)
+        testLabel    — the opposing test's display name
+        testOptions  — { skills[], characteristics[] } of { value, label, isSelected }
+--}}
+{{#> systems/wh40k-rpg/templates/chat/partial/roll-card-shell.hbs
+    overline=(localize "WH40K.OpposedTest.PromptOverline")
+    title=prompt.opponentName
+    subtitle=(localize "WH40K.OpposedTest.PromptLine" initiator=prompt.initiatorName test=prompt.initiatorTest)}}
+    <div class="tw-flex tw-flex-col tw-gap-1.5" data-opposed-prompt="{{prompt.opposedId}}">
+        <label class="tw-flex tw-flex-col tw-gap-1 tw-text-[0.75rem] tw-text-[var(--wh40k-card-muted)]" data-opposed-test-picker>
+            <span class="tw-uppercase tw-tracking-[0.05em]">{{localize "WH40K.OpposedTest.ChangeTest"}}</span>
+            <select data-opposed-test-select class="tw-w-full tw-py-1 tw-px-2 tw-bg-[rgba(0,0,0,0.25)] tw-border tw-border-[var(--wh40k-border-color)] tw-rounded tw-text-[0.8rem] tw-text-[var(--wh40k-card-text)]">
+                <optgroup label="{{localize 'WH40K.OpposedTest.SkillGroup'}}">
+                    {{#each testOptions.skills}}
+                    <option value="{{value}}" {{#if isSelected}}selected{{/if}}>{{label}}</option>
+                    {{/each}}
+                </optgroup>
+                <optgroup label="{{localize 'WH40K.OpposedTest.CharacteristicGroup'}}">
+                    {{#each testOptions.characteristics}}
+                    <option value="{{value}}" {{#if isSelected}}selected{{/if}}>{{label}}</option>
+                    {{/each}}
+                </optgroup>
+            </select>
+        </label>
+        <button
+            type="button"
+            class="roll-control__opposed-respond tw-w-full {{chatActionButton 'gold' 'sm'}}"
+            data-tooltip="{{localize 'WH40K.OpposedTest.RollTooltip'}}"
+        >
+            <i class="fas fa-dice-d20 tw-text-[0.75rem]" aria-hidden="true"></i>
+            <span>{{localize "WH40K.OpposedTest.Roll" test=testLabel}}</span>
+        </button>
+        <p class="tw-m-0 tw-text-[0.8rem] tw-font-semibold tw-text-[var(--wh40k-card-muted)]" data-opposed-status hidden></p>
+    </div>
+{{/systems/wh40k-rpg/templates/chat/partial/roll-card-shell.hbs}}

@@ -20,6 +20,7 @@ import { aggregateModifierTotal } from '../../rolls/aggregate-target.ts';
 import { cueAttackResolved } from '../../rolls/attack-cue-trigger.ts';
 import { currentCombatRound } from '../../rolls/counter-attack-flow.ts';
 import { advanceExtendedTest } from '../../rolls/extended-test-data.ts';
+import { opposingTestOptions } from '../../rolls/opposed-test-flow.ts';
 import {
     type ModifierSourcesShape,
     type PassiveModifierRow,
@@ -65,6 +66,7 @@ import {
 import { appliesHighGround, highGroundKey, highGroundMode } from '../../rules/high-ground.ts';
 import { hitDropdown, resolveHitLocationId } from '../../rules/hit-locations.ts';
 import { moveDeclared, ranSinceLastTurn, writeDeclared } from '../../rules/movement-enforcement.ts';
+import { decodeOpposingTest, defaultOpposingTest } from '../../rules/opposed-test.ts';
 import { resolvePsyMode, type PsyMode } from '../../rules/psychic-push.ts';
 import { type AssistCandidate, type AssistSkillSource, eligibleAssistants, retainEligibleSelection } from '../../rules/roll-assist.ts';
 import {
@@ -872,7 +874,9 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             // Inline skill-use picker (#432) + the shared target selector it reveals
             // for a target-directed use. Both live in the `modifiers` part.
             ...this.#getSkillUseContext(),
-            ...(this.#skillUseHost() !== null ? this.#getTargetSelectorContext() : {}),
+            // Opposed test against a chosen opponent (#787): the same target selector.
+            ...this.#getOpposedTestContext(),
+            ...(this.#skillUseHost() !== null || this.#offersOpposedTest() ? this.#getTargetSelectorContext() : {}),
             showCustomModifier: this._showCustomModifier || this._customModifier !== 0,
             assistantCount: selectedAssistants.length,
             assistanceBonus: assistanceMod,
@@ -1835,8 +1839,10 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
     static async #onFormSubmit(this: UnifiedRollDialog, _event: SubmitEvent, form: HTMLFormElement, formData: FormDataExtended): Promise<void> {
         // eslint-disable-next-line no-restricted-syntax -- boundary: FormDataExtended.object is typed loosely by Foundry; cast is the documented pattern
         const formObject = (formData as unknown as { object: Record<string, unknown> }).object;
-        // The item pickers (#535) must be taken before the form merges into the roll data.
+        // The item pickers (#535) and the opposed-test controls (#787) must be taken
+        // before the form merges into the roll data.
         const changedItemSlot = this.#takeSkillUseItemPicks(formObject);
+        this.#takeOpposedTestFields(formObject);
         if (changedItemSlot !== null) this._itemPickerFocus = changedItemSlot;
         const data = foundry.utils.expandObject(formObject);
         // Sync the <select> dialog-state pickers. ApplicationV2 binds [data-action]
@@ -1873,7 +1879,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         // selector, and a target change can move a target-scaled RAW difficulty (#432).
         // A new item pick also renames the roll in the header (#535).
         const parts = ['contextPanel', 'targetDisplay', 'diceInput'];
-        if (this.#skillUseHost() !== null) parts.push('modifiers');
+        if (this.#skillUseHost() !== null || this.#offersOpposedTest()) parts.push('modifiers');
         if (changedItemSlot !== null) parts.push('header');
         await this.render(false, { parts });
     }
@@ -2643,6 +2649,64 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             })),
             skillUseNeedsTarget: selected?.needsTarget ?? false,
         };
+    }
+
+    /**
+     * Whether this roll may be made an opposed test against a chosen opponent (#787):
+     * a plain skill or characteristic test (the entry point opted in), and, for a
+     * skill with Special Uses, only while the plain test is the pick — a Special Use
+     * resolves its own opposition.
+     */
+    #offersOpposedTest(): boolean {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: ActionData is the heterogeneous roll-action union; the opt-in flag lives on SimpleSkillData only
+        if ((this.actionData as unknown as { offersOpposedTest?: boolean }).offersOpposedTest !== true) return false;
+        const host = this.#skillUseHost();
+        // The plain test is the use every skill lists first, id `general` (rules/skill-uses.ts).
+        return host === null || host.selectedSkillUseId === 'general';
+    }
+
+    /**
+     * The opposed-test panel's context (#787): the toggle, and while it is on, the
+     * "Opposed by" select (the line's skills and the characteristics) with the
+     * chosen test selected. The target selector rides alongside it.
+     */
+    #getOpposedTestContext(): {
+        offersOpposedTest: boolean;
+        opposedTestEnabled: boolean;
+        opposedTestInputId: string;
+        opposedTestOptions: ReturnType<typeof opposingTestOptions> | null;
+    } {
+        const offered = this.#offersOpposedTest();
+        const test = offered ? this.rollData.opposedTest : null;
+        return {
+            offersOpposedTest: offered,
+            opposedTestEnabled: test !== null,
+            opposedTestInputId: `${this.id}-opposing-test`,
+            opposedTestOptions: test === null ? null : opposingTestOptions(this.rollData.gameSystemId, test),
+        };
+    }
+
+    /**
+     * Take the opposed-test toggle and "Opposed by" pick (#787) off the submitted form
+     * so they never merge into the roll data. Turning the toggle on picks the rolled
+     * test's default opposition; the select then changes it.
+     */
+    // eslint-disable-next-line no-restricted-syntax -- boundary: this is Foundry's FormDataExtended.object, a loose field-name map; each field is narrowed by typeof below
+    #takeOpposedTestFields(formObject: Record<string, unknown>): void {
+        const enabled = formObject['opposedTestEnabled'];
+        const picked = formObject['opposingTest'];
+        delete formObject['opposedTestEnabled'];
+        delete formObject['opposingTest'];
+        if (typeof enabled !== 'boolean') return;
+        const rd = this.rollData;
+        if (!enabled || !this.#offersOpposedTest()) {
+            rd.opposedTest = null;
+            return;
+        }
+        const chosen = typeof picked === 'string' ? decodeOpposingTest(picked) : null;
+        rd.opposedTest = chosen ?? rd.opposedTest ?? defaultOpposingTest(rd.type === 'Characteristic' ? 'characteristic' : 'skill', rd.rollKey);
+        // As an attack does, take the token already targeted on the canvas as the opponent.
+        if (rd.targetActor === null && game.user.targets.size > 0) this.#bindCanvasTarget();
     }
 
     /**

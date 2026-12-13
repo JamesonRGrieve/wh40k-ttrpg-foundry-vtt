@@ -70,6 +70,7 @@ import { damageControlReroll, disableSpentDamageControl } from './damage-control
 import { grapplePushFromCard } from './grapple-controls.ts';
 import { applyGrappleWritesFromMessage, postGrappleStart } from './grapple-relay.ts';
 import { type RiderSource, type RiderToken, resolveRiderAgainst, riderSourceOf } from './grenade-rider-actions.ts';
+import { onOpposedTestMessage, wireOpposedPrompt } from './opposed-test-actions.ts';
 import { applyComradeHitFromMessage, COMRADE_HIT_FLAG } from './ow-comrade-actions.ts';
 import { rollPinningFromCard } from './pinning-actions.ts';
 import { DHTargetedActionManager } from './targeted-action-manager.ts';
@@ -180,6 +181,8 @@ export class BasicActionManager {
             // Evasion prompt (#414): the defender's owners / the GM answer the attack.
             const prompt = readEvasionPrompt(messageSystemFlag(message, EVASION_PROMPT_FLAG));
             if (prompt !== null) this.#wireEvasionPrompt(html, prompt);
+            // Opposed test prompt (#787): the opponent's owners / the GM roll the opposing test.
+            wireOpposedPrompt(html, message);
             html.querySelectorAll('.roll-control__resolve-area').forEach((el) => {
                 onClickOnce(el, async (ev: Event) => this._resolveArea(ev));
             });
@@ -234,6 +237,8 @@ export class BasicActionManager {
         applyGrappleWritesFromMessage(message);
         // A hit struck a PC's Comrade instead (#152): the active GM moves its state track.
         applyComradeHitFromMessage(message);
+        // An opposed test's prompt or the opponent's answer (#787).
+        onOpposedTestMessage(this, message);
         const prompt = readEvasionPrompt(message.getFlag(SYSTEM_ID, EVASION_PROMPT_FLAG));
         if (prompt !== null && !message.isAuthor && message.whisper.includes(game.user.id)) {
             ui.notifications.info(t('WH40K.Evasion.PromptNotice', { defender: prompt.defenderName, attacker: prompt.attackerName }));

@@ -1349,6 +1349,35 @@
             },
             "Stalemate": "Opposed test — stalemate (both failed)."
         },
+        "OpposedTest": {
+            "Label": "Opposed test",
+            "Hint": "Pit this test against a chosen opponent. Their owner, or the GM for an NPC, rolls the opposing test, and the card names the winner.",
+            "OpposedBy": "Opposed by",
+            "SkillGroup": "Skills",
+            "CharacteristicGroup": "Characteristics",
+            "EffectTitle": "Opposed test",
+            "Pending": "Waiting for {opponent}'s {test} test.",
+            "WonBy": {
+                "One": "{winner} beats {loser} by {margin} degree.",
+                "Other": "{winner} beats {loser} by {margin} degrees."
+            },
+            "WonOnBonus": "{winner} beats {loser}: equal degrees, higher characteristic bonus.",
+            "WonOnRoll": "{winner} beats {loser}: equal degrees and bonus, lower roll.",
+            "Stalemate": "Both failed: a stalemate. The GM may call for both to roll again.",
+            "DeadHeat": "A dead heat: equal degrees, bonus and roll.",
+            "PromptOverline": "Opposed test",
+            "PromptLine": "{initiator} makes an opposed {test} against you.",
+            "ChangeTest": "Opposing test (GM)",
+            "Roll": "Roll {test}",
+            "RollTooltip": "Roll the opposing test through your roll dialog.",
+            "ResponseTitle": "{test} (opposed)",
+            "Answered": "Answers {initiator}'s {test}.",
+            "PromptNotice": "{initiator} makes an opposed test against {opponent}. Roll it from the chat card.",
+            "AlreadyAnswered": "This opposed test has been answered.",
+            "NotYours": "Only {opponent}'s owners or the GM may roll this.",
+            "NoOpponent": "The opponent for this opposed test no longer exists.",
+            "NoTarget": "Choose an opponent for the opposed test. It was rolled as a plain test."
+        },
         "Addiction": {
             "Escalated": "{actor} fails to resist the substance — Addiction worsens to {tier}."
         },

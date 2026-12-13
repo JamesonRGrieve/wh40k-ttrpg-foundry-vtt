@@ -1,0 +1,39 @@
+{{!-- Unified Roll Dialog: Opposed Test Panel (#787) --}}
+{{!-- A plain skill or characteristic test made opposed against a chosen opponent.
+     The toggle reveals the SHARED target selector (the attack's: roster dropdown and
+     canvas Select Target) and the "Opposed by" select, preset to the rolled test's
+     default opposition (Stealth → Awareness, Deceive → Scrutiny, otherwise the same
+     test). On rolling, the opponent's owner (the GM for an NPC) is prompted to roll
+     the opposing test; the card waits for it and then names the winner.
+     Both controls change through the form's submitOnChange.
+     Context: offersOpposedTest, opposedTestEnabled, opposedTestInputId,
+     opposedTestOptions { skills[], characteristics[] }
+     (+ the target-selector partial's own hasTarget / hasCombat / combatants / targetName). --}}
+{{#if offersOpposedTest}}
+<div class="tw-flex tw-flex-col tw-gap-1.5 tw-mb-2.5" data-opposed-test-panel>
+    <label class="tw-inline-flex tw-items-center tw-gap-2 tw-cursor-pointer tw-text-[0.78rem] tw-text-[#e8e4d9]" data-tooltip="{{localize 'WH40K.OpposedTest.Hint'}}">
+        <input type="checkbox" name="opposedTestEnabled" class="tw-m-0" {{#if opposedTestEnabled}}checked{{/if}}>
+        <i class="fas fa-people-arrows tw-text-[0.7rem] tw-text-gold-raw" aria-hidden="true"></i>
+        <span class="tw-font-medium">{{localize "WH40K.OpposedTest.Label"}}</span>
+    </label>
+    {{#if opposedTestEnabled}}
+    {{> "systems/wh40k-rpg/templates/prompt/unified/target-selector.hbs"}}
+    <div class="tw-flex tw-flex-col tw-gap-1">
+        <label for="{{opposedTestInputId}}" class="tw-text-[0.72rem] tw-text-[#9a9a8a] tw-uppercase tw-tracking-[0.05em] tw-font-medium">{{localize "WH40K.OpposedTest.OpposedBy"}}</label>
+        <select id="{{opposedTestInputId}}" name="opposingTest" data-opposing-test-select
+                class="tw-w-full tw-py-1 tw-px-2 tw-bg-[rgba(0,0,0,0.25)] tw-border tw-border-[rgba(255,255,255,0.08)] tw-rounded tw-text-[0.78rem] tw-text-[#e8e4d9] focus:tw-outline-none focus:tw-border-[rgba(201,162,39,0.6)] focus:tw-shadow-[0_0_0_2px_rgba(201,162,39,0.35)]">
+            <optgroup label="{{localize 'WH40K.OpposedTest.SkillGroup'}}">
+                {{#each opposedTestOptions.skills}}
+                <option value="{{value}}" {{#if isSelected}}selected{{/if}}>{{label}}</option>
+                {{/each}}
+            </optgroup>
+            <optgroup label="{{localize 'WH40K.OpposedTest.CharacteristicGroup'}}">
+                {{#each opposedTestOptions.characteristics}}
+                <option value="{{value}}" {{#if isSelected}}selected{{/if}}>{{label}}</option>
+                {{/each}}
+            </optgroup>
+        </select>
+    </div>
+    {{/if}}
+</div>
+{{/if}}

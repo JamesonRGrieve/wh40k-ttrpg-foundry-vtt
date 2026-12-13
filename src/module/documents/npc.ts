@@ -223,6 +223,7 @@ export class WH40KNPC extends WH40KBaseActor {
             label: game.i18n.format('WH40K.Roll.TestLabel', { name: char.label }),
             target: char.total,
             nameOverride: flavor !== undefined && flavor !== '' ? flavor : undefined,
+            opposable: true,
         });
         openRollPrompt(simpleSkillData);
     }
@@ -298,6 +299,8 @@ export class WH40KNPC extends WH40KBaseActor {
             ...(test === undefined ? { nameOverride: title } : { skillRank: test.skillRank }),
             skillSpecialisation: options.specialisation ?? title,
             instance: options.instance,
+            // A test made for a purpose (an evasion, an opponent's answer) is not made opposed (#787).
+            opposable: options.instance === undefined && options.sourcedModifiers === undefined,
             sourcedModifiers: options.sourcedModifiers,
             // A test titled after something else (a vehicle's trait test) names the skill it rolled (#677).
             tested: options.label === undefined ? undefined : this.#testedSkill(skillName, skillLabel, options.specialisation ?? null, entry),
