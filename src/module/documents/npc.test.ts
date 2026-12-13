@@ -2,6 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { importModelOrSkip } from '../testing/model-import.ts';
 
 describe('WH40KNPC', () => {
+    it('skillCharacteristicKey reads the trained skill row, not a skills map (#785)', async () => {
+        const mod = await importModelOrSkip(import('./npc.ts'));
+        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
+        if (mod === undefined) return;
+        const npc = Object.create(mod.WH40KNPC.prototype) as { skillCharacteristicKey: (skillKey: string) => string };
+        const system = { trainedSkills: {}, skillRowCharacteristic: (skillKey: string): string => (skillKey === 'awareness' ? 'perception' : 'agility') };
+        Object.defineProperty(npc, 'system', { value: system, writable: true });
+        expect(npc.skillCharacteristicKey('awareness')).toBe('perception');
+        expect(npc.skillCharacteristicKey('dodge')).toBe('agility');
+    });
+
     it('exports WH40KNPC class', async () => {
         const mod = await importModelOrSkip(import('./npc.ts'));
         // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch

@@ -200,6 +200,17 @@ describe('isCharacterActorType (#479 linked-token gate)', () => {
     });
 });
 
+describe('WH40KBaseActor.skillCharacteristicKey (#785)', () => {
+    it('takes the skill catalog’s characteristic for an actor with no skill rows', async () => {
+        const mod = await importModelOrSkip(import('./base-actor.ts'));
+        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
+        if (mod === undefined) return;
+        const actor = Object.create(mod.WH40KBaseActor.prototype) as { skillCharacteristicKey: (skillKey: string) => string };
+        expect(actor.skillCharacteristicKey('dodge')).toBe('agility');
+        expect(actor.skillCharacteristicKey('awareness')).toBe('perception');
+    });
+});
+
 describe('WH40KBaseActor.applyCharacteristicDamage', () => {
     async function makeActor(
         damage: number,

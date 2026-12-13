@@ -35,6 +35,16 @@ describe('WH40KAcolyte', () => {
         expect(mod.WH40KAcolyte).toBeTruthy();
     });
 
+    it('skillCharacteristicKey reads the character’s own skill row, then the catalog (#785)', async () => {
+        const mod = await importModelOrSkip(import('./acolyte.ts'));
+        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
+        if (mod === undefined) return;
+        const acolyte = Object.create(mod.WH40KAcolyte.prototype) as { skillCharacteristicKey: (skillKey: string) => string };
+        Object.defineProperty(acolyte, 'system', { value: { skills: { awareness: { characteristic: 'intelligence' } } }, writable: true });
+        expect(acolyte.skillCharacteristicKey('awareness')).toBe('intelligence');
+        expect(acolyte.skillCharacteristicKey('dodge')).toBe('agility');
+    });
+
     // TODO: as Foundry test infrastructure expands, add assertions for:
     //   - rollCharacteristic builds correct SimpleSkillData with baseTarget from characteristic.total
     //   - rollSkill resolves skill alias (navigate → navigation) before lookup

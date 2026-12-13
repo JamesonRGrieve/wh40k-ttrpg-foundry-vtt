@@ -5,6 +5,7 @@ import type { GameSystemId } from '../config/game-systems/types.ts';
 // every document that just wants a roll class.
 import { SYSTEM_ID } from '../constants.ts';
 import type { SituationalModifierRow } from '../data/shared/modifiers-template.ts';
+import { resolveSkillCharacteristic } from '../data/shared/skill-definitions.ts';
 import type D100Roll from '../dice/d100-roll.ts';
 import { characteristicFromAbbrev, characteristicLabel } from '../helpers/characteristic-labels.ts';
 import { t } from '../i18n/t.ts';
@@ -177,6 +178,12 @@ export class WH40KAcolyte extends WH40KBaseActor {
     }
     get skills(): Record<string, WH40KSkill> {
         return this.system.skills;
+    }
+
+    /** The characteristic the character's own skill row names, else the catalog's. */
+    override skillCharacteristicKey(skillKey: string): string {
+        const skill: WH40KSkill | undefined = this.system.skills[skillKey];
+        return resolveSkillCharacteristic(skillKey, skill?.characteristic);
     }
     get fatigue(): WH40KFatigue {
         return this.system.fatigue;

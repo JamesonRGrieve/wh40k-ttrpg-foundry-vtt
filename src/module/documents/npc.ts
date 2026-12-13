@@ -39,6 +39,11 @@ export class WH40KNPC extends WH40KBaseActor {
         return this.system.faction;
     }
 
+    /** The characteristic the NPC's trained skill row rolls against (#725), else the catalog's. */
+    override skillCharacteristicKey(skillKey: string): string {
+        return this.system.skillRowCharacteristic(skillKey);
+    }
+
     /**
      * Get the NPC's subfaction.
      * @type {string}

@@ -541,9 +541,7 @@ export class RollData {
         if (this.baseCharacteristicKey !== '') return this.baseCharacteristicKey;
         if (this.type === 'Characteristic') return this.rollKey;
         if (this.type !== 'Skill' || this.sourceActor === null) return '';
-        // eslint-disable-next-line no-restricted-syntax -- boundary: the actor's skill map is a per-line union; only the governing characteristic is read
-        const skills = this.sourceActor.system.skills as Partial<Record<string, { characteristic?: string }>>;
-        return skills[this.rollKey]?.characteristic ?? '';
+        return this.sourceActor.skillCharacteristicKey(this.rollKey);
     }
 
     /**

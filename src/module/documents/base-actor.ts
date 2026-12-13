@@ -4,7 +4,7 @@ import { buildSpecialAbilityLookup, migrateLegacyDistinctionLists, specialAbilit
 import { applyEffectiveCharacteristicFields, computeCharacteristicTotals } from '../data/shared/characteristic-math.ts';
 import { isEffectSuppressedByEquipState, isWeaponAttackBlockedByEquip } from '../data/shared/equip-state.ts';
 import { computeMovement } from '../data/shared/movement-math.ts';
-import { skillKeysForSystem } from '../data/shared/skill-definitions.ts';
+import { resolveSkillCharacteristic, skillKeysForSystem } from '../data/shared/skill-definitions.ts';
 import { type RawSubtletyAdjuster, subtletyAdjusterEffectOf } from '../data/shared/subtlety-adjuster.ts';
 import type D100Roll from '../dice/d100-roll.ts';
 import { toCamelCase } from '../handlebars/handlebars-helpers.ts';
@@ -323,6 +323,16 @@ export class WH40KBaseActor extends Actor {
             toughnessBonus: sys.characteristics?.toughness?.effectiveBonus ?? 0,
             willpowerBonus: sys.characteristics?.willpower?.effectiveBonus ?? 0,
         };
+    }
+
+    /**
+     * The characteristic a skill test of this actor calls on. An actor with no
+     * skill rows takes the skill catalog's (`dodge` → agility); a character and
+     * an NPC override this to read their own row first (#785: an NPC keeps its
+     * skills in `trainedSkills`, not `skills`).
+     */
+    skillCharacteristicKey(skillKey: string): string {
+        return resolveSkillCharacteristic(skillKey);
     }
 
     /**

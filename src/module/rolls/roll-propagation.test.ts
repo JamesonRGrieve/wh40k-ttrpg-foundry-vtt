@@ -817,6 +817,24 @@ describe.each(SYSTEMS)('a pack weapon’s quality ids reach the roll’s attack 
     });
 });
 
+describe('RollData.testedCharacteristicKey (#785)', () => {
+    it('asks the actor which characteristic a skill calls on, so an NPC with no skills map rolls', () => {
+        // eslint-disable-next-line no-restricted-syntax -- test: bypass the WH40K-config constructor to exercise one method
+        const rd = Object.create(RollData.prototype) as RollData;
+        const asked: string[] = [];
+        const npc = {
+            system: { trainedSkills: {} },
+            skillCharacteristicKey: (skillKey: string): string => {
+                asked.push(skillKey);
+                return 'perception';
+            },
+        };
+        Object.assign(rd, { baseCharacteristicKey: '', type: 'Skill', rollKey: 'awareness', sourceActor: npc });
+        expect(rd.testedCharacteristicKey()).toBe('perception');
+        expect(asked).toEqual(['awareness']);
+    });
+});
+
 describe('RollData.passiveAttackModifiers', () => {
     it('sums two sources sharing a name and drops zero-valued entries', () => {
         // eslint-disable-next-line no-restricted-syntax -- test: bypass the WH40K-config constructor to exercise one method
