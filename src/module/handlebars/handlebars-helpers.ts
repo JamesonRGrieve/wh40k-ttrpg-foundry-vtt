@@ -3,7 +3,8 @@ import { type GameSystemId, type SystemThemeRole, SystemConfigRegistry, themeCla
 import { WH40K } from '../config.ts';
 import { pluralKey } from '../i18n/plural.ts';
 import { breakdownRawTarget } from '../rolls/aggregate-target.ts';
-import { combatActionIcon, combatTimingKey } from '../rules/combat-action-display.ts';
+import type { ActionBudgetView } from '../rules/action-budget.ts';
+import { actionUnaffordable, combatActionIcon, combatTimingKey } from '../rules/combat-action-display.ts';
 import { anyLocationLabelKey, HIT_LOCATION_IDS, hitLocationAbbreviationKey } from '../rules/hit-locations.ts';
 import { corruptionTrackModifier, DAMNED_CORRUPTION } from '../rules/malignancy-test.ts';
 import { capitalize, formatSigned } from '../utils/format.ts';
@@ -281,6 +282,12 @@ export function registerHandlebarsHelpers(hbs: HelperHost = Handlebars, language
     // malformed feeder), so the template renders no badge instead of an
     // unresolved key (#245).
     hbs.registerHelper('combatTimingKey', (value: TplValue): string => combatTimingKey(typeof value === 'string' ? value : undefined));
+
+    // Whether the turn's budget can't pay for a combat action, so its button greys (#768).
+    hbs.registerHelper('combatActionUnaffordable', (type: TplValue, budget: TplValue): boolean =>
+        // eslint-disable-next-line no-restricted-syntax -- boundary: a Handlebars argument is untyped; the sheet context passes its ActionBudgetView or null
+        actionUnaffordable(typeof type === 'string' ? type : undefined, budget as ActionBudgetView | null | undefined),
+    );
 
     // A combat-action button's Font Awesome class: the entry's own icon, else a
     // per-timing default, else a generic glyph — never empty, so no button is

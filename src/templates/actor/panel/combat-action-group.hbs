@@ -34,6 +34,9 @@
                        (e.g. "--wh40k-accent-combat"). Default
                        "--wh40k-accent-combat".
 
+    An `action` entry whose cost the inherited `actionBudget` can't pay is greyed and
+    `aria-disabled` (#768); it stays clickable, since a plain click only describes it.
+
     The outer section is unconditional; callers that should hide an empty
     cluster wrap the include in their own `{{#if <collection>.length}}`.
 --}}
@@ -67,13 +70,14 @@
             {{else}}
                 <button
                     type="button"
-                    class="tw-group tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-[var(--wh40k-space-xs)] tw-p-[var(--wh40k-space-sm)] tw-bg-[var(--wh40k-bg-paper)] tw-border tw-border-solid tw-border-[var(--wh40k-border-light)] tw-rounded-[var(--wh40k-radius-md)] tw-cursor-pointer tw-transition-all tw-min-h-[80px] tw-relative tw-overflow-hidden hover:tw-border-[color:var(--action-color)] hover:tw-translate-y-[-2px] hover:tw-shadow-[0_2px_6px_rgba(0,0,0,0.08)] active:tw-translate-y-0"
+                    class="tw-group tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-[var(--wh40k-space-xs)] tw-p-[var(--wh40k-space-sm)] tw-bg-[var(--wh40k-bg-paper)] tw-border tw-border-solid tw-border-[var(--wh40k-border-light)] tw-rounded-[var(--wh40k-radius-md)] tw-cursor-pointer tw-transition-all tw-min-h-[80px] tw-relative tw-overflow-hidden hover:tw-border-[color:var(--action-color)] hover:tw-translate-y-[-2px] hover:tw-shadow-[0_2px_6px_rgba(0,0,0,0.08)] active:tw-translate-y-0{{#if (combatActionUnaffordable entry.type ../actionBudget)}} tw-opacity-40 tw-grayscale{{/if}}"
                     style="--action-color: var({{../actionColor}});"
                     data-action="{{../dataAction}}"
                     data-action-key="{{entry.key}}"
+                    aria-disabled="{{#if (combatActionUnaffordable entry.type ../actionBudget)}}true{{else}}false{{/if}}"
                     data-tooltip
                     aria-label="{{#if entry.label}}{{localize entry.label}}{{/if}}{{#if entry.description}}: {{localize entry.description}}{{/if}}"
-                    title="{{#if entry.label}}{{localize entry.label}} — {{/if}}{{localize "WH40K.Combat.Actions.ButtonTitleClickForDescription"}}"
+                    title="{{#if entry.label}}{{localize entry.label}} — {{/if}}{{#if (combatActionUnaffordable entry.type ../actionBudget)}}{{localize "WH40K.Combat.NotEnoughActions"}} {{/if}}{{localize "WH40K.Combat.Actions.ButtonTitleClickForDescription"}}"
                 >
                     <span class="tw-absolute tw-left-0 tw-top-0 tw-bottom-0 tw-w-[3px] tw-bg-[var(--action-color,var(--wh40k-border-medium))] tw-opacity-0 tw-transition-opacity tw-pointer-events-none group-hover:tw-opacity-100" aria-hidden="true"></span>
                     <i class="fas {{combatActionIcon entry.icon entry.type}} tw-text-[1.1rem] tw-text-[color:var(--action-color)] tw-transition-all"></i>

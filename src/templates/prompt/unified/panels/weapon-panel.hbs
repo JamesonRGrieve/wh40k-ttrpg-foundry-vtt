@@ -45,7 +45,7 @@
         <div class="tw-grid tw-grid-cols-3 tw-gap-1">
             {{#each attackModes}}
                 <button type="button"
-                        class="tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-0.5 tw-py-1 tw-px-1 tw-bg-[rgba(0,0,0,0.25)] tw-border tw-rounded-md tw-cursor-pointer tw-transition-all tw-font-ui tw-text-2xs tw-text-[#9a9a8a] tw-relative tw-min-h-14 tw-text-center {{#if isSelected}}tw-border-gold-raw tw-bg-[rgba(201,162,39,0.1)] tw-text-[#e8e4d9] tw-shadow-[0_0_6px_rgba(201,162,39,0.15)] [&_.urd-card__icon]:tw-text-gold-raw{{else}}tw-border-[rgba(255,255,255,0.06)]{{/if}} {{#unless available}}tw-opacity-35 tw-cursor-not-allowed tw-pointer-events-none{{/unless}} enabled:hover:tw-border-[rgba(255,255,255,0.15)] enabled:hover:tw-bg-[rgba(0,0,0,0.4)] enabled:hover:tw--translate-y-px enabled:hover:tw-shadow-sm enabled:hover:tw-text-[#e8e4d9] active:tw-translate-y-0"
+                        class="tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-0.5 tw-py-1 tw-px-1 tw-bg-[rgba(0,0,0,0.25)] tw-border tw-rounded-md tw-cursor-pointer tw-transition-all tw-font-ui tw-text-2xs tw-text-[#9a9a8a] tw-relative tw-min-h-14 tw-text-center {{#if isSelected}}tw-border-gold-raw tw-bg-[rgba(201,162,39,0.1)] tw-text-[#e8e4d9] tw-shadow-[0_0_6px_rgba(201,162,39,0.15)] [&_.urd-card__icon]:tw-text-gold-raw{{else}}tw-border-[rgba(255,255,255,0.06)]{{/if}} {{#unless available}}tw-opacity-35 tw-cursor-not-allowed{{/unless}} enabled:hover:tw-border-[rgba(255,255,255,0.15)] enabled:hover:tw-bg-[rgba(0,0,0,0.4)] enabled:hover:tw--translate-y-px enabled:hover:tw-shadow-sm enabled:hover:tw-text-[#e8e4d9] active:tw-translate-y-0"
                         data-action="selectAttackMode" data-mode-key="{{key}}"
                         data-tooltip="{{tooltip}}"
                         {{#unless available}}disabled{{/unless}}>
@@ -81,9 +81,10 @@
                 <div class="tw-grid tw-grid-cols-3 tw-gap-1 tw-pl-2">
                     {{#each meleeSpecialOptions}}
                         <button type="button"
-                                class="tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-0.5 tw-py-1 tw-px-1 tw-bg-[rgba(0,0,0,0.25)] tw-border tw-rounded-md tw-cursor-pointer tw-transition-all tw-font-ui tw-text-2xs tw-text-[#9a9a8a] tw-relative tw-min-h-14 tw-text-center {{#if isSelected}}tw-border-gold-raw tw-bg-[rgba(201,162,39,0.1)] tw-text-[#e8e4d9] tw-shadow-[0_0_6px_rgba(201,162,39,0.15)] [&_.urd-card__icon]:tw-text-gold-raw{{else}}tw-border-[rgba(255,255,255,0.06)]{{/if}} enabled:hover:tw-border-[rgba(255,255,255,0.15)] enabled:hover:tw-bg-[rgba(0,0,0,0.4)] enabled:hover:tw--translate-y-px enabled:hover:tw-shadow-sm enabled:hover:tw-text-[#e8e4d9] active:tw-translate-y-0"
+                                class="tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-0.5 tw-py-1 tw-px-1 tw-bg-[rgba(0,0,0,0.25)] tw-border tw-rounded-md tw-cursor-pointer tw-transition-all tw-font-ui tw-text-2xs tw-text-[#9a9a8a] tw-relative tw-min-h-14 tw-text-center {{#if isSelected}}tw-border-gold-raw tw-bg-[rgba(201,162,39,0.1)] tw-text-[#e8e4d9] tw-shadow-[0_0_6px_rgba(201,162,39,0.15)] [&_.urd-card__icon]:tw-text-gold-raw{{else}}tw-border-[rgba(255,255,255,0.06)]{{/if}} {{#unless available}}tw-opacity-35 tw-cursor-not-allowed{{/unless}} enabled:hover:tw-border-[rgba(255,255,255,0.15)] enabled:hover:tw-bg-[rgba(0,0,0,0.4)] enabled:hover:tw--translate-y-px enabled:hover:tw-shadow-sm enabled:hover:tw-text-[#e8e4d9] active:tw-translate-y-0"
                                 data-action="selectAttackMode" data-mode-key="{{key}}"
-                                data-tooltip="{{tooltip}}">
+                                data-tooltip="{{tooltip}}"
+                                {{#unless available}}disabled{{/unless}}>
                             <i class="urd-card__icon {{icon}} tw-text-xs tw-text-[#7a7a6a] tw-transition-colors"></i>
                             <span class="tw-font-medium tw-text-2xs tw-leading-[1.1]">{{label}}</span>
                             <span class="tw-py-0 tw-px-[3px] tw-text-[0.5rem] tw-font-semibold tw-uppercase tw-tracking-[0.03em] tw-text-[#7a7a6a] tw-bg-[rgba(255,255,255,0.06)] tw-rounded-sm">{{actionCost}}</span>
@@ -105,8 +106,8 @@
         </div>
     {{/if}}
 
-    {{!-- ═══════ AIM (ranged only) ═══════ --}}
-    {{#if isRanged}}
+    {{!-- ═══════ AIM (ranged, or any attack with an Aim already taken) ═══════ --}}
+    {{#if showAim}}
         <div class="tw-flex tw-flex-col tw-gap-1 tw-py-2 tw-border-t tw-border-[rgba(255,255,255,0.06)]">
             <div class="tw-flex tw-items-center tw-gap-2 tw-font-ui tw-text-xs tw-font-semibold tw-uppercase tw-tracking-[0.05em] tw-text-[#9a9a8a] tw-p-0 tw-m-0 [&_i:first-child]:tw-text-gold-raw [&_i:first-child]:tw-text-xs">
                 <i class="fas fa-eye"></i> {{localize "WH40K.Prompt.Unified.Aim"}}
@@ -114,7 +115,7 @@
             <div class="tw-grid tw-grid-cols-3 tw-gap-1">
                 {{#each aimOptions}}
                     <button type="button"
-                            class="tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-0.5 tw-py-1 tw-px-1 tw-bg-[rgba(0,0,0,0.25)] tw-border tw-rounded-md tw-cursor-pointer tw-transition-all tw-font-ui tw-text-2xs tw-text-[#9a9a8a] tw-relative tw-min-h-14 tw-text-center {{#if isSelected}}tw-border-gold-raw tw-bg-[rgba(201,162,39,0.1)] tw-text-[#e8e4d9] tw-shadow-[0_0_6px_rgba(201,162,39,0.15)] [&_.urd-card__icon]:tw-text-gold-raw{{else}}tw-border-[rgba(255,255,255,0.06)]{{/if}} {{#if disabled}}tw-opacity-35 tw-cursor-not-allowed tw-pointer-events-none{{/if}} enabled:hover:tw-border-[rgba(255,255,255,0.15)] enabled:hover:tw-bg-[rgba(0,0,0,0.4)] enabled:hover:tw--translate-y-px enabled:hover:tw-shadow-sm enabled:hover:tw-text-[#e8e4d9] active:tw-translate-y-0"
+                            class="tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-0.5 tw-py-1 tw-px-1 tw-bg-[rgba(0,0,0,0.25)] tw-border tw-rounded-md tw-cursor-pointer tw-transition-all tw-font-ui tw-text-2xs tw-text-[#9a9a8a] tw-relative tw-min-h-14 tw-text-center {{#if isSelected}}tw-border-gold-raw tw-bg-[rgba(201,162,39,0.1)] tw-text-[#e8e4d9] tw-shadow-[0_0_6px_rgba(201,162,39,0.15)] [&_.urd-card__icon]:tw-text-gold-raw{{else}}tw-border-[rgba(255,255,255,0.06)]{{/if}} {{#if disabled}}tw-opacity-35 tw-cursor-not-allowed{{/if}} enabled:hover:tw-border-[rgba(255,255,255,0.15)] enabled:hover:tw-bg-[rgba(0,0,0,0.4)] enabled:hover:tw--translate-y-px enabled:hover:tw-shadow-sm enabled:hover:tw-text-[#e8e4d9] active:tw-translate-y-0"
                             data-action="selectAimMode" data-aim-key="{{key}}"
                             data-tooltip="{{tooltip}}"
                             {{#if disabled}}disabled{{/if}}>

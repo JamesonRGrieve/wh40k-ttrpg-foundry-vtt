@@ -36,7 +36,9 @@ export type MovePrompt =
     | { readonly kind: 'allow' }
     | { readonly kind: 'declare'; readonly choices: readonly MoveChoice[] }
     | { readonly kind: 'secondHalf' }
-    | { readonly kind: 'refuse'; readonly remaining: number };
+    | { readonly kind: 'refuse'; readonly remaining: number }
+    /** The distance is allowed, but the turn's actions left cannot pay for it (#768). */
+    | { readonly kind: 'noActions' };
 
 /** How far a declaration lets the character move this turn. */
 export function allowanceFor(declared: DeclaredMove, rates: MoveRates): number {
@@ -53,8 +55,12 @@ export function allowanceFor(declared: DeclaredMove, rates: MoveRates): number {
 
 const EPSILON = 0.01;
 
-/** What a move of `requested` metres needs, after `moved` metres this turn under `declared`. */
-export function movePrompt(declared: DeclaredMove, moved: number, requested: number, rates: MoveRates): MovePrompt {
+/**
+ * What a move of `requested` metres needs, after `moved` metres this turn under `declared`.
+ * `pointsLeft` is the action points left (a Full is two, a Half one); null when no budget applies.
+ */
+export function movePrompt(declared: DeclaredMove, moved: number, requested: number, rates: MoveRates, pointsLeft: number | null = null): MovePrompt {
+    const pays = (choice: MoveChoice | 'secondHalf'): boolean => pointsLeft === null || pointsLeft >= (actionCostOf(choice) === 'full' ? 2 : 1);
     const total = moved + requested;
     if (declared === 'none') {
         const choices: MoveChoice[] = [];
@@ -62,12 +68,14 @@ export function movePrompt(declared: DeclaredMove, moved: number, requested: num
         if (total <= rates.half + EPSILON) choices.push('half');
         else if (total <= rates.full + EPSILON) choices.push('full');
         if (total <= rates.run + EPSILON) choices.push('run');
-        return choices.length > 0 ? { kind: 'declare', choices } : { kind: 'refuse', remaining: rates.run };
+        if (choices.length === 0) return { kind: 'refuse', remaining: rates.run };
+        const paid = choices.filter(pays);
+        return paid.length > 0 ? { kind: 'declare', choices: paid } : { kind: 'noActions' };
     }
     const allowance = allowanceFor(declared, rates);
     if (total <= allowance + EPSILON) return { kind: 'allow' };
     // After one Half Move, the other Half Action buys a second.
-    if (declared === 'half' && total <= rates.half * 2 + EPSILON) return { kind: 'secondHalf' };
+    if (declared === 'half' && total <= rates.half * 2 + EPSILON) return pays('secondHalf') ? { kind: 'secondHalf' } : { kind: 'noActions' };
     return { kind: 'refuse', remaining: Math.max(0, allowance - moved) };
 }
 

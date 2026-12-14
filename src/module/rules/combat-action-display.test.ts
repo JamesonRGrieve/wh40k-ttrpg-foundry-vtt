@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { COMBAT_ACTION_TIMINGS, combatActionIcon, combatTimingKey, isCombatActionTiming } from './combat-action-display.ts';
+import { actionBudgetView, EMPTY_ACTIONS_SPENT } from './action-budget.ts';
+import {
+    actionKindFor,
+    actionUnaffordable,
+    COMBAT_ACTION_TIMINGS,
+    combatActionIcon,
+    combatTimingKey,
+    isCombatActionTiming,
+} from './combat-action-display.ts';
 
 describe('isCombatActionTiming', () => {
     it('accepts every enumerated timing', () => {
@@ -47,5 +55,24 @@ describe('combatActionIcon', () => {
         expect(combatActionIcon(undefined, undefined)).toBe('fa-circle-dot');
         // The invariant that guards the "iconless button" symptom:
         expect(combatActionIcon('', '')).not.toBe('');
+    });
+});
+
+describe('actionUnaffordable (#768)', () => {
+    const left = (spent: Partial<typeof EMPTY_ACTIONS_SPENT>): ReturnType<typeof actionBudgetView> => actionBudgetView({ ...EMPTY_ACTIONS_SPENT, ...spent });
+
+    it('greys what the actions left cannot pay for', () => {
+        expect(['half', 'full', 'reaction'].map((type) => actionUnaffordable(type, left({})))).toEqual([false, false, false]);
+        expect(['half', 'full', 'reaction'].map((type) => actionUnaffordable(type, left({ half: 1 })))).toEqual([false, true, false]);
+        expect(['half', 'full', 'reaction'].map((type) => actionUnaffordable(type, left({ full: 1, reaction: 1 })))).toEqual([true, true, true]);
+    });
+
+    it('never greys a Free Action, a variable cost, or anything outside combat', () => {
+        expect(['free', 'varies', 'half-full', undefined].map((type) => actionUnaffordable(type, left({ full: 1 })))).toEqual([false, false, false, false]);
+        expect(actionUnaffordable('full', null)).toBe(false);
+    });
+
+    it('maps only a single-action cost to the economy', () => {
+        expect(['half', 'full', 'reaction', 'free', 'varies', 'half-full', undefined].map(actionKindFor)).toEqual(['half', 'full', 'reaction', 'free', null, null, null]);
     });
 });

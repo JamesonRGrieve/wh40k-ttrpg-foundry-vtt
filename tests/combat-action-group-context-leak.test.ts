@@ -58,6 +58,17 @@ describe('a block-only combat-action group renders only its own buttons (#245)',
         expect(render().querySelector('[data-action="vocalizeCombatAction"][data-action-key="ready"]')).not.toBeNull();
     });
 
+    it('greys an action the turn cannot pay for, still clickable for its description (#768)', () => {
+        const root = document.createElement('div');
+        root.innerHTML = panel({ ...sheetContext(), actionBudget: { fullAvailable: false, halfRemaining: 0, reactionRemaining: 1 } });
+        const spent = root.querySelector<HTMLButtonElement>('[data-action-key="ready"]');
+        expect(spent?.getAttribute('aria-disabled')).toBe('true');
+        expect(spent?.disabled).toBe(false);
+        expect(spent?.title).toContain('Not enough actions left this turn.');
+        // Outside combat there is no budget, so nothing greys.
+        expect(render().querySelector('[data-action-key="ready"]')?.getAttribute('aria-disabled')).toBe('false');
+    });
+
     it('the partial iterates a hash name no sheet context defines, and every caller passes it by that name', () => {
         expect(readRepoFile('src/templates/actor/panel/combat-action-group.hbs')).toContain('{{#each groupEntries as |entry|}}');
         expect(readRepoFile('src/templates/actor/panel/combat-action-group.hbs')).not.toMatch(/\{\{#each items\b/);

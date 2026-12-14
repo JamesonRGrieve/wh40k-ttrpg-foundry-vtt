@@ -443,7 +443,16 @@ describe('Hit.applyDynamicModifiers — GM warning for triggers that can never m
             system: {
                 modifiers: {
                     grantedEffects: [
-                        { kind: 'quality', name: 'Felling', uuid: '', level: 2, when: 'always', condition: 'vsFaction', conditionValue: 'Blood Pact' },
+                        {
+                            kind: 'quality',
+                            name: 'Felling',
+                            uuid: '',
+                            level: 2,
+                            when: 'always',
+                            condition: 'vsFaction',
+                            conditionValue: 'Blood Pact',
+                            weaponClass: '',
+                        },
                     ],
                 },
             },
@@ -575,7 +584,17 @@ describe('Hit._calculateSpecials — conditional quality grants (Direction #7, �
 
     /** Build a complete {@link GrantedEffectEntry} with overrides. */
     function makeGrant(overrides: Partial<GrantedEffectEntry> = {}): GrantedEffectEntry {
-        return { kind: 'quality', name: 'Concussive', uuid: '', level: 2, when: 'onAction', condition: '', conditionValue: 'All Out Attack', ...overrides };
+        return {
+            kind: 'quality',
+            name: 'Concussive',
+            uuid: '',
+            level: 2,
+            when: 'onAction',
+            condition: '',
+            conditionValue: 'All Out Attack',
+            weaponClass: '',
+            ...overrides,
+        };
     }
 
     /** An owned item exposing the given conditional grants. */

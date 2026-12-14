@@ -10,7 +10,7 @@ import { scaledMs } from './lib/timing';
 /**
  * Tier B: the combat rules the attack dialog applies by itself, on a live canvas.
  *
- * - Half Aim greys out once a Half Action is spent this turn.
+ * - Half Aim greys out once a Half Action is spent on the attacker's own turn.
  * - A Heavy weapon fired unbraced selects "Unbraced Heavy Weapon" (-30); bracing clears it.
  * - A target in a Defensive Stance selects "Defensive Stance" (-20) for a melee attacker.
  * - Shooting at a creature next to an ally selects "Engaged in Melee"; once that
@@ -198,6 +198,9 @@ async function act(
             game: {
                 combats: { contents: Array<{ delete: () => Promise<object> }> };
                 combat: {
+                    turns: Array<{ tokenId: string | null }>;
+                    combatant: { tokenId: string | null } | null;
+                    update: (d: object) => Promise<object>;
                     combatants: {
                         contents: Array<{
                             tokenId: string | null;
@@ -238,6 +241,14 @@ async function act(
             spendActionForActor: (a: string, k: string, t: string | null) => object | null;
             writeStanceForActor: (a: string, t: string | null, st: object) => Promise<void>;
         };
+        if (s.kind === 'takeTurn') {
+            const turn = g.game.combat?.turns.findIndex((c) => c.tokenId === s.tokenId) ?? -1;
+            await g.game.combat?.update({ turn });
+            await globalThis.wh40kE2E.pollUntil(() => g.game.combat?.combatant?.tokenId === s.tokenId);
+            // The turn start resets the budget without waiting for its flags to land.
+            await globalThis.wh40kE2E.settle(500);
+            return 'turn';
+        }
         if (s.kind === 'spendHalf') {
             const view = economy.spendActionForActor(s.actorId ?? '', 'half', s.tokenId ?? null);
             // The spend writes its combatant flag without waiting for it: read the dialog only once it has landed.
@@ -350,6 +361,7 @@ test.describe.serial('combat rules in the attack dialog (Tier B)', () => {
             pass('defensive-stance-penalty', melee.situationals.includes('defensiveStance'), `situationals ${JSON.stringify(melee.situationals)}`);
 
             // --- Half Aim after a Half Action --------------------------------------------------
+            await act(page, { kind: 'takeTurn', tokenId: shooter });
             await act(page, { kind: 'spendHalf', actorId: shooterActor, tokenId: shooter });
             const aimed = await readDialog(page, shooter, brawler, 'Lasgun', 'combat-dialog-half-aim-spent');
             pass('half-aim-greys-after-half-action', aimed.halfAimDisabled, 'Half Aim stayed open after a Half Action');

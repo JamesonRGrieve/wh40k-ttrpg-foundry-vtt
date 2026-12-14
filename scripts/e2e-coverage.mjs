@@ -1093,6 +1093,20 @@ const COMBAT_DIALOG_FLOWS = [
 ];
 recordDimension('combat-dialog.flow', covered['combat-dialog.flow'], COMBAT_DIALOG_FLOWS);
 
+// What a turn's actions are spent on and given back (#768), tests/e2e/turn-budget.spec.ts.
+// Keep in sync with TURN_BUDGET_FLOWS there.
+const TURN_BUDGET_FLOWS = [
+    'aim-taken-is-selected',
+    'attack-spends-and-uses-aim',
+    'full-action-closed-for-player',
+    'sheet-action-greys',
+    'free-attack-after-move',
+    'free-attack-spends-nothing',
+    'free-attack-once',
+    'undo-refunds-move',
+];
+recordDimension('turn-budget.flow', covered['turn-budget.flow'], TURN_BUDGET_FLOWS);
+
 // Range on a feet grid, retargeting and Fate re-rolls (#233, #761, #762, #764),
 // tests/e2e/range-feet-and-retarget.spec.ts. Keep in sync with RANGE_RETARGET_FLOWS there.
 const RANGE_RETARGET_FLOWS = [

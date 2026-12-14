@@ -9,7 +9,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 Add tokens to Foundry's combat tracker and start the encounter.
 
 - **Initiative**: the initiative action on the **Combat** tab opens **Roll Initiative**, which accepts a situational modifier and **Burn a Fate Point (take 10 instead of 1d10)**.
-- **Actions**: each combatant has a **Full**, **Half**, **Free** and **Reaction** budget in the combat tracker. It resets each turn. Each token keeps its own budget, so several copies of the same NPC each have their own Reaction.
+- **Actions**: each combatant has a **Full**, **Half**, **Free** and **Reaction** budget in the combat tracker. Attacks, aims, moves and the Combat tab's actions spend from it, and what it can no longer pay for is greyed out. The GM can go past the budget, with a notice. It resets each turn. Each token keeps its own budget, so several copies of the same NPC each have their own Reaction.
 - **Attacks need an encounter**: a weapon attack requires a running encounter that includes the attacker's token. The GM can disable **Require Active Combat to Attack**.
 
 ## Movement
@@ -17,7 +17,8 @@ Add tokens to Foundry's combat tracker and start the encounter.
 With **Movement Automation** at **Full Automation** (default), during an encounter:
 
 - Players move their own token only on its turn.
-- The first move of a turn asks which action it is. A move within the Half Move (Agility Bonus metres) is a **Half Move** (Half Action); a longer one goes straight to a **Full Move** (Full Action). **Run** (Full Action) is offered whenever it reaches, since it must be declared when you move: until your next turn, ranged attacks against you take −20 and melee attacks +20. After a Half Move, moving again offers your other Half Action for a second Half Move. The action is spent from the turn's budget.
+- The first move of a turn asks which action it is. A move within the Half Move (Agility Bonus metres) is a **Half Move** (Half Action); a longer one goes straight to a **Full Move** (Full Action). **Run** (Full Action) is offered whenever it reaches, since it must be declared when you move: until your next turn, ranged attacks against you take −20 and melee attacks +20. After a Half Move, moving again offers your other Half Action for a second Half Move. The action is spent from the turn's budget, and a move you have no action left for is refused.
+- **Undoing** a move (Ctrl+Z) gives back the action it spent.
 - A move cannot go past what was declared. The Combat tab shows what is left.
 - The GM moves tokens freely, except the active combatant on its turn, where the GM gets the same prompt with **Move freely**.
 
@@ -56,7 +57,14 @@ A jammed, empty or recharging weapon does not fire. Use **Reload** or **Clear Ja
 - **Attack Mode** (melee): Standard Attack, Charge, All-Out Attack, Guarded Attack, Called Shot, Feint, Knockdown, Stun, Manoeuvre and Disarm.
 - **Charge**: with Charge selected, the target list greys out foes closer than 4 m or beyond your Charge Move. Rolling the charge moves your token into contact with the target first, then attacks.
 - **Standard Attack**: +10 in Dark Heresy 2e, Black Crusade and Only War, which print it as an Ordinary (+10) test; +0 in Dark Heresy 1e, Rogue Trader and Deathwatch.
-- **Aim**: No Aim, Half Aim (+10), Full Aim (+20). In combat, **Half Aim** greys out once you have spent a Half Action this turn, since the aim and the attack each take one. **Full Aim** is an aim carried from your last turn: it greys out if you have taken a Reaction since, because a Reaction spends it.
+- **Cost**: each option shows its action. On your turn, options you have too few actions left for are greyed out, and rolling the attack spends its actions. An attack made outside your turn (a free attack on a foe leaving melee, an Overwatch shot) spends nothing.
+- **Aim**: No Aim, Half Aim (+10), Full Aim (+20).
+  - **Half Aim** takes a Half Action. Pick it with the attack, if both fit in what is left of the turn, or take it first from the Combat tab (Shift-click): the dialog then opens with it selected and marked **Taken**.
+  - **Full Aim** takes a whole turn. Take it from the Combat tab, then attack on your next turn, when it is selected for you.
+  - Doing anything else before the attack, a Reaction included, loses the aim. A Free Action does not.
+- **Free attacks**: some attacks cost nothing and are marked **Free**.
+  - A **Desperado** who has made a Half or Full Move may make one Standard Attack with a pistol that turn (**Move and Shoot**).
+  - With **Two-Weapon Wielder**, after a Half Action attack you may make the same attack once with your other weapon.
 - **What an action promises**: until the start of your next turn,
   - **All-Out Attack** (+30 WS) gives up your Evasion: your Dodge and Parry are closed;
   - **Guarded Attack** (−10) adds +10 to all your Evasion tests;

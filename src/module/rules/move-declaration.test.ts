@@ -39,6 +39,23 @@ describe('moving again in the same turn', () => {
     });
 });
 
+describe('what the actions left can pay for (#768)', () => {
+    it('drops the choices they cannot buy', () => {
+        expect(movePrompt('none', 0, 2, RATES, 2)).toEqual({ kind: 'declare', choices: ['half', 'run'] });
+        expect(movePrompt('none', 0, 2, RATES, 1)).toEqual({ kind: 'declare', choices: ['half'] });
+    });
+    it('reports no actions when nothing in reach can be bought', () => {
+        expect(movePrompt('none', 0, 5, RATES, 1)).toEqual({ kind: 'noActions' });
+        expect(movePrompt('none', 0, 2, RATES, 0)).toEqual({ kind: 'noActions' });
+        expect(movePrompt('half', 3, 2, RATES, 0)).toEqual({ kind: 'noActions' });
+        expect(movePrompt('half', 3, 2, RATES, 1)).toEqual({ kind: 'secondHalf' });
+    });
+    it('a declared move still goes as far as it paid for, and too far is still refused', () => {
+        expect(movePrompt('half', 1, 2, RATES, 0)).toEqual({ kind: 'allow' });
+        expect(movePrompt('none', 0, 20, RATES, 0)).toEqual({ kind: 'refuse', remaining: 18 });
+    });
+});
+
 describe('costs and allowances', () => {
     it('Half and the second Half cost a Half Action; Full and Run a Full Action', () => {
         expect([actionCostOf('half'), actionCostOf('secondHalf'), actionCostOf('full'), actionCostOf('run')]).toEqual(['half', 'half', 'full', 'full']);

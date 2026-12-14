@@ -2456,7 +2456,28 @@
                 "Friendly": "Friendly"
             },
             "FullAimLostToReaction": "A Reaction taken since your last turn spent the Aim you carried.",
-            "HalfAimNeedsTwoHalves": "Half Aim takes a Half Action and the attack another; only one Half Action is left this turn.",
+            "FullAimNotTaken": "A Full Aim takes a whole turn. Take it from the action list, then attack on your next turn.",
+            "HalfAimNeedsTwoHalves": "Half Aim takes a Half Action on top of the attack's own cost; there are not enough actions left this turn.",
+            "Aim": {
+                "None": "No Aim",
+                "NoneHint": "No aim bonus applied.",
+                "Half": "Half Aim",
+                "HalfHint": "Spend a Half Action aiming with this attack: +10.",
+                "Full": "Full Aim",
+                "FullHint": "A whole turn spent aiming: +20. Lost if you take a Reaction first.",
+                "Taken": "Taken",
+                "TakenHint": "You have already spent the action for this Aim; this attack uses it."
+            },
+            "FreeAttack": {
+                "Cost": "Free",
+                "Granted": "{name} makes this attack a Free Action this turn.",
+                "OffHand": "The follow-up attack with your other weapon is a Free Action this turn."
+            },
+            "NotEnoughActions": "Not enough actions left this turn.",
+            "NoActionsForMove": "No actions left this turn to pay for that move.",
+            "AttackOverBudget": "{actor} attacks with too few actions left (GM override).",
+            "ActionUnaffordable": "{actor} has no action left this turn for {action}.",
+            "ActionOverBudget": "{actor} takes {action} with no action left for it (GM override).",
             "MoveDeclare": {
                 "Title": "Which move is this?",
                 "Body": "This move covers {metres} m. Up to {half} m is a Half Move (a Half Action); further is a Full Move (a Full Action).",
@@ -8172,8 +8193,10 @@
             "DodgeDesc": "Roll Dodge to avoid an incoming hit.",
             "Parry": "Parry",
             "ParryDesc": "Roll Weapon Skill to turn aside a hit.",
-            "Aim": "Aim",
-            "AimDesc": "Steady your next attack: +10 for a Half Action, +20 for a Full Action.",
+            "AimFull": "Full Aim",
+            "AimFullDesc": "Spend your turn aiming: +20 to your attack next turn. Doing anything else first, a Reaction included, loses it.",
+            "AimHalf": "Half Aim",
+            "AimHalfDesc": "Steady yourself: +10 to your next attack. Doing anything else first, a Reaction included, loses it.",
             "Ready": "Ready",
             "ReadyDesc": "Draw or prepare a weapon or item.",
             "Reload": "Reload",
@@ -11652,6 +11675,7 @@
                             "kind": {
                                 "choices": {
                                     "Condition": "Condition",
+                                    "FreeAttack": "Free Attack",
                                     "Immunity": "Immunity",
                                     "Quality": "Quality",
                                     "Sense": "Sense",
@@ -11670,6 +11694,9 @@
                             },
                             "uuid": {
                                 "label": "UUID"
+                            },
+                            "weaponClass": {
+                                "label": "Weapon Class"
                             },
                             "when": {
                                 "choices": {

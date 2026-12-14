@@ -182,7 +182,7 @@ export interface DynamicModifierEntry {
 // only in-file (the schema `choices` below). The PUBLIC surface consumers need is
 // the `GrantEffectKind` union type — re-export the array if/when a consumer of the
 // other six kinds needs to iterate it at runtime. Keeps the export dead-code-free.
-const GRANT_EFFECT_KINDS = ['quality', 'talent', 'trait', 'condition', 'sense', 'weaponProfile', 'immunity'] as const;
+const GRANT_EFFECT_KINDS = ['quality', 'talent', 'trait', 'condition', 'sense', 'weaponProfile', 'immunity', 'freeAttack'] as const;
 
 /** The grant-effect kinds as a union — the schema's `choices` and the type share one source. */
 export type GrantEffectKind = (typeof GRANT_EFFECT_KINDS)[number];
@@ -204,7 +204,7 @@ export type GrantEffectKind = (typeof GRANT_EFFECT_KINDS)[number];
  * differs by game line — instead of being name-matched in `src/`.
  */
 export interface GrantedEffectEntry {
-    /** What sort of thing is granted. Only `quality` has a live consumer today. */
+    /** What sort of thing is granted. `quality` and `freeAttack` (#768, `rules/free-attacks.ts`) have live consumers today. */
     kind: GrantEffectKind;
     /** The granted thing's display name, e.g. `Concussive`, `Shocking`. Qualities resolve by name (they are attack specials, not documents). */
     name: string;
@@ -218,6 +218,8 @@ export interface GrantedEffectEntry {
     condition: string;
     /** The predicate's value — the action name, range band, etc. */
     conditionValue: string;
+    /** For a `freeAttack`: the weapon class it must be made with (`pistol`, …); blank = any. */
+    weaponClass: string;
 }
 
 /** The `ArrayField` of {@link GrantedEffectEntry} conditional grants. */
@@ -232,6 +234,7 @@ function grantedEffectsSchema(): foundry.data.fields.DataField.Any {
             when: new fields.StringField({ required: true, initial: 'always', choices: [...DYNAMIC_MODIFIER_WHEN] }),
             condition: new fields.StringField({ required: false, blank: true, initial: '' }),
             conditionValue: new fields.StringField({ required: false, blank: true, initial: '' }),
+            weaponClass: new fields.StringField({ required: false, blank: true, initial: '' }),
         }),
         { required: true, initial: [] },
     );

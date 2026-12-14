@@ -306,7 +306,18 @@ describe('findInertTriggers', () => {
             name: 'Daemon Slayer',
             system: {
                 modifiers: {
-                    grantedEffects: [{ kind: 'quality', name: 'Felling', uuid: '', level: 2, when: 'always', condition: 'vsType', conditionValue: 'daemon' }],
+                    grantedEffects: [
+                        {
+                            kind: 'quality',
+                            name: 'Felling',
+                            uuid: '',
+                            level: 2,
+                            when: 'always',
+                            condition: 'vsType',
+                            conditionValue: 'daemon',
+                            weaponClass: '',
+                        },
+                    ],
                 },
             },
         };
@@ -378,6 +389,7 @@ describe('collectGrantedQualities', () => {
         when: 'onAction',
         condition: '',
         conditionValue: 'All Out Attack',
+        weaponClass: '',
         ...o,
     });
 
@@ -430,6 +442,7 @@ describe('collectGrantedEffects', () => {
         when: 'onAction',
         condition: '',
         conditionValue: 'All Out Attack',
+        weaponClass: '',
         ...o,
     });
 

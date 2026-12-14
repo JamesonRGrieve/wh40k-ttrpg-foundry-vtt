@@ -68,7 +68,7 @@ export function isChargeAction(action: string): boolean {
  * @param {CombatActionModifierInput['sourceActor']} actor  The acting actor, if any.
  * @returns {TwoWeaponTalent[]}  The owned talents.
  */
-function ownedTalents(actor: CombatActionModifierInput['sourceActor']): TwoWeaponTalent[] {
+export function ownedTalents(actor: CombatActionModifierInput['sourceActor']): TwoWeaponTalent[] {
     const talents: TwoWeaponTalent[] = [];
     for (const item of actor?.items ?? []) {
         if (item.type !== 'talent') continue;

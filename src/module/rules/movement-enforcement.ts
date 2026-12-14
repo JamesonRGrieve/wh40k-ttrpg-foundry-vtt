@@ -14,16 +14,24 @@
 import { SYSTEM_ID } from '../constants.ts';
 import { t } from '../i18n/t.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
-import { spendActionForActor } from './action-economy.ts';
+import { actionBudgetForActor, refundActionsForActor, spendActionForActor } from './action-economy.ts';
 import { onTurnStart, type TurnCombatant } from './combat-turn-hooks.ts';
 import { actionCostOf, DECLARED_MOVE_FLAG, type DeclaredMove, type MoveChoice, movePrompt, type MoveRates } from './move-declaration.ts';
 import { evaluateCombatMovement, MOVE_MODE_FLAG, type MovementEvaluation } from './movement-budget.ts';
+import type { FlagValue } from './scene-mechanisms.ts';
+import { movedMetres, parseDeclaredMove, parseTurnMoves, tookMoveAction, type TurnMove, undoMoves } from './turn-moves.ts';
 
 const MOVED_FLAG = 'movedThisTurnMetres';
 /** Set when the combatant Runs; cleared at the start of its next turn (#805). */
 const RAN_FLAG = 'ranSinceLastTurn';
 /** The update option that marks a move whose action has been declared, so the hook lets it through. */
 const DECLARED_MOVE_OPTION = 'wh40kMoveDeclared';
+/** The update option carrying what was declared before this move, so undoing it can give the action back (#768). */
+const DECLARED_BEFORE_OPTION = 'wh40kDeclaredBefore';
+/** The update option of a GM's free move: it spends nothing and counts toward no declaration. */
+const FREE_MOVE_OPTION = 'wh40kFreeMove';
+/** This turn's moves (turn-moves.ts). */
+const TURN_MOVES_FLAG = 'movesThisTurn';
 
 export interface TokenMoveDecisionInput {
     automation: 'full' | 'display' | 'none';
@@ -50,6 +58,8 @@ type LooseToken = {
     id?: string | null;
     x?: number;
     y?: number;
+    /** The move just made, as V14 records it: where it started, and whether it was an undo. */
+    movement?: { origin?: { x: number; y: number }; method?: string };
     actor?: { id?: string | null; system?: { movement?: { half?: number; full?: number; charge?: number; run?: number } } } | null;
 };
 /** A token document as the declared move repeats it. */
@@ -64,8 +74,8 @@ type LooseCombat = { started?: boolean; combatant?: LooseCombatant | null | unde
 // Flag accessor read off the combatant via cast — getFlag/setFlag are typed too
 // narrowly on Combatant to put in the contravariant handler param above.
 type FlagAccessor = {
-    getFlag?: (scope: string, key: string) => number | string | boolean | null | undefined;
-    setFlag?: (scope: string, key: string, value: number | string | boolean) => Promise<void>;
+    getFlag?: (scope: string, key: string) => FlagValue;
+    setFlag?: (scope: string, key: string, value: number | string | boolean | readonly TurnMove[]) => Promise<void>;
 };
 
 /** The per-turn moved-metres flag on a combatant (0 when unset / unreadable). */
@@ -84,8 +94,17 @@ function writeMovedMetres(combatant: LooseCombatant | TurnCombatant | null | und
 
 /** The move the combatant declared this turn; 'none' when unset. */
 function readDeclared(combatant: LooseCombatant | null | undefined): DeclaredMove {
-    const raw = (combatant as FlagAccessor | null | undefined)?.getFlag?.(SYSTEM_ID, DECLARED_MOVE_FLAG);
-    return raw === 'half' || raw === 'twoHalves' || raw === 'full' || raw === 'run' || raw === 'disengage' ? raw : 'none';
+    return parseDeclaredMove((combatant as FlagAccessor | null | undefined)?.getFlag?.(SYSTEM_ID, DECLARED_MOVE_FLAG));
+}
+
+/** The moves the combatant made this turn. */
+function readTurnMoves(combatant: LooseCombatant | null | undefined): TurnMove[] {
+    return parseTurnMoves((combatant as FlagAccessor | null | undefined)?.getFlag?.(SYSTEM_ID, TURN_MOVES_FLAG));
+}
+
+/** Persist the moves the combatant made this turn. */
+async function writeTurnMoves(combatant: LooseCombatant | TurnCombatant | null | undefined, moves: readonly TurnMove[]): Promise<void> {
+    await (combatant as FlagAccessor | null | undefined)?.setFlag?.(SYSTEM_ID, TURN_MOVES_FLAG, moves);
 }
 
 /** Record the combatant's declared move for this turn. */
@@ -111,6 +130,7 @@ async function declareAndMove(
 ): Promise<void> {
     const choice = await askMoveAction(prompt, rates, requested);
     if (choice === null) return;
+    const before = readDeclared(combatant);
     if (choice !== 'free') {
         const actorId = tokenDoc.actor?.id ?? null;
         if (actorId !== null) spendActionForActor(actorId, actionCostOf(choice), tokenDoc.id ?? null);
@@ -119,11 +139,14 @@ async function declareAndMove(
         // Run: until its next turn, ranged attacks against it take −20 and melee +20.
         if (choice === 'run') await (combatant as FlagAccessor | null | undefined)?.setFlag?.(SYSTEM_ID, RAN_FLAG, true);
     }
-    await (tokenDoc as unknown as MovableToken).update({ x: changes.x ?? tokenDoc.x, y: changes.y ?? tokenDoc.y }, { [DECLARED_MOVE_OPTION]: true });
+    await (tokenDoc as unknown as MovableToken).update(
+        { x: changes.x ?? tokenDoc.x, y: changes.y ?? tokenDoc.y },
+        { [DECLARED_MOVE_OPTION]: true, [DECLARED_BEFORE_OPTION]: before, [FREE_MOVE_OPTION]: choice === 'free' },
+    );
 }
 
-/** Metres a token move covers, from the position delta and the scene grid. */
-function measureMoveMetres(token: LooseToken, changes: { x?: number | null | undefined; y?: number | null | undefined }): number {
+/** Metres a token move covers, from where it started to where it ends, on the scene grid. */
+function measureMoveMetres(token: { x?: number; y?: number }, changes: { x?: number | null | undefined; y?: number | null | undefined }): number {
     const grid = (globalThis as { canvas?: { grid?: { size?: number; distance?: number } } }).canvas?.grid;
     const size = typeof grid?.size === 'number' && grid.size > 0 ? grid.size : 0;
     const distancePerCell = typeof grid?.distance === 'number' ? grid.distance : 0;
@@ -150,6 +173,8 @@ function onPreUpdateToken(
         if (options[DECLARED_MOVE_OPTION] === true) return true;
         // A teleport places the token (a GM correction, a resize's snap); it is not a move action.
         if (options['teleport'] === true) return true;
+        // An undo takes a move back (#768); it needs no action and is never over budget.
+        if (options['isUndo'] === true) return true;
         if (WH40KSettings.getMovementAutomation() !== 'full') return true;
         const combat = game.combat as LooseCombat | null;
         if (combat?.started !== true) return true;
@@ -159,7 +184,7 @@ function onPreUpdateToken(
 
         const combatant = combat.combatant;
         const declared = isActorsTurn ? readDeclared(combatant) : 'none';
-        const moved = readMovedMetres(combatant);
+        const moved = movedMetres(readTurnMoves(combatant));
         const requested = measureMoveMetres(tokenDoc, changes);
         const rates = moveRates(tokenDoc);
         // The turn gate only: the budget itself is the declaration's (an allowance of 0,
@@ -176,10 +201,21 @@ function onPreUpdateToken(
             ui.notifications.warn(t('WH40K.Combat.NotYourTurnMove'));
             return false;
         }
-        const prompt = movePrompt(declared, moved, requested, rates);
+        const actorId = tokenDoc.actor?.id ?? null;
+        const pointsLeft = actorId === null ? null : actionBudgetForActor(actorId, tokenDoc.id ?? null)?.halfRemaining ?? null;
+        const prompt = movePrompt(declared, moved, requested, rates, pointsLeft);
         if (prompt.kind === 'allow') return true;
         if (prompt.kind === 'refuse') {
             ui.notifications.warn(t('WH40K.Combat.OverMovementBudget', { remaining: Math.round(prompt.remaining) }));
+            return false;
+        }
+        if (prompt.kind === 'noActions') {
+            if (!game.user.isGM) {
+                ui.notifications.warn(t('WH40K.Combat.NoActionsForMove'));
+                return false;
+            }
+            // The GM may still move the token freely.
+            void declareAndMove(tokenDoc, combatant, { kind: 'declare', choices: [] }, rates, requested, changes);
             return false;
         }
         void declareAndMove(tokenDoc, combatant, prompt, rates, requested, changes);
@@ -193,18 +229,54 @@ function onPreUpdateToken(
 /**
  * updateToken: accumulate the moved distance onto the active combatant for the
  * turn. Recorded under every automation level, not only `full`: it is also how a
- * vehicle is known to be moving when it is attacked (#678).
+ * vehicle is known to be moving when it is attacked (#678). Only the client that made
+ * the move records it, since the hook fires on every client.
  */
-function onUpdateToken(tokenDoc: LooseToken, changes: { x?: number | null | undefined; y?: number | null | undefined }): void {
+function onUpdateToken(
+    tokenDoc: LooseToken,
+    changes: { x?: number | null | undefined; y?: number | null | undefined },
+    options: Record<string, unknown>,
+    userId: string,
+): void {
     try {
         if (!('x' in changes) && !('y' in changes)) return;
+        if (userId !== game.user.id) return;
         const combat = game.combat as LooseCombat | null;
         const combatant = combat?.combatant;
         if (combat?.started !== true || combatant?.tokenId !== tokenDoc.id) return;
-        writeMovedMetres(combatant, readMovedMetres(combatant) + measureMoveMetres(tokenDoc, changes));
+        // The document already stands at the new position; the move it records says where it came from.
+        const from = tokenDoc.movement?.origin;
+        if (from === undefined) return;
+        const to = { x: changes.x ?? tokenDoc.x ?? from.x, y: changes.y ?? tokenDoc.y ?? from.y };
+        if (tokenDoc.movement?.method === 'undo') {
+            void undoTurnMoves(tokenDoc, combatant, to);
+            return;
+        }
+        // Checked after the undo, which Foundry also marks as a teleport.
+        if (options['teleport'] === true) return;
+        const metres = measureMoveMetres(from, to);
+        writeMovedMetres(combatant, readMovedMetres(combatant) + metres);
+        if (options[FREE_MOVE_OPTION] === true) return;
+        const declaredBefore = options[DECLARED_BEFORE_OPTION];
+        const before = typeof declaredBefore === 'string' ? parseDeclaredMove(declaredBefore) : readDeclared(combatant);
+        void writeTurnMoves(combatant, [...readTurnMoves(combatant), { x: from.x, y: from.y, metres, before }]);
     } catch (err) {
         console.error('WH40K | movement enforcement (updateToken) — ignoring', err);
     }
+}
+
+/** Undo: drop the moves taken back, restore what was declared before them, and give back their actions (#768). */
+async function undoTurnMoves(tokenDoc: LooseToken, combatant: LooseCombatant, to: { x: number; y: number }): Promise<void> {
+    const declared = readDeclared(combatant);
+    const undone = undoMoves(readTurnMoves(combatant), declared, to);
+    if (undone === null) return;
+    const actorId = tokenDoc.actor?.id ?? null;
+    if (actorId !== null && undone.refund.length > 0) refundActionsForActor(actorId, undone.refund, tokenDoc.id ?? null);
+    writeMovedMetres(combatant, movedMetres(undone.moves));
+    await writeTurnMoves(combatant, undone.moves);
+    if (undone.declared === declared) return;
+    await writeDeclared(combatant, undone.declared);
+    if (declared === 'run') await (combatant as FlagAccessor).setFlag?.(SYSTEM_ID, RAN_FLAG, false);
 }
 
 /** Reset the starting combatant's moved distance, declared move and Run at the turn-start boundary. */
@@ -212,6 +284,7 @@ function resetMovementOnTurnStart(combatant: TurnCombatant | null): void {
     try {
         if (combatant === null) return;
         writeMovedMetres(combatant, 0);
+        void writeTurnMoves(combatant, []);
         void writeDeclared(combatant, 'none');
         const target = combatant as FlagAccessor;
         if (target.getFlag?.(SYSTEM_ID, RAN_FLAG) === true) void target.setFlag?.(SYSTEM_ID, RAN_FLAG, false);
@@ -224,6 +297,13 @@ export function ranSinceLastTurn(tokenId: string): boolean {
     const combatants = (game.combat as { combatants?: Iterable<LooseCombatant & FlagAccessor> } | null)?.combatants ?? [];
     for (const combatant of combatants) if (combatant.tokenId === tokenId) return combatant.getFlag?.(SYSTEM_ID, RAN_FLAG) === true;
     return false;
+}
+
+/** Whether the token's combatant has taken the Move action this turn (#768): what Move and Shoot waits for. */
+export function movedThisTurn(tokenId: string): boolean {
+    const combatant = (game.combat as LooseCombat | null)?.combatant;
+    if (combatant?.tokenId !== tokenId) return false;
+    return tookMoveAction(readDeclared(combatant), readTurnMoves(combatant), WH40KSettings.getMovementAutomation() === 'full');
 }
 
 /** Repeat a move whose action is already declared (a Charge's approach), past the declaration prompt. */
@@ -267,7 +347,10 @@ export function registerMovementEnforcement(): void {
         // eslint-disable-next-line no-restricted-syntax -- boundary: the preUpdateToken hook payload (TokenDocument, its change, Foundry's update options) is read structurally
         onPreUpdateToken(doc as LooseToken, changes as { x?: number; y?: number }, options as unknown as Record<string, unknown>),
     );
-    Hooks.on('updateToken', onUpdateToken);
+    Hooks.on('updateToken', (doc, changes, options, userId) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: the updateToken hook payload (TokenDocument, its change, Foundry's update options) is read structurally
+        onUpdateToken(doc as unknown as LooseToken, changes as { x?: number; y?: number }, options as unknown as Record<string, unknown>, userId);
+    });
     // Per-turn budget resets via the shared turn-start hook (#413), the single
     // place the combatant turn boundary is derived.
     onTurnStart(resetMovementOnTurnStart);

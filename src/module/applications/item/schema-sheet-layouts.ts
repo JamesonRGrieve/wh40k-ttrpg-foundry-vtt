@@ -1107,7 +1107,9 @@ export const ITEM_COMMON_LAYOUT: SchemaSheetLayout = {
             key: 'grantedEffects',
             icon: 'fa-gift',
             labelPrefix: MODIFIERS_PREFIX,
-            paths: ['kind', 'name', 'uuid', 'level', 'when', 'condition', 'conditionValue'].map((column) => `modifiers.grantedEffects[].${column}`),
+            paths: ['kind', 'name', 'uuid', 'level', 'when', 'condition', 'conditionValue', 'weaponClass'].map(
+                (column) => `modifiers.grantedEffects[].${column}`,
+            ),
         },
         {
             key: 'craftsmanshipGated',

@@ -7,7 +7,9 @@ import headerSrc from '../../../../src/templates/prompt/unified/header.hbs?raw';
 import modifiersSrc from '../../../../src/templates/prompt/unified/modifiers.hbs?raw';
 import targetSrc from '../../../../src/templates/prompt/unified/target-display.hbs?raw';
 import { renderSheetParts, toggleControls } from '../../../../stories/test-helpers';
-import { type AttackOptionWeapon, getAvailableAttackModes } from '../../rules/attack-options.ts';
+import { actionCostOfLabel, attackPoints, canAfford } from '../../rules/attack-cost.ts';
+import { AIM_OPTIONS, type AttackOptionWeapon, getAvailableAttackModes } from '../../rules/attack-options.ts';
+import { aimAvailability, type AimSituation, preselectedAim } from '../../rules/carried-aim.ts';
 import { canAttemptGrapple } from '../../rules/grapple.ts';
 import { overflowingLabels } from '../../testing/label-fit.ts';
 
@@ -755,6 +757,91 @@ export const Dh2BurstModes: Story = {
         await expect(modeLabel(canvasElement, 'fullAuto')).toBe('-10');
         await expect(modeCost(canvasElement, 'semiAuto')).toBe('Half');
         await expect(modeCost(canvasElement, 'fullAuto')).toBe('Half');
+    },
+};
+
+/* ------------------------------------------------------------------ */
+/*  What the attack costs this turn (#768)                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The weapon panel for a DH1 autogun (its bursts are Full Actions) with `pointsLeft` action
+ * points, its cards and aim options judged by the same rules the dialog uses. `free` marks
+ * the Standard Attack a Free Action.
+ */
+function costPanel(situation: Pick<AimSituation, 'carried' | 'pointsLeft'>, free = false): Ctx {
+    const panel = burstPanel('dh1');
+    const weapon: AttackOptionWeapon = { isRanged: true, system: { attack: { rateOfFire: { semi: 3, full: 10 } } } };
+    const aim: AimSituation = { ...situation, attackPoints: free ? 0 : 1, reacted: false, isGM: false };
+    return {
+        ...panel,
+        showAim: true,
+        attackModes: getAvailableAttackModes(weapon, 'dh1').map((mode) => {
+            const isFree = free && mode.key === 'standard';
+            const affordable = isFree || canAfford(attackPoints(actionCostOfLabel(mode.actionCost)), situation.pointsLeft);
+            return {
+                ...mode,
+                actionCost: isFree ? 'Free' : mode.actionCost,
+                available: mode.available && affordable,
+                tooltip: affordable ? mode.tooltip : 'Not enough actions left this turn.',
+                isSelected: mode.key === 'standard',
+                modifierLabel: mode.modifier >= 0 ? `+${mode.modifier}` : `${mode.modifier}`,
+            };
+        }),
+        aimOptions: AIM_OPTIONS.map((option) => ({
+            key: option.key,
+            icon: option.icon,
+            label: option.key === 'none' ? 'No Aim' : `${option.key === 'half' ? 'Half' : 'Full'} Aim`,
+            actionCost: option.costKey === null ? null : situation.carried?.kind === option.key ? 'Taken' : option.key,
+            modifier: option.modifier,
+            modifierLabel: `+${option.modifier}`,
+            tooltip: '',
+            isSelected: option.key === preselectedAim(aim),
+            disabled: !aimAvailability(option.key, aim).open,
+        })),
+    };
+}
+
+/** The keys of the cards under `action` that are closed. */
+function closedCards(root: HTMLElement, action: 'selectAttackMode' | 'selectAimMode'): string[] {
+    return Array.from(root.querySelectorAll<HTMLButtonElement>(`[data-action="${action}"]`))
+        .filter((card) => card.disabled)
+        .map((card) => card.dataset['modeKey'] ?? card.dataset['aimKey'] ?? '');
+}
+
+/** A Half Action spent: the Full Action bursts and both aims close, the Standard Attack stays. */
+export const OneHalfActionLeft: Story = {
+    args: costPanel({ carried: null, pointsLeft: 1 }),
+    render: (args: Ctx) => renderSheetParts(PARTS, args, { systemId: 'dh1' }),
+    play: async ({ canvasElement }) => {
+        const closed = closedCards(canvasElement, 'selectAttackMode');
+        await expect(closed).toContain('semiAuto');
+        await expect(closed).toContain('fullAuto');
+        await expect(closed).not.toContain('standard');
+        await expect(closedCards(canvasElement, 'selectAimMode')).toEqual(['half', 'full']);
+    },
+};
+
+/** A Half Aim already taken: it is selected, reads Taken, and the attack still fits. */
+export const HalfAimTaken: Story = {
+    args: costPanel({ carried: { kind: 'half', fromLastTurn: false }, pointsLeft: 1 }),
+    render: (args: Ctx) => renderSheetParts(PARTS, args, { systemId: 'dh1' }),
+    play: async ({ canvasElement }) => {
+        const half = canvasElement.querySelector<HTMLButtonElement>('[data-aim-key="half"]');
+        await expect(half?.disabled).toBe(false);
+        await expect(half?.textContent).toContain('Taken');
+        await expect(half?.classList.contains('tw-border-gold-raw')).toBe(true);
+    },
+};
+
+/** A free attack with no actions left: only the Standard Attack is open, marked Free. */
+export const FreeAttackAfterMoving: Story = {
+    args: costPanel({ carried: null, pointsLeft: 0 }, true),
+    render: (args: Ctx) => renderSheetParts(PARTS, args, { systemId: 'dh1' }),
+    play: async ({ canvasElement }) => {
+        await expect(modeCost(canvasElement, 'standard')).toBe('Free');
+        const open = Array.from(canvasElement.querySelectorAll<HTMLButtonElement>('[data-action="selectAttackMode"]')).filter((card) => !card.disabled);
+        await expect(open.map((card) => card.dataset['modeKey'])).toEqual(['standard']);
     },
 };
 

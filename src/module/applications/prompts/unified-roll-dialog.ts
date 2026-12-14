@@ -15,6 +15,7 @@ import { sceneEngagementTokens, sceneGridSize } from '../../canvas/engagement-ca
 import { meleeEngagementRulesFor, untrainedSkillRulesFor } from '../../config/game-systems/index.ts';
 import { SYSTEM_ID } from '../../constants.ts';
 import { isBasicSkill, skillUntrainedTraits } from '../../helpers/skill-classification.ts';
+import { t } from '../../i18n/t.ts';
 import type { ActionData } from '../../rolls/action-data.ts';
 import { aggregateModifierTotal } from '../../rolls/aggregate-target.ts';
 import { cueAttackResolved } from '../../rolls/attack-cue-trigger.ts';
@@ -32,12 +33,12 @@ import {
 import { buildModifierComponents, type RollData, type RollModifierComponent, WeaponRollData } from '../../rolls/roll-data.ts';
 import { degreesResultFormula, getDegreeForMode, isD100Success, printedDegrees, resolveDegreesMethod, sendActionDataToChat } from '../../rolls/roll-helpers.ts';
 import { isRollKeepMode, keepModeOptions, type RollKeepMode } from '../../rolls/roll-keep.ts';
-import { actionBudgetForActor, reactedSinceLastTurn, stanceForActor } from '../../rules/action-economy.ts';
+import { carriedAimForActor, reactedSinceLastTurn, recordAttackForActor, stanceForActor, turnAttacksForActor, turnBudgetForActor } from '../../rules/action-economy.ts';
 import { ASSIST_BONUS_PER_ALLY, DEFAULT_ASSISTANT_CAP, getAssistanceBonus } from '../../rules/assistance.ts';
+import { actionCostOfLabel, type AttackPlan, attackPoints, attackSpend, canAfford } from '../../rules/attack-cost.ts';
 import {
     AIM_OPTIONS,
     aggregateSituationalDamageEffects,
-    aimBlockedByActions,
     firesUnbracedHeavy,
     type AttackOptionWeapon,
     getActionNameForMode,
@@ -51,8 +52,10 @@ import {
 } from '../../rules/attack-options.ts';
 import { selectableQualityIds, toggleQualityChoice } from '../../rules/attack-specials.ts';
 import { isBurstAction } from '../../rules/auto-fire.ts';
+import { type AimAvailability, aimAvailability, type AimSituation, preselectedAim } from '../../rules/carried-aim.ts';
 import { chargeContactPosition, chargeReach } from '../../rules/charge.ts';
 import { getClimbingModifier, type ClimbingSurface } from '../../rules/climbing.ts';
+import { ownedTalents } from '../../rules/combat-actions.ts';
 import { type CombatStance, NO_STANCE } from '../../rules/combat-stance.ts';
 import {
     engaged,
@@ -64,9 +67,10 @@ import {
     rangedAttackWhileEngaged,
     shootingIntoMelee,
 } from '../../rules/engagement.ts';
+import { type FreeAttack, freeAttackFor } from '../../rules/free-attacks.ts';
 import { appliesHighGround, highGroundKey, highGroundMode } from '../../rules/high-ground.ts';
 import { hitDropdown, resolveHitLocationId } from '../../rules/hit-locations.ts';
-import { moveDeclared, ranSinceLastTurn, writeDeclared } from '../../rules/movement-enforcement.ts';
+import { movedThisTurn, moveDeclared, ranSinceLastTurn, writeDeclared } from '../../rules/movement-enforcement.ts';
 import { decodeOpposingTest, defaultOpposingTest } from '../../rules/opposed-test.ts';
 import { resolvePsyMode, type PsyMode } from '../../rules/psychic-push.ts';
 import { type AssistCandidate, type AssistSkillSource, eligibleAssistants, retainEligibleSelection } from '../../rules/roll-assist.ts';
@@ -497,11 +501,6 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         return buildDifficultyPresets();
     }
 
-    static WEAPON_MODIFIERS = [
-        { key: 'aimHalf', label: 'Aim (Half)', value: 10, description: 'Half action aim bonus' },
-        { key: 'aimFull', label: 'Aim (Full)', value: 20, description: 'Full action aim bonus' },
-    ];
-
     /* -------------------------------------------- */
     /*  Properties                                   */
     /* -------------------------------------------- */
@@ -572,6 +571,12 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
                 this._attackModeKey = getAttackModeKeyForAction(this.rollData.action, isRanged);
                 // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- rollData.modifiers may be absent at runtime on uninitialised weapon roll data
                 this._aimModeKey = getAimKeyForModifier(this.rollData.modifiers?.['aim'] ?? 0);
+                // An Aim already taken (from the action list) is used by this attack (#768).
+                const carried = preselectedAim(this.#aimSituation());
+                if (carried !== 'none') {
+                    this._aimModeKey = carried;
+                    this.rollData.modifiers['aim'] = getAimModifier(carried);
+                }
                 // Auto-calculate range from the user's current target (#233): if a ranged
                 // weapon roll opens with a target already selected, resolve the distance from
                 // the token positions so the range band/bonus are correct on open — the player
@@ -1139,6 +1144,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             ? // eslint-disable-next-line no-restricted-syntax -- boundary: WH40KItem#system is the per-type DataModel union (only `weapon` carries attack.rateOfFire); read through the attack-mode surface
               getAvailableAttackModes(rd.weapon as unknown as AttackOptionWeapon, rd.gameSystemId).map((m) => ({
                   ...m,
+                  ...this.#attackCardCost(m),
                   isSelected: this._attackModeKey === m.key,
                   modifierLabel: m.modifier >= 0 ? `+${m.modifier}` : `${m.modifier}`,
               }))
@@ -1149,29 +1155,33 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             !isRanged && rd.weapon
                 ? getMeleeSpecialOptions(rd.gameSystemId).map((m) => ({
                       ...m,
+                      ...this.#attackCardCost({ ...m, available: true }),
                       isSelected: this._attackModeKey === m.key,
                       modifierLabel: m.modifier >= 0 ? `+${m.modifier}` : `${m.modifier}`,
                   }))
                 : [];
 
-        // Aim options. In combat, a Half Aim needs two Half Actions left (the aim and the
-        // attack); once one is spent this turn it greys out, and a stale selection drops.
+        // Aim options. On the attacker's turn a Half Aim must fit the actions left beside the
+        // attack, and a Full Aim must have been taken last turn; a stale selection drops.
         const canAim = rd['canAim'] !== false;
-        const halfActionsLeft = this.#halfActionsLeft();
-        const reacted = this.#attackerReacted();
-        if (aimBlockedByActions(this._aimModeKey, halfActionsLeft, reacted)) {
+        const aimSituation = this.#aimSituation();
+        if (!aimAvailability(this._aimModeKey, aimSituation).open) {
             this._aimModeKey = 'none';
             rd.modifiers['aim'] = 0;
         }
         const aimOptions = AIM_OPTIONS.map((a) => {
-            const blocked = aimBlockedByActions(a.key, halfActionsLeft, reacted);
-            const reason = a.key === 'full' ? 'WH40K.Combat.FullAimLostToReaction' : 'WH40K.Combat.HalfAimNeedsTwoHalves';
+            const { open, points, reason } = aimAvailability(a.key, aimSituation);
+            const alreadyTaken = aimSituation.carried?.kind === a.key && open && points === 0;
             return {
-                ...a,
-                isSelected: this._aimModeKey === a.key,
+                key: a.key,
+                icon: a.icon,
+                label: t(a.labelKey),
+                modifier: a.modifier,
                 modifierLabel: a.modifier >= 0 ? `+${a.modifier}` : `${a.modifier}`,
-                disabled: (!canAim && a.key !== 'none') || blocked,
-                tooltip: blocked ? game.i18n.localize(reason) : a.tooltip,
+                actionCost: a.costKey === null ? null : t(alreadyTaken ? 'WH40K.Combat.Aim.Taken' : a.costKey),
+                isSelected: this._aimModeKey === a.key,
+                disabled: (!canAim && a.key !== 'none') || !open,
+                tooltip: t(reason ?? (alreadyTaken ? 'WH40K.Combat.Aim.TakenHint' : a.tooltipKey)),
             };
         });
 
@@ -1245,6 +1255,8 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             specialOptionsExpanded: this._specialOptionsExpanded,
             grappleOption: grappleOptionFor(rd),
             aimOptions,
+            // A melee attack shows its aim only when there is one to use (#768).
+            showAim: isRanged || aimSituation.carried !== null,
             combatSituationals,
             hasCombatSituationals: combatSituationals.length > 0,
             sizeOptions,
@@ -1625,12 +1637,100 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         return stanceForActor(actorId, tokenId);
     }
 
-    /** Half Actions the attacker has left this turn, or null outside combat (no budget to read). */
-    #halfActionsLeft(): number | null {
+    /** The attacker's actor and token ids, for its combatant; null when the roll has no actor. */
+    #attackerIds(): { actorId: string; tokenId: string | null } | null {
         const actorId = (this.rollData.sourceActor as { id?: string | null } | null | undefined)?.id ?? null;
-        if (actorId === null) return null;
-        const tokenId = this.#activeTokenPair().sourceToken?.id ?? null;
-        return actionBudgetForActor(actorId, tokenId)?.halfRemaining ?? null;
+        return actorId === null ? null : { actorId, tokenId: this.#activeTokenPair().sourceToken?.id ?? null };
+    }
+
+    /** Action points the attacker has left, or null when it is not its turn in a started combat (#768). */
+    #pointsLeft(): number | null {
+        const ids = this.#attackerIds();
+        return ids === null ? null : turnBudgetForActor(ids.actorId, ids.tokenId)?.halfRemaining ?? null;
+    }
+
+    /** The free attack (Move and Shoot, the other weapon's follow-up) an attack with `actionName` would be, or null. */
+    #freeAttack(actionName: string): FreeAttack | null {
+        const ids = this.#attackerIds();
+        const { weapon, sourceActor } = this.rollData;
+        if (ids === null || weapon?.id == null || sourceActor === null || this.#pointsLeft() === null) return null;
+        return freeAttackFor({
+            items: sourceActor.items,
+            talents: ownedTalents(sourceActor),
+            weapon: {
+                id: weapon.id,
+                weaponClass: (weapon.system as { effectiveWeaponClass?: string }).effectiveWeaponClass ?? '',
+                isMelee: !weapon.isRanged,
+            },
+            action: actionName,
+            moved: ids.tokenId !== null && movedThisTurn(ids.tokenId),
+            attacks: turnAttacksForActor(ids.actorId, ids.tokenId),
+        });
+    }
+
+    /** What an attack card costs now: free when a rule makes it so, and shut when a player's actions can't pay for it. */
+    #attackCardCost(card: { actionName: string; actionCost: string | null; tooltip: string; available: boolean }): {
+        actionCost: string | null;
+        tooltip: string;
+        available: boolean;
+    } {
+        const free = this.#freeAttack(card.actionName);
+        if (free !== null) {
+            const tooltip = free.name === null ? t('WH40K.Combat.FreeAttack.OffHand') : t('WH40K.Combat.FreeAttack.Granted', { name: free.name });
+            return { actionCost: t('WH40K.Combat.FreeAttack.Cost'), tooltip, available: card.available };
+        }
+        const affordable = canAfford(attackPoints(actionCostOfLabel(card.actionCost)), this.#pointsLeft());
+        return {
+            actionCost: card.actionCost,
+            tooltip: affordable ? card.tooltip : t('WH40K.Combat.NotEnoughActions'),
+            available: card.available && (affordable || game.user.isGM),
+        };
+    }
+
+    /** The chosen attack's card: its action name and printed cost. */
+    #chosenAttack(): { actionName: string; actionCost: string | null } {
+        const rd = this.rollData;
+        // eslint-disable-next-line no-restricted-syntax -- boundary: WH40KItem#system is the per-type DataModel union; read through the attack-mode surface, as the cards are
+        const modes = rd.weapon ? getAvailableAttackModes(rd.weapon as unknown as AttackOptionWeapon, rd.gameSystemId) : [];
+        const cards = [...modes, ...getMeleeSpecialOptions(rd.gameSystemId)];
+        // By the action rolled; a Throw is listed under the Standard Attack card.
+        const chosen = cards.find((mode) => mode.actionName === rd.action) ?? cards.find((mode) => mode.key === this._attackModeKey);
+        return chosen ?? { actionName: rd.action, actionCost: null };
+    }
+
+    /** What the aim options depend on: the Aim carried, the actions left and the chosen attack's cost. */
+    #aimSituation(): AimSituation {
+        const ids = this.#attackerIds();
+        const { actionName, actionCost } = this.#chosenAttack();
+        return {
+            carried: ids === null ? null : carriedAimForActor(ids.actorId, ids.tokenId),
+            pointsLeft: this.#pointsLeft(),
+            attackPoints: this.#freeAttack(actionName) === null ? attackPoints(actionCostOfLabel(actionCost)) : 0,
+            reacted: this.#attackerReacted(),
+            isGM: game.user.isGM,
+        };
+    }
+
+    /** What rolling the chosen attack spends and records, and whether the actions left pay for it. */
+    #attackPlan(): { plan: AttackPlan; affordable: boolean } {
+        const { weapon } = this.rollData;
+        const { actionName, actionCost } = this.#chosenAttack();
+        const free = this.#freeAttack(actionName);
+        const aim: AimAvailability = aimAvailability(this._aimModeKey, this.#aimSituation());
+        const spend = attackSpend(actionCostOfLabel(actionCost), aim.points, free !== null);
+        const points = spend.reduce((sum, kind) => sum + (kind === 'full' ? 2 : 1), 0);
+        return {
+            plan: { spend, freeKey: free?.key ?? null, weaponId: weapon?.id ?? '', action: actionName, isMelee: weapon?.isRanged !== true },
+            affordable: canAfford(points, this.#pointsLeft()),
+        };
+    }
+
+    /** Spend the attack's actions as it is rolled (#768). A GM may attack past the budget, and is told so. */
+    async #spendAttack({ plan, affordable }: { plan: AttackPlan; affordable: boolean }): Promise<void> {
+        const ids = this.#attackerIds();
+        if (ids === null) return;
+        if (!affordable) ui.notifications.info(t('WH40K.Combat.AttackOverBudget', { actor: this.rollData.sourceActor?.name ?? '' }));
+        await recordAttackForActor(ids.actorId, ids.tokenId, plan);
     }
 
     /** Whether the chosen target's combatant Ran since its last turn (#805). */
@@ -3065,7 +3165,9 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         const rollType = this.rollType;
         if (rollType === 'weapon') {
             if (!this._validateWeaponRoll()) return;
+            const attack = this.#attackPlan();
             if (!(await this.#performChargeMove())) return;
+            await this.#spendAttack(attack);
             await this.close();
             await (this.rollData['finalize'] as () => Promise<void>)();
             await this.actionData.performActionAndSendToChat();
@@ -3241,7 +3343,9 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
 
     async _submitWeaponRoll(manualTotal: number | null): Promise<void> {
         if (!this._validateWeaponRoll()) return;
+        const attack = this.#attackPlan();
         if (!(await this.#performChargeMove())) return;
+        await this.#spendAttack(attack);
 
         if (manualTotal !== null) {
             await (this.rollData['finalize'] as () => Promise<void>)();
@@ -3301,6 +3405,10 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         }
         if (this.rollData['fireRate'] === 0) {
             ui.notifications.warn(game.i18n.localize('WH40K.Roll.NotEnoughAmmo'));
+            return false;
+        }
+        if (!game.user.isGM && !this.#attackPlan().affordable) {
+            ui.notifications.warn(t('WH40K.Combat.NotEnoughActions'));
             return false;
         }
         return true;

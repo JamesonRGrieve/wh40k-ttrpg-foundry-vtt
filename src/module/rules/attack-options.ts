@@ -4,6 +4,7 @@
  * Used by the unified roll dialog weapon panel to render selectable cards.
  */
 
+import type { I18nKey } from '../types/i18n-keys';
 import { combatActionAttackModifier, combatActionCostLabel } from './combat-actions.ts';
 
 /** The weapon surface the attack-mode availability reads: its class and rate of fire. */
@@ -231,55 +232,32 @@ export const MELEE_SPECIAL_OPTIONS: AttackModeOption[] = [
 // Aim Options
 // ──────────────────────────────────────────────
 
-export const AIM_OPTIONS: Array<{
-    key: string;
-    label: string;
-    actionCost: string | null;
-    modifier: number;
-    icon: string;
-    tooltip: string;
-    default?: boolean;
+export const AIM_OPTIONS: ReadonlyArray<{
+    readonly key: string;
+    readonly labelKey: I18nKey;
+    readonly costKey: I18nKey | null;
+    readonly tooltipKey: I18nKey;
+    readonly modifier: number;
+    readonly icon: string;
 }> = [
-    {
-        key: 'none',
-        label: 'No Aim',
-        actionCost: null,
-        modifier: 0,
-        icon: 'fas fa-minus',
-        tooltip: 'No aim bonus applied.',
-        default: true,
-    },
+    { key: 'none', labelKey: 'WH40K.Combat.Aim.None', costKey: null, tooltipKey: 'WH40K.Combat.Aim.NoneHint', modifier: 0, icon: 'fas fa-minus' },
     {
         key: 'half',
-        label: 'Half Aim',
-        actionCost: 'Half',
+        labelKey: 'WH40K.Combat.Aim.Half',
+        costKey: 'WH40K.Combat.Actions.Timing.half',
+        tooltipKey: 'WH40K.Combat.Aim.HalfHint',
         modifier: 10,
         icon: 'fas fa-crosshairs',
-        tooltip: 'Spend a Half Action aiming. +10 to next attack. Lost if you take a Reaction.',
     },
     {
         key: 'full',
-        label: 'Full Aim',
-        actionCost: 'Full',
+        labelKey: 'WH40K.Combat.Aim.Full',
+        costKey: 'WH40K.Combat.Actions.Timing.full',
+        tooltipKey: 'WH40K.Combat.Aim.FullHint',
         modifier: 20,
         icon: 'fas fa-bullseye',
-        tooltip: 'Spend a Full Action aiming. +20 to next attack. Lost if you take a Reaction.',
     },
 ];
-
-/**
- * Whether an aim option is closed by the actions left this turn. A Half Aim takes a
- * Half Action and the attack it aids takes another, so it needs two left: once a
- * Half Action is spent (a move, a reload), there is no room to aim and still attack.
- * Outside combat there is no budget (`null`) and every aim stays open. A Full Aim is
- * closed once the attacker has taken a Reaction since its last turn (RAW: a Reaction
- * removes the bonus from Aiming).
- */
-export function aimBlockedByActions(key: string, halfActionsLeft: number | null, reactedSinceLastTurn = false): boolean {
-    // A Full Aim is carried from the last turn; a Reaction taken since spends it.
-    if (key === 'full' && reactedSinceLastTurn) return true;
-    return key === 'half' && halfActionsLeft !== null && halfActionsLeft < 2;
-}
 
 // ──────────────────────────────────────────────
 // Situational Modifiers

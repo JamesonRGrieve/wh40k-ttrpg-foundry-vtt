@@ -6,13 +6,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type ActionsSpent, EMPTY_ACTIONS_SPENT } from './action-budget.ts';
 import {
     actionBudgetForActor,
+    carriedAimForActor,
     readActionsSpent,
+    recordAttackForActor,
     refundActionForActor,
+    refundActionsForActor,
     registerActionEconomy,
     resetActionsForActor,
     spendActionForActor,
     spendEvasionForActor,
+    takeAimForActor,
+    turnAttacksForActor,
+    turnBudgetForActor,
 } from './action-economy.ts';
+import type { AttackPlan } from './attack-cost.ts';
 import { clearTurnSubscribers, registerCombatTurnHooks, type TurnCombat } from './combat-turn-hooks.ts';
 
 interface FakeCombatant {
@@ -286,5 +293,97 @@ describe("extra Reactions from the bearer's items (#776)", () => {
         const c = { ...makeCombatant('pc'), actor: { items: [], statuses: [], effects: [], getCharacteristicFuzzy: () => ({ bonus: 4 }) } };
         stubCombat(c);
         expect(actionBudgetForActor('pc')).toMatchObject({ reactionRemaining: 1, evasionRemaining: 1 });
+    });
+});
+
+describe('aiming and attacking spend the budget (#768)', () => {
+    /** A combatant that keeps every flag it is given. */
+    interface FlagCombatant {
+        readonly id: string;
+        readonly actorId: string;
+        readonly tokenId: string;
+        readonly flags: Map<string, object | boolean | null>;
+        readonly getFlag: (scope: string, key: string) => object | boolean | null | undefined;
+        readonly setFlag: (scope: string, key: string, value: object | boolean | null) => Promise<void>;
+    }
+    function flagCombatant(name: string): FlagCombatant {
+        const flags = new Map<string, object | boolean | null>();
+        return {
+            id: `combatant-${name}`,
+            actorId: name,
+            tokenId: `token-${name}`,
+            flags,
+            getFlag: (_scope, key) => flags.get(key),
+            setFlag: async (_scope, key, value) => {
+                flags.set(key, value);
+                return Promise.resolve();
+            },
+        };
+    }
+    /** `acting` has the turn; `waiting` does not. */
+    function fight(): { acting: FlagCombatant; waiting: FlagCombatant } {
+        const acting = flagCombatant('acting');
+        const waiting = flagCombatant('waiting');
+        vi.stubGlobal('game', { combat: { started: true, combatant: acting, combatants: [acting, waiting] } });
+        vi.stubGlobal('console', { ...console, error: vi.fn() });
+        return { acting, waiting };
+    }
+    const PLAN: AttackPlan = { spend: ['half'], freeKey: null, weaponId: 'lasgun', action: 'Standard Attack', isMelee: false };
+
+    it('an attack spends its actions and is remembered for the turn', async () => {
+        fight();
+        await recordAttackForActor('acting', 'token-acting', PLAN);
+        expect(actionBudgetForActor('acting')?.halfRemaining).toBe(1);
+        expect(turnAttacksForActor('acting')).toEqual([{ weaponId: 'lasgun', action: 'Standard Attack', isMelee: false, freeKey: null }]);
+    });
+
+    it('an Aim taken with the attack is spent in the same write', async () => {
+        fight();
+        await recordAttackForActor('acting', 'token-acting', { ...PLAN, spend: ['half', 'half'] });
+        expect(actionBudgetForActor('acting')?.halfRemaining).toBe(0);
+    });
+
+    it('a free attack spends nothing but counts as used', async () => {
+        fight();
+        await recordAttackForActor('acting', 'token-acting', { ...PLAN, spend: [], freeKey: 'Shoot on the Run' });
+        expect(actionBudgetForActor('acting')?.halfRemaining).toBe(2);
+        expect(turnAttacksForActor('acting').map((attack) => attack.freeKey)).toEqual(['Shoot on the Run']);
+    });
+
+    it('an attack out of turn spends nothing and has no budget to read', async () => {
+        fight();
+        await recordAttackForActor('waiting', 'token-waiting', PLAN);
+        expect(actionBudgetForActor('waiting')?.halfRemaining).toBe(2);
+        expect(turnAttacksForActor('waiting')).toEqual([]);
+        expect(turnBudgetForActor('waiting')).toBeNull();
+        expect(turnBudgetForActor('acting')?.halfRemaining).toBe(2);
+    });
+
+    it('aiming spends its action and waits for the attack, which uses it up', async () => {
+        fight();
+        await takeAimForActor('acting', 'half');
+        expect(actionBudgetForActor('acting')?.halfRemaining).toBe(1);
+        expect(carriedAimForActor('acting')).toEqual({ kind: 'half', fromLastTurn: false });
+        await recordAttackForActor('acting', 'token-acting', PLAN);
+        expect(carriedAimForActor('acting')).toBeNull();
+    });
+
+    it('anything else done first loses the Aim; a Free Action does not', async () => {
+        fight();
+        await takeAimForActor('acting', 'half');
+        spendActionForActor('acting', 'free');
+        expect(carriedAimForActor('acting')?.kind).toBe('half');
+        spendActionForActor('acting', 'half');
+        expect(carriedAimForActor('acting')).toBeNull();
+        await takeAimForActor('waiting', 'full');
+        spendEvasionForActor('waiting');
+        expect(carriedAimForActor('waiting')).toBeNull();
+    });
+
+    it('gives back several actions at once, as an undone move does', () => {
+        fight();
+        spendActionForActor('acting', 'half');
+        spendActionForActor('acting', 'half');
+        expect(refundActionsForActor('acting', ['half', 'half'])?.halfRemaining).toBe(2);
     });
 });

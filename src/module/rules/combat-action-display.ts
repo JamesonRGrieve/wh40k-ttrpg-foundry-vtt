@@ -18,6 +18,8 @@
  * mechanic enum, and the fallback icons are generic UI glyphs.
  */
 
+import type { ActionBudgetView, ActionKind } from './action-budget.ts';
+
 /** Action-economy timing values a combat-action badge can display. */
 export const COMBAT_ACTION_TIMINGS = ['half', 'full', 'reaction', 'varies', 'half-full'] as const;
 
@@ -59,4 +61,20 @@ export function combatActionIcon(icon: string | null | undefined, timing: string
     if (typeof icon === 'string' && icon.trim() !== '') return icon;
     if (isCombatActionTiming(timing)) return TIMING_ICON[timing];
     return DEFAULT_ACTION_ICON;
+}
+
+/**
+ * The single action a combat action's `type` spends, or null when its cost is compound or
+ * variable ('half-full', 'varies', …) and the player spends it by hand.
+ */
+export function actionKindFor(type: string | null | undefined): ActionKind | null {
+    return type === 'full' || type === 'half' || type === 'free' || type === 'reaction' ? type : null;
+}
+
+/** Whether the turn's budget can't pay for an action of `type` (#768); false outside combat and for a variable cost. */
+export function actionUnaffordable(type: string | null | undefined, budget: ActionBudgetView | null | undefined): boolean {
+    const kind = actionKindFor(type);
+    if (budget == null || kind === null || kind === 'free') return false;
+    if (kind === 'full') return !budget.fullAvailable;
+    return (kind === 'half' ? budget.halfRemaining : budget.reactionRemaining) < 1;
 }

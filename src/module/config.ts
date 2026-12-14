@@ -1323,11 +1323,19 @@ WH40K.combatActions = {
 
     utility: [
         {
-            key: 'aim',
-            label: 'WH40K.Combat.Action.Aim',
-            type: 'half-full',
-            description: 'WH40K.Combat.Action.AimDesc',
+            key: 'aimHalf',
+            label: 'WH40K.Combat.Action.AimHalf',
+            type: 'half',
+            description: 'WH40K.Combat.Action.AimHalfDesc',
             icon: 'fa-dot-circle',
+            subtypes: ['Concentration'],
+        },
+        {
+            key: 'aimFull',
+            label: 'WH40K.Combat.Action.AimFull',
+            type: 'full',
+            description: 'WH40K.Combat.Action.AimFullDesc',
+            icon: 'fa-bullseye',
             subtypes: ['Concentration'],
         },
         {

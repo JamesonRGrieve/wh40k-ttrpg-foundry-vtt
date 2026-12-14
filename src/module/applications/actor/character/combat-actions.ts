@@ -9,8 +9,10 @@ import { brace, type BraceToken } from '../../../canvas/brace.ts';
 import { SYSTEM_ID } from '../../../constants.ts';
 import { AssignDamageData, type ActorLike } from '../../../rolls/assign-damage-data.ts';
 import { Hit } from '../../../rolls/damage-data.ts';
-import type { ActionKind } from '../../../rules/action-budget.ts';
-import { markDisengaged, resetActionsForActor, spendActionForActor, stanceForActor, writeStanceForActor } from '../../../rules/action-economy.ts';
+import { t } from '../../../i18n/t.ts';
+import { actionBudgetForActor, markDisengaged, resetActionsForActor, spendActionForActor, stanceForActor, takeAimForActor, writeStanceForActor } from '../../../rules/action-economy.ts';
+import type { AimKind } from '../../../rules/carried-aim.ts';
+import { actionKindFor, actionUnaffordable } from '../../../rules/combat-action-display.ts';
 import { configuredActionType } from '../../../rules/combat-actions.ts';
 import { stanceAfterAction } from '../../../rules/combat-stance.ts';
 import { MOVE_MODE_FLAG } from '../../../rules/movement-budget.ts';
@@ -23,6 +25,12 @@ import type CharacterSheet from '../character-sheet.ts';
 const STANCE_ACTIONS: ReadonlyMap<string, string> = new Map([
     ['defensiveStance', 'Defensive Stance'],
     ['guardedAttack', 'Guarded Action'],
+]);
+
+/** The sheet's Aim actions, by config key: each carries its bonus to the next attack (#768). */
+const AIM_ACTIONS: ReadonlyMap<string, AimKind> = new Map([
+    ['aimHalf', 'half'],
+    ['aimFull', 'full'],
 ]);
 
 /**
@@ -316,6 +324,17 @@ export async function vocalizeCombatAction(this: CharacterSheet, event: Event, t
     // Disengage (#416) is a Full Action in every line; it spends one this way.
     const isShiftClick = event instanceof MouseEvent && event.shiftKey;
     if (isShiftClick) {
+        const actorId = this.actor.id;
+        const tokenId = this.actor.token?.id ?? null;
+        // The budget can't pay for it (#768): a player is refused, the GM may do it anyway.
+        if (actorId !== null && actionUnaffordable(actionType, actionBudgetForActor(actorId, tokenId))) {
+            const notice = { actor: this.actor.name, action: actionName };
+            if (!game.user.isGM) {
+                ui.notifications.warn(t('WH40K.Combat.ActionUnaffordable', notice));
+                return;
+            }
+            ui.notifications.info(t('WH40K.Combat.ActionOverBudget', notice));
+        }
         const chatData = {
             user: game.user.id,
             speaker: ChatMessage.getSpeaker({ actor: this.actor }),
@@ -335,13 +354,16 @@ export async function vocalizeCombatAction(this: CharacterSheet, event: Event, t
         // kind. Compound / variable costs ('half-full', 'varies', …) are left
         // for the player to spend manually via the action-economy readout.
         const kind = actionKindFor(actionType);
-        const actorId = this.actor.id;
-        if (kind !== null && actorId !== null) {
-            spendActionForActor(actorId, kind, this.actor.token?.id ?? null);
+        const aim = AIM_ACTIONS.get(actionConfig.key);
+        if (aim !== undefined && actorId !== null) {
+            await takeAimForActor(actorId, aim, tokenId);
+            void this.render(false);
+        } else if (kind !== null && actorId !== null) {
+            spendActionForActor(actorId, kind, tokenId);
             void this.render(false);
         }
         // Disengage (#770): this turn's move out of melee gives no free attacks.
-        if (actionConfig.breaksEngagement === true && actorId !== null) markDisengaged(actorId, this.actor.token?.id ?? null);
+        if (actionConfig.breaksEngagement === true && actorId !== null) markDisengaged(actorId, tokenId);
         await recordActionPromise(this, actionConfig.key);
         return;
     }
@@ -533,14 +555,4 @@ export function resetActions(this: CharacterSheet, _event: Event, _target: HTMLE
     if (actorId === null) return;
     resetActionsForActor(actorId, this.actor.token?.id ?? null);
     void this.render(false);
-}
-
-/**
- * Map a combat-action config `type` to a single action-economy kind, or null
- * when the cost is compound / variable ('half-full', 'varies', …) and should
- * be spent manually. Content-agnostic — a pure enum mapping, no content data.
- */
-function actionKindFor(type: string | undefined): ActionKind | null {
-    if (type === 'full' || type === 'half' || type === 'free' || type === 'reaction') return type;
-    return null;
 }

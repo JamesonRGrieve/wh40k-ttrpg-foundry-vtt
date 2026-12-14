@@ -328,6 +328,42 @@ export const Issue19NonReactionLocalDescription: Story = {
     },
 };
 
+// ── #768: an action the turn can't pay for greys ───────────────────────────────
+
+/** One Half Action spent: Half Aim and Ready still open, Full Aim and Defensive Stance greyed. */
+export const Issue768SpentActionsGrey: Story = {
+    name: 'Issue #768 — actions the turn cannot pay for are greyed',
+    args: mockPlayerSheetContext({ systemId: 'dh2', activeTab: 'combat' }),
+    render: () => {
+        const wrap = document.createElement('div');
+        wrap.className = 'wh40k-rpg theme-dark';
+        const utility = [
+            { key: 'aimHalf', label: 'WH40K.Combat.Action.AimHalf', description: 'WH40K.Combat.Action.AimHalfDesc', type: 'half', icon: 'fa-dot-circle' },
+            { key: 'aimFull', label: 'WH40K.Combat.Action.AimFull', description: 'WH40K.Combat.Action.AimFullDesc', type: 'full', icon: 'fa-bullseye' },
+            { key: 'reload', label: 'WH40K.Combat.Action.Reload', description: 'WH40K.Combat.Action.ReloadDesc', type: 'varies', icon: 'fa-sync' },
+        ];
+        wrap.innerHTML = combatActionsPanelTpl({
+            ...buildCombatPanelContext(),
+            dh: { combatActions: { movement: [], utility } },
+            actionBudget: { fullAvailable: false, halfRemaining: 1, reactionRemaining: 1, evasionRemaining: 1, freeSpent: 0, usedPoints: 1 },
+        });
+        return wrap;
+    },
+    play: async ({ canvasElement }) => {
+        const greyed = Array.from(canvasElement.querySelectorAll<HTMLButtonElement>('[data-action-key]')).map((button) => [
+            button.dataset['actionKey'],
+            button.getAttribute('aria-disabled'),
+        ]);
+        await expect(greyed).toEqual([
+            ['aimHalf', 'false'],
+            ['aimFull', 'true'],
+            ['reload', 'false'],
+        ]);
+        // A greyed action is still a live button: a plain click describes it.
+        await expect(canvasElement.querySelector<HTMLButtonElement>('[data-action-key="aimFull"]')?.disabled).toBe(false);
+    },
+};
+
 // ── #245: block-only groups never iterate the sheet's owned items ──────────────
 
 const REACTION_LINES = ['dh1', 'dh2', 'rt', 'bc', 'dw', 'ow'] as const;
