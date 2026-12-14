@@ -135,7 +135,7 @@ export class TokenDocumentWH40K extends TokenDocument {
             dimensions: system.footprint,
             grid: grid === undefined ? null : { distance: grid.distance, units: grid.units },
         });
-        const senses = tokenSensesUpdate(resolveSenses(senseBearersOf(actor.items)));
+        const senses = tokenSensesUpdate(resolveSenses(senseBearersOf(actor.items)), grid?.units);
         const light = resolveLight(lightBearersOf(actor.items));
         // A token placed while its bearer holds a lit lamp starts lit (#784); an unlit
         // bearer keeps whatever light the prototype token authors.

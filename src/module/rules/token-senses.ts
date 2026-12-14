@@ -7,8 +7,11 @@
  * Unnatural Senses (X) declares a `senseAll` detection mode whose range is the
  * X authored on the owned item. This module folds an actor's hooks into the
  * token `sight` / `detectionModes` update — no trait name or actor type is ever
- * matched here.
+ * matched here. Ranges are authored in metres, as the books print them, and
+ * converted to the scene's grid units when the token is updated.
  */
+
+import { metresToSceneUnits } from '../utils/token-footprint.ts';
 
 /** Whether a hook sets the token's vision mode or adds a detection mode. */
 export const SENSE_KINDS = ['vision', 'detection'] as const;
@@ -27,7 +30,7 @@ export interface SenseEntry {
     kind: SenseKind;
     /** A Foundry vision-mode id (`darkvision`, …) or detection-mode id (`senseAll`, …). */
     mode: string;
-    /** Range in scene distance units; `null` = unlimited. Also the fallback when `rangeSource` yields nothing. */
+    /** Range in metres; `null` = unlimited. Also the fallback when `rangeSource` yields nothing. */
     range: number | null;
     rangeSource: SenseRangeSource;
 }
@@ -127,16 +130,21 @@ export function resolveSenses(bearers: Iterable<SenseBearer>): ResolvedSenses {
  * The dotted-path token update for a resolved sense state: sight is always
  * enabled, a declared vision mode + range is applied, and each detection mode is
  * added enabled at its range. An actor with no hooks just gets sight turned on.
- * @param senses  From {@link resolveSenses}.
+ * @param senses  From {@link resolveSenses}; finite ranges in metres.
+ * @param units   The scene's `grid.units` label; ranges are converted into it.
  */
-export function tokenSensesUpdate(senses: ResolvedSenses): Record<string, string | number | boolean | null | { enabled: boolean; range: number | null }> {
+export function tokenSensesUpdate(
+    senses: ResolvedSenses,
+    units?: string | null,
+): Record<string, string | number | boolean | null | { enabled: boolean; range: number | null }> {
+    const scaled = (range: number | null): number | null => (range === null ? null : metresToSceneUnits(range, units));
     const update: Record<string, string | number | boolean | null | { enabled: boolean; range: number | null }> = { 'sight.enabled': true };
     if (senses.vision !== null) {
         update['sight.visionMode'] = senses.vision.mode;
-        update['sight.range'] = senses.vision.range;
+        update['sight.range'] = scaled(senses.vision.range);
     }
     for (const [id, range] of Object.entries(senses.detection)) {
-        update[`detectionModes.${id}`] = { enabled: true, range };
+        update[`detectionModes.${id}`] = { enabled: true, range: scaled(range) };
     }
     return update;
 }

@@ -54,6 +54,18 @@ describe('tokenSensesUpdate', () => {
             'detectionModes.senseAll': { enabled: true, range: 40 },
         });
     });
+
+    it('converts metre ranges into the scene’s units, leaving unlimited ranges unlimited', () => {
+        const update = tokenSensesUpdate({ vision: { mode: 'darkvision', range: 40 }, detection: { senseAll: 15, seeAll: null } }, 'ft');
+        expect(update['sight.range']).toBeCloseTo(131.23, 2);
+        expect(update['detectionModes.senseAll']).toEqual({ enabled: true, range: expect.closeTo(49.21, 2) as number });
+        expect(update['detectionModes.seeAll']).toEqual({ enabled: true, range: null });
+    });
+
+    it('keeps metres on a metric or unitless scene', () => {
+        expect(tokenSensesUpdate({ vision: { mode: 'darkvision', range: 40 }, detection: {} }, 'm')['sight.range']).toBe(40);
+        expect(tokenSensesUpdate({ vision: { mode: 'darkvision', range: 40 }, detection: {} }, '')['sight.range']).toBe(40);
+    });
 });
 
 describe('senseBearersOf', () => {

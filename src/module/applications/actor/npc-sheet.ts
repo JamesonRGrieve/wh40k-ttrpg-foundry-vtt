@@ -1215,7 +1215,7 @@ export default class NPCSheet extends CharacterSheet {
                 grid: grid === undefined ? null : { distance: grid.distance, units: grid.units },
                 force: true,
             }),
-            tokenSensesUpdate(resolveSenses(senseBearersOf(npc.items))),
+            tokenSensesUpdate(resolveSenses(senseBearersOf(npc.items)), grid?.units),
         );
 
         // Bars

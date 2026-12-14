@@ -11633,7 +11633,7 @@
                                 "label": "Mode"
                             },
                             "range": {
-                                "label": "Range"
+                                "label": "Range (m)"
                             },
                             "rangeSource": {
                                 "choices": {
