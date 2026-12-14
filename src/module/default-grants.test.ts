@@ -202,6 +202,14 @@ describe("default grants come from a module's flagged packs too (#811)", () => {
         expect(await grantedFrom([grantPack('some-module', false)])).toEqual([]);
     });
 
+    it('asks only the packs whose world index holds a weapon (#706)', async () => {
+        const getIndex = vi.fn();
+        const talents = { ...grantPack('my-books', true), index: [{ type: 'talent' }], getIndex };
+        const weapons = { ...grantPack('my-books', true), index: [{ type: 'weapon' }] };
+        expect(await grantedFrom([talents, weapons])).toEqual(['Unarmed']);
+        expect(getIndex).not.toHaveBeenCalled();
+    });
+
     it('reads the flag from the shared index, one request carrying every shared field (#749)', async () => {
         const getIndex = vi.fn(async (_options: { fields: string[] }) =>
             Promise.resolve<GrantPackEntry[]>([{ _id: 'unarmed', system: { grantedByDefault: true } }]),

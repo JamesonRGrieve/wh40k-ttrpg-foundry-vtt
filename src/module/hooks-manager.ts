@@ -62,7 +62,7 @@ import { registerStackedTokenPicker } from './canvas/stacked-token-picker-hook.t
 import { refreshAllStatusVisuals, registerStatusVisuals } from './canvas/status-visual-layer.ts';
 import { onRefreshToken, onTokenArtActorUpdate, onTokenArtTokenUpdate } from './canvas/token-mask.ts';
 import { onRefreshRoundedToken } from './canvas/token-rounded-ring.ts';
-import { hydrateActorInMemory, hydrateCreatedItemInMemory } from './compendium-hydrate.ts';
+import { forgetJoined, hydrateActorInMemory, hydrateCreatedItemInMemory, prefetchActorJoins } from './compendium-hydrate.ts';
 import { buildCareerAdvancementIndex, isWorldCareerItem, type WorldCareerItemLike } from './config/advancements/career-advancement-cache.ts';
 import type { WH40KSystemConfig } from './config.ts';
 import { DEAD_STATUS_ID, SYSTEM_ID } from './constants.ts';
@@ -472,6 +472,11 @@ export class HooksManager {
         const onDocDelete = (doc: { uuid?: string }): void => {
             if (typeof doc.uuid === 'string') uuidNameCache.remove(doc.uuid);
         };
+        // An updated item or actor is joined to its compendium body again on its next pass (#747).
+        for (const docType of ['Item', 'Actor'] as const) {
+            hooksOn(`update${docType}`, forgetJoined);
+            hooksOn(`delete${docType}`, forgetJoined);
+        }
         for (const docType of ['Item', 'Actor', 'JournalEntry', 'RollTable'] as const) {
             hooksOn(`create${docType}`, onDocChange);
             hooksOn(`update${docType}`, onDocChange);
@@ -1430,6 +1435,8 @@ export class HooksManager {
      */
     static async hydrateWorldActorsOnReady(): Promise<void> {
         if (!WH40KSettings.isResyncOnReadyEnabled()) return;
+        // Every document the joins read is fetched first, one request per pack (#746).
+        await prefetchActorJoins(game.actors.contents);
         await Promise.all(
             game.actors.contents.map(async (actor) => {
                 // One actor's failed join is logged, never allowed to abort `ready`.
@@ -1475,21 +1482,23 @@ export class HooksManager {
         registerLeaveMelee();
 
         await checkAndMigrateWorld();
-        await HooksManager.hydrateWorldActorsOnReady();
+        // The join of every actor's owned items is the longest of the world reads, and only
+        // the origin pass needs it, so it runs beside the pack readers and the UI (#746).
+        const joined = HooksManager.hydrateWorldActorsOnReady();
         // The pack readers are independent, so they run together (#706). Each reads
         // pack indexes, never whole documents, through one shared request per pack
-        // (utils/pack-index.ts). The origin-path backfill needs the name cache, and
-        // reapplying origins (reconcile) may read any of the indexes, so it waits.
-        await Promise.all([
-            uuidNameCache.build().then(async () => backfillOriginPathUuids()),
+        // (utils/pack-index.ts); the name cache reads the indexes sent with the world.
+        const indexed = Promise.all([
+            uuidNameCache.build(),
             HooksManager.loadConditionStatusEffects(),
             buildWeaponQualityPayloadIndex(),
             buildSkillPackIndex(),
             buildCareerAdvancementIndex(),
         ]);
-        // Reconciling origins only adjusts stored resources, so the GM's tools and the
+        // Reapplying origins only adjusts stored resources, so the GM's tools and the
         // world-time widget don't wait for it (#750); ready() still ends after it.
-        const reconcile = HooksManager.reconcileOriginGrantsReporting();
+        const reconcile = HooksManager.reconcileOriginGrantsReporting(Promise.all([joined, indexed]));
+        await indexed;
         // #33: the campaign event graph now lives in a GM-only JournalEntry in the
         // world (it used to be fetched from `systems/wh40k-rpg/events.json`, which
         // Foundry serves to every authenticated client). On a player client the
@@ -1519,9 +1528,15 @@ export class HooksManager {
         await reconcile;
     }
 
-    /** The origin reconcile pass, its failure logged rather than left unhandled while ready() goes on. */
-    static async reconcileOriginGrantsReporting(): Promise<void> {
+    /**
+     * Link origins stored by name, then reconcile every origin's grants, once the owned items
+     * are joined and the pack indexes read. A failure is logged rather than left unhandled
+     * while ready() goes on.
+     */
+    static async reconcileOriginGrantsReporting(worldRead: Promise<object>): Promise<void> {
         try {
+            await worldRead;
+            await backfillOriginPathUuids();
             await reconcileWorldOriginGrants();
         } catch (error) {
             console.error(`${SYSTEM_ID} | origin-grant reconcile failed`, error);

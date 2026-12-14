@@ -857,7 +857,13 @@ const BOOT_BUNDLE_FLOWS = ['boot-fetches-one-module', 'class-names-survive-minif
 recordDimension('boot-bundle.flow', covered['boot-bundle.flow'], BOOT_BUNDLE_FLOWS);
 
 // Compendium reads on ready (#706), tests/e2e/ready-pack-reads.spec.ts. Keep in sync with READY_PACK_READS_FLOWS there.
-const READY_PACK_READS_FLOWS = ['ready-indexes-each-pack-once', 'ready-reads-no-pack-documents', 'skill-tooltips-from-index'];
+const READY_PACK_READS_FLOWS = [
+    'ready-indexes-each-pack-once',
+    'ready-reads-no-pack-documents',
+    'owned-items-one-read-per-pack',
+    'name-cache-asks-no-pack',
+    'skill-tooltips-from-index',
+];
 recordDimension('ready-pack-reads.flow', covered['ready-pack-reads.flow'], READY_PACK_READS_FLOWS);
 
 // Self-hosted fonts (#709), tests/e2e/self-hosted-fonts.spec.ts. Keep in sync with SELF_HOSTED_FONTS_FLOWS there.

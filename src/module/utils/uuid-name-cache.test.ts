@@ -107,6 +107,17 @@ describe('uuidNameCache.findByName reads homebrew packs after the line (#723)', 
     });
 });
 
+describe('uuidNameCache reads the index sent with the world data (#706)', () => {
+    it('names and finds a document without asking any pack for its index', async () => {
+        const getIndex = vi.fn();
+        await buildFrom([{ ...pack('worlds-a', 'dh2', []), index: [{ _id: 'worlds-a0', name: 'Hive World' }], getIndex }]);
+
+        expect(uuidNameCache.getName(uuidOf('worlds-a'))).toBe('Hive World');
+        expect(uuidNameCache.findByName('dh2', 'Hive World')).toBe(uuidOf('worlds-a'));
+        expect(getIndex).not.toHaveBeenCalled();
+    });
+});
+
 describe("uuidNameCache reads a module's flagged packs (#811)", () => {
     /** A pack of `module` named `name`, its entries in `names`; flagged as a dh2 pack unless `flagged` is false. */
     function modulePack(module: string, name: string, names: string[], flagged = true): object {

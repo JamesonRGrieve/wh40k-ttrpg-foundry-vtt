@@ -125,6 +125,8 @@ export function applyDefaultGrantPolicy(sources: readonly ItemSourceData[]): Ite
 /** Minimal compendium-pack surface this module touches (Foundry boundary). */
 interface DefaultGrantPack {
     metadata: PackSourceLike & { type: string };
+    /** The index Foundry sends with the world data: every document's name and type. */
+    index?: Iterable<{ type?: string }>;
     getIndex: (options?: { fields?: string[] }) => Promise<Iterable<{ _id?: string; system?: { grantedByDefault?: boolean } }>>;
     getDocument: (id: string) => Promise<{ toObject: () => ItemSourceData } | null | undefined>;
 }
@@ -180,6 +182,14 @@ export async function repairDuplicateGrants(actor: RepairableActor): Promise<num
 let grantSourcesScan: Promise<ItemSourceData[]> | null = null;
 
 /**
+ * Whether a pack can hold a default grant: only weapons carry the flag, and the index sent
+ * with the world data says which packs hold weapons, so no other pack is asked (#706).
+ */
+function mayHoldGrants(pack: DefaultGrantPack): boolean {
+    return pack.index === undefined || [...pack.index].some((entry) => entry.type === 'weapon');
+}
+
+/**
  * Scan the Item compendiums holding this system's content (a module's flagged packs
  * included, #811) for documents flagged
  * `system.grantedByDefault === true` and return their source objects. Errors on
@@ -188,7 +198,7 @@ let grantSourcesScan: Promise<ItemSourceData[]> | null = null;
 async function scanForDefaultGrantSources(): Promise<ItemSourceData[]> {
     // eslint-disable-next-line no-restricted-syntax -- boundary: game.packs is Foundry's CompendiumCollection (untyped element shape); narrowed to the DefaultGrantPack surface
     const packs = [...(game.packs as unknown as Iterable<DefaultGrantPack>)].filter(
-        (pack) => pack.metadata.type === 'Item' && isSystemContentPack(pack.metadata),
+        (pack) => pack.metadata.type === 'Item' && isSystemContentPack(pack.metadata) && mayHoldGrants(pack),
     );
 
     const sources: ItemSourceData[] = [];

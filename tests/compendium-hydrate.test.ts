@@ -70,10 +70,12 @@ describe('hydration wiring (source pins)', () => {
     const sheet = readFileSync(resolve(__dirname, '../src/module/applications/actor/base-actor-sheet.ts'), 'utf8');
 
     it('world boot hydrates every actor in memory in the ready chain', () => {
-        // ready() awaits the boot hydration before the pack readers (#706 runs those together).
-        const ready = hooks.match(/static async ready\(\):[\s\S]*?uuidNameCache\.build\(\)/);
+        // The join runs beside the pack readers and the UI; only the origin pass waits for it (#746).
+        const ready = hooks.match(/static async ready\(\):[\s\S]*?await reconcile;/);
         expect(ready).not.toBeNull();
-        expect(ready?.[0], 'ready() invokes the boot hydration').toMatch(/await HooksManager\.hydrateWorldActorsOnReady\(\)/);
+        expect(ready?.[0], 'ready() starts the boot hydration').toContain('const joined = HooksManager.hydrateWorldActorsOnReady();');
+        expect(ready?.[0], 'the origin pass waits for it').toContain('reconcileOriginGrantsReporting(Promise.all([joined, indexed]))');
+        expect(ready?.[0], 'nothing before the widget waits for it').not.toContain('await joined');
 
         // The helper gates on the toggle and joins every world actor in memory.
         const helper = hooks.match(/static async hydrateWorldActorsOnReady\(\):[\s\S]*?\n {4}\}/);

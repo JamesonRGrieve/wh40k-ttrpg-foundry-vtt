@@ -10,7 +10,8 @@ import { readPackIndex } from './pack-index.ts';
  * stale data.
  *
  * The cache is populated on the `ready` hook from:
- *   - every compendium pack index for this system (`game.packs.contents`)
+ *   - the index Foundry sends with the world data for every pack (`pack.index`), which
+ *     already names each document, so no pack is asked for anything (#706)
  *   - every world-side document (Items, Actors, JournalEntries, RollTables)
  *
  * It stays warm via `createDocument` / `updateDocument` / `deleteDocument`
@@ -27,6 +28,8 @@ import { readPackIndex } from './pack-index.ts';
 /** The compendium surface the cache reads; index rows are narrowed by `isIndexEntry`. */
 type PackLike = {
     metadata: PackSourceLike & { id: string; type: string };
+    /** The index every installed pack has from the world data. */
+    index?: Iterable<object>;
     getIndex: (options: { fields: string[] }) => Promise<Iterable<object>>;
 };
 
@@ -69,8 +72,8 @@ class UuidNameCache {
             ourPacks.map(async (pack) => {
                 let index: Iterable<object>;
                 try {
-                    // The shared ready request (#706): the other ready readers reuse it.
-                    index = await readPackIndex(pack);
+                    // Only a pack object built without the world data's index is asked for one.
+                    index = pack.index ?? (await readPackIndex(pack));
                 } catch (err) {
                     console.warn(`[wh40k-rpg] uuid-name-cache: failed to read index for ${pack.metadata.id}`, err);
                     return;

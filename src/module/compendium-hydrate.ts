@@ -44,6 +44,7 @@ import {
     type SupportedLineKey,
     sameSourceValue,
 } from './utils/item-variant-utils.ts';
+import { prefetchDocuments } from './utils/pack-documents.ts';
 
 /** The one slice of an item's `flags` the join reads: the items nested inside it. */
 type NestedItemFlags = Record<string, SourceRecord | undefined>;
@@ -221,6 +222,76 @@ function schemaDefaultsFor(type: string): Record<string, unknown> {
 }
 /* eslint-enable no-restricted-syntax */
 
+/**
+ * The items a pass has finished with, each against the stored `system` object it left
+ * behind (#747). A sheet joins its actor before every render, and with nothing changed
+ * that was a full re-merge of every item. An update goes through `forgetJoined`; a
+ * wholesale replacement of the source (a token actor rebuilt from its delta) leaves a
+ * different object, so the item no longer matches.
+ */
+let joinedItems = new WeakMap<HydratableItem, SourceRecord>();
+/** The actors whose own join and image a pass has finished with, the same way. */
+let joinedActors = new WeakMap<HydratableActor, SourceRecord>();
+
+/** Whether a pass already finished with this item and nothing has touched it since. */
+function isJoined(item: HydratableItem): boolean {
+    const system = item._source?.system;
+    return system !== undefined && joinedItems.get(item) === system;
+}
+
+/** Record that a pass finished with these items, as their sources now stand. */
+function rememberJoined(items: readonly HydratableItem[]): void {
+    for (const item of items) {
+        const system = item._source?.system;
+        if (system !== undefined) joinedItems.set(item, system);
+    }
+}
+
+/** A document as the update and delete hooks hand it over. */
+interface ChangedDocument {
+    pack?: string | null;
+    parent?: object | null;
+}
+
+/**
+ * Join this document again on its actor's next pass: it was updated. A changed
+ * compendium document may be the base of any owned item, so it forgets every join.
+ */
+export function forgetJoined(document: ChangedDocument): void {
+    if (typeof document.pack === 'string' && document.pack !== '' && (document.parent ?? null) === null) {
+        joinedItems = new WeakMap();
+        joinedActors = new WeakMap();
+        return;
+    }
+    joinedItems.delete(document as HydratableItem);
+    joinedActors.delete(document as HydratableActor);
+}
+
+/** The compendium documents an actor's own join reads: its variant base and the source its image follows. */
+function actorSourceUuids(actor: HydratableActor): string[] {
+    const system = actor._source?.system ?? actor.system;
+    const variant = isPlainObject(system) ? variantOfUuid(system) : null;
+    const source = actor._stats?.compendiumSource ?? null;
+    return [variant, source].filter((uuid): uuid is string => uuid !== null && uuid !== '');
+}
+
+/**
+ * Fetch, one request per pack, every compendium document the next join of these actors
+ * will read (#746). `ready` calls it for the whole world, so the actors' joins that
+ * follow read warm pack caches instead of each asking for its own items.
+ */
+export async function prefetchActorJoins(actors: Iterable<HydratableActor>): Promise<void> {
+    const uuids: string[] = [];
+    for (const actor of actors) {
+        uuids.push(...actorSourceUuids(actor));
+        for (const item of actor.items.contents) {
+            const uuid = joinUuid(item);
+            if (uuid !== null) uuids.push(uuid);
+        }
+    }
+    await prefetchDocuments(uuids);
+}
+
 /** The join key for one item: its compendium source, or its variant base. */
 function joinUuid(item: HydratableItem): string | null {
     return item._stats?.compendiumSource ?? variantOfUuid(item.system);
@@ -238,9 +309,10 @@ const RECOVERED_LINKS = new Map<string, string | null>();
  * = 20`) never reached it. Its canonical is recovered deterministically from the
  * OWNER's line packs: by `system.identifier`, else by exact name, and only when
  * exactly one candidate matches. Anything else leaves the item self-contained.
- * `null` under headless tooling and vitest, where no `game.packs` exists.
+ * `null` under headless tooling and vitest, where no `game.packs` exists; undefined
+ * when the search failed and is worth trying again on the next pass.
  */
-async function recoverJoinUuid(item: HydratableItem, ownerLine: SupportedLineKey | null): Promise<string | null> {
+async function recoverJoinUuid(item: HydratableItem, ownerLine: SupportedLineKey | null): Promise<string | null | undefined> {
     if (typeof game === 'undefined' || !('packs' in game)) return null;
     const name = item.name ?? '';
     // Not a warning: most unlinked items are genuinely self-contained (an NPC's
@@ -263,7 +335,7 @@ async function recoverJoinUuid(item: HydratableItem, ownerLine: SupportedLineKey
         // Same best-effort contract as the join: an index that cannot load leaves
         // the item as stored, and is retried on the next pass (not cached).
         game.wh40k.log(`compendium-hydrate: could not search the ${ownerLine} packs for ${name}; leaving it unjoined`, err);
-        return null;
+        return undefined;
     }
     if (recovered === null) {
         game.wh40k.log(`compendium-hydrate: ${name} (${item.type}) has no compendium link and no unique ${ownerLine} match; leaving it unjoined`);
@@ -415,6 +487,8 @@ interface HydrationResult {
     actorSystem: Record<string, unknown> | null;
     /** Each patched item's persisted system as the join read it, by item id (see {@link carryLateChanges}). */
     builtOn: Map<string, SourceRecord>;
+    /** Items this pass finished with: joined, already full, or self-contained. The next pass skips them (#747). */
+    settled: HydratableItem[];
 }
 
 /**
@@ -435,20 +509,30 @@ async function buildHydration(actor: HydratableActor): Promise<HydrationResult> 
     const lineKey = inferActiveGameLine({ actor });
     const ownerLine = ownerGameLine(actor);
 
+    // Every key is resolved first, then the documents are fetched one request per pack
+    // (#746), so the merge below reads each canonical body from its pack's cache.
+    const joins: Array<{ item: HydratableItem; id: string; uuid: string; recovered: boolean }> = [];
+    const settled: HydratableItem[] = [];
     for (const item of actor.items.contents) {
-        if (item.id === null) continue;
+        if (item.id === null || isJoined(item)) continue;
         const storedUuid = joinUuid(item);
         // eslint-disable-next-line no-await-in-loop -- sequential is intentional: recovery shares the session link cache, so a repeated item searches once
         const uuid = storedUuid ?? (await recoverJoinUuid(item, ownerLine));
-        if (uuid === null) continue;
+        if (uuid === undefined) continue;
+        if (uuid === null) settled.push(item);
+        else joins.push({ item, id: item.id, uuid, recovered: storedUuid === null });
+    }
+    await prefetchDocuments([...joins.map((join) => join.uuid), ...actorSourceUuids(actor)]);
+
+    for (const { item, id, uuid, recovered } of joins) {
         // A recovered link is recorded on the item (in memory, like the join) so
         // every consumer of `_stats.compendiumSource` sees it.
-        const recoveredLink = storedUuid === null ? uuid : null;
+        const recoveredLink = recovered ? uuid : null;
 
         let source = cache.get(uuid);
         if (source === undefined) {
             try {
-                // eslint-disable-next-line no-await-in-loop -- sequential is intentional: the shared per-actor cache dedupes pack fetches across this actor's items
+                // eslint-disable-next-line no-await-in-loop -- the documents were fetched together above; this reads them back from the pack cache
                 source = (await fromUuid(uuid)) as SourceLike | null;
             } catch (err) {
                 // The join is best-effort enrichment on a hot prep/render path. A
@@ -467,6 +551,7 @@ async function buildHydration(actor: HydratableActor): Promise<HydrationResult> 
             unresolved.push({ itemName: item.name ?? uuid, uuid });
             continue;
         }
+        settled.push(item);
 
         // Resolve the canonical body's per-line variant containers to the OWNING
         // actor's line BEFORE the merge. The fetched canonical was itself flattened
@@ -491,7 +576,7 @@ async function buildHydration(actor: HydratableActor): Promise<HydrationResult> 
         if (recoveredLink === null && nested === null && sameSourceValue(merged, persisted)) continue; // already full — no-op
 
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry update payload
-        const patch: Record<string, unknown> = { _id: item.id, system: merged };
+        const patch: Record<string, unknown> = { _id: id, system: merged };
         if (recoveredLink !== null) patch['compendiumSource'] = recoveredLink;
         if (nested !== null) patch['nested'] = nested;
         const persistedImg = item._source?.img ?? item.img;
@@ -499,10 +584,10 @@ async function buildHydration(actor: HydratableActor): Promise<HydrationResult> 
         patches.push(patch);
         // The join awaits more packs after this merge; an update that lands on the item
         // meanwhile must survive the commit, so the persisted system it was built on is kept.
-        builtOn.set(item.id, structuredClone(persisted));
+        builtOn.set(id, structuredClone(persisted));
     }
-    const actorSystem = await buildActorSystemPatch(actor, unresolved);
-    return { patches, unresolved, actorSystem, builtOn };
+    const actorSystem = isActorJoined(actor) ? null : await buildActorSystemPatch(actor, unresolved);
+    return { patches, unresolved, actorSystem, builtOn, settled };
 }
 
 /**
@@ -635,13 +720,33 @@ function applyLinkAndNested(item: HydratableItem | undefined, patch: Record<stri
     if (Array.isArray(patch['nested'])) item?.updateSource?.({ flags: { [SYSTEM_ID]: { [DH_CONTAINER_ID]: patch['nested'] } } });
 }
 
+/** Whether a pass already finished with the actor's own join and image, and nothing has touched them since. */
+function isActorJoined(actor: HydratableActor): boolean {
+    const system = actor._source?.system;
+    return system !== undefined && joinedActors.get(actor) === system;
+}
+
+/** Follow the image of the compendium actor this one came from (#558). */
+async function syncActorImage(actor: HydratableActor): Promise<void> {
+    const uuid = actor._stats?.compendiumSource;
+    if (typeof uuid !== 'string' || uuid === '') return;
+    try {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: fromUuid returns an untyped Document
+        const canonical = await (globalThis as { fromUuid?: (uuid: string) => Promise<{ img?: string } | null> }).fromUuid?.(uuid);
+        const img = canonical?.img;
+        if (typeof img === 'string' && img !== '' && img !== actor.img) actor.updateSource?.({ img });
+    } catch {
+        /* compendium not loaded yet */
+    }
+}
+
 /**
  * As {@link hydrateActorInMemory}, but also reports the join keys that did not
  * resolve so the caller can surface them. A silent drop is what made #499 read
  * as "the hybrid was authored without claws" instead of "the claws didn't load".
  */
 async function hydrateActorReporting(actor: HydratableActor): Promise<{ patched: number; unresolved: UnresolvedJoin[] }> {
-    const { patches, unresolved, actorSystem, builtOn } = await buildHydration(actor);
+    const { patches, unresolved, actorSystem, builtOn, settled } = await buildHydration(actor);
     let patched = 0;
     for (const patch of patches) {
         const item = actor.items.contents.find((i) => i.id === patch['_id']);
@@ -669,21 +774,13 @@ async function hydrateActorReporting(actor: HydratableActor): Promise<{ patched:
     // The actor's own join, same in-memory contract as its items': `updateSource`
     // touches only `_source`, so a named individual gains its class's stats at
     // load while the stored record keeps just what makes it that individual.
-    // Sync the actor's own img from its compendium source (#558)
-    const actorSourceUuid = actor._stats?.compendiumSource;
-    if (typeof actorSourceUuid === 'string' && actorSourceUuid !== '') {
-        try {
-            // eslint-disable-next-line no-restricted-syntax -- boundary: fromUuid returns an untyped Document
-            const canonical = await (globalThis as { fromUuid?: (uuid: string) => Promise<{ img?: string } | null> }).fromUuid?.(actorSourceUuid);
-            if (canonical !== null && canonical !== undefined && typeof canonical.img === 'string' && canonical.img !== '' && canonical.img !== actor.img) {
-                actor.updateSource?.({ img: canonical.img });
-            }
-        } catch {
-            /* compendium not loaded yet */
-        }
-    }
+    if (!isActorJoined(actor)) await syncActorImage(actor);
     if (actorSystem !== null) actor.updateSource?.({ system: actorSystem }, REPLACE_SYSTEM);
     if (patched > 0 || actorSystem !== null) actor.reset?.();
+    rememberJoined(settled);
+    const ownSystem = actor._source?.system;
+    const ownFailed = unresolved.some((join) => join.uuid === variantOfUuid(ownSystem ?? {}));
+    if (ownSystem !== undefined && !ownFailed) joinedActors.set(actor, ownSystem);
     // Report from the single join site, so EVERY path (boot, import, sheet
     // render) surfaces a failed join without each caller re-implementing it.
     reportUnresolvedJoins(actor.name ?? 'Unknown actor', actor.uuid ?? actor.id ?? actor.name ?? '', unresolved);
