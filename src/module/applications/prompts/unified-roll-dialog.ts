@@ -64,6 +64,7 @@ import { chargeContactPosition, chargeReach } from '../../rules/charge.ts';
 import { getClimbingModifier, type ClimbingSurface } from '../../rules/climbing.ts';
 import { ownedTalents } from '../../rules/combat-actions.ts';
 import { type CombatStance, NO_STANCE } from '../../rules/combat-stance.ts';
+import type { DynamicModifierItemLike } from '../../rules/dynamic-modifiers.ts';
 import {
     engaged,
     engagedFoes,
@@ -74,7 +75,6 @@ import {
     rangedAttackWhileEngaged,
     shootingIntoMelee,
 } from '../../rules/engagement.ts';
-import type { DynamicModifierItemLike } from '../../rules/dynamic-modifiers.ts';
 import { type FreeAttack, freeAttackFor } from '../../rules/free-attacks.ts';
 import { appliesHighGround, highGroundKey, highGroundMode } from '../../rules/high-ground.ts';
 import { hitDropdown, resolveHitLocationId } from '../../rules/hit-locations.ts';

@@ -21,7 +21,7 @@ export interface HostingSpec {
 const HOST_CHARACTERISTICS = ['strength', 'toughness', 'agility'] as const;
 
 /** The stored parts of a characteristic the swap writes. Damage to it is the creature's own, so the host lends none. */
-export interface HostCharacteristic {
+interface HostCharacteristic {
     base: number;
     advance: number;
     modifier: number;

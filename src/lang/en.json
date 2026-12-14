@@ -12124,6 +12124,9 @@
                         "inShipStorage": {
                             "label": "In Ship Storage"
                         },
+                        "lightProfile": {
+                            "label": "Light Profile"
+                        },
                         "locked": {
                             "label": "Locked"
                         },

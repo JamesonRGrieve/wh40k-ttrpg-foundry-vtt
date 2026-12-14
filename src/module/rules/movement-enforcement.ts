@@ -169,11 +169,7 @@ function measureMoveMetres(token: { x?: number; y?: number }, changes: { x?: num
  * preUpdateToken: block an off-turn or over-budget move, and hold a move that needs
  * its action declared (#805) while the player picks it; return true to allow.
  */
-function onPreUpdateToken(
-    tokenDoc: LooseToken,
-    changes: { x?: number | null | undefined; y?: number | null | undefined },
-    options: MoveOptions = {},
-): boolean {
+function onPreUpdateToken(tokenDoc: LooseToken, changes: { x?: number | null | undefined; y?: number | null | undefined }, options: MoveOptions = {}): boolean {
     try {
         if (!('x' in changes) && !('y' in changes)) return true;
         if (options[DECLARED_MOVE_OPTION] === true) return true;
@@ -348,11 +344,9 @@ async function askMoveAction(
 
 /** Register the combat movement-enforcement hooks. Idempotent enough for boot. */
 export function registerMovementEnforcement(): void {
-    Hooks.on('preUpdateToken', (doc, changes, options) =>
-        onPreUpdateToken(doc as LooseToken, changes as { x?: number; y?: number }, options as MoveOptions),
-    );
+    Hooks.on('preUpdateToken', (doc, changes, options) => onPreUpdateToken(doc as LooseToken, changes as { x?: number; y?: number }, options as MoveOptions));
     Hooks.on('updateToken', (doc, changes, options, userId) => {
-        onUpdateToken(doc, changes, options as MoveOptions, userId);
+        onUpdateToken(doc, changes, options, userId);
     });
     // Per-turn budget resets via the shared turn-start hook (#413), the single
     // place the combatant turn boundary is derived.

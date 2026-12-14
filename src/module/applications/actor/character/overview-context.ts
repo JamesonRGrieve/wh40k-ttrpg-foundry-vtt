@@ -91,8 +91,9 @@ export function prepareCharacteristicHUD(this: CharacterSheet, context: Record<s
 
 /** The actor's inventory in its display buckets, sorted into them once per render (#747): `_prepareContext` clears the cache. */
 export function getCategorizedItems(this: CharacterSheet): CategorizedItems {
-    if (this._categorizedCache === null) this._categorizedCache = categorizeItems.call(this);
-    return this._categorizedCache;
+    const sorted = this._categorizedCache ?? categorizeItems.call(this);
+    this._categorizedCache = sorted;
+    return sorted;
 }
 
 /** Sort the actor's items into the inventory's display buckets. */

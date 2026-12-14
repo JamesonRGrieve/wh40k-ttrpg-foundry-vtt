@@ -77,6 +77,11 @@ const npcNatureOptions = (): Record<string, string> => ({
 /** Ranks in the DH2 ladder above untrained: Known, +10, +20, +30 (#503). */
 const MAX_SKILL_RANK = 4;
 
+/** What the faction fields need to render (#796): the world's journal lookups and whether this user may edit. */
+function factionFieldContext(editable: boolean): FactionFieldContext {
+    return { lookup: worldFactionLookup((ref) => EventTracker.resolveJournalLink(ref)), brokenLabel: brokenFactionLabel(), editable };
+}
+
 /**
  * Build a trained-skill entry at the requested rank, preserving name and bonus
  * from the prior state.
@@ -442,7 +447,7 @@ export default class NPCSheet extends CharacterSheet {
         this._prepareHordeContext(context);
         this._prepareInteractionsContext(context);
         // Subfaction and Allegiance on the NPC tab's Faction & Allegiance panel (#796); Faction is a header field.
-        const factionContext = this.#factionFieldContext();
+        const factionContext = factionFieldContext(this.isEditable);
         context['factionFields'] = {
             subfaction: factionFieldView('subfaction', this.npcActor.system.subfaction, factionContext),
             allegiance: factionFieldView('allegiance', this.npcActor.system.allegiance, factionContext),
@@ -575,7 +580,7 @@ export default class NPCSheet extends CharacterSheet {
                 name: 'system.faction',
                 type: 'faction' as const,
                 value: npcActor.system.faction,
-                faction: factionFieldView('faction', npcActor.system.faction, this.#factionFieldContext()),
+                faction: factionFieldView('faction', npcActor.system.faction, factionFieldContext(this.isEditable)),
                 placeholder: game.i18n.localize('WH40K.NPC.Faction'),
             },
             // Source / book-reference lives on the NPC tab's Faction & Allegiance
@@ -1547,11 +1552,6 @@ export default class NPCSheet extends CharacterSheet {
     /* -------------------------------------------- */
     /*  Faction journal links (#796)                */
     /* -------------------------------------------- */
-
-    /** What the faction fields need to render: the world's journal lookups and whether this user may edit. */
-    #factionFieldContext(): FactionFieldContext {
-        return { lookup: worldFactionLookup((ref) => EventTracker.resolveJournalLink(ref)), brokenLabel: brokenFactionLabel(), editable: this.isEditable };
-    }
 
     /** Open a faction's journal, under the journal's own ownership. */
     static async #openFactionJournal(this: NPCSheet, _event: Event, target: HTMLElement): Promise<void> {

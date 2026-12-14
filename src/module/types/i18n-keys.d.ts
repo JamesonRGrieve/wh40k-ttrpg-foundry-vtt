@@ -3337,6 +3337,7 @@ export type I18nKey =
     | 'WH40K.ItemFields.Backpack.FIELDS.state.identified.label'
     | 'WH40K.ItemFields.Backpack.FIELDS.state.inBackpack.label'
     | 'WH40K.ItemFields.Backpack.FIELDS.state.inShipStorage.label'
+    | 'WH40K.ItemFields.Backpack.FIELDS.state.lightProfile.label'
     | 'WH40K.ItemFields.Backpack.FIELDS.state.locked.label'
     | 'WH40K.ItemFields.Backpack.FIELDS.state.overloaded.label'
     | 'WH40K.ItemFields.Backpack.FIELDS.weight.label'

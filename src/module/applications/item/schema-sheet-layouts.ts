@@ -79,6 +79,7 @@ const STATE_PATHS = [
     'state.inShipStorage',
     'state.container',
     'state.activated',
+    'state.lightProfile',
     'state.overloaded',
     'state.identified',
     'state.coating.name',
