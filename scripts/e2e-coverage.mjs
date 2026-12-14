@@ -1286,6 +1286,7 @@ const MIGRATION_FLOWS = [
     'compendium-resync-runs',
     'icon-deprecation-migrates-to-img',
     'migration-doesnt-break-existing-records',
+    'retired-art-repaired',
 ];
 recordDimension('migration.flow', covered['migration.flow'], MIGRATION_FLOWS);
 
