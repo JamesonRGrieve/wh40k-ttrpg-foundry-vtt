@@ -113,12 +113,15 @@ async function applyThrowingHit(page: Page, hit: ThrowingHit): Promise<ThrownVie
     await page.locator(`#${dialogId} [data-roll-dialog-footer] [data-action="roll"]`).click();
     await page.waitForSelector(`#${dialogId}`, { state: 'detached' });
     return page.evaluate(async () => {
-        const find = (): HTMLElement | null => [...document.querySelectorAll<HTMLElement>('#sidebar .chat-log .message')].filter((m) => m.querySelector('.roll-control__crit-move:not([disabled])') !== null).at(-1) ?? null;
-        await globalThis.wh40kE2E.pollUntil(() => find() !== null, 20000);
-        const card = find();
+        const thrownCard = (): HTMLElement | null =>
+            [...document.querySelectorAll<HTMLElement>('#sidebar .chat-log .message')]
+                .filter((m) => m.querySelector('.roll-control__crit-move:not([disabled])') !== null)
+                .at(-1) ?? null;
+        await globalThis.wh40kE2E.pollUntil(() => thrownCard() !== null, 20000);
+        const card = thrownCard();
         const block = card?.querySelector<HTMLElement>('[data-crit-movement]');
         const button = card?.querySelector<HTMLButtonElement>('.roll-control__crit-move');
-        if (card === null || card === undefined || block === null || block === undefined || button === null || button === undefined) return null;
+        if (card === null || block === null || block === undefined || button === null || button === undefined) return null;
         return {
             messageId: card.dataset['messageId'] ?? '',
             direction: block.dataset['critMovement'] ?? '',
@@ -168,7 +171,9 @@ async function removeWall(page: Page, sceneId: string, wallId: string): Promise<
     await page.evaluate(
         async (a: { sceneId: string; wallId: string }) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
-            const g = globalThis as unknown as { game: { scenes: { get: (i: string) => { deleteEmbeddedDocuments: (t: string, ids: string[]) => Promise<unknown> } | undefined } } };
+            const g = globalThis as unknown as {
+                game: { scenes: { get: (i: string) => { deleteEmbeddedDocuments: (t: string, ids: string[]) => Promise<unknown> } | undefined } };
+            };
             await g.game.scenes.get(a.sceneId)?.deleteEmbeddedDocuments('Wall', [a.wallId]);
         },
         { sceneId, wallId },
@@ -205,10 +210,10 @@ test.describe.serial('critical effects that throw the target (Tier B, #767)', ()
             );
             if (away !== null) {
                 await snapMessage(page, 'crit-movement-away-card', away.messageId);
-                const start = await tokenAt(page, targetToken);
+                const origin = await tokenAt(page, targetToken);
                 const end = await moveFromCard(page, away.messageId, targetToken);
-                const dx = end.x - start.x;
-                const dy = end.y - start.y;
+                const dx = end.x - origin.x;
+                const dy = end.y - origin.y;
                 pass(
                     'away-moves-token-from-attacker',
                     Math.abs(dx - away.metres * PX_PER_METRE) <= 2 && Math.abs(dy) <= 2,

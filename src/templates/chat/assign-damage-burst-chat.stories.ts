@@ -85,10 +85,10 @@ type Story = StoryObj<BurstCardCtx>;
 async function assertBurst(root: HTMLElement): Promise<void> {
     await expect(root.querySelectorAll('[data-burst-row]')).toHaveLength(3);
     await expect(root.querySelector('[data-burst-total]')?.textContent).toContain('8');
-    const blocks = root.querySelectorAll<HTMLElement>('[data-crit-movement="away"]');
-    await expect(blocks).toHaveLength(1);
-    await expect(blocks.item(0)?.querySelector('[data-crit-movement-text]')?.textContent).toBe(THROWN.text);
-    const button = blocks.item(0)?.querySelector<HTMLButtonElement>('.roll-control__crit-move');
+    await expect(root.querySelectorAll('[data-crit-movement]')).toHaveLength(1);
+    const block = root.querySelector<HTMLElement>('[data-crit-movement="away"]');
+    await expect(block?.querySelector('[data-crit-movement-text]')?.textContent).toBe(THROWN.text);
+    const button = block?.querySelector<HTMLButtonElement>('.roll-control__crit-move');
     await expect(button?.dataset['metres']).toBe('2');
     await expect(button?.dataset['tooltip']).toBe('Move the token as the Critical Effect says. It stops short of the first wall in its path.');
 }

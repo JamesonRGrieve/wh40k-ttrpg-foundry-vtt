@@ -62,7 +62,14 @@ describe('a Critical Effect that throws the target (#767)', () => {
 
     it('states a throw straight away from the attack, with no diagram', async () => {
         const view = await assignment(3).rollCriticalMovement({ formula: '1d5', direction: 'away' });
-        expect(view).toMatchObject({ metres: 3, direction: 'away', scatter: 0, targetUuid: 'Actor.target', targetName: 'Thrown Target', attackerUuid: 'Actor.attacker' });
+        expect(view).toMatchObject({
+            metres: 3,
+            direction: 'away',
+            scatter: 0,
+            targetUuid: 'Actor.target',
+            targetName: 'Thrown Target',
+            attackerUuid: 'Actor.attacker',
+        });
         expect(view.diagram).toEqual([]);
         expect(formats).toContainEqual(['WH40K.CriticalDamage.Movement.Away', { name: 'Thrown Target', metres: '3' }]);
     });

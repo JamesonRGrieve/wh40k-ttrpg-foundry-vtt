@@ -734,7 +734,11 @@ export class AssignDamageData {
         const targetName = this.actor.name ?? '';
         const text =
             rolled.direction === 'scatter'
-                ? game.i18n.format('WH40K.CriticalDamage.Movement.Scatter', { name: targetName, metres: String(rolled.metres), direction: String(rolled.scatter) })
+                ? game.i18n.format('WH40K.CriticalDamage.Movement.Scatter', {
+                      name: targetName,
+                      metres: String(rolled.metres),
+                      direction: String(rolled.scatter),
+                  })
                 : game.i18n.format('WH40K.CriticalDamage.Movement.Away', { name: targetName, metres: String(rolled.metres) });
         return {
             ...rolled,

@@ -360,7 +360,9 @@ export const ThrownScatter: Story = {
     play: async ({ canvasElement }) => {
         const block = canvasElement.querySelector<HTMLElement>('[data-crit-movement="scatter"]');
         await expect(block).toBeTruthy();
-        await expect(block?.querySelector('[data-crit-movement-text]')?.textContent).toBe('Acolyte Vex is thrown 4 m in a random direction: 8 on the Scatter Diagram.');
+        await expect(block?.querySelector('[data-crit-movement-text]')?.textContent).toBe(
+            'Acolyte Vex is thrown 4 m in a random direction: 8 on the Scatter Diagram.',
+        );
         const svg = block?.querySelector<SVGElement>('svg[data-crit-movement-diagram="8"]');
         await expect(svg).toBeTruthy();
         await expect(svg?.getAttribute('aria-label')).toBe('Scatter Diagram: direction 8, the attack coming from below');

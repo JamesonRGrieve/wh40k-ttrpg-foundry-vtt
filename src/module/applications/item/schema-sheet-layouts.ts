@@ -580,7 +580,11 @@ export function criticalInjuryTestsLayout(severity: number): SchemaSheetLayout {
                 labelAliases: { 'effects.tests': 'hitTests' },
                 choiceLabels: HIT_TEST_CHOICE_LABELS,
                 // The row's tests, then how it moves the creature (#767).
-                paths: [...columns(`effects.${severity}.tests[]`, HIT_TEST_COLUMNS), `effects.${severity}.movement.formula`, `effects.${severity}.movement.direction`],
+                paths: [
+                    ...columns(`effects.${severity}.tests[]`, HIT_TEST_COLUMNS),
+                    `effects.${severity}.movement.formula`,
+                    `effects.${severity}.movement.direction`,
+                ],
             },
         ],
     };

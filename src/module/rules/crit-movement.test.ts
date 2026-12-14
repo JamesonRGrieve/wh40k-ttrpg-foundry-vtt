@@ -44,7 +44,14 @@ describe("the Move button's data (#767)", () => {
     const dataset = { targetUuid: 'Actor.t', targetName: 'Target', attackerUuid: 'Actor.a', metres: '3', direction: 'scatter', scatter: '7' };
 
     it('reads a rolled movement back', () => {
-        expect(readCritMovementButton(dataset)).toEqual({ targetUuid: 'Actor.t', targetName: 'Target', attackerUuid: 'Actor.a', metres: 3, direction: 'scatter', scatter: 7 });
+        expect(readCritMovementButton(dataset)).toEqual({
+            targetUuid: 'Actor.t',
+            targetName: 'Target',
+            attackerUuid: 'Actor.a',
+            metres: 3,
+            direction: 'scatter',
+            scatter: 7,
+        });
         expect(readCritMovementButton({ ...dataset, direction: 'away', scatter: '0' })?.scatter).toBe(0);
     });
 

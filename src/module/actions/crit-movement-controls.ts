@@ -64,7 +64,7 @@ export async function critMovementFromCard(button: HTMLButtonElement): Promise<v
     const scene = canvas.scene;
     if (data === null || scene === null) return;
     const target = sceneTokenOf(scene.tokens, data.targetUuid);
-    if (target === null || target.id === null) {
+    if (target?.id == null) {
         ui.notifications.warn(t('WH40K.CriticalDamage.Movement.NoToken', { name: data.targetName }));
         return;
     }
@@ -76,7 +76,9 @@ export async function critMovementFromCard(button: HTMLButtonElement): Promise<v
     const to = { x: from.x + offset.x, y: from.y + offset.y };
     const wall = firstWallOn(from, to);
     const stop = critMovementStop(from, to, wall, size / 2);
-    await scene.updateEmbeddedDocuments('Token', [{ _id: target.id, x: Math.round(stop.x - (target.width * size) / 2), y: Math.round(stop.y - (target.height * size) / 2) }]);
+    await scene.updateEmbeddedDocuments('Token', [
+        { _id: target.id, x: Math.round(stop.x - (target.width * size) / 2), y: Math.round(stop.y - (target.height * size) / 2) },
+    ]);
     // One move per Critical Effect: the card's button is spent.
     button.toggleAttribute('disabled', true);
     const key = wall === null ? 'WH40K.CriticalDamage.Movement.Done' : 'WH40K.CriticalDamage.Movement.Blocked';
