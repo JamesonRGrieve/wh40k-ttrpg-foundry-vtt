@@ -112,10 +112,32 @@ export async function cardHtml(page: Page, id: string): Promise<string> {
     }, id);
 }
 
-/** Bring the chat log into view, clear overlays, and capture one card on its own. */
+/**
+ * Capture one card on its own, whole. The card is popped out (the sidebar log cuts a long card off under the
+ * chat input), and when the popout's content runs past the viewport the viewport grows to fit it for the shot,
+ * then is restored: a popout is capped at the viewport, so a tall card (a burst's hits, an attack's redirect
+ * log) would otherwise lose its lower rows.
+ */
 export async function snapCard(page: Page, label: string, id: string): Promise<string | null> {
-    // The popout sizes to the card, so a long card is captured whole (the sidebar log cuts it off under the chat input).
-    return snap(page, label, { selector: await popOutChatMessage(page, id) });
+    const viewport = page.viewportSize();
+    const popout = await popOutChatMessage(page, id);
+    // The tallest scroll extent inside the popout (whichever element scrolls), plus its header.
+    const needed = await page.evaluate((sel) => {
+        const frame = document.querySelector<HTMLElement>(sel);
+        const header = frame?.querySelector<HTMLElement>('.window-header')?.offsetHeight ?? 0;
+        const tallest = Math.max(0, ...[...(frame?.querySelectorAll<HTMLElement>('*') ?? [])].map((el) => el.scrollHeight));
+        return tallest + header + 60;
+    }, popout);
+    if (viewport !== null && needed > viewport.height) await page.setViewportSize({ width: viewport.width, height: needed });
+    await page.evaluate((sel) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+        const apps = (globalThis as unknown as { foundry: { applications: { instances: Map<string, { setPosition: (p: object) => void }> } } }).foundry
+            .applications.instances;
+        apps.get(sel.slice(1))?.setPosition({ height: 'auto' });
+    }, popout);
+    const shot = await snap(page, label, { selector: popout });
+    if (viewport !== null) await page.setViewportSize(viewport);
+    return shot;
 }
 
 /**
