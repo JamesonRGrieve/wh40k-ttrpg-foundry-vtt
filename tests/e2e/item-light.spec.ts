@@ -210,8 +210,8 @@ test('the light button lights the bearer’s token, profile by profile (#784)', 
 /** Each pack lamp's light, in metres, by the profile its bearer lights. */
 const PACK_LAMPS = [
     { uuid: compendiumUuid({ line: 'dh1', category: 'gear' }, 'a77871c508a03b12'), type: 'dh1-npc', profile: 0, light: { dim: 6, bright: 3, angle: 360 } },
-    { uuid: compendiumUuid({ line: 'dh2', category: 'misc' }, 'RqDX25fekprtRytr'), type: 'dh2-npc', profile: 0, light: { dim: 24, bright: 12, angle: 60 } },
-    { uuid: compendiumUuid({ line: 'dh2', category: 'misc' }, 'WeldTorchHbDh201'), type: 'dh2-npc', profile: 0, light: { dim: 3, bright: 1.5, angle: 360 } },
+    { uuid: compendiumUuid({ line: 'dh2', category: 'misc', homebrew: true }, 'RqDX25fekprtRytr'), type: 'dh2-npc', profile: 0, light: { dim: 24, bright: 12, angle: 60 } },
+    { uuid: compendiumUuid({ line: 'dh2', category: 'misc', homebrew: true }, 'WeldTorchHbDh201'), type: 'dh2-npc', profile: 0, light: { dim: 3, bright: 1.5, angle: 360 } },
     { uuid: compendiumUuid({ line: 'dw', category: 'gear' }, 'g1h2i3j4k5l6m7n8'), type: 'dw-npc', profile: 0, light: { dim: 6, bright: 3, angle: 360 } },
 ];
 
