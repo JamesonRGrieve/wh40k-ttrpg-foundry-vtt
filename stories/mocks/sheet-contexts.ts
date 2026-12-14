@@ -422,7 +422,7 @@ export function mockNpcSheetContext(opts: NpcSheetContextOptions = {}): SheetCon
         isNPC: true,
         biography: { source: { notes: '' }, enriched: { notes: '' } },
         journalEntries: [],
-        tabs: [{ tab: 'npc', group: 'primary', label: 'NPC', cssClass: 'tab-npc', active: activeTab === 'npc' }],
+        tabs: defaultPlayerTabs(activeTab),
         tab: { id: activeTab, group: 'primary', cssClass: `tab-${activeTab}`, active: true },
         headerFields: NPC_DEFAULT_HEADER_FIELDS,
         originPathComplete: true,

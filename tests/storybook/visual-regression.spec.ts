@@ -42,7 +42,7 @@
  * Tier B e2e:coverage ratchet.
  */
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const SETTLE_MS = 400;
 
@@ -135,17 +135,31 @@ const STORY_IDS: readonly string[] = [
     'dev-foundation-icons--catalogue',
 ];
 
+/** Stories drawing one partial: their baseline is the partial, not the empty page around it (#753). */
+const PARTIAL_STORY = /^dev-(actor-partials|partials|shared-fieldrow|shared-components)-/;
+
+/** The images that drew nothing and the icons with no glyph. A baseline holding either records a fault (#753). */
+async function missingArt(page: Page): Promise<string[]> {
+    return page.evaluate(() => {
+        const root = document.querySelector('#storybook-root') ?? document.body;
+        const images = [...root.querySelectorAll('img')].filter((img) => img.complete && img.naturalWidth === 0).map((img) => `image ${img.getAttribute('src') ?? ''}`);
+        const icons = [...root.querySelectorAll('i.fas, i.far, i.fa-solid, i.fa-regular')]
+            .filter((icon) => !getComputedStyle(icon, '::before').maskImage.includes('url('))
+            .map((icon) => `icon ${icon.className}`);
+        return [...images, ...icons];
+    });
+}
+
 test.describe('Storybook visual regression', () => {
     for (const storyId of STORY_IDS) {
         test(storyId, async ({ page }) => {
             await page.goto(`/iframe.html?id=${storyId}`);
             await page.waitForLoadState('networkidle');
             await page.waitForTimeout(SETTLE_MS);
-            await expect(page).toHaveScreenshot(`${storyId}.png`, {
-                maxDiffPixels: 200,
-                threshold: 0.02,
-                fullPage: true,
-            });
+            expect(await missingArt(page), 'every image and icon is drawn').toEqual([]);
+            const tolerance = { maxDiffPixels: 200, threshold: 0.02 };
+            if (PARTIAL_STORY.test(storyId)) await expect(page.locator('#storybook-root')).toHaveScreenshot(`${storyId}.png`, tolerance);
+            else await expect(page).toHaveScreenshot(`${storyId}.png`, { ...tolerance, fullPage: true });
         });
     }
 });

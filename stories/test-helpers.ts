@@ -18,6 +18,7 @@
  *     };
  */
 import HbsStory from 'handlebars';
+import { SIDEBAR_CONTAINER } from '../src/module/applications/actor/sidebar-container.ts';
 import { bindSheetTabs, ITEM_SHEET_TABS, sheetTabPanels } from '../src/module/applications/api/sheet-tabs.ts';
 import { FOUNDRY_TEMPLATE_OPTIONS, renderTemplate as renderStoryTemplate } from './mocks';
 import { initializeStoryHandlebars } from './template-support';
@@ -148,6 +149,60 @@ export function renderSheetParts(
         wrapper.appendChild(slot);
     }
     return syncSelectedOptions(wrapper);
+}
+
+/** What a composed actor sheet draws: the sidebar's two parts and the open tab. */
+export interface ActorSheetParts {
+    header: string;
+    tabs: string;
+    body: string;
+}
+
+/** The window a composed actor sheet opens in, as its `DEFAULT_OPTIONS` declare it. */
+export interface ActorWindowOptions {
+    systemId: string;
+    /** Document classes past `wh40k-rpg sheet actor player` (`npc`, `voidcraft`). */
+    classes?: readonly string[];
+    width?: number;
+    height?: number;
+}
+
+/**
+ * Compose an actor sheet in the window ApplicationV2 gives it (#753): the sheet's own
+ * root classes at its default size, the sidebar container holding the header and the tab
+ * strip, and the tab body beside it. The layout rules select on this structure, so a
+ * break in them shows in the story.
+ */
+export function renderActorWindow(parts: ActorSheetParts, context: Context, options: ActorWindowOptions): HTMLElement {
+    const { systemId, classes = [], width = 1050, height = 800 } = options;
+    const root = document.createElement('div');
+    root.className = ['application', 'wh40k-rpg', 'sheet', 'actor', 'player', ...classes, 'theme-dark'].join(' ');
+    root.dataset['wh40kSystem'] = systemId;
+    Object.assign(root.style, { width: `${width}px`, height: `${height}px`, padding: '0' });
+    const content = document.createElement('section');
+    content.className = 'window-content';
+    content.style.padding = '0';
+
+    const draw = (template: string, part: string, container: HTMLElement): void => {
+        const holder = document.createElement('template');
+        holder.innerHTML = HbsStory.compile(template)(context, FOUNDRY_TEMPLATE_OPTIONS);
+        // Foundry marks the part's own root element; it does not wrap it.
+        holder.content.firstElementChild?.setAttribute('data-application-part', part);
+        container.append(holder.content);
+    };
+    const sidebar = document.createElement('div');
+    sidebar.id = SIDEBAR_CONTAINER.id;
+    sidebar.className = SIDEBAR_CONTAINER.classes.join(' ');
+    draw(parts.header, 'header', sidebar);
+    draw(parts.tabs, 'tabs', sidebar);
+    const body = document.createElement('div');
+    body.id = 'tab-body';
+    body.className = 'wh40k-body';
+    draw(parts.body, 'body', body);
+
+    content.append(sidebar, body);
+    root.append(content);
+    return syncSelectedOptions(root);
 }
 
 function asParent(node: ParentNode | HTMLElement): ParentNode {

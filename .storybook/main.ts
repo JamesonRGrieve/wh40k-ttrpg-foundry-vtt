@@ -12,6 +12,9 @@ import postcssNested from 'postcss-nested';
 import tailwindcss from 'tailwindcss';
 import autoprefixer from 'autoprefixer';
 import remarkGfm from 'remark-gfm';
+import { far } from '@fortawesome/free-regular-svg-icons';
+import { fas } from '@fortawesome/free-solid-svg-icons';
+import { fontAwesomeCss, iconNamesIn } from '../stories/font-awesome-css';
 
 // Absolute paths for the Storybook-specific Tailwind profile + chrome stylesheet.
 // The chrome stylesheet replaces Foundry's `foundry2.css` (which we are no longer
@@ -32,48 +35,29 @@ const STORY_TAILWIND_CONFIG = path.resolve(__dirname, '../tailwind.storybook.con
  * the chrome stylesheet's `@apply bg-... text-...` directives. Running a
  * second Tailwind pass via a per-file plugin keeps both configs pure.
  */
-/**
- * Vite middleware that intercepts `/icons/...` requests and returns a tiny
- * inline SVG placeholder. The Storybook bundle does not ship Foundry's
- * `/icons/` static tree (we are no longer allowed to redistribute it), so
- * any template or story mock that references `icons/svg/d20.svg`,
- * `icons/skills/...`, etc. would otherwise 404 and render as a broken-image
- * placeholder in the captured screenshots. The placeholder keeps the layout
- * intact and visually communicates "icon was here" without leaking Foundry
- * assets — see the issue-198 / issue-201 / issue-205 regression history.
- */
-function storyIconStubPlugin(): Plugin {
-    // Single 32×32 amber-tinted disc. ~200 bytes; rendered as `image/svg+xml`.
-    const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <circle cx="16" cy="16" r="14" fill="rgba(212,175,55,0.25)" stroke="rgba(212,175,55,0.6)" stroke-width="1.5"/>
-  <circle cx="16" cy="16" r="4" fill="rgba(212,175,55,0.6)"/>
-</svg>`;
+/** The stylesheet `.storybook/main.ts` fills with the Font Awesome glyphs the sources name (#753). */
+const STORY_FONT_AWESOME_CSS = path.resolve(__dirname, '../stories/css/font-awesome.css');
+
+/** Every `fa-…` name the templates, modules and stories mention. */
+async function usedIconNames(): Promise<Set<string>> {
+    const names = new Set<string>();
+    for (const dir of ['../src/templates', '../src/module', '../stories']) {
+        const root = path.resolve(__dirname, dir);
+        for (const file of await fs.readdir(root, { recursive: true })) {
+            if (!/\.(hbs|ts)$/.test(file)) continue;
+            for (const name of iconNamesIn(await fs.readFile(path.join(root, file), 'utf8'))) names.add(name);
+        }
+    }
+    return names;
+}
+
+function storyFontAwesomePlugin(): Plugin {
     return {
-        name: 'wh40k-story-icon-stub',
-        configureServer(server) {
-            server.middlewares.use((req, res, next) => {
-                if (req.url && /^\/icons\//.test(req.url)) {
-                    res.setHeader('Content-Type', 'image/svg+xml');
-                    res.setHeader('Cache-Control', 'public, max-age=3600');
-                    res.end(svg);
-                    return;
-                }
-                next();
-            });
-        },
-        // Build-time equivalent — serve the same stub from the static preview
-        // bundle so Playwright running against `pnpm build-storybook` output
-        // gets the same behaviour.
-        configurePreviewServer(server) {
-            server.middlewares.use((req, res, next) => {
-                if (req.url && /^\/icons\//.test(req.url)) {
-                    res.setHeader('Content-Type', 'image/svg+xml');
-                    res.end(svg);
-                    return;
-                }
-                next();
-            });
+        name: 'wh40k-story-font-awesome',
+        enforce: 'pre',
+        async load(id) {
+            if (id.split('?')[0] !== STORY_FONT_AWESOME_CSS) return null;
+            return fontAwesomeCss(Object.values(fas), Object.values(far), await usedIconNames());
         },
     };
 }
@@ -128,10 +112,9 @@ const config: StorybookConfig = {
     // `.foundry-release/public/` are NOT bundled. The Storybook deployment
     // ships chrome styling that this repo authors itself (see
     // `stories/css/foundry-chrome.css` and `tailwind.storybook.config.js`).
-    // Icons referenced as `/icons/...` URLs are not resolved by the Storybook
-    // bundle — they fall back to broken-image alt text. Stories that need a
-    // visible icon should use the registered icon helper which renders the
-    // bundled inline SVG, not a Foundry-served URL.
+    // Images named by a Foundry path (`icons/…`) get drawn placeholders
+    // (`stories/story-art.ts`), and `<i class="fas fa-…">` glyphs come from the
+    // free Font Awesome packages (`stories/font-awesome-css.ts`).
     // Screenshots the user guide shows (captured from the Tier B runs), served at guide-images/.
     staticDirs: [{ from: '../docs/guide/images', to: '/guide-images' }],
     // MDX compiles CommonMark only; remark-gfm adds the GitHub tables the guide is written in.
@@ -148,7 +131,7 @@ const config: StorybookConfig = {
     },
     async viteFinal(viteConfig) {
         return mergeConfig(viteConfig, {
-            plugins: [storyChromeCssPlugin(), storyIconStubPlugin()],
+            plugins: [storyChromeCssPlugin(), storyFontAwesomePlugin()],
             css: {
                 postcss: {
                     plugins: [postcssNested(), tailwindcss(), autoprefixer()],

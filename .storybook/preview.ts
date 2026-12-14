@@ -1,4 +1,5 @@
 import type { Decorator, Preview } from '@storybook/html-vite';
+import { installStoryArt } from '../stories/story-art';
 import { initializeStoryHandlebars } from '../stories/template-support';
 
 // Storybook chrome CSS — REPLACEMENT for Foundry's `foundry2.css`. The chrome
@@ -9,9 +10,11 @@ import { initializeStoryHandlebars } from '../stories/template-support';
 // PostCSS but with isolated Tailwind configs, see `.storybook/main.ts` for
 // the per-file plugin that handles the chrome compile.
 import '../stories/css/foundry-chrome.css';
+import '../stories/css/font-awesome.css';
 import '../src/css/entry.css';
 import { guideTheme } from './theme.ts';
 initializeStoryHandlebars();
+installStoryArt(document);
 
 /** Story titles whose stories are chat cards ("Chat/…", "ChatCards/…", "… Chat (#152)"). */
 const CHAT_TITLE = /(^|[\s/])Chat/;

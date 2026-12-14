@@ -11,7 +11,7 @@ import { seedRandom, randomId, type SystemId } from '../../../../stories/mocks/e
 import { inForm, mockSchemaSections, playSchemaFields } from '../../../../stories/mocks/schema-sections';
 import { mockPlayerSheetContext, type SheetContextLike } from '../../../../stories/mocks/sheet-contexts';
 import { initializeStoryHandlebars } from '../../../../stories/template-support';
-import { clickAction, renderSheetParts } from '../../../../stories/test-helpers';
+import { clickAction, renderActorWindow, renderSheetParts } from '../../../../stories/test-helpers';
 import combatActionsPanelSrc from '../../../templates/actor/panel/combat-actions-panel.hbs?raw';
 import headerSrc from '../../../templates/actor/player/header-dh.hbs?raw';
 import biographyTabSrc from '../../../templates/actor/player/tab-biography.hbs?raw';
@@ -31,15 +31,7 @@ function systemIdOf(ctx: SheetContextLike): string {
 }
 
 function renderCharacterSheet(ctx: SheetContextLike): HTMLElement {
-    return renderSheetParts(
-        [
-            { template: headerSrc, partClass: 'wh40k-sidebar tw-flex tw-min-h-full tw-flex-col tw-bg-[var(--color-bg-secondary,#252525)]' },
-            { template: tabsSrc, partClass: 'wh40k-sidebar' },
-            { template: biographyTabSrc, partClass: 'wh40k-body tw-min-w-0 tw-p-2' },
-        ],
-        ctx,
-        { systemId: systemIdOf(ctx) },
-    );
+    return renderActorWindow({ header: headerSrc, tabs: tabsSrc, body: biographyTabSrc }, ctx, { systemId: systemIdOf(ctx) });
 }
 
 randomId('character', rng);
@@ -60,6 +52,11 @@ export const DarkHeresy2Default: Story = {
         const storyCanvas = within(canvasElement);
         await expect(storyCanvas.getByDisplayValue('Acolyte Vex')).toBeVisible();
         await expect(storyCanvas.getByText('Biography')).toBeVisible();
+        // The sheet's own layout: the sidebar beside the body, not above it (#753).
+        const sidebar = canvasElement.querySelector('#sidebar')?.getBoundingClientRect();
+        const body = canvasElement.querySelector('#tab-body')?.getBoundingClientRect();
+        await expect(body?.left).toBeGreaterThanOrEqual(sidebar?.right ?? Infinity);
+        await expect(body?.top).toBe(sidebar?.top);
     },
 };
 

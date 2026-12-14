@@ -10,9 +10,11 @@ import { seedRandom, randomId, type SystemId } from '../../../../stories/mocks/e
 import { inForm, mockSchemaSections, playSchemaFields } from '../../../../stories/mocks/schema-sections';
 import { mockNpcSheetContext, type SheetContextLike } from '../../../../stories/mocks/sheet-contexts';
 import { initializeStoryHandlebars } from '../../../../stories/template-support';
-import { clickAction, renderSheetParts } from '../../../../stories/test-helpers';
+import { clickAction, renderActorWindow, renderSheetParts } from '../../../../stories/test-helpers';
 import npcTabSrc from '../../../templates/actor/npc/tab-npc.hbs?raw';
+import headerSrc from '../../../templates/actor/player/header-dh.hbs?raw';
 import equipmentTabSrc from '../../../templates/actor/player/tab-equipment.hbs?raw';
+import tabsSrc from '../../../templates/actor/player/tabs.hbs?raw';
 import { type FactionFieldContext, factionFieldView } from '../../rules/faction-ref.ts';
 import { callerRequirementView } from '../dialogs/reinforcement-call-view.ts';
 import { NPC_EXTRA_LAYOUT } from './actor-schema-layouts.ts';
@@ -30,7 +32,7 @@ function systemIdOf(ctx: SheetContextLike): string {
 }
 
 function renderNPCSheet(ctx: SheetContextLike): HTMLElement {
-    return renderSheetParts([{ template: npcTabSrc, partClass: 'wh40k-sheet-body tw-p-2' }], ctx, { systemId: systemIdOf(ctx) });
+    return renderActorWindow({ header: headerSrc, tabs: tabsSrc, body: npcTabSrc }, ctx, { systemId: systemIdOf(ctx), classes: ['npc'] });
 }
 
 const meta: Meta<SheetContextLike> = {

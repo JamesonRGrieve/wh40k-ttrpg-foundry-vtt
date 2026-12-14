@@ -14,7 +14,7 @@ import { inForm, mockSchemaSections, playSchemaFields } from '../../../../storie
 import { mockStarshipSheetContext, type SheetContextLike } from '../../../../stories/mocks/sheet-contexts';
 import { storyLocalize } from '../../../../stories/mocks/ship-assault';
 import { initializeStoryHandlebars } from '../../../../stories/template-support';
-import { captureActionClicks, clickAction, assertField, renderSheetParts } from '../../../../stories/test-helpers';
+import { captureActionClicks, clickAction, assertField, renderActorWindow, renderSheetParts } from '../../../../stories/test-helpers';
 import tabsSrc from '../../../templates/actor/player/tabs.hbs?raw';
 import headerSrc from '../../../templates/actor/voidcraft/header.hbs?raw';
 import crewTabSrc from '../../../templates/actor/voidcraft/tab-crew.hbs?raw';
@@ -39,8 +39,10 @@ function systemIdOf(ctx: SheetContextLike): string {
 }
 
 function renderVoidcraftSheet(ctx: SheetContextLike): HTMLElement {
-    return renderSheetParts([{ template: headerSrc }, { template: tabsSrc }, { template: statsTabSrc, partClass: 'wh40k-body tw-p-2' }], ctx, {
+    return renderActorWindow({ header: headerSrc, tabs: tabsSrc, body: statsTabSrc }, ctx, {
         systemId: systemIdOf(ctx),
+        classes: ['voidcraft'],
+        width: 1000,
     });
 }
 
