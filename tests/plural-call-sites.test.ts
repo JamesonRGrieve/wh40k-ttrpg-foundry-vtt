@@ -72,7 +72,7 @@ const SITES: readonly PluralSite[] = [
     { base: 'WH40K.SkillUse.Buff.BlatherHeld', count: 'rounds', file: 'src/module/rolls/action-data.ts' },
     { base: 'WH40K.Opposed.Margin', count: 'margin', file: 'src/module/rolls/action-data.ts' },
     { base: 'WH40K.Psychic.OpposedOvercome', count: 'margin', file: 'src/module/rolls/action-data.ts' },
-    { base: 'WH40K.Combat.HandBudgetExceeded', count: 'cost', file: 'src/module/applications/actor/character/equipment-actions.ts' },
+    { base: 'WH40K.Combat.HandBudgetExceeded', count: 'cost', file: 'src/module/actions/weapon-readiness-actions.ts' },
     { base: 'WH40K.GrenadeRider.DurationBasePerDegree', count: 'base', file: 'src/module/applications/prompts/grenade-throw-view.ts' },
     { base: 'WH40K.GrenadeRider.ConditionRounds', count: 'rounds', file: 'src/module/applications/prompts/grenade-rider-results-view.ts' },
     { base: 'WH40K.Daemonology.Summoning.Bound', count: 'hours', file: 'src/templates/chat/daemonology-ritual-chat.hbs' },
