@@ -155,7 +155,7 @@ test('the light button lights the bearer’s token, profile by profile (#784)', 
         // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
         await (globalThis as unknown as ProbeGlobal).game.actors.get(actorId)?.sheet?.close();
     }, placed);
-    await snap(page, 'item-light-tokens-lit-canvas', { closeWindows: true });
+    await snap(page, 'item-light-tokens-lit-canvas', { selector: '#board', closeWindows: true });
 
     // Press 3: off again; both tokens go dark.
     await page.evaluate(async ({ actorId }: Placed) => {
