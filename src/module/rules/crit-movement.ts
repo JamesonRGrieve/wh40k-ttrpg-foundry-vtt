@@ -138,7 +138,14 @@ export function scatterDiagramPoints(rolled: ScatterDirection | 0, radius: numbe
         const n = index + 1;
         const radians = ((180 - index * 30) * Math.PI) / 180;
         const round = (value: number): number => Math.round(value * 10) / 10 + 0;
-        return { n, x: round(radius * Math.sin(radians)), y: round(-radius * Math.cos(radians)), angle: 90 - index * 30, distance: radius, rolled: n === rolled };
+        return {
+            n,
+            x: round(radius * Math.sin(radians)),
+            y: round(-radius * Math.cos(radians)),
+            angle: 90 - index * 30,
+            distance: radius,
+            rolled: n === rolled,
+        };
     });
 }
 
