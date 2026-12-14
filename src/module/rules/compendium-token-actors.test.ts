@@ -176,7 +176,7 @@ describe('adoptBaseDocuments (#779)', () => {
                 createEmbeddedDocuments: async (name, data, options) => {
                     calls.push({ name, ids: data.map((entry) => ('_id' in entry && typeof entry._id === 'string' ? entry._id : '')), options });
                     Object.assign(options, { parentUuid: 'Scene.s.Token.t' });
-                    return data;
+                    return Promise.resolve(data);
                 },
             },
             calls,
