@@ -49,6 +49,7 @@ import { isSameRound, readCombatRoundStamp } from '../rules/counter-attack.ts';
 import { type EvasionSkill, evasionBlockReason, parryBlockReason } from '../rules/evasion.ts';
 import { riderDamageSuffered } from '../rules/grenade-rider-resolution.ts';
 import { DEFAULT_HIT_LOCATION, resolveHitLocationId } from '../rules/hit-locations.ts';
+import { parseHitTestSource } from '../rules/hit-test.ts';
 import { soakRows } from '../rules/target-soak.ts';
 import { areaAvoidanceTest, type SubstitutionItemLike } from '../rules/test-substitution.ts';
 import {
@@ -1149,6 +1150,10 @@ export class BasicActionManager {
         // A hit on a vehicle (content#28) carries where it struck; its location is a vehicle location.
         hitData.vehicleStrike = parseVehicleStrike(div.dataset['vehicleStrike']);
         if (hitData.vehicleStrike !== null) hitData.location = hitData.vehicleStrike.location;
+        // The qualities and line the hit's tests read (#769): the card keeps them, as the stored hit is gone after a reload.
+        const { qualities, weaponLine } = parseHitTestSource(div.dataset['hitTests']);
+        hitData.qualities = qualities;
+        hitData.weaponLine = weaponLine;
 
         // A card's hit is assigned once (#789): one dialog per hit, a hit already applied is
         // refused (a GM may confirm applying it again), and the apply marks it on the card.

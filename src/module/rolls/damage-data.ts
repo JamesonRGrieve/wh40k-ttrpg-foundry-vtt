@@ -21,7 +21,7 @@ import {
     modeDelta,
 } from '../rules/dynamic-modifiers.ts';
 import { additionalHitLocations, DEFAULT_HIT_LOCATION, getHitLocationForRoll, resolveHitLocationId } from '../rules/hit-locations.ts';
-import type { HitQuality } from '../rules/hit-test.ts';
+import { type HitQuality, serializeHitTestSource } from '../rules/hit-test.ts';
 import { type PsychicFormulaValues, resolvePsychicFormulaTerms } from '../rules/psychic-range.ts';
 import { scatterDirection } from '../rules/scatter.ts';
 import { AIM_STATE, type ActorStateSource, collectActorStates, collectTargetTags, rangeBandOf, type TargetTagSource } from '../rules/situation-tags.ts';
@@ -427,6 +427,8 @@ export class Hit {
     qualities: HitQuality[] = [];
     /** The attacker's game line, whose packs author the qualities' tests. */
     weaponLine = '';
+    /** The qualities and line serialised for the card's Assign button, which rebuilds the hit from the card (#769). */
+    hitTestData = '';
     /** The strike serialised for the card's `data-vehicle-strike` (fields, not getters, survive the chat render). */
     vehicleStrikeData = '';
     /** The vehicle rows the damage card prints (facing, location, armour, force field, Righteous Fury), with provenance. */
@@ -1044,6 +1046,7 @@ export class Hit {
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- noUncheckedIndexedAccess parser mismatch: tsconfig.json (strict) types this access as `(() => string) | undefined` and requires the guard; ESLint reads tsconfig.test.json where the flag is off
             if (builder !== undefined) this.addEffect(special.name, builder());
         }
+        this.hitTestData = serializeHitTestSource({ qualities: this.qualities, weaponLine: this.weaponLine });
     }
 
     addEffect(name: string, effect: string): void {

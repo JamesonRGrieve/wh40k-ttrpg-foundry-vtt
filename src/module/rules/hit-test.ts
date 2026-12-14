@@ -155,6 +155,43 @@ export interface HitQuality {
     level: number;
 }
 
+/** What a hit needs to read its tests (#769): its qualities and the line whose packs author them. */
+export interface HitTestSource {
+    qualities: HitQuality[];
+    weaponLine: string;
+}
+
+/** A hit's test source as the damage card's Assign button carries it (a chat card keeps no live objects). */
+export function serializeHitTestSource(source: HitTestSource): string {
+    return JSON.stringify(source);
+}
+
+/** One serialised quality, or null for anything that is not one. */
+function hitQualityFrom(raw: unknown): HitQuality | null {
+    if (raw === null || typeof raw !== 'object') return null;
+    const { identifier, name, level } = raw as Partial<Record<keyof HitQuality, unknown>>;
+    if (typeof identifier !== 'string' || typeof name !== 'string') return null;
+    return { identifier, name, level: typeof level === 'number' ? level : 0 };
+}
+
+/** Read a serialised test source back; no qualities for a missing or malformed one. */
+export function parseHitTestSource(raw: string | undefined): HitTestSource {
+    const none: HitTestSource = { qualities: [], weaponLine: '' };
+    if (raw === undefined || raw === '') return none;
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(raw);
+    } catch {
+        return none;
+    }
+    if (parsed === null || typeof parsed !== 'object') return none;
+    const { qualities, weaponLine } = parsed as Partial<Record<keyof HitTestSource, unknown>>;
+    return {
+        qualities: Array.isArray(qualities) ? qualities.map(hitQualityFrom).filter((q): q is HitQuality => q !== null) : [],
+        weaponLine: typeof weaponLine === 'string' ? weaponLine : '',
+    };
+}
+
 /** Where a test modifier came from, for the card's provenance rows. */
 export type HitTestComponentSource = 'difficulty' | 'level' | 'damage' | 'armour' | 'attackDegree';
 

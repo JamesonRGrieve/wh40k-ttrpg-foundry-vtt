@@ -12,8 +12,10 @@ import {
     hitTestIsResolvable,
     hitTestRollsDuration,
     noHitTest,
+    parseHitTestSource,
     resolveHitTest,
     scoreD100Test,
+    serializeHitTestSource,
 } from './hit-test.ts';
 
 /**
@@ -64,6 +66,31 @@ describe('hitTestFromRaw', () => {
         expect(merged.characteristic).toBe('agility');
         expect(merged.failDamage).toEqual({ formula: '1d10', damageType: '', ignoresArmour: false, ignoresToughness: false });
         expect(merged.duration).toEqual({ kind: 'roll', base: 0, formula: '', divisor: 1, round: 'up' });
+    });
+});
+
+describe('the hit test source on the damage card (serializeHitTestSource / parseHitTestSource)', () => {
+    it("round-trips a hit's qualities and line through the Assign button's attribute", () => {
+        const source = {
+            qualities: [
+                { identifier: 'concussive', name: 'Concussive', level: 1 },
+                { identifier: 'toxic', name: 'Toxic', level: 0 },
+            ],
+            weaponLine: 'dh2',
+        };
+        expect(parseHitTestSource(serializeHitTestSource(source))).toEqual(source);
+    });
+
+    it('reads a missing, malformed or partial attribute as no qualities', () => {
+        const none = { qualities: [], weaponLine: '' };
+        expect(parseHitTestSource(undefined)).toEqual(none);
+        expect(parseHitTestSource('')).toEqual(none);
+        expect(parseHitTestSource('{not json')).toEqual(none);
+        expect(parseHitTestSource('"toxic"')).toEqual(none);
+        expect(parseHitTestSource(JSON.stringify({ qualities: [{ name: 'Toxic' }, { identifier: 'toxic', name: 'Toxic' }, 7] }))).toEqual({
+            qualities: [{ identifier: 'toxic', name: 'Toxic', level: 0 }],
+            weaponLine: '',
+        });
     });
 });
 
