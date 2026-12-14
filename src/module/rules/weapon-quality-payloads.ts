@@ -15,6 +15,7 @@ import type { WeaponQualityDieOp, WeaponQualityMechanics, WeaponQualityTemplate 
 import { loadLinePackIndex } from '../utils/line-pack-docs.ts';
 import type { IndexablePack } from '../utils/pack-index.ts';
 import { buildQualityLabel, parseQualityLevel } from '../utils/quality-id.ts';
+import { type HitTestData, hitTestFromRaw } from './hit-test.ts';
 
 /** All-absent payload: scalars `null`, flags `false`, strings `''`. */
 function defaultWeaponQualityMechanics(): WeaponQualityMechanics {
@@ -35,7 +36,6 @@ function defaultWeaponQualityMechanics(): WeaponQualityMechanics {
         razorSharpDoubleOnDoS: null,
         haywireRadiusPerLevel: null,
         maximalPenetrationBonus: null,
-        shockingAppliesFatigue: null,
         cannotParry: false,
         cannotBeParried: false,
         requiresPsyker: false,
@@ -57,12 +57,10 @@ function defaultWeaponQualityMechanics(): WeaponQualityMechanics {
         gravitonAddsArmourAsDamage: false,
         allowsIndirectFire: false,
         indirectPenaltyVariable: false,
-        shockingHalfDoFStun: false,
         corrosiveArmourDice: '',
         maximalDamageDice: '',
-        toxicAdditionalDamageDice: '',
         sprayAvoidanceCharacteristic: '',
-        hitEffect: { requiresSave: '', failEffect: '', stunRoundsVariable: false, stunRounds: null, saveTargetPenaltyPerLevel: null },
+        hitTests: [],
         template: {
             shape: '',
             angle: null,
@@ -103,6 +101,12 @@ function weaponQualityDieOpsFromRaw(raw: unknown): WeaponQualityDieOp[] {
     return ops;
 }
 
+/** A quality doc's own `system.hitTests` (#769), each merged over the absent test; [] for anything else. */
+// eslint-disable-next-line no-restricted-syntax -- boundary: raw is the untyped stored `system.hitTests` off a pack document
+export function weaponQualityHitTestsFromRaw(raw: unknown): HitTestData[] {
+    return Array.isArray(raw) ? raw.map(hitTestFromRaw) : [];
+}
+
 /**
  * Merge a (possibly partial) raw `system.mechanics` payload over the all-absent
  * default, deep-merging the three nested sub-objects. Tolerates `null`/non-object
@@ -118,7 +122,8 @@ export function weaponQualityMechanicsFromRaw(raw: unknown): WeaponQualityMechan
     return {
         ...base,
         ...r,
-        hitEffect: { ...base.hitEffect, ...r.hitEffect },
+        // A line's tests are its own doc's `system.hitTests`, joined by the index (#769).
+        hitTests: [],
         template: { ...base.template, ...r.template },
         rangeBands: { ...base.rangeBands, ...r.rangeBands },
         dieOps: weaponQualityDieOpsFromRaw(r.dieOps),
@@ -138,7 +143,9 @@ export function weaponQualityMechanicsFromRaw(raw: unknown): WeaponQualityMechan
 interface WeaponQualityPackDoc {
     uuid?: string;
     // An index row is the stored source (#706): `mechanics` is null on a stub that borrows them.
-    system?: { identifier?: string | null; mechanics?: WeaponQualityMechanics | null; mechanicsRef?: string | null };
+    // `hitTests` is the line's own (#769), never borrowed through the ref.
+    // eslint-disable-next-line no-restricted-syntax -- boundary: hitTests is the untyped stored array off the pack index row, merged per entry by hitTestFromRaw
+    system?: { identifier?: string | null; mechanics?: WeaponQualityMechanics | null; mechanicsRef?: string | null; hitTests?: unknown };
 }
 interface PackGameLike {
     packs?: Iterable<IndexablePack<WeaponQualityPackDoc>>;
@@ -185,8 +192,9 @@ export async function buildWeaponQualityPayloadIndex(): Promise<void> {
         const identifier = doc.system?.identifier;
         if (typeof identifier !== 'string' || identifier === '') continue;
         const ref = doc.system?.mechanicsRef;
-        const mechanics =
+        const shared =
             ref != null && ref !== '' ? canonicalByUuid.get(ref) ?? defaultWeaponQualityMechanics() : weaponQualityMechanicsFromRaw(doc.system?.mechanics);
+        const mechanics = { ...shared, hitTests: weaponQualityHitTestsFromRaw(doc.system?.hitTests) };
         const key = identifier.toLowerCase();
         let systemMap = bySystem.get(systemId);
         if (systemMap === undefined) {

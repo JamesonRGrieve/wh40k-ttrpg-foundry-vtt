@@ -1054,6 +1054,18 @@ const COMBAT_BURST_FLOWS = [
 ];
 recordDimension('combat-burst.flow', covered['combat-burst.flow'], COMBAT_BURST_FLOWS);
 
+// The tests a hit demands of its target, rolled, applied and ruled by the GM (#769),
+// tests/e2e/hit-tests.spec.ts. Keep in sync with HIT_TEST_FLOWS there.
+const HIT_TEST_FLOWS = [
+    'hit-tests-card-after-damage',
+    'hit-test-row-shows-rating-modifier',
+    'concussive-failure-stuns-target',
+    'gm-ruling-passed-takes-stun-back',
+    'toxic-rolled-at-once-out-of-combat',
+    'toxic-failure-deals-damage',
+];
+recordDimension('hit-tests.flow', covered['hit-tests.flow'], HIT_TEST_FLOWS);
+
 // The combat rules the attack dialog applies by itself (Half Aim, bracing, Defensive Stance,
 // the dead out of melee, the target list outside combat), tests/e2e/combat-dialog-rules.spec.ts.
 // Keep in sync with COMBAT_DIALOG_FLOWS there.

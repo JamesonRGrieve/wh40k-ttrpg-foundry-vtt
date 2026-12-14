@@ -953,6 +953,47 @@ system.removedQualities = ["primitive"]
 
 ---
 
+### Hit Tests (weapon qualities and Critical Damage rows)
+
+A test a hit demands of its target is data: a weapon quality authors it as
+`system.hitTests`, a Critical Damage row as `system.effects.<level>.tests`. Both
+are lists of the same entry (`src/module/data/shared/hit-test-field.ts`); every
+field defaults to absent, so author only the ones the rule uses.
+
+-   **Each line authors its own.** `system.hitTests` sits beside `mechanicsRef`, not
+    inside `mechanics`, and is never borrowed through the ref: the lines word these
+    tests differently (the damage that triggers them, the modifier, the duration), so
+    each line's quality doc carries the tests from its own book. A rated quality
+    authors them on its `<id>-x` doc, an unrated one on the bare id; the runtime
+    reads the other doc when the first has none.
+-   `characteristic` — the characteristic tested; blank for a consequence with no
+    test (Concussive's Prone when the damage beats the Strength Bonus).
+-   `modifier` (flat difficulty), and the scaling modifiers `modifierPerLevel` (per
+    level of the quality's (X)), `modifierPerDamage` (per point of damage after
+    soak), `modifierPerArmour` (per Armour point on the struck location),
+    `modifierPerAttackDegree` (per degree of success the attack scored). Each shows
+    on the card as its own row.
+-   `damageThreshold` — blank: any hit, even one that dealt no damage; `any`: at
+    least 1 damage after armour and Toughness Bonus; `strengthBonus`: more damage
+    than the target's Strength Bonus.
+-   `timing` — blank: as the hit lands; `endOfTurn`: at the end of the target's turn
+    (in combat; at once out of it).
+-   `condition` — a condition `identifier` from the line's (or a homebrew)
+    conditions pack, or `dead`. `duration` — `{kind, base, formula, divisor, round}`:
+    `degreesOfFailure` and `damageSuffered` give `base` plus the degrees (or damage)
+    over `divisor`, rounded `up` or `down`; `roll` rolls `formula` (a fixed `"1"` for
+    "1 round"); `encounter` lasts the encounter.
+-   `failDamage` — `{formula, damageType, ignoresArmour, ignoresToughness}`; a blank
+    `damageType` takes the weapon's own. `characteristicDamage` —
+    `{characteristic, formula, perDegree}`. `fatigue` — levels of Fatigue.
+    `effectTable` — the UUID of a RollTable a failure rolls on.
+-   `sharedRoll` — scored on the roll of the entry before it from the same source:
+    one test with several consequences is several entries, the first rolled, the
+    rest with `sharedRoll: true`.
+
+What the schema cannot say stays in the row's text: tests the rule makes other
+characters take, permanent characteristic loss, and what a success does.
+
 ## Source & Provenance
 
 `system.source` is a per-line keyed object (one of `dh1`/`dh2`/`rt`/`dw`/`bc`/

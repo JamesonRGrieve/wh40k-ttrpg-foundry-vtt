@@ -21,6 +21,7 @@ import {
     modeDelta,
 } from '../rules/dynamic-modifiers.ts';
 import { additionalHitLocations, DEFAULT_HIT_LOCATION, getHitLocationForRoll, resolveHitLocationId } from '../rules/hit-locations.ts';
+import type { HitQuality } from '../rules/hit-test.ts';
 import { type PsychicFormulaValues, resolvePsychicFormulaTerms } from '../rules/psychic-range.ts';
 import { scatterDirection } from '../rules/scatter.ts';
 import { AIM_STATE, type ActorStateSource, collectActorStates, collectTargetTags, rangeBandOf, type TargetTagSource } from '../rules/situation-tags.ts';
@@ -37,6 +38,7 @@ import {
     getRighteousFuryThreshold,
     resolveDieOpDamageAdjust,
     resolveMaximalEffect,
+    weaponQualityIdentifierFromName,
 } from '../rules/weapon-quality-effects.ts';
 import { weaponQualityLabel } from '../rules/weapon-quality-payloads.ts';
 import { prepareModifierTooltipData } from '../utils/modifier-tooltip.ts';
@@ -420,6 +422,11 @@ export class Hit {
 
     /** Where this hit struck a vehicle (content#28): facing, location, armour facing, force field, Righteous Fury rows. Null off a vehicle. */
     vehicleStrike: VehicleStrike | null = null;
+
+    /** The attack's qualities, with their (X) levels: what the hit's tests (#769) read. */
+    qualities: HitQuality[] = [];
+    /** The attacker's game line, whose packs author the qualities' tests. */
+    weaponLine = '';
     /** The strike serialised for the card's `data-vehicle-strike` (fields, not getters, survive the chat render). */
     vehicleStrikeData = '';
     /** The vehicle rows the damage card prints (facing, location, armour, force field, Righteous Fury), with provenance. */
@@ -1009,19 +1016,20 @@ export class Hit {
             calculateAmmoSpecials(attackData as unknown as Parameters<typeof calculateAmmoSpecials>[0], this);
         }
 
+        // The weapon's line reads each quality's tests (#769) from that line's pack.
+        this.weaponLine = sourceActor.system?.gameSystem ?? '';
         for (const special of attackData.rollData.attackSpecials) {
             const level = special.level ?? 0;
-            // Each quality's chat text lives in the langpack; the level fills its test modifier, radius or damage.
-            const testModifier = level * -10;
+            // The tests a quality demands of the target (Toxic, Concussive, Snare, Shocking, Flame, …)
+            // are rolled for it when the hit lands (#769), read from the quality's pack document.
+            this.qualities.push({ identifier: weaponQualityIdentifierFromName(special.name), name: special.name, level });
+            // Each quality's chat text lives in the langpack; the level fills its radius or damage.
             const effectBuilders: Record<string, () => string> = {
                 blast: () => t('WH40K.Quality.Blast.ChatEffect', { radius: level }),
-                concussive: () => t('WH40K.Quality.Concussive.ChatEffect', { modifier: testModifier }),
                 corrosive: () => t('WH40K.Quality.Corrosive.ChatEffect'),
                 crippling: () => t('WH40K.Quality.Crippling.ChatEffect', { damage: level }),
                 felling: () => t('WH40K.Quality.Felling.ChatEffect', { reduction: level }),
-                flame: () => t('WH40K.Quality.Flame.Description'),
                 graviton: () => t('WH40K.Quality.Graviton.ChatEffect'),
-                hallucinogenic: () => t('WH40K.Quality.Hallucinogenic.ChatEffect', { modifier: testModifier }),
                 haywire: () => t('WH40K.Quality.Haywire.ChatEffect', { radius: level * 10 }),
                 indirect: () => {
                     const bsChar = sourceActor.getCharacteristicFuzzy('ballisticSkill');
@@ -1030,14 +1038,6 @@ export class Hit {
                         direction: scatterDirection(),
                     });
                 },
-                shocking: () => t('WH40K.Quality.Shocking.Description'),
-                snare: () => t('WH40K.Quality.Snare.ChatEffect', { modifier: testModifier }),
-                toxic: () =>
-                    t('WH40K.Quality.Toxic.ChatEffect', {
-                        modifier: testModifier,
-                        // eslint-disable-next-line no-restricted-syntax -- boundary: system.damageType may be undefined on legacy/minimal items; fallback required
-                        damageType: actionItem.system.damageType ?? 'Impact',
-                    }),
                 warp: () => t('WH40K.Quality.Warp.ChatEffect'),
             };
             const builder = effectBuilders[special.name.toLowerCase()];

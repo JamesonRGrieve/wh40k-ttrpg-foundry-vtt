@@ -137,7 +137,7 @@ interface DynamicDuration {
  * conditionally-triggered, temporary) contribution to a roll at runtime, instead
  * of the value being hardcoded by name in `src/`. Non-numeric grants (grant a
  * talent / quality / sense / condition-on-hit) do NOT live here — they belong in
- * the `grants` / weaponQuality `hitEffect` channels (survey §D8).
+ * the `grants` / weaponQuality `hitTests` channels (survey §D8, #769).
  */
 export interface DynamicModifierEntry {
     /** The axis modified. `characteristic`/`skill`/`resource` name their subject in `targetKey`. */

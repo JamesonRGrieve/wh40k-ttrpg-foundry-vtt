@@ -63,6 +63,8 @@ describe('packIndexFields', () => {
         expect(packIndexFields(packMetadata('dh2-talents', 'dh2', 'talents'))).toEqual(['name', 'type', 'system.identifier', GRANT]);
         expect(packIndexFields(packMetadata('dh2-skills', 'dh2', 'skills'))).toEqual(['name', 'type', ...SKILL_INDEX_FIELDS, GRANT]);
         expect(packIndexFields(packMetadata('rt-wq', 'rt', 'weapon-qualities'))).toEqual(['name', 'type', ...WEAPON_QUALITY_INDEX_FIELDS, GRANT]);
+        // A line's hit tests are its own doc's, so the index must carry them (#769).
+        expect(WEAPON_QUALITY_INDEX_FIELDS).toContain('system.hitTests');
         expect(packIndexFields(packMetadata('rt-careers', 'rt', 'origins-careers'))).toEqual(['name', 'type', ...CAREER_INDEX_FIELDS, 'system.step', GRANT]);
         // Every origin pack carries the builder step the character header reads (#749).
         expect(packIndexFields(packMetadata('dh2-homeworlds', 'dh2', 'origins-homeworlds'))).toEqual([

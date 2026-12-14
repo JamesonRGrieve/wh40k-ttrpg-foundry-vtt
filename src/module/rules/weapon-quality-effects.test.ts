@@ -22,7 +22,6 @@ import {
     resolveCripplingTickDamage,
     resolveGravitonBonusDamage,
     resolveHaywireRadius,
-    resolveHitEffectSaveTarget,
     resolveIndirectPenalty,
     resolveLanceBonus,
     resolveMaximalEffect,
@@ -31,11 +30,16 @@ import {
     resolveProvenDamageAdjust,
     resolveDieOpDamageAdjust,
     resolveScatterRangeBand,
-    resolveStunDuration,
     resolveTemplateRadius,
     weaponQualityIdentifierFromName,
 } from './weapon-quality-effects.ts';
-import { setWeaponQualityPayloadsForTesting, type WeaponQualityMechanicsInput, weaponQualityMechanicsFromRaw } from './weapon-quality-payloads.ts';
+import { durationRounds, type HitTestData, hitTestComponents } from './hit-test.ts';
+import {
+    setWeaponQualityPayloadsForTesting,
+    type WeaponQualityMechanicsInput,
+    weaponQualityHitTestsFromRaw,
+    weaponQualityMechanicsFromRaw,
+} from './weapon-quality-payloads.ts';
 
 type QualityWeapon = Parameters<typeof resolvePowerFieldParryDestroys>[0];
 
@@ -76,6 +80,22 @@ function mech(identifier: string): WeaponQualityMechanics {
 beforeAll(() => {
     setWeaponQualityPayloadsForTesting(Object.fromEntries(mechanicsById));
 });
+
+/** One line's own tests for a quality doc, merged as the boot index joins them (#769). */
+function hitTestsOf(line: string, identifier: string): HitTestData[] {
+    const dir = qualitySourceDir(line);
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+        const doc = JSON.parse(readFileSync(resolve(dir, file), 'utf8')) as { system?: { identifier?: string; hitTests?: unknown } };
+        if (doc.system?.identifier === identifier) return weaponQualityHitTestsFromRaw(doc.system.hitTests);
+    }
+    throw new Error(`${line} weaponQuality pack has no doc for identifier "${identifier}"`);
+}
+
+/** The modifier a test's components sum to for a hit. */
+function modifierFor(test: HitTestData, hit: Partial<Parameters<typeof hitTestComponents>[1]>): number {
+    const full = { level: 0, damageSuffered: 0, armour: 0, strengthBonus: 0, attackDegrees: 0, ...hit };
+    return hitTestComponents(test, full).reduce((sum, component) => sum + component.value, 0);
+}
 
 describe.skipIf(!HAS_PRIVATE_CONTENT)('weaponQuality pack is populated with mechanics', () => {
     it('finds the shipped weaponQuality pack', () => {
@@ -133,26 +153,21 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Blast (X) — template payload', () => {
     });
 });
 
-describe.skipIf(!HAS_PRIVATE_CONTENT)('Concussive (X) — Toughness test + DoF-scaled stun', () => {
-    it('requires a Toughness save with -10 per X', () => {
-        const hit = mech('concussive').hitEffect;
-        expect(hit.requiresSave).toBe('toughness');
-        expect(hit.saveTargetPenaltyPerLevel).toBe(-10);
-        expect(hit.stunRoundsVariable).toBe(true);
+describe.skipIf(!HAS_PRIVATE_CONTENT)('Concussive (X) — Toughness test, Stunned per degree, Prone past SB (#769)', () => {
+    it('DH2 tests Toughness at −10 per X and stuns a round per degree of failure', () => {
+        const [stun, prone] = hitTestsOf('dh2', 'concussive-x');
+        expect(stun).toMatchObject({ characteristic: 'toughness', condition: 'stunned' });
+        if (stun === undefined) throw new Error('no stun test');
+        expect(modifierFor(stun, { level: 3 })).toBe(-30);
+        expect(durationRounds(stun.duration, 3, null)).toBe(3);
+        expect(prone).toMatchObject({ characteristic: '', condition: 'prone', damageThreshold: 'strengthBonus' });
     });
 
-    it('penalises the save by X×10', () => {
-        // Concussive (3) on T40 → 40 + (3 × -10) = 10
-        expect(resolveHitEffectSaveTarget({ characteristicTotal: 40, key: 'concussive', level: 3 })).toBe(10);
-    });
-
-    it('floors the save target at 0 when penalty exceeds the characteristic', () => {
-        expect(resolveHitEffectSaveTarget({ characteristicTotal: 20, key: 'concussive', level: 5 })).toBe(0);
-    });
-
-    it('stun rounds = DoF per RAW', () => {
-        expect(resolveStunDuration({ dof: 3, key: 'concussive' })).toBe(3);
-        expect(resolveStunDuration({ dof: 0, key: 'concussive' })).toBe(0);
+    it('DW tests at −10 per degree of the attack\'s success and stuns for 1 round', () => {
+        const [stun] = hitTestsOf('dw', 'concussive');
+        if (stun === undefined) throw new Error('no stun test');
+        expect(modifierFor(stun, { attackDegrees: 2 })).toBe(-20);
+        expect(stun.duration).toMatchObject({ kind: 'roll', formula: '1' });
     });
 });
 
@@ -160,7 +175,6 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Corrosive — armour-melt save', () => {
     it('promotes to hit-effect type with an armour-melt fail effect', () => {
         const entry = mech('corrosive');
         expect(entry.type).toBe('hit-effect');
-        expect(entry.hitEffect.failEffect).toBe('armour-melt');
         expect(entry.corrosiveArmourDice).toBe('1d10');
     });
 });
@@ -172,16 +186,19 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Crippling (X)', () => {
         expect(resolveCripplingTickDamage(-1)).toBe(0);
     });
 
-    it('hit-effect tag is `crippled`', () => {
-        expect(mech('crippling').hitEffect.failEffect).toBe('crippled');
+    it('a wound leaves the target Crippled for the encounter (#769)', () => {
+        for (const line of ['dh2', 'rt', 'ow', 'bc']) {
+            expect(hitTestsOf(line, 'crippling-x')).toEqual([expect.objectContaining({ condition: 'crippled', damageThreshold: 'any', duration: expect.objectContaining({ kind: 'encounter' }) })]);
+        }
     });
 });
 
-describe.skipIf(!HAS_PRIVATE_CONTENT)('Flame — Agility test or burning', () => {
-    it('promotes to a hit-effect that grants Burning on a failed Agility save', () => {
-        const hit = mech('flame').hitEffect;
-        expect(hit.requiresSave).toBe('agility');
-        expect(hit.failEffect).toBe('burning');
+describe.skipIf(!HAS_PRIVATE_CONTENT)('Flame — Agility test or catch fire (#769)', () => {
+    it('DH2 tests even a hit that dealt no damage; DH1, RT and DW only a damaging one', () => {
+        expect(hitTestsOf('dh2', 'flame')).toEqual([expect.objectContaining({ characteristic: 'agility', condition: 'on-fire', damageThreshold: '' })]);
+        for (const line of ['dh1', 'rt', 'dw']) {
+            expect(hitTestsOf(line, 'flame')).toEqual([expect.objectContaining({ characteristic: 'agility', condition: 'on-fire', damageThreshold: 'any' })]);
+        }
     });
 });
 
@@ -193,13 +210,7 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Flexible — already parry-typed (regress
     });
 });
 
-describe.skipIf(!HAS_PRIVATE_CONTENT)('Graviton — Strength test, bonus armour damage', () => {
-    it('exposes a Strength save with prone fail-effect', () => {
-        const hit = mech('graviton').hitEffect;
-        expect(hit.requiresSave).toBe('strength');
-        expect(hit.failEffect).toBe('prone');
-    });
-
+describe.skipIf(!HAS_PRIVATE_CONTENT)('Graviton — bonus armour damage', () => {
     it('adds the struck-location armour points to damage', () => {
         expect(resolveGravitonBonusDamage(4)).toBe(4);
         expect(resolveGravitonBonusDamage(0)).toBe(0);
@@ -207,10 +218,15 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Graviton — Strength test, bonus armour 
     });
 });
 
-describe.skipIf(!HAS_PRIVATE_CONTENT)('Hallucinogenic (X) — Toughness penalty scales with X', () => {
-    it('penalises Toughness test by X×10', () => {
-        expect(resolveHitEffectSaveTarget({ characteristicTotal: 40, key: 'hallucinogenic', level: 2 })).toBe(20);
-        expect(resolveHitEffectSaveTarget({ characteristicTotal: 40, key: 'hallucinogenic', level: 0 })).toBe(40);
+describe.skipIf(!HAS_PRIVATE_CONTENT)('Hallucinogenic (X) — Toughness at −10 per X, a roll on the effects table (#769)', () => {
+    it('rolls on its own line\'s table for 1 round plus 1 per degree of failure', () => {
+        const [dh2] = hitTestsOf('dh2', 'hallucinogenic-x');
+        if (dh2 === undefined) throw new Error('no test');
+        expect(modifierFor(dh2, { level: 2 })).toBe(-20);
+        expect(dh2.effectTable).toMatch(/^Compendium\.wh40k-rpg\.dh2-core-rolltables\.RollTable\./);
+        expect(durationRounds(dh2.duration, 2, null)).toBe(3);
+        expect(hitTestsOf('bc', 'hallucinogenic-x')[0]?.effectTable).toMatch(/bc-core-rolltables/);
+        expect(hitTestsOf('ow', 'hallucinogenic-x')[0]?.effectTable).toMatch(/ow-core-rolltables/);
     });
 });
 
@@ -378,20 +394,26 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Scatter — range-banded damage', () => {
     });
 });
 
-describe.skipIf(!HAS_PRIVATE_CONTENT)('Shocking — Toughness or 1 round stun, half DoF rule', () => {
-    it('exposes the 1-round Stun and Fatigue rider', () => {
-        const entry = mech('shocking');
-        expect(entry.hitEffect.requiresSave).toBe('toughness');
-        expect(entry.hitEffect.stunRounds).toBe(1);
-        expect(entry.shockingAppliesFatigue).toBe(1);
+describe.skipIf(!HAS_PRIVATE_CONTENT)('Shocking — each line\'s Toughness test and Stun (#769)', () => {
+    it('DH2: 1 Fatigue and Stunned for half the degrees of failure, rounded up', () => {
+        const [test] = hitTestsOf('dh2', 'shocking');
+        if (test === undefined) throw new Error('no test');
+        expect(test).toMatchObject({ characteristic: 'toughness', damageThreshold: 'any', fatigue: 1, condition: 'stunned' });
+        expect([1, 2, 3, 4].map((dof) => durationRounds(test.duration, dof, null))).toEqual([1, 1, 2, 2]);
     });
 
-    it('stun rounds = ceil(DoF / 2) per RAW', () => {
-        expect(resolveStunDuration({ dof: 1, key: 'shocking' })).toBe(1);
-        expect(resolveStunDuration({ dof: 2, key: 'shocking' })).toBe(1);
-        expect(resolveStunDuration({ dof: 3, key: 'shocking' })).toBe(2);
-        expect(resolveStunDuration({ dof: 4, key: 'shocking' })).toBe(2);
-        expect(resolveStunDuration({ dof: 0, key: 'shocking' })).toBe(0);
+    it('DH1, RT and DW: +10 per Armour point, Stunned for half the damage suffered', () => {
+        for (const line of ['dh1', 'rt', 'dw']) {
+            const [test] = hitTestsOf(line, 'shocking');
+            if (test === undefined) throw new Error(`no ${line} test`);
+            expect(modifierFor(test, { armour: 3 })).toBe(30);
+            expect(durationRounds(test.duration, 1, null, 5)).toBe(3);
+        }
+    });
+
+    it('OW stuns a round per degree of a damaging hit; BC tests on any hit', () => {
+        expect(hitTestsOf('ow', 'shocking')[0]).toMatchObject({ damageThreshold: 'any', condition: 'stunned' });
+        expect(hitTestsOf('bc', 'shocking')[0]).toMatchObject({ damageThreshold: '', condition: 'stunned' });
     });
 });
 
@@ -404,12 +426,13 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Smoke — concealment cloud (#758)', () =
     });
 });
 
-describe.skipIf(!HAS_PRIVATE_CONTENT)('Snare (X) — Agility penalty', () => {
-    it('penalises Agility by X×10', () => {
-        const hit = mech('snare').hitEffect;
-        expect(hit.requiresSave).toBe('agility');
-        expect(hit.saveTargetPenaltyPerLevel).toBe(-10);
-        expect(resolveHitEffectSaveTarget({ characteristicTotal: 35, key: 'snare', level: 2 })).toBe(15);
+describe.skipIf(!HAS_PRIVATE_CONTENT)('Snare — Agility test or Helpless (#769)', () => {
+    it('the rated lines test at −10 per X, the unrated at +0', () => {
+        const [rated] = hitTestsOf('dh2', 'snare-x');
+        if (rated === undefined) throw new Error('no test');
+        expect(rated).toMatchObject({ characteristic: 'agility', condition: 'helpless' });
+        expect(modifierFor(rated, { level: 2 })).toBe(-20);
+        expect(hitTestsOf('dh1', 'snare')).toEqual([expect.objectContaining({ characteristic: 'agility', modifier: 0, modifierPerLevel: 0, condition: 'helpless' })]);
     });
 });
 
@@ -441,14 +464,22 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Spray — cone template, Agility avoidanc
     });
 });
 
-describe.skipIf(!HAS_PRIVATE_CONTENT)('Toxic (X) — Toughness penalty, 1d10 additional damage', () => {
-    it('Toughness test is penalised by X×10', () => {
-        expect(resolveHitEffectSaveTarget({ characteristicTotal: 40, key: 'toxic', level: 4 })).toBe(0);
-        expect(resolveHitEffectSaveTarget({ characteristicTotal: 40, key: 'toxic', level: 1 })).toBe(30);
+describe.skipIf(!HAS_PRIVATE_CONTENT)('Toxic — Toughness test or 1d10 more damage (#769)', () => {
+    it('DH2 tests at the end of the turn at −10 per X, for damage of the weapon\'s type', () => {
+        const [test] = hitTestsOf('dh2', 'toxic-x');
+        if (test === undefined) throw new Error('no test');
+        expect(test).toMatchObject({ characteristic: 'toughness', damageThreshold: 'any', timing: 'endOfTurn' });
+        expect(modifierFor(test, { level: 4 })).toBe(-40);
+        expect(test.failDamage).toMatchObject({ formula: '1d10', damageType: '', ignoresArmour: false });
     });
 
-    it('exposes a 1d10 additional-damage dice expression', () => {
-        expect(mech('toxic').toxicAdditionalDamageDice).toBe('1d10');
+    it('DH1, RT and DW test at −5 per point of damage, for Impact damage past armour and Toughness', () => {
+        for (const line of ['dh1', 'rt', 'dw']) {
+            const [test] = hitTestsOf(line, 'toxic');
+            if (test === undefined) throw new Error(`no ${line} test`);
+            expect(modifierFor(test, { damageSuffered: 4 })).toBe(-20);
+            expect(test.failDamage).toEqual({ formula: '1d10', damageType: 'impact', ignoresArmour: true, ignoresToughness: true });
+        }
     });
 });
 

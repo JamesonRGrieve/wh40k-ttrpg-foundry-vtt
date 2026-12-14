@@ -42,8 +42,11 @@ export const SKILL_INDEX_FIELDS: readonly string[] = [
     'system.aptitudes',
 ];
 
-/** A weapon quality's mechanics, or the canonical doc it borrows them from (`rules/weapon-quality-payloads.ts`). */
-export const WEAPON_QUALITY_INDEX_FIELDS: readonly string[] = ['system.identifier', 'system.mechanics', 'system.mechanicsRef'];
+/**
+ * A weapon quality's mechanics, or the canonical doc it borrows them from, and its own line's
+ * hit tests, which are never borrowed (`rules/weapon-quality-payloads.ts`, #769).
+ */
+export const WEAPON_QUALITY_INDEX_FIELDS: readonly string[] = ['system.identifier', 'system.mechanics', 'system.mechanicsRef', 'system.hitTests'];
 
 /** A career's advancement table (`config/advancements/career-advancement-cache.ts`). */
 export const CAREER_INDEX_FIELDS: readonly string[] = ['system.identifier', 'system.careerAdvancement'];

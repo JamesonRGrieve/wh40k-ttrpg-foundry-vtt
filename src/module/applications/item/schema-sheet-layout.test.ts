@@ -12,7 +12,14 @@ import {
     type SchemaSheetLayout,
     type SchemaSheetSection,
 } from './schema-sheet-layout.ts';
-import { ITEM_COMMON_LAYOUT, SCHEMA_SHEET_LAYOUTS, SUPPLEMENTARY_LAYOUTS, TALENT_EXTRA_LAYOUT, TRAIT_EXTRA_LAYOUT } from './schema-sheet-layouts.ts';
+import {
+    criticalInjuryTestsLayout,
+    ITEM_COMMON_LAYOUT,
+    SCHEMA_SHEET_LAYOUTS,
+    SUPPLEMENTARY_LAYOUTS,
+    TALENT_EXTRA_LAYOUT,
+    TRAIT_EXTRA_LAYOUT,
+} from './schema-sheet-layouts.ts';
 
 /** A structural stand-in for a Foundry DataField of the named class. */
 function field(name: string, extra: Partial<SchemaNode> = {}): SchemaNode {
@@ -392,5 +399,66 @@ describe('a nullable group behind a switch (`group?`)', () => {
         const toggle = paths.indexOf('careerAdvancement.alternativeTo?');
         expect(toggle).toBeGreaterThanOrEqual(0);
         expect(paths.findIndex((path) => path.startsWith('careerAdvancement.alternativeTo.'))).toBeGreaterThan(toggle);
+    });
+});
+
+describe('a Critical Damage row\'s tests editor (#769)', () => {
+    // effects: a severity-keyed map of rows, each with its list of tests.
+    const crit = field('SchemaField', {
+        fields: {
+            effects: field('TypedObjectField', {
+                element: field('SchemaField', {
+                    fields: {
+                        text: field('StringField'),
+                        tests: field('ArrayField', {
+                            element: field('SchemaField', {
+                                fields: {
+                                    characteristic: field('StringField', { choices: ['', 'toughness', 'agility'] }),
+                                    condition: field('StringField'),
+                                    sharedRoll: field('BooleanField'),
+                                },
+                            }),
+                        }),
+                    },
+                }),
+            }),
+        },
+    });
+    const stored = {
+        effects: {
+            '4': {
+                text: 'Toughness test or be Stunned for 1 round and knocked Prone.',
+                tests: [
+                    { characteristic: 'toughness', condition: 'stunned', sharedRoll: false },
+                    { characteristic: 'toughness', condition: 'prone', sharedRoll: true },
+                ],
+            },
+        },
+    };
+    const layout = criticalInjuryTestsLayout(4);
+    const testsSection = layout.sections[0];
+    if (testsSection === undefined) throw new Error('no tests section');
+    const rows = buildSectionRows(layout, testsSection, crit, stored);
+
+    it('lists the severity\'s tests under that severity\'s form path', () => {
+        const list = rows.at(0);
+        expect(list?.kind === 'list' ? [list.name, list.entries.length] : []).toEqual(['system.effects.4.tests', 2]);
+        const prone = list?.kind === 'list' ? inputRows(list.entries.at(1)?.rows) : [];
+        expect(prone.map((row) => [row.name, row.value])).toEqual([
+            ['system.effects.4.tests.1.characteristic', 'toughness'],
+            ['system.effects.4.tests.1.condition', 'prone'],
+            ['system.effects.4.tests.1.sharedRoll', true],
+        ]);
+    });
+
+    it('labels the columns and choices with the weapon-quality hit-test keys, the severity dropped', () => {
+        const list = rows.at(0);
+        const first = list?.kind === 'list' ? inputRows(list.entries.at(0)?.rows) : [];
+        expect(first.map((row) => row.labelKey)).toEqual([
+            'WH40K.ItemFields.Common.FIELDS.hitTests.characteristic.label',
+            'WH40K.ItemFields.Common.FIELDS.hitTests.condition.label',
+            'WH40K.ItemFields.Common.FIELDS.hitTests.sharedRoll.label',
+        ]);
+        expect(choiceLabelKey(layout, testsSection, 'effects.4.tests[].characteristic', 'toughness')).toBe('WH40K.Characteristic.Toughness');
     });
 });

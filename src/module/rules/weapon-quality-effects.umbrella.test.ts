@@ -25,11 +25,14 @@ const qualityPack = lineCategoryPack(
 )?.metadata;
 const PACK_DIR = qualityPack === undefined ? '' : resolve(REPO_ROOT, 'src/packs-private', qualityPack.path.replace(/^packs\//, ''), '_source');
 const mechanicsById = new Map<string, WeaponQualityMechanics>();
+/** Each doc's stored `system.mechanics` keys, as authored. */
+const storedMechanicsKeys = new Map<string, string[]>();
 if (existsSync(PACK_DIR)) {
     for (const file of readdirSync(PACK_DIR).filter((f) => f.endsWith('.json'))) {
         const doc = JSON.parse(readFileSync(resolve(PACK_DIR, file), 'utf8')) as { system?: { identifier?: string; mechanics?: WeaponQualityMechanics } };
         const id = doc.system?.identifier;
         if (typeof id === 'string' && id !== '') mechanicsById.set(id.toLowerCase(), weaponQualityMechanicsFromRaw(doc.system?.mechanics));
+        if (typeof id === 'string' && id !== '') storedMechanicsKeys.set(id.toLowerCase(), Object.keys(doc.system?.mechanics ?? {}));
     }
 }
 
@@ -173,23 +176,10 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Phase 5 registry promotions (#57 partial)
         });
     }
 
-    it('exposes a hit-effect.requiresSave on Shocking (toughness)', () => {
-        const hit = mech('shocking').hitEffect;
-        expect(hit.requiresSave).toBe('toughness');
-        expect(hit.failEffect).toBe('stunned');
-        expect(hit.stunRounds).toBe(1);
-    });
-
-    it('exposes a hit-effect.requiresSave on Concussive (toughness, variable rounds)', () => {
-        const hit = mech('concussive').hitEffect;
-        expect(hit.requiresSave).toBe('toughness');
-        expect(hit.failEffect).toBe('stunned');
-        expect(hit.stunRoundsVariable).toBe(true);
-    });
-
-    it('exposes a hit-effect.requiresSave on Snare (agility)', () => {
-        const hit = mech('snare').hitEffect;
-        expect(hit.requiresSave).toBe('agility');
-        expect(hit.failEffect).toBe('snared');
+    it('keeps the hit tests out of the shared mechanics: each line authors its own (#769)', () => {
+        for (const [key, keys] of storedMechanicsKeys) {
+            expect(keys, key).not.toContain('hitTests');
+            expect(keys, key).not.toContain('hitEffect');
+        }
     });
 });

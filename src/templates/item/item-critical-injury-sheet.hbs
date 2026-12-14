@@ -131,6 +131,12 @@
                       <input type="checkbox" name="system.effects.{{sev}}.permanent" {{checked (lookup (lookup ../item.system.effects sev) "permanent")}} />
                       <span>{{localize "WH40K.CriticalInjury.Permanent"}}</span>
                     </label>
+                    {{!-- The "test or …" clauses this level demands of the struck creature (#769). --}}
+                    <div class="tw-mt-1" data-injury-tests="{{sev}}">
+                      {{#each (lookup @root.injuryTestRows sev) as |row|}}
+                        {{> systems/wh40k-rpg/templates/item/partial/schema-field-row.hbs row=row editing=@root.inEditMode}}
+                      {{/each}}
+                    </div>
                   </div>
               {{/each}}
             {{else}}

@@ -10,9 +10,8 @@
  * Pure: the caller rolls the d100 and any duration dice and passes the results in.
  */
 
-import { aggregateRollTarget } from '../rolls/aggregate-target.ts';
-import { degreesOfFailure, isD100Success } from './_dice.ts';
-import { type GrenadeRiderData, type RiderDurationKind, riderDealsCharacteristicDamage, riderHasTest } from './grenade-rider.ts';
+import { type GrenadeRiderData, riderDealsCharacteristicDamage, riderHasTest } from './grenade-rider.ts';
+import { durationRounds, type ScoredTest, scoreD100Test } from './hit-test.ts';
 
 /** A creature the rider's area caught, as the resolver reads it. */
 export interface RiderCreature {
@@ -40,18 +39,7 @@ export interface RiderTestComponent {
 }
 
 /** A creature's rolled rider test. */
-export interface RiderTestResult {
-    /** The characteristic total before modifiers. */
-    base: number;
-    /** The final target after the ±60-capped modifiers. */
-    target: number;
-    /** The d100 result. */
-    roll: number;
-    components: RiderTestComponent[];
-    passed: boolean;
-    /** Degrees of failure; 0 on a pass. */
-    degreesOfFailure: number;
-}
+export type RiderTestResult = ScoredTest<RiderTestComponent>;
 
 /** What the rider did to one creature caught. */
 export interface RiderTargetResult {
@@ -141,21 +129,13 @@ export function riderRollsDuration(rider: GrenadeRiderData): boolean {
     return rider.duration.kind === 'roll' && rider.duration.formula !== '';
 }
 
-/** Each printed duration kind's round count: base + degrees, the rolled rounds, or none. */
-const DURATION_ROUNDS: Readonly<Record<Exclude<RiderDurationKind, ''>, (base: number, degrees: number, rolledRounds: number | null) => number | null>> = {
-    degreesOfFailure: (base, degrees) => base + degrees,
-    roll: (_base, _degrees, rolledRounds) => rolledRounds,
-    encounter: () => null,
-};
-
 /**
  * How many rounds the effect lasts on a creature that failed by `degrees` (0 for a rider
  * with no test): base plus one per degree, the rolled rounds, or null for the encounter or
  * no printed duration.
  */
 export function riderDurationRounds(rider: GrenadeRiderData, degrees: number, rolledRounds: number | null): number | null {
-    const { kind, base } = rider.duration;
-    return kind === '' ? null : DURATION_ROUNDS[kind](base, degrees, rolledRounds);
+    return durationRounds(rider.duration, degrees, rolledRounds);
 }
 
 /** The step a failure adds to the effect's table roll: `perDegree` per degree of failure, capped at `max`. */
@@ -177,15 +157,7 @@ export function riderCharacteristicDamage(rider: GrenadeRiderData, degrees: numb
 
 /** Score one creature's test against the rider: base + the capped modifiers, roll-under, degrees of failure. */
 function scoreTest(rider: GrenadeRiderData, creature: RiderCreature, roll: number): RiderTestResult {
-    const components = riderTestComponents(rider, creature);
-    const modifiers: Record<string, number> = {};
-    for (const component of components) modifiers[component.source] = component.value;
-    const target = aggregateRollTarget(creature.characteristic, modifiers);
-    const passed = isD100Success(roll, target);
-    // A natural 01 passes above the target and a natural 100 fails at or under it; the
-    // failure still counts at least one degree.
-    const degrees = passed ? 0 : Math.max(1, degreesOfFailure(roll, target));
-    return { base: creature.characteristic, target, roll, components, passed, degreesOfFailure: degrees };
+    return scoreD100Test(creature.characteristic, riderTestComponents(rider, creature), roll);
 }
 
 /** What the rider does to one creature caught. */

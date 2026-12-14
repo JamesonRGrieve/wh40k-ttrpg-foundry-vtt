@@ -565,32 +565,6 @@ export function resolveScatterRangeBand(rangeName: string | undefined): number {
 }
 
 /**
- * Resolve the save target value for a quality whose hit-effect imposes a
- * per-level penalty on the defender's characteristic test. Used by
- * Concussive (X), Hallucinogenic (X), Snare (X), Toxic (X).
- *
- * Concussive (3) on a defender with Toughness 40 →
- *   resolveHitEffectSaveTarget({ characteristicTotal: 40, key: 'concussive', level: 3 })
- *   = 40 + (3 × -10) = 10
- */
-export function resolveHitEffectSaveTarget(opts: { characteristicTotal: number; key: string; level: number }): number {
-    const penalty = getWeaponQualityMechanics(opts.key)?.hitEffect.saveTargetPenaltyPerLevel ?? 0;
-    const safeLevel = nonNegInt(opts.level);
-    const total = nonNegInt(opts.characteristicTotal);
-    return Math.max(0, total + penalty * safeLevel);
-}
-
-/**
- * Stun-duration payload from Shocking (RAW: half DoF, round up) or
- * Concussive (RAW: 1 round per DoF). Pure: caller passes the DoF and key.
- */
-export function resolveStunDuration(opts: { dof: number; key: 'shocking' | 'concussive' }): number {
-    const dof = nonNegInt(opts.dof);
-    if (opts.key === 'shocking') return Math.ceil(dof / 2);
-    return dof;
-}
-
-/**
  * Lance penetration multiplier. Returns the **additive** delta the engine
  * adds on top of `basePenetration` so total = basePen × DoS. Mirrors the
  * inline `calculateQualityPenetrationModifiers` Lance branch but exposed

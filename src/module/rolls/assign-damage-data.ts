@@ -1,6 +1,7 @@
 import { vehicleCombatRulesFor } from '../config/game-systems/index.ts';
 import { SYSTEM_ID } from '../constants.ts';
 import type { HordeTrait } from '../data/actor/mixins/horde-template.ts';
+import { HIT_TEST_CARD_FLAG, type HitTestActor, type HitTestContext, type HitTestIo, qualityHitTests, resolveHitTests } from '../actions/hit-test-actions.ts';
 import { applyCriticalDamageConditions, type CriticalSideEffectReport } from '../rules/active-effects.ts';
 import { activeBodyPlan, type BodyPlan, type BodyPlanHit, bodyPlanHit } from '../rules/body-plan.ts';
 import { DAMAGE_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter } from '../rules/card-undo.ts';
@@ -18,12 +19,13 @@ import {
     type DynamicModifierSituation,
 } from '../rules/dynamic-modifiers.ts';
 import { resolveHitLocationId } from '../rules/hit-locations.ts';
+import { type HitQuality, hitTestIsResolvable } from '../rules/hit-test.ts';
 import { type ActorStateSource, collectActorStates } from '../rules/situation-tags.ts';
 import { isStructuredTime } from '../rules/structured-time.ts';
 import { locationSoak, type SoakPart, type SoakSource, type TargetArmour } from '../rules/target-soak.ts';
 import { isVehicleLocationId, resolveVehicleDamage, type VehicleArmourFacing, type VehicleLocationId } from '../rules/vehicle-damage.ts';
 import type { WH40KBaseActorDocument } from '../types/global.d.ts';
-import { actorGameSystemId, postFlattenedInstanceToChat } from './roll-helpers.ts';
+import { actorGameSystemId, emitChatFromTemplate, postFlattenedInstanceToChat, roll1d100 } from './roll-helpers.ts';
 import { cardLocaliser, type VehicleCardRow, type VehicleDamageApplied, vehicleAssignCardRows } from './vehicle-card-rows.ts';
 import { type CriticalChartLookupFn, lookupCriticalChart, lookupVehicleCritical, packFolderId, type VehicleCritLookupFn } from './vehicle-critical-tables.ts';
 import { readVehicleDurability, type VehicleDurability, type VehicleStrike, vehicleFuryResults } from './vehicle-strike.ts';
@@ -124,6 +126,13 @@ interface HitLike {
     armourIgnored?: boolean;
     /** Where the hit struck a vehicle (content#28); null / absent for any other target. */
     vehicleStrike?: VehicleStrike | null;
+    /** The degrees of success the attack scored: a test may scale with them (DW Concussive, #769). */
+    dos?: number;
+    /** The damage ignores the target's Toughness Bonus (a failed Toxic test's extra damage, #769). */
+    toughnessIgnored?: boolean;
+    /** The attack's qualities and the attacker's line: the tests the hit demands of its target (#769). */
+    qualities?: readonly HitQuality[];
+    weaponLine?: string;
 }
 
 export class AssignDamageData {
@@ -253,7 +262,7 @@ export class AssignDamageData {
             const soak = locationSoak(this.actor.system, this.struckLocation);
             this.armour = soak.armour;
             this.soakParts = soak.parts;
-            this.tb = soak.toughnessBonus;
+            this.tb = this.hit.toughnessIgnored === true ? 0 : soak.toughnessBonus;
         }
         // A Warp Weapon passes through armour and cover alike (#414) — decided where the
         // hit met its weapon and its target's worn armour (`weaponIgnoresArmor`).
@@ -478,7 +487,8 @@ export class AssignDamageData {
         const row = await this.criticalChartLookup(chart, line, source === null ? null : packFolderId(packOfUuid(source)), criticalValue);
         if (row === null) return standard;
         const effect = stripOuterParagraph(row.text);
-        return { ...standard, effect, riders: classifyCriticalEffect(effect) };
+        // A creature's own chart row carries no structured tests: its clauses are the prose's.
+        return { ...standard, effect, riders: classifyCriticalEffect(effect), tests: [] };
     }
 
     /**
@@ -678,6 +688,36 @@ export class AssignDamageData {
         }
 
         if (this.postResultCard) await postFlattenedInstanceToChat(this, ASSIGN_DAMAGE_TEMPLATE, undo());
+        await this.#resolveHitTests();
+    }
+
+    /**
+     * Roll the tests the hit demands of its target (#769): each quality's (Toxic,
+     * Concussive, Snare, …) and the Critical Damage row's "test or …" clauses, then post
+     * their card. A row the target's armour negated, or whose harsher branch its armour
+     * withheld, demands no test. A test's extra damage comes back through this pipeline
+     * as a hit of its own, which carries no qualities and so demands nothing further.
+     */
+    async #resolveHitTests(): Promise<void> {
+        const entries = qualityHitTests(this.hit.qualities ?? [], this.hit.weaponLine);
+        const report = this.criticalSideEffects;
+        const record = this.criticalRecord;
+        if (this.hasCriticalDamage && record !== null && report !== null && !report.armourNegated && !report.unarmouredWorsens) {
+            const source = game.i18n.format('WH40K.HitTest.Source.Critical', { type: record.damageType, location: record.bodyPart, severity: String(record.severity) });
+            entries.push(...record.tests.filter(hitTestIsResolvable).map((test) => ({ source, sourceKey: 'critical', test, level: 0 })));
+        }
+        if (entries.length === 0) return;
+        // eslint-disable-next-line no-restricted-syntax -- boundary: ActorLike is the damage-apply narrowing of the real target document; the tests read and write its effects, flags and characteristics
+        const actor = this.actor as unknown as HitTestActor;
+        const context: HitTestContext = {
+            damageSuffered: this.damageTaken + this.criticalDamageTaken,
+            armour: Math.max(0, this.armour - this.coverAP),
+            strengthBonus: actor.characteristics['strength']?.bonus ?? 0,
+            attackDegrees: this.hit.dos ?? 0,
+            location: this.struckLocation,
+            damageType: this.hit.damageType,
+        };
+        await resolveHitTests(actor, entries, context, hitTestIo());
     }
 
     /**
@@ -737,4 +777,34 @@ export class AssignDamageData {
 
         await this.actor.createEmbeddedDocuments('Item', [itemData]);
     }
+}
+
+/** The card listing what a hit's tests did to its target (#769). */
+export const HIT_TEST_RESULTS_TEMPLATE = 'systems/wh40k-rpg/templates/chat/hit-test-results-chat.hbs';
+
+/**
+ * The dice, chat poster and damage writer the hit tests use (#769). A failed test's extra
+ * damage is a hit of its own through this pipeline — armour and Toughness Bonus unless the
+ * test ignores them, wounds then Critical damage, and its own card with its Undo.
+ */
+export function hitTestIo(): HitTestIo {
+    return {
+        rollD100: async () => roll1d100(),
+        post: async (card, rolls, stored) => emitChatFromTemplate(HIT_TEST_RESULTS_TEMPLATE, { ...card }, { rolls, flags: { [HIT_TEST_CARD_FLAG]: stored } }),
+        applyDamage: async (actor, damage, context) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: ActorLike is the damage-apply narrowing of the real target document
+            const assign = new AssignDamageData(actor as unknown as ActorLike, {
+                location: context.location,
+                damageType: damage.damageType === '' ? context.damageType : damage.damageType,
+                totalDamage: damage.amount,
+                totalPenetration: 0,
+                totalFatigue: 0,
+                armourIgnored: damage.ignoresArmour,
+                toughnessIgnored: damage.ignoresToughness,
+            });
+            assign.update();
+            await assign.finalize();
+            await assign.performActionAndSendToChat();
+        },
+    };
 }

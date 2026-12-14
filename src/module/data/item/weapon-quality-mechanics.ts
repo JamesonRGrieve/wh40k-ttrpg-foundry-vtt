@@ -11,14 +11,7 @@
  * uses; the rest stay at their "absent" default (`null` / `false` / `''`).
  */
 
-/** Defender-save-on-hit payload (Concussive, Shocking, Snare, …). */
-interface WeaponQualityHitEffect {
-    requiresSave: string;
-    failEffect: string;
-    stunRoundsVariable: boolean;
-    stunRounds: number | null;
-    saveTargetPenaltyPerLevel: number | null;
-}
+import type { HitTestData } from '../../rules/hit-test.ts';
 
 /**
  * Where an area template's size comes from: the weapon's range (Spray's cone runs out
@@ -168,7 +161,6 @@ export interface WeaponQualityMechanics {
     razorSharpDoubleOnDoS: number | null;
     haywireRadiusPerLevel: number | null;
     maximalPenetrationBonus: number | null;
-    shockingAppliesFatigue: number | null;
     cannotParry: boolean;
     cannotBeParried: boolean;
     requiresPsyker: boolean;
@@ -197,12 +189,17 @@ export interface WeaponQualityMechanics {
     gravitonAddsArmourAsDamage: boolean;
     allowsIndirectFire: boolean;
     indirectPenaltyVariable: boolean;
-    shockingHalfDoFStun: boolean;
     corrosiveArmourDice: string;
     maximalDamageDice: string;
-    toxicAdditionalDamageDice: string;
     sprayAvoidanceCharacteristic: string;
-    hitEffect: WeaponQualityHitEffect;
+    /**
+     * The tests a hit with this quality demands of its target (#769): Toxic's Toughness
+     * test or extra damage, Concussive's Toughness test or Stunned and its Prone when the
+     * damage beat the Strength Bonus, Snare's Agility test. Empty for a quality that asks
+     * nothing of its target. Stored on each line's quality doc as `system.hitTests`, not in
+     * the shared `mechanics`; the payload index joins the line's own tests in here.
+     */
+    hitTests: HitTestData[];
     template: WeaponQualityTemplate;
     rangeBands: WeaponQualityRangeBands;
     /**

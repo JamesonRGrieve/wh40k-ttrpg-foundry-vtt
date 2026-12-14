@@ -586,19 +586,14 @@ describe('Hit._calculateSpecials â€” conditional quality grants (Direction #7, Â
     /** The DH2/OW/BC Hammer Blow talent: Concussive (2) on an All-Out Attack. */
     const hammerBlow = (): DynamicModifierItemLike => grantItem('Hammer Blow', [makeGrant()]);
 
-    it('pushes the granted quality onto the attack and resolves its hit effect', () => {
-        vi.stubGlobal('game', {
-            i18n: { localize: (k: string) => k, format: (k: string, params: Record<string, string>) => `${k}|${params['modifier'] ?? ''}` },
-        });
+    it('pushes the granted quality onto the attack and records it on the hit for its test (#769)', () => {
         const data = attackData([hammerBlow()], { isMelee: true, action: 'All Out Attack' });
         const hit = new Hit();
         hit._calculateSpecials(data);
 
         expect(data.rollData.attackSpecials).toEqual([{ name: 'Concussive', level: 2 }]);
-        // Concussive's effect text is level-driven: level 2 â†’ a âˆ’20 Toughness test.
-        expect(hit.effects).toHaveLength(1);
-        expect(hit.effects[0]?.name).toBe('Concussive');
-        expect(hit.effects[0]?.effect).toContain('-20');
+        // The hit carries the quality and its level; its Toughness test is pack data, rolled when the hit lands.
+        expect(hit.qualities).toEqual([{ identifier: 'concussive', name: 'Concussive', level: 2 }]);
     });
 
     it('resolves a GRANTED Concussive (2) identically to one the weapon carries natively', () => {
@@ -614,6 +609,7 @@ describe('Hit._calculateSpecials â€” conditional quality grants (Direction #7, Â
         native._calculateSpecials(nativeData);
 
         expect(granted.effects).toEqual(native.effects);
+        expect(granted.qualities).toEqual(native.qualities);
     });
 
     it('is inert when the gating action does not match (Standard Attack)', () => {
@@ -634,18 +630,17 @@ describe('Hit._calculateSpecials â€” conditional quality grants (Direction #7, Â
         hit._calculateSpecials(data);
 
         expect(data.rollData.attackSpecials).toEqual([{ name: 'Shocking', level: 0 }]);
-        expect(hit.effects[0]?.name).toBe('Shocking');
+        expect(hit.qualities).toEqual([{ identifier: 'shocking', name: 'Shocking', level: 0 }]);
     });
 
-    it('localizes Snare chat text with the level-scaled test modifier', () => {
-        const format = vi.fn((k: string, params: Record<string, string>) => `${k}|${params['modifier'] ?? ''}`);
-        vi.stubGlobal('game', { i18n: { localize: (k: string) => k, format } });
+    it('records Snare (2) for its test and prints no hard-coded test line (#769)', () => {
         const snare = grantItem('Snare Grant', [makeGrant({ name: 'Snare', level: 2 })]);
         const data = attackData([snare], { isMelee: true, action: 'All Out Attack' });
         const hit = new Hit();
         hit._calculateSpecials(data);
 
-        expect(hit.effects[0]?.effect).toBe('WH40K.Quality.Snare.ChatEffect|-20');
+        expect(hit.qualities).toEqual([{ identifier: 'snare', name: 'Snare', level: 2 }]);
+        expect(hit.effects).toEqual([]);
     });
 
     it('localizes the weapon-quality chat text: Blast (3) names its 3 m radius, Haywire (2) its 20 m field (#678)', () => {

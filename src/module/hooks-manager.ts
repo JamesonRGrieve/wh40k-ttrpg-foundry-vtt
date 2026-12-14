@@ -10,6 +10,7 @@ import { performAuspexScan } from './actions/auspex-scan.ts';
 import { DHBasicActionManager } from './actions/basic-action-manager.ts';
 import { DHCombatActionManager } from './actions/combat-action-manager.ts';
 import { endEffectsOnDeathFromHook, registerDeathRevive } from './actions/death-sweep-actions.ts';
+import { type HitTestActor, resolvePendingHitTests, wireHitTestCard } from './actions/hit-test-actions.ts';
 import { registerFatigueIconSync } from './actions/fatigue-icon-actions.ts';
 import { registerItemLightSync } from './actions/item-light-actions.ts';
 import { clearComradeFearAtCombatEnd } from './actions/ow-comrade-actions.ts';
@@ -90,6 +91,7 @@ import { EventTracker } from './managers/event-tracker.ts';
 import { ItemDropManager } from './managers/item-drop-manager.ts';
 import { ORIGINS_RECONCILED_HOOK, reconcileWorldOriginGrants } from './origin-grant-reconcile.ts';
 import type { ActionData } from './rolls/action-data.ts';
+import { HIT_TEST_RESULTS_TEMPLATE, hitTestIo } from './rolls/assign-damage-data.ts';
 import { registerAttackCueSocket } from './rolls/attack-cue-trigger.ts';
 import { registerPartyRollSocket } from './rolls/party-roll-flow.ts';
 import { registerKeepExtremeModifier } from './rolls/roll-keep.ts';
@@ -223,6 +225,10 @@ export class HooksManager {
         hooksOn('renderTokenHUD', (app: Parameters<typeof onHeldWeaponTokenHUD>[0], html: HTMLElement | JQuery) => onHeldWeaponTokenHUD(app, html));
         // The drop's chat card offers Undo to the GM and the dropping actor's owners.
         hooksOn('renderChatMessageHTML', (message: ChatMessage, html: HTMLElement) => wireHeldDropCard(message, html));
+        // A hit's tests card (#769) offers the GM Re-roll, Pass and Fail on each test.
+        hooksOn('renderChatMessageHTML', (message: ChatMessage, html: HTMLElement) =>
+            wireHitTestCard(message, html, hitTestIo(), async (card) => foundry.applications.handlebars.renderTemplate(HIT_TEST_RESULTS_TEMPLATE, { ...card })),
+        );
         // Loot piles are dropped in place — non-GM players can't drag them around.
         hooksOn('preUpdateToken', (doc: LootMoveTokenLike, change: { x?: number; y?: number }) => HooksManager.onPreUpdateToken(doc, change));
         // Runtime token art: a non-square token in rounded-rect ring mode (#587)
@@ -690,6 +696,13 @@ export class HooksManager {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: a Promise rejection reason is untyped; it is logged, never propagated
                 actor.endTurnForArmedTestHooks().catch((err: unknown) => {
                     console.error('armed-test-hooks: combatTurnChange turn-end failed', err);
+                });
+                // A hit's test timed to the end of the target's turn (DH2 Toxic, #769) resolves now.
+                // eslint-disable-next-line no-restricted-syntax -- boundary: the combatant's actor is the real Foundry Actor document, read through its HitTestActor surface
+                const struck = actor as unknown as HitTestActor;
+                // eslint-disable-next-line no-restricted-syntax -- boundary: a Promise rejection reason is untyped; it is logged, never propagated
+                resolvePendingHitTests(struck, hitTestIo()).catch((err: unknown) => {
+                    console.error('hit-tests: combatTurnChange end-of-turn tests failed', err);
                 });
             },
         );

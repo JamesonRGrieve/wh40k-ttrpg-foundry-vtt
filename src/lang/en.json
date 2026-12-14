@@ -3580,8 +3580,7 @@
             },
             "Concussive": {
                 "Name": "Concussive (X)",
-                "Description": "On a hit, the target tests Toughness at -X×10; each DoF means 1 round Stunned. Damage above the target's Strength Bonus also knocks it Prone.",
-                "ChatEffect": "Target must pass a Toughness test at {modifier} or be Stunned for 1 round per DoF. If the attack did more damage than the target's Strength Bonus, it is knocked Prone!"
+                "Description": "On a hit, the target tests Toughness at -X×10; each DoF means 1 round Stunned. Damage above the target's Strength Bonus also knocks it Prone."
             },
             "Corrosive": {
                 "Name": "Corrosive",
@@ -3611,8 +3610,7 @@
             },
             "Hallucinogenic": {
                 "Name": "Hallucinogenic (X)",
-                "Description": "Target makes a Toughness test (-X×10) or rolls on the Hallucinogenic table.",
-                "ChatEffect": "A creature struck by this must make a Toughness test at {modifier} or suffer a delusion!"
+                "Description": "Target makes a Toughness test (-X×10) or rolls on the Hallucinogenic table."
             },
             "Haywire": {
                 "Name": "Haywire (X)",
@@ -3646,8 +3644,7 @@
             },
             "Snare": {
                 "Name": "Snare (X)",
-                "Description": "On a hit, the target makes an Agility test (-X×10) or is Snared until they escape with a Strength or Agility test (-X×10) as a Full Action.",
-                "ChatEffect": "Target tests Agility at {modifier} or is Snared. While Snared it can only struggle: a Full Action Strength or Agility test at {modifier} frees it."
+                "Description": "On a hit, the target makes an Agility test (-X×10) or is Snared until they escape with a Strength or Agility test (-X×10) as a Full Action."
             },
             "Spray": {
                 "Name": "Spray",
@@ -3655,8 +3652,7 @@
             },
             "Toxic": {
                 "Name": "Toxic (X)",
-                "Description": "On a wound, target makes a Toughness test (-X×10) or suffers 1d10 additional damage of the weapon's damage type.",
-                "ChatEffect": "Target must pass a Toughness test at {modifier} or suffer [[1d10]] {damageType} damage."
+                "Description": "On a wound, target makes a Toughness test (-X×10) or suffers 1d10 additional damage of the weapon's damage type."
             },
             "Warp": {
                 "ChatEffect": "Ignores mundane armour and cover! Holy armour negates this."
@@ -10427,23 +10423,6 @@
                         "haywireRadiusPerLevel": {
                             "label": "Haywire Radius Per Level"
                         },
-                        "hitEffect": {
-                            "failEffect": {
-                                "label": "Fail Effect"
-                            },
-                            "requiresSave": {
-                                "label": "Requires Save"
-                            },
-                            "saveTargetPenaltyPerLevel": {
-                                "label": "Save Target Penalty Per Level"
-                            },
-                            "stunRounds": {
-                                "label": "Stun Rounds"
-                            },
-                            "stunRoundsVariable": {
-                                "label": "Stun Rounds Variable"
-                            }
-                        },
                         "ignoresDaemonResistance": {
                             "label": "Ignores Daemon Resistance"
                         },
@@ -10512,12 +10491,6 @@
                         "selectable": {
                             "label": "Selectable"
                         },
-                        "shockingAppliesFatigue": {
-                            "label": "Shocking Applies Fatigue"
-                        },
-                        "shockingHalfDoFStun": {
-                            "label": "Shocking: Stun for Half DoF"
-                        },
                         "sprayAvoidanceCharacteristic": {
                             "label": "Spray Avoidance Characteristic"
                         },
@@ -10578,9 +10551,6 @@
                             "sizeFormula": {
                                 "label": "Size Formula"
                             }
-                        },
-                        "toxicAdditionalDamageDice": {
-                            "label": "Toxic Additional Damage Dice"
                         },
                         "triggersRecharge": {
                             "label": "Triggers Recharge"
@@ -11181,6 +11151,104 @@
                     },
                     "xpCost": {
                         "label": "XP Cost"
+                    },
+                    "hitTests": {
+                        "label": "Hit Tests",
+                        "characteristic": {
+                            "label": "Test Characteristic"
+                        },
+                        "modifier": {
+                            "label": "Difficulty"
+                        },
+                        "modifierPerLevel": {
+                            "label": "Modifier per Rating"
+                        },
+                        "modifierPerDamage": {
+                            "label": "Modifier per Damage"
+                        },
+                        "modifierPerArmour": {
+                            "label": "Modifier per Armour"
+                        },
+                        "damageThreshold": {
+                            "label": "Needs Damage",
+                            "choices": {
+                                "Any": "Any damage after soak",
+                                "StrengthBonus": "More than Strength Bonus"
+                            }
+                        },
+                        "timing": {
+                            "label": "Timing",
+                            "choices": {
+                                "EndOfTurn": "End of the target's turn"
+                            }
+                        },
+                        "condition": {
+                            "label": "Condition on Failure"
+                        },
+                        "duration": {
+                            "kind": {
+                                "label": "Duration",
+                                "choices": {
+                                    "DegreesOfFailure": "Degrees of Failure",
+                                    "Encounter": "Encounter",
+                                    "Roll": "Roll",
+                                    "DamageSuffered": "Damage Suffered"
+                                }
+                            },
+                            "base": {
+                                "label": "Base Rounds"
+                            },
+                            "formula": {
+                                "label": "Rounds Formula"
+                            },
+                            "divisor": {
+                                "label": "Divided By"
+                            },
+                            "round": {
+                                "label": "Rounding",
+                                "choices": {
+                                    "Up": "Up",
+                                    "Down": "Down"
+                                }
+                            }
+                        },
+                        "failDamage": {
+                            "formula": {
+                                "label": "Damage on Failure"
+                            },
+                            "damageType": {
+                                "label": "Damage Type"
+                            },
+                            "ignoresArmour": {
+                                "label": "Ignores Armour"
+                            },
+                            "ignoresToughness": {
+                                "label": "Ignores Toughness"
+                            }
+                        },
+                        "characteristicDamage": {
+                            "characteristic": {
+                                "label": "Characteristic Damage"
+                            },
+                            "formula": {
+                                "label": "Characteristic Damage Formula"
+                            },
+                            "perDegree": {
+                                "label": "Per Degree"
+                            }
+                        },
+                        "fatigue": {
+                            "label": "Fatigue on Failure"
+                        },
+                        "effectTable": {
+                            "label": "Effect Table"
+                        },
+                        "modifierPerAttackDegree": {
+                            "label": "Modifier per Attack Degree"
+                        },
+                        "sharedRoll": {
+                            "label": "Shares the Previous Roll"
+                        }
                     }
                 },
                 "Sections": {
@@ -13870,6 +13938,34 @@
                 "Sections": {},
                 "FIELDS": {}
             }
+        },
+        "HitTest": {
+            "ResultsTitle": "Hit Tests",
+            "Outcome": {
+                "Suffers": "Suffers",
+                "Resisted": "Resisted",
+                "Pending": "End of turn"
+            },
+            "Component": {
+                "Difficulty": "Difficulty",
+                "Level": "Quality rating",
+                "Damage": "Damage taken",
+                "Armour": "Armour",
+                "AttackDegree": "Attack degrees of success"
+            },
+            "Fatigue": {
+                "One": "{levels} level of Fatigue",
+                "Other": "{levels} levels of Fatigue"
+            },
+            "FailDamage": "{amount} damage",
+            "TableResult": "{table}: {result}",
+            "Source": {
+                "Critical": "Critical Damage: {type}, {location} ({severity})"
+            },
+            "Overridden": "GM ruling",
+            "Reroll": "Re-roll",
+            "RulePass": "Passed",
+            "RuleFail": "Failed"
         }
     }
 }

@@ -2,8 +2,12 @@
  * @file CriticalInjurySheet - ApplicationV2 sheet for critical injury items
  */
 
+import type CriticalInjuryData from '../../data/item/critical-injury.ts';
 import type BaseItemSheet from './base-item-sheet.ts';
 import defineSimpleItemSheet from './define-simple-item-sheet.ts';
+import { isFormValue } from './reference-list-edits.ts';
+import { buildSchemaSections, type SchemaRow } from './schema-sheet-layout.ts';
+import { criticalInjuryTestsLayout } from './schema-sheet-layouts.ts';
 
 /**
  * Handle severity change - re-render to update displayed effect.
@@ -33,6 +37,17 @@ const CriticalInjurySheet = defineSimpleItemSheet({
     defaultTab: 'details',
     actions: {
         changeSeverity,
+    },
+    // Each severity's tests (#769), as the shared list rows: one entry per test, with Add and remove.
+    prepareContext: (sheet, context) => {
+        const system = sheet.item.system as CriticalInjuryData;
+        const rawSource = context['source'];
+        const source = isFormValue(rawSource) ? rawSource : undefined;
+        const rows: Record<number, readonly SchemaRow[]> = {};
+        for (const severity of system.editableSeverities) {
+            rows[severity] = buildSchemaSections(criticalInjuryTestsLayout(severity), system.schema, source).flatMap((section) => section.rows);
+        }
+        context['injuryTestRows'] = rows;
     },
     extraContext: {
         damageTypes: {

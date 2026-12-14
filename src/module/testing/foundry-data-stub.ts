@@ -53,7 +53,7 @@ export class LeafField extends StubField {
 /** An ObjectField: a leaf whose value is a free-form object, so any key beneath it is a valid path. */
 class ObjectLeaf extends LeafField {}
 
-/** A collection field (ArrayField, SetField): records its element field and options. */
+/** A collection field (ArrayField, SetField, TypedObjectField): records its element field and options. */
 export class ElementField extends StubField {
     readonly element: object;
     readonly options: FieldOptions;
@@ -82,7 +82,7 @@ function stubFieldClass(name: string): AnyCtor {
     const cached = NAMED_FIELDS.get(name);
     if (cached !== undefined) return cached;
     let named: AnyCtor;
-    if (name === 'ArrayField' || name === 'SetField') {
+    if (name === 'ArrayField' || name === 'SetField' || name === 'TypedObjectField') {
         named = class extends ElementField {
             override readonly kind = name;
         };

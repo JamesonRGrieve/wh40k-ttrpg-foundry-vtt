@@ -3,7 +3,12 @@ import { expect, within } from 'storybook/test';
 import templateSrc from '../../../../src/templates/item/item-critical-injury-sheet.hbs?raw';
 import type { SystemId } from '../../../../stories/mocks/extended';
 import { localizeKey } from '../../../../stories/mocks/lang-localize';
-import { renderSheet } from '../../../../stories/test-helpers';
+import { initializeStoryHandlebars } from '../../../../stories/template-support';
+import { captureActionClicks, renderSheet } from '../../../../stories/test-helpers';
+import { buildSchemaSections, type SchemaNode, type SchemaRow } from './schema-sheet-layout.ts';
+import { criticalInjuryTestsLayout } from './schema-sheet-layouts.ts';
+
+initializeStoryHandlebars();
 
 interface CritArgs {
     item: {
@@ -30,6 +35,7 @@ interface CritArgs {
     source: { source: { book: string; page: string; custom: string } };
     inEditMode: boolean;
     editable: boolean;
+    injuryTestRows?: Record<number, readonly SchemaRow[]>;
 }
 
 const baseSystem = (): CritArgs['item']['system'] => ({
@@ -153,5 +159,85 @@ export const SeverityLevelsEditable: Story = {
         const levels = Array.from(canvasElement.querySelectorAll<HTMLElement>('[data-injury-severity]')).map((el) => el.dataset['injurySeverity']);
         void expect(levels).toEqual(['1', '2', '3', '4', '5']);
         void expect(canvasElement.querySelector('[name="system.effects.5.permanent"]')).not.toBeNull();
+    },
+};
+
+// ── The "test or …" clauses of a level (#769) ───────────────────────────────
+
+/** A stand-in for a Foundry DataField of the named class (`formInput` draws a named input for it). */
+function node(name: string, extra: Partial<SchemaNode> = {}): SchemaNode {
+    const Named = class {};
+    Object.defineProperty(Named, 'name', { value: name });
+    return Object.assign(Object.create(Named.prototype) as SchemaNode, extra);
+}
+
+/** The effects map as the schema stores it: each level's text and its tests. */
+const injurySchema = node('SchemaField', {
+    fields: {
+        effects: node('TypedObjectField', {
+            element: node('SchemaField', {
+                fields: {
+                    text: node('StringField'),
+                    tests: node('ArrayField', {
+                        element: node('SchemaField', {
+                            fields: {
+                                characteristic: node('StringField', { choices: ['', 'toughness', 'agility'] }),
+                                modifier: node('NumberField'),
+                                condition: node('StringField'),
+                                sharedRoll: node('BooleanField'),
+                            },
+                        }),
+                    }),
+                },
+            }),
+        }),
+    },
+});
+
+/** Level 4: a Toughness test that Stuns and knocks Prone on one roll; the other levels have none. */
+const injurySource = {
+    effects: {
+        '4': {
+            text: 'Toughness test or be Stunned for 1 round and knocked Prone.',
+            tests: [
+                { characteristic: 'toughness', modifier: 0, condition: 'stunned', sharedRoll: false },
+                { characteristic: 'toughness', modifier: 0, condition: 'prone', sharedRoll: true },
+            ],
+        },
+    },
+};
+
+function injuryTestRows(): Record<number, readonly SchemaRow[]> {
+    const rows: Record<number, readonly SchemaRow[]> = {};
+    for (const severity of [1, 2, 3, 4, 5]) {
+        rows[severity] = buildSchemaSections(criticalInjuryTestsLayout(severity), injurySchema, injurySource).flatMap((section) => section.rows);
+    }
+    return rows;
+}
+
+/** Edit mode: each level lists its tests under its own form path, with Add on every level. */
+export const LevelTestsEditable: Story = {
+    args: { inEditMode: true, injuryTestRows: injuryTestRows() },
+    play: async ({ canvasElement }) => {
+        const clicks = captureActionClicks(canvasElement);
+        const level = canvasElement.querySelector<HTMLElement>('[data-injury-tests="4"]');
+        const named = (name: string): HTMLInputElement | null => level?.querySelector<HTMLInputElement>(`[name="${name}"]`) ?? null;
+        await expect(named('system.effects.4.tests.0.condition')?.value).toBe('stunned');
+        await expect(named('system.effects.4.tests.1.condition')?.value).toBe('prone');
+        await expect(named('system.effects.4.tests.1.sharedRoll')).not.toBeNull();
+        // Level 2 has no tests yet: its list is there, empty, for its own Add button.
+        const addTwo = canvasElement.querySelector<HTMLElement>('[data-action="addEntry"][data-path="system.effects.2.tests"]');
+        await expect(addTwo).not.toBeNull();
+        addTwo?.click();
+        await expect(clicks.map((click) => click.dataset['path'])).toEqual(['system.effects.2.tests']);
+    },
+};
+
+/** Out of edit mode the sheet shows the current level's text alone: the tests editor is authoring, not play. */
+export const LevelTestsHiddenInPlay: Story = {
+    args: { inEditMode: false, injuryTestRows: injuryTestRows() },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector('[data-injury-tests]')).toBeNull();
+        await expect(canvasElement.querySelector('[data-action="addEntry"]')).toBeNull();
     },
 };

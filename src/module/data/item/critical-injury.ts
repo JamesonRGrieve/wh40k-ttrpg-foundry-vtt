@@ -1,8 +1,17 @@
 import { editableSeverities } from '../../rules/critical-injury-severity.ts';
+import type { HitTestData } from '../../rules/hit-test.ts';
 import ItemDataModel from '../abstract/item-data-model.ts';
 import { identifierField } from '../fields/identifier-field.ts';
 import DescriptionTemplate from '../shared/description-template.ts';
+import { hitTestSchemaFields } from '../shared/hit-test-field.ts';
 import ModifiersTemplate from '../shared/modifiers-template.ts';
+
+/** One severity of a Critical Damage row: its text, whether it is permanent, and the tests it demands (#769). */
+interface CriticalInjuryEffect {
+    text: string | null;
+    permanent: boolean;
+    tests: HitTestData[];
+}
 
 /**
  * Data model for Critical Injury items.
@@ -16,7 +25,7 @@ export default class CriticalInjuryData extends ItemDataModel.mixin(DescriptionT
     declare damageType: string;
     declare bodyPart: string;
     declare severity: number;
-    declare effects: Record<string, { text?: string; permanent?: boolean } | undefined>;
+    declare effects: Record<string, CriticalInjuryEffect | undefined>;
     declare notes: string;
 
     /** @inheritdoc */
@@ -44,12 +53,17 @@ export default class CriticalInjuryData extends ItemDataModel.mixin(DescriptionT
             // Current severity level (1-10+)
             severity: new fields.NumberField({ required: true, initial: 1, min: 1, integer: true }),
 
-            // Effects object storing all severity levels (1-10)
-            // Structure: { "1": { text: "...", permanent: false }, "2": { ... }, ... }
-            effects: new fields.ObjectField({
-                required: false,
-                initial: {},
-            }),
+            // Every severity level, keyed by its number: { "1": { text, permanent, tests }, … }.
+            // `tests` are the "test or …" clauses the row demands of the struck creature (#769),
+            // rolled when the Critical Damage lands (rules/hit-test.ts).
+            effects: new fields.TypedObjectField(
+                new fields.SchemaField({
+                    text: new fields.StringField({ required: false, blank: true, nullable: true, initial: '' }),
+                    permanent: new fields.BooleanField({ required: false, initial: false }),
+                    tests: new fields.ArrayField(new fields.SchemaField(hitTestSchemaFields())),
+                }),
+                { required: false, initial: {} },
+            ),
 
             // Notes
             notes: new fields.StringField({ required: false, blank: true }),

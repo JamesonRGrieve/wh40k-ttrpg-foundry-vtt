@@ -8,7 +8,7 @@ function dataset(values: Record<string, string>): DOMStringMap {
 }
 
 const EFFECT = 'The limb is mangled.';
-const RECORD: CriticalDamageRecord = { damageType: 'Rending', bodyPart: 'Leg', severity: 4, effect: EFFECT, riders: classifyCriticalEffect(EFFECT) };
+const RECORD: CriticalDamageRecord = { damageType: 'Rending', bodyPart: 'Leg', severity: 4, effect: EFFECT, riders: classifyCriticalEffect(EFFECT), tests: [] };
 
 describe('raising a Critical Effect for a body plan (#791)', () => {
     beforeEach(() => {

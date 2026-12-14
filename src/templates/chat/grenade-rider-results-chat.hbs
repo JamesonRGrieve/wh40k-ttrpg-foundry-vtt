@@ -23,20 +23,7 @@
                         <span class="tw-shrink-0 tw-font-bold tw-uppercase tw-tracking-[0.05em] tw-text-[0.75rem] {{#if (eq row.outcome "suffers")}}tw-text-[var(--wh40k-danger-secondary)]{{else if (eq row.outcome "resisted")}}tw-text-[var(--wh40k-success-secondary)]{{else}}tw-text-[var(--wh40k-card-muted)]{{/if}}" data-rider-outcome-label>{{row.outcomeLabel}}</span>
                     </div>
                     {{#if row.test}}
-                        <div class="tw-flex tw-justify-between tw-items-center tw-text-[0.8rem] tw-text-[var(--wh40k-card-muted)]">
-                            <span>{{row.test.label}}</span>
-                            <span data-rider-base>{{row.test.base}}</span>
-                        </div>
-                        {{#each row.test.components as |component|}}
-                            <div class="tw-flex tw-justify-between tw-items-center tw-text-[0.75rem] tw-pl-3 tw-border-l-2 tw-border-l-[var(--wh40k-border-color)] tw-ml-1 tw-cursor-help" data-rider-component data-wh40k-tooltip="modifier" data-wh40k-tooltip-data="{{component.tooltipData}}">
-                                <span class="tw-text-[var(--wh40k-card-muted)]">{{component.label}}</span>
-                                <span class="tw-font-semibold tw-text-[var(--wh40k-card-text)]">{{#if (gt component.value 0)}}+{{/if}}{{component.value}}</span>
-                            </div>
-                        {{/each}}
-                        <div class="tw-flex tw-justify-between tw-items-center tw-gap-2 tw-text-[0.8rem] tw-text-[var(--wh40k-card-muted)]">
-                            <span>{{localize "WH40K.Roll.Audit.RollVsTarget"}}</span>
-                            <span class="tw-font-semibold tw-text-[var(--wh40k-card-text)] tw-text-right" data-rider-roll>{{row.test.roll}} {{localize "WH40K.Roll.Audit.AgainstTarget" target=row.test.target}}{{#if row.test.degreesLabel}} · {{row.test.degreesLabel}}{{/if}}</span>
-                        </div>
+                        {{> systems/wh40k-rpg/templates/chat/partial/test-formula-rows.hbs test=row.test hook="rider"}}
                     {{/if}}
                     {{#if row.effectLabel}}
                         <div class="tw-flex tw-justify-between tw-items-center tw-gap-2 tw-text-[0.8rem]" data-rider-effect>

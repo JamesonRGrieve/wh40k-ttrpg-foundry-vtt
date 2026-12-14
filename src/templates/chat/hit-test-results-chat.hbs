@@ -1,0 +1,33 @@
+{{!-- The tests a hit demanded of its target (#769): each test a weapon quality or a
+      Critical Damage row named, printed as base ± every provenance row = target against
+      the d100, and what landed — or that it waits for the end of the target's turn. The
+      GM re-rolls a test or rules it passed or failed from its row. --}}
+{{#> systems/wh40k-rpg/templates/chat/partial/roll-card-shell.hbs
+    overline=(localize "WH40K.HitTest.ResultsTitle")
+    title=target}}
+    <div class="tw-mb-2 tw-p-3 tw-border-l-[3px] tw-border-l-gold tw-bg-[var(--wh40k-panel-bg-translucent)] tw-rounded-md" data-hit-test-results>
+        <ul class="tw-flex tw-flex-col tw-gap-1 tw-list-none tw-p-0 tw-m-0" aria-label="{{localize "WH40K.HitTest.ResultsTitle"}}">
+            {{#each rows as |row|}}
+                <li class="tw-flex tw-flex-col tw-gap-0.5 tw-py-1 tw-border-t tw-border-[var(--wh40k-border-color)] first:tw-border-t-0" data-hit-test-row="{{row.index}}" data-hit-test-outcome="{{row.outcome}}">
+                    <div class="tw-flex tw-justify-between tw-items-center tw-gap-2 tw-text-[0.85rem]">
+                        <span class="tw-min-w-0 tw-font-semibold tw-text-[var(--wh40k-card-text)] tw-truncate" data-hit-test-source>{{row.source}}</span>
+                        <span class="tw-shrink-0 tw-font-bold tw-uppercase tw-tracking-[0.05em] tw-text-[0.75rem] {{#if (eq row.outcome "suffers")}}tw-text-[var(--wh40k-danger-secondary)]{{else if (eq row.outcome "resisted")}}tw-text-[var(--wh40k-success-secondary)]{{else}}tw-text-[var(--wh40k-card-muted)]{{/if}}" data-hit-test-outcome-label>{{row.outcomeLabel}}{{#if row.overridden}} · {{localize "WH40K.HitTest.Overridden"}}{{/if}}</span>
+                    </div>
+                    {{#if row.test}}
+                        {{> systems/wh40k-rpg/templates/chat/partial/test-formula-rows.hbs test=row.test hook="hit-test"}}
+                    {{/if}}
+                    {{#if row.effectLabel}}
+                        <div class="tw-text-[0.8rem] tw-text-[var(--wh40k-card-text)]" data-hit-test-effect>{{row.effectLabel}}</div>
+                    {{/if}}
+                    {{#unless (eq row.outcome "pending")}}
+                        <div class="tw-flex tw-justify-end tw-gap-1 tw-mt-0.5" data-hit-test-controls>
+                            <button type="button" class="tw-text-[0.7rem] tw-px-1.5 tw-py-0.5 tw-w-auto tw-leading-tight" data-hit-test-ruling="reroll" data-hit-test-row="{{row.index}}" data-tooltip="{{localize "WH40K.HitTest.Reroll"}}"><i class="fas fa-dice-d20" aria-hidden="true"></i> {{localize "WH40K.HitTest.Reroll"}}</button>
+                            <button type="button" class="tw-text-[0.7rem] tw-px-1.5 tw-py-0.5 tw-w-auto tw-leading-tight" data-hit-test-ruling="pass" data-hit-test-row="{{row.index}}">{{localize "WH40K.HitTest.RulePass"}}</button>
+                            <button type="button" class="tw-text-[0.7rem] tw-px-1.5 tw-py-0.5 tw-w-auto tw-leading-tight" data-hit-test-ruling="fail" data-hit-test-row="{{row.index}}">{{localize "WH40K.HitTest.RuleFail"}}</button>
+                        </div>
+                    {{/unless}}
+                </li>
+            {{/each}}
+        </ul>
+    </div>
+{{/systems/wh40k-rpg/templates/chat/partial/roll-card-shell.hbs}}

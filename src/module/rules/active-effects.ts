@@ -439,7 +439,7 @@ async function applyCriticalDamageConditionsNow(actor: WH40KBaseActorDocument, r
     if (suppressConditions) report.unarmouredWorsens = true;
 
     if (!suppressConditions) {
-        for (const id of criticalRiderConditionIds(record.riders)) {
+        for (const id of criticalRiderConditionIds(record.riders, record.tests)) {
             const already = actor.effects.find(
                 // eslint-disable-next-line no-restricted-syntax -- boundary: actor.effects elements are loosely typed; read getFlag off a minimal shape
                 (e) => (e as unknown as { getFlag: (scope: string, key: string) => unknown }).getFlag('wh40k-rpg', 'criticalConditionId') === id,

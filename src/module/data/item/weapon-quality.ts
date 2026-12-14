@@ -1,6 +1,7 @@
 import ItemDataModel from '../abstract/item-data-model.ts';
 import { identifierField } from '../fields/identifier-field.ts';
 import DescriptionTemplate from '../shared/description-template.ts';
+import { hitTestSchemaFields } from '../shared/hit-test-field.ts';
 import {
     WEAPON_QUALITY_DIE_OP_KINDS,
     WEAPON_QUALITY_DIE_OP_PHASES,
@@ -10,6 +11,7 @@ import {
     WEAPON_QUALITY_TEMPLATE_RESOLUTIONS,
     type WeaponQualityMechanics,
 } from './weapon-quality-mechanics.ts';
+import type { HitTestData } from '../../rules/hit-test.ts';
 
 /**
  * Data model for Weapon Quality items (reference items for weapon qualities).
@@ -25,6 +27,7 @@ export default class WeaponQualityData extends ItemDataModel.mixin(DescriptionTe
     declare notes: string;
     declare mechanics: WeaponQualityMechanics;
     declare mechanicsRef: string;
+    declare hitTests: HitTestData[];
 
     /** @inheritdoc */
     static override defineSchema(): Record<string, foundry.data.fields.DataField.Any> {
@@ -51,6 +54,13 @@ export default class WeaponQualityData extends ItemDataModel.mixin(DescriptionTe
             // (which carries its own `mechanics`).
             mechanicsRef: new fields.StringField({ required: false, blank: true, initial: '' }),
 
+            // The tests a hit with this quality demands of its target (#769), read by
+            // `rules/hit-test.ts`. Outside `mechanics` and never borrowed through
+            // `mechanicsRef`: each line's book prints its own test (DH2 Toxic waits for the
+            // end of the turn, DH1 Toxic scales with the damage), so every line's doc
+            // authors its own.
+            hitTests: new fields.ArrayField(new fields.SchemaField(hitTestSchemaFields())),
+
             // Structured mechanical payload (#303). Empty/sentinel by default; a
             // quality only populates the keys its rule consumes.
             mechanics: new fields.SchemaField({
@@ -73,7 +83,6 @@ export default class WeaponQualityData extends ItemDataModel.mixin(DescriptionTe
                 razorSharpDoubleOnDoS: new fields.NumberField({ required: false, nullable: true, initial: null }),
                 haywireRadiusPerLevel: new fields.NumberField({ required: false, nullable: true, initial: null }),
                 maximalPenetrationBonus: new fields.NumberField({ required: false, nullable: true, initial: null }),
-                shockingAppliesFatigue: new fields.NumberField({ required: false, nullable: true, initial: null }),
                 cannotParry: new fields.BooleanField({ required: false, initial: false }),
                 cannotBeParried: new fields.BooleanField({ required: false, initial: false }),
                 requiresPsyker: new fields.BooleanField({ required: false, initial: false }),
@@ -95,18 +104,9 @@ export default class WeaponQualityData extends ItemDataModel.mixin(DescriptionTe
                 gravitonAddsArmourAsDamage: new fields.BooleanField({ required: false, initial: false }),
                 allowsIndirectFire: new fields.BooleanField({ required: false, initial: false }),
                 indirectPenaltyVariable: new fields.BooleanField({ required: false, initial: false }),
-                shockingHalfDoFStun: new fields.BooleanField({ required: false, initial: false }),
                 corrosiveArmourDice: new fields.StringField({ required: false, blank: true, initial: '' }),
                 maximalDamageDice: new fields.StringField({ required: false, blank: true, initial: '' }),
-                toxicAdditionalDamageDice: new fields.StringField({ required: false, blank: true, initial: '' }),
                 sprayAvoidanceCharacteristic: new fields.StringField({ required: false, blank: true, initial: '' }),
-                hitEffect: new fields.SchemaField({
-                    requiresSave: new fields.StringField({ required: false, blank: true, initial: '' }),
-                    failEffect: new fields.StringField({ required: false, blank: true, initial: '' }),
-                    stunRoundsVariable: new fields.BooleanField({ required: false, initial: false }),
-                    stunRounds: new fields.NumberField({ required: false, nullable: true, initial: null }),
-                    saveTargetPenaltyPerLevel: new fields.NumberField({ required: false, nullable: true, initial: null }),
-                }),
                 // Area template (#599): shape, size source, anchor and what happens to
                 // the creatures inside — read by `rules/area-template.ts`.
                 template: new fields.SchemaField({

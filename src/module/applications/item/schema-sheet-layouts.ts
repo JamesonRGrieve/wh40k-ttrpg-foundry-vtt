@@ -530,6 +530,61 @@ const COMMON_PREFIX = 'WH40K.ItemFields.Common';
 /** `prefix[].column` for each column. */
 const columns = (prefix: string, names: readonly string[]): string[] => names.map((name) => `${prefix}.${name}`);
 
+/** The columns of one hit test (#769), the same on a weapon quality and a Critical Damage row. */
+const HIT_TEST_COLUMNS = [
+    'characteristic',
+    'modifier',
+    'modifierPerLevel',
+    'modifierPerDamage',
+    'modifierPerArmour',
+    'modifierPerAttackDegree',
+    'damageThreshold',
+    'timing',
+    'condition',
+    'duration.kind',
+    'duration.base',
+    'duration.formula',
+    'duration.divisor',
+    'duration.round',
+    'failDamage.formula',
+    'failDamage.damageType',
+    'failDamage.ignoresArmour',
+    'failDamage.ignoresToughness',
+    'characteristicDamage.characteristic',
+    'characteristicDamage.formula',
+    'characteristicDamage.perDegree',
+    'fatigue',
+    'effectTable',
+    'sharedRoll',
+] as const;
+
+/** The hit-test choice fields whose option labels already live in the langpack. */
+const HIT_TEST_CHOICE_LABELS = {
+    'hitTests.characteristic': 'WH40K.Characteristic',
+    'hitTests.characteristicDamage.characteristic': 'WH40K.Characteristic',
+};
+
+/**
+ * The tests one severity of a Critical Damage row demands (#769), as list rows the
+ * critical injury sheet renders under that severity's text. Labelled as a weapon
+ * quality's tests, which store the same fields.
+ */
+export function criticalInjuryTestsLayout(severity: number): SchemaSheetLayout {
+    return {
+        type: 'criticalInjury',
+        labelPrefix: COMMON_PREFIX,
+        sections: [
+            {
+                key: 'qualityMechanics',
+                icon: 'fa-dice-d20',
+                labelAliases: { 'effects.tests': 'hitTests' },
+                choiceLabels: HIT_TEST_CHOICE_LABELS,
+                paths: columns(`effects.${severity}.tests[]`, HIT_TEST_COLUMNS),
+            },
+        ],
+    };
+}
+
 /**
  * Sections for fields several types store under one name (a damage profile, a
  * sound-and-animation cue, prerequisites, grants…) and for the remaining fields of
@@ -850,7 +905,6 @@ const COMMON_CONCEPT_SECTIONS: readonly SchemaSheetSection[] = [
                 'razorSharpDoubleOnDoS',
                 'haywireRadiusPerLevel',
                 'maximalPenetrationBonus',
-                'shockingAppliesFatigue',
                 'cannotParry',
                 'cannotBeParried',
                 'requiresPsyker',
@@ -872,16 +926,9 @@ const COMMON_CONCEPT_SECTIONS: readonly SchemaSheetSection[] = [
                 'gravitonAddsArmourAsDamage',
                 'allowsIndirectFire',
                 'indirectPenaltyVariable',
-                'shockingHalfDoFStun',
                 'corrosiveArmourDice',
                 'maximalDamageDice',
-                'toxicAdditionalDamageDice',
                 'sprayAvoidanceCharacteristic',
-                'hitEffect.requiresSave',
-                'hitEffect.failEffect',
-                'hitEffect.stunRoundsVariable',
-                'hitEffect.stunRounds',
-                'hitEffect.saveTargetPenaltyPerLevel',
                 'template.shape',
                 'template.angle',
                 'template.distanceSource',
@@ -902,7 +949,9 @@ const COMMON_CONCEPT_SECTIONS: readonly SchemaSheetSection[] = [
                 'rangeBands.extremeRange',
             ]),
             ...columns('mechanics.dieOps[]', ['op', 'phase', 'extraDice', 'threshold', 'usesLevel', 'modifierKey']),
+            ...columns('hitTests[]', HIT_TEST_COLUMNS),
         ],
+        choiceLabels: HIT_TEST_CHOICE_LABELS,
     },
     {
         key: 'npcTemplate',

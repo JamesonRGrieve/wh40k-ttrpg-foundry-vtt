@@ -1,4 +1,5 @@
 import { lineCategoryPack } from '../utils/line-packs.ts';
+import { type HitTestData, hitTestFromRaw } from './hit-test.ts';
 import { type CanonicalBodyPart, type CanonicalDamageType, normalizeBodyPart, normalizeDamageType } from './damage-type.ts';
 
 /**
@@ -32,10 +33,16 @@ export interface CriticalConditionDuration {
 /** The conditions a Critical Effects row can give a duration. */
 export type TimedCriticalCondition = 'stunned' | 'blinded' | 'deafened' | 'prone';
 
+/** One Critical Effects row: its prose, and the tests its "test or …" clauses demand (#769). */
+interface CriticalDamageRow {
+    readonly text: string;
+    readonly tests: readonly HitTestData[];
+}
+
 interface CriticalDamageTable {
     [key: string]: {
         [key: string]: {
-            [key: number]: string;
+            [key: number]: CriticalDamageRow;
         };
     };
 }
@@ -122,6 +129,12 @@ export interface CriticalDamageRecord {
     readonly effect: string;
     /** Which conditions / special damage this row inflicts. */
     readonly riders: CriticalDamageRiders;
+    /**
+     * The tests the row's "test or …" clauses demand (#769), as the row's pack document
+     * authors them. A condition one of them names lands only on a failed test, never from
+     * the prose classification.
+     */
+    readonly tests: readonly HitTestData[];
 }
 
 /** Empty rider set — used when no effect text is available to classify. */
@@ -338,7 +351,8 @@ function criticalInjuryPack(systemId: string): ReturnType<typeof game.packs.get>
     return lineCategoryPack(game.packs, systemId, 'critical-injuries') ?? lineCategoryPack(game.packs, DEFAULT_CRIT_SYSTEM, 'critical-injuries');
 }
 
-type ConsolidatedEffect = { text?: string | null; permanent?: boolean };
+// eslint-disable-next-line no-restricted-syntax -- boundary: `tests` is the untyped hit-test payload stored inside the crit pack document's free-form effects object, merged by hitTestFromRaw
+type ConsolidatedEffect = { text?: string | null; permanent?: boolean; tests?: unknown };
 type ConsolidatedCriticalInjuryItem = {
     system?: {
         damageType?: string;
@@ -376,21 +390,22 @@ async function buildCriticalDamageTable(systemId: string): Promise<CriticalDamag
     const docs = (await pack.getDocuments()) as ConsolidatedCriticalInjuryItem[];
 
     // Use Maps for construction to avoid noUncheckedIndexedAccess warnings on intermediate writes
-    const dtMap = new Map<string, Map<string, Map<number, string>>>();
+    const dtMap = new Map<string, Map<string, Map<number, CriticalDamageRow>>>();
     for (const doc of docs) {
         const dt = normalizeKey(doc.system?.damageType);
         const bp = normalizeKey(doc.system?.bodyPart);
         if (dt === null || bp === null) continue;
         if (!dtMap.has(dt)) dtMap.set(dt, new Map());
-        const bpMap = dtMap.get(dt) as Map<string, Map<number, string>>;
+        const bpMap = dtMap.get(dt) as Map<string, Map<number, CriticalDamageRow>>;
         if (!bpMap.has(bp)) bpMap.set(bp, new Map());
-        const sMap = bpMap.get(bp) as Map<number, string>;
+        const sMap = bpMap.get(bp) as Map<number, CriticalDamageRow>;
         const effects = doc.system?.effects ?? {};
         for (const [severityStr, effect] of Object.entries(effects)) {
             const severity = Number.parseInt(severityStr, 10);
             if (!Number.isFinite(severity)) continue;
             const raw = effect.text ?? '';
-            sMap.set(severity, stripOuterParagraph(raw));
+            const tests = Array.isArray(effect.tests) ? effect.tests.map(hitTestFromRaw) : [];
+            sMap.set(severity, { text: stripOuterParagraph(raw), tests });
         }
     }
 
@@ -436,7 +451,8 @@ function getFuzzy<T>(obj: Record<string, T>, term: string): T | undefined {
     return undefined;
 }
 
-export async function getCriticalDamage(type: string, location: string, amount: number, systemId: string = DEFAULT_CRIT_SYSTEM): Promise<string | null> {
+/** The Critical Effects row for a damage type, location and amount; null when the table has none. */
+async function getCriticalDamageRow(type: string, location: string, amount: number, systemId: string): Promise<CriticalDamageRow | null> {
     const table = await loadCriticalDamageTable(systemId);
     const damageMap = getFuzzy(table, type);
     if (damageMap === undefined) return null;
@@ -445,6 +461,10 @@ export async function getCriticalDamage(type: string, location: string, amount: 
     const clamped = amount > 10 ? 10 : amount;
     if (!Object.hasOwn(locationMap, clamped)) return null;
     return locationMap[clamped] ?? null;
+}
+
+export async function getCriticalDamage(type: string, location: string, amount: number, systemId: string = DEFAULT_CRIT_SYSTEM): Promise<string | null> {
+    return (await getCriticalDamageRow(type, location, amount, systemId))?.text ?? null;
 }
 
 /**
@@ -487,13 +507,15 @@ export async function getCriticalDamageRecord(
     const bp = normalizeBodyPart(hitLocation);
     if (bp === null) return null;
     const severity = clampCriticalSeverity(criticalValue);
-    const effect = (await getCriticalDamage(dt, bp, severity, systemId)) ?? '';
+    const row = await getCriticalDamageRow(dt, bp, severity, systemId);
+    const effect = row?.text ?? '';
     return {
         damageType: dt,
         bodyPart: bp,
         severity,
         effect,
         riders: classifyCriticalEffect(effect),
+        tests: row?.tests ?? [],
     };
 }
 
@@ -512,7 +534,7 @@ export async function getCriticalDamageRecord(
  * @param {CriticalDamageRiders} riders  Riders classified from the crit row.
  * @returns {string[]}  Condition identifiers to apply.
  */
-export function criticalRiderConditionIds(riders: CriticalDamageRiders): string[] {
+export function criticalRiderConditionIds(riders: CriticalDamageRiders, tests: readonly HitTestData[] = []): string[] {
     const ids: string[] = [];
     if (riders.fatal) ids.push('dead');
     if (riders.stunned) ids.push('stunned');
@@ -523,5 +545,7 @@ export function criticalRiderConditionIds(riders: CriticalDamageRiders): string[
     if (riders.deafened) ids.push('deafened');
     if (riders.fatigue) ids.push('fatigued');
     if (riders.lostLimb) ids.push('useless-limb');
-    return ids;
+    // A condition a test gates lands only on a failed test (#769), never from the prose.
+    const gated = new Set(tests.map((test) => test.condition).filter((id) => id !== ''));
+    return ids.filter((id) => !gated.has(id));
 }

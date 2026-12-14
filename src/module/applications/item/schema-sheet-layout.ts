@@ -38,6 +38,12 @@ export interface SchemaSheetSection {
      */
     readonly choiceLabels?: Readonly<Record<string, string>>;
     /**
+     * Fields that share another path's labels, by key path (`'effects.tests': 'hitTests'`):
+     * a Critical Damage row's tests are labelled as a weapon quality's, which store the
+     * same fields (#769). Applied to field and choice labels alike.
+     */
+    readonly labelAliases?: Readonly<Record<string, string>>;
+    /**
      * Play state rather than authoring: the rows stay live whenever the sheet is
      * editable, not only in edit mode (a Navigator advances a power's mastery in
      * play, as the generic sheet let them before #731).
@@ -172,8 +178,17 @@ function sectionLabelKey(layout: SchemaSheetLayout, section: SchemaSheetSection)
     return `${prefixOf(layout, section)}.Sections.${section.key}`;
 }
 
+/** The key path with its first matching alias applied (see {@link SchemaSheetSection.labelAliases}). */
+function aliased(section: SchemaSheetSection, key: string): string {
+    for (const [from, to] of Object.entries(section.labelAliases ?? {})) {
+        if (key === from || key.startsWith(`${from}.`)) return `${to}${key.slice(from.length)}`;
+    }
+    return key;
+}
+
 /**
- * A layout path as a langpack key path: `[]`, a map's `{keys}` and a group's `?` dropped, and a
+ * A layout path as a langpack key path: `[]`, a map's `{keys}`, a group's `?` and a fixed
+ * key into a keyed record (`effects.3.tests`: one severity of a Critical Damage row) dropped, and a
  * field literally named `label` or `choices` escaped (`labelField`), so it never
  * collides with a list's own `.label` key or a field's `.choices` namespace (a
  * grant choice's `label` column sits in a list whose label is `….choices.label`).
@@ -184,20 +199,28 @@ function keyPath(path: string): string {
         .replace(/\{[^}]*\}/g, '')
         .replace(/\?$/, '')
         .split('.')
+        .filter((segment) => !/^\d+$/.test(segment))
         .map((segment) => (segment === 'label' || segment === 'choices' ? `${segment}Field` : segment))
         .join('.');
 }
 
 /** The label key for a section's path (`importantSkills[].name` → `….FIELDS.importantSkills.name.label`). */
 function fieldLabelKey(layout: SchemaSheetLayout, section: SchemaSheetSection, path: string): string {
-    return `${prefixOf(layout, section)}.FIELDS.${keyPath(path)}.label`;
+    return `${prefixOf(layout, section)}.FIELDS.${aliased(section, keyPath(path))}.label`;
 }
 
 /** The label key for one option of a choice field; the blank option is "None". */
 export function choiceLabelKey(layout: SchemaSheetLayout, section: SchemaSheetSection, path: string, value: string): string {
     if (value === '') return 'WH40K.Common.None';
-    const clean = path.replaceAll('[]', '');
-    const namespace = section.choiceLabels?.[clean] ?? `${prefixOf(layout, section)}.FIELDS.${keyPath(path)}.choices`;
+    const clean = aliased(
+        section,
+        path
+            .replaceAll('[]', '')
+            .split('.')
+            .filter((segment) => !/^\d+$/.test(segment))
+            .join('.'),
+    );
+    const namespace = section.choiceLabels?.[clean] ?? `${prefixOf(layout, section)}.FIELDS.${aliased(section, keyPath(path))}.choices`;
     const pascal = value
         .split(/[-_]/)
         .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
