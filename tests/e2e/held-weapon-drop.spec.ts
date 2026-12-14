@@ -146,9 +146,17 @@ async function openHud(page: Page, actorId: string): Promise<boolean> {
             document: { actorId: string };
         }
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `canvas` global has no browser-side types
-        const g = globalThis as unknown as { canvas: { tokens: { placeables: TokenLike[] }; hud: { token: { bind: (t: TokenLike) => Promise<void> } } } };
+        const g = globalThis as unknown as {
+            canvas: {
+                tokens: { placeables: TokenLike[] };
+                hud: { render: (force: boolean) => Promise<object>; token: { bind: (t: TokenLike) => Promise<void> } };
+            };
+        };
         const token = g.canvas.tokens.placeables.find((t) => t.document.actorId === id);
         if (token === undefined) throw new Error('no token for the gunner');
+        // The token HUD renders into the #hud container, which Foundry renders when it draws the canvas; the headless Tier B
+        // page can be without it, so render it through Foundry's own call first.
+        if (document.getElementById('hud') === null) await g.canvas.hud.render(true);
         await g.canvas.hud.token.bind(token);
         await globalThis.wh40kE2E.waitFor(() => document.querySelector('#token-hud') !== null, 'the token HUD');
         return document.querySelector('#token-hud [data-action="dropHeld"]') !== null;
@@ -161,6 +169,7 @@ async function hudClip(page: Page): Promise<{ x: number; y: number; width: numbe
         const rects = Array.from(document.querySelectorAll<HTMLElement>('#token-hud, #token-hud *'))
             .map((el) => el.getBoundingClientRect())
             .filter((r) => r.width > 0 && r.height > 0);
+        if (rects.length === 0) throw new Error('the token HUD has no visible box to capture');
         const left = Math.max(0, Math.min(...rects.map((r) => r.left)) - 12);
         const top = Math.max(0, Math.min(...rects.map((r) => r.top)) - 12);
         const right = Math.min(window.innerWidth, Math.max(...rects.map((r) => r.right)) + 12);
