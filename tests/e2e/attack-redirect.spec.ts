@@ -14,6 +14,7 @@ import {
     setWorldSettings,
     snapCard,
     stageScene,
+    startCombat,
     submitRoll,
     targetActor,
     viewScene,
@@ -88,6 +89,12 @@ test.describe.serial('GM attack redirect (Tier B, DH2)', () => {
             { actorId: target.id, x: 600, y: 300 },
             { actorId: bystander.id, x: 600, y: 400 },
         ]);
+        // Attacks need an active encounter the attacker is in (#251); the gunner acts first.
+        const combatId = await startCombat(page, stage.sceneId, [
+            { actorId: gunner.id, initiative: 20 },
+            { actorId: target.id, initiative: 10 },
+            { actorId: bystander.id, initiative: 5 },
+        ]);
         try {
             const weaponId = gunner.items['Autogun'] ?? '';
             expect(weaponId, 'the gunner holds the autogun').not.toBe('');
@@ -152,7 +159,7 @@ test.describe.serial('GM attack redirect (Tier B, DH2)', () => {
         } finally {
             await restoreSettings(page, settings);
             await viewScene(page, stage.previousSceneId);
-            await deleteDocuments(page, { scenes: [stage.sceneId], actors: [gunner.id, target.id, bystander.id] });
+            await deleteDocuments(page, { combats: [combatId], scenes: [stage.sceneId], actors: [gunner.id, target.id, bystander.id] });
         }
     });
 });
