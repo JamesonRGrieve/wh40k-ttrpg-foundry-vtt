@@ -173,10 +173,10 @@ describe('adoptBaseDocuments (#779)', () => {
             reset: () => undefined,
             delta: { _createSyntheticActor: () => undefined, _source: { items: owned.map((_id) => ({ _id })), effects: [] } },
             actor: {
-                createEmbeddedDocuments: (name, data, options) => {
+                createEmbeddedDocuments: async (name, data, options) => {
                     calls.push({ name, ids: data.map((entry) => ('_id' in entry && typeof entry._id === 'string' ? entry._id : '')), options });
                     Object.assign(options, { parentUuid: 'Scene.s.Token.t' });
-                    return Promise.resolve(data);
+                    return data;
                 },
             },
             calls,

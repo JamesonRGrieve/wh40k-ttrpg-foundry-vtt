@@ -200,7 +200,7 @@ export interface AdoptableToken {
     getFlag: (scope: typeof SYSTEM_ID, key: string) => unknown;
     actorLink: boolean;
     delta: { _source: { items: readonly DeltaSourceEntry[]; effects: readonly DeltaSourceEntry[] } } | null;
-    actor: { createEmbeddedDocuments: (embeddedName: 'Item' | 'ActiveEffect', data: object[], options: { keepId: boolean }) => Promise<unknown> } | null;
+    actor: { createEmbeddedDocuments: (embeddedName: 'Item' | 'ActiveEffect', data: object[], options: { keepId: boolean }) => Promise<object[]> } | null;
 }
 
 /** The base actor slice adoption reads. */
@@ -252,7 +252,7 @@ export async function adoptCompendiumTokenDocuments(scenes: Iterable<{ tokens: I
     const work: Array<Promise<number>> = [];
     for (const scene of scenes) {
         for (const token of scene.tokens) {
-            if (compendiumActorUuidOf(token) !== null) work.push(ensureCompendiumTokenActor(token).then(() => adoptBaseDocuments(token)));
+            if (compendiumActorUuidOf(token) !== null) work.push(ensureCompendiumTokenActor(token).then(async () => adoptBaseDocuments(token)));
         }
     }
     const counts = await Promise.all(work);

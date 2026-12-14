@@ -107,8 +107,8 @@ test('a token-only token adopts the compendium items its delta lacks, and stays 
         const actor = await g.fromUuid(actorUuid);
         if (actor === null) throw new Error(`no compendium actor ${actorUuid}`);
         const source = actor.toObject();
+        if (source.items.length === 0) throw new Error('the Corpse-Crawler carries no items');
         const [omitted, ...kept] = source.items;
-        if (omitted === undefined) throw new Error('the Corpse-Crawler carries no items');
         const scene = await g.Scene.create({ name: 'Token-only Delta Probe', width: 800, height: 800 });
         const data = await actor.getTokenDocument(
             {
