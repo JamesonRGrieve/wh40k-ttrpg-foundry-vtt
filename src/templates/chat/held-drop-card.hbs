@@ -1,0 +1,31 @@
+{{!--
+    Dropping what is in hand (#778): a Free Action. The held weapons went into a pile at
+    the token's feet. Undo takes them back into the hand and refunds the Free Action; the
+    render hook (actions/weapon-readiness-actions.ts) removes it for anyone but the GM and
+    the dropping actor's owners. Once undone, the card says so and Undo is gone.
+
+    Context:
+        dropId, actorUuid — the drop (also on the message flag)
+        body   — the localized drop statement ("Sergeant Hale drops Autogun.")
+        undone — the localized undo statement, or empty while the drop stands
+--}}
+{{#> systems/wh40k-rpg/templates/chat/partial/roll-card-shell.hbs overline=(localize "WH40K.HeldDrop.Overline") title=(localize "WH40K.HeldDrop.FreeAction")}}
+    <div class="tw-flex tw-flex-col tw-gap-1.5" data-held-drop="{{dropId}}">
+        {{#if undone}}
+        <p class="tw-m-0 tw-text-[0.8rem] tw-text-[var(--wh40k-card-muted)]" data-held-drop-undone>{{undone}}</p>
+        {{else}}
+        <p class="tw-m-0 tw-text-[0.85rem]" data-held-drop-body>{{body}}</p>
+        <button
+            type="button"
+            class="tw-self-start {{chatActionButton 'gold' 'sm'}}"
+            data-held-drop-undo
+            data-drop-id="{{dropId}}"
+            data-actor-uuid="{{actorUuid}}"
+            data-tooltip="{{localize 'WH40K.HeldDrop.UndoTip'}}"
+        >
+            <i class="fas fa-rotate-left" aria-hidden="true"></i>
+            <span>{{localize "WH40K.HeldDrop.Undo"}}</span>
+        </button>
+        {{/if}}
+    </div>
+{{/systems/wh40k-rpg/templates/chat/partial/roll-card-shell.hbs}}

@@ -5,12 +5,11 @@
  * `DEFAULT_OPTIONS.actions`; ApplicationV2 calls each with the sheet as `this`.
  */
 import { cycleItemLight } from '../../../actions/item-light-actions.ts';
+import { dropHeldWeapons, readyWeapon } from '../../../actions/weapon-readiness-actions.ts';
 import type { WH40KItem } from '../../../documents/item.ts';
 import { pluralKey } from '../../../i18n/plural.ts';
-import { canEquipWeapon, handsForWeapon } from '../../../rules/hand-budget.ts';
 import { errorMessage } from '../../../utils/error-message.ts';
 import type CharacterSheet from '../character-sheet.ts';
-import * as CombatContext from './combat-context.ts';
 import { dialogV2 } from './sheet-support.ts';
 
 /**
@@ -28,43 +27,30 @@ export async function useItem(this: CharacterSheet, _event: Event, target: HTMLE
     await consume.call(item.system);
 }
 
+/**
+ * Draw a weapon into the hand or stow it (#778): a Half Action in combat, refused when the
+ * hands are full (#418) or, for a player, when no Half Action is left. Any other item just
+ * toggles its equipped state.
+ */
 export async function toggleEquip(this: CharacterSheet, _event: Event, target: HTMLElement): Promise<void> {
     const item = this._resolveItemFromTarget(target);
     if (!item) return;
+    if ((item.type as string) === 'weapon') {
+        await readyWeapon(this.actor, item);
+        return;
+    }
     // eslint-disable-next-line no-restricted-syntax -- boundary: item.system.state is Foundry DataModel; equipped not on base type; bracket access needs Record cast
     const currentlyEquipped = ((item.system as Record<string, unknown>)['state'] as Record<string, unknown>)['equipped'] === true;
-
-    // Drawing a weapon (#418): block it when the hands it needs would push the
-    // actor past their available-hand budget. Holstering is always allowed.
-    if (!currentlyEquipped && (item.type as string) === 'weapon') {
-        // eslint-disable-next-line no-restricted-syntax -- boundary: weapon `isTwoHanded` getter and `state.equipped` are not on the shared item system union; narrowed inline
-        const weaponSystem = item.system as { isTwoHanded?: boolean; state?: { equipped?: boolean } };
-        const cost = handsForWeapon(weaponSystem.isTwoHanded === true);
-        const otherEquippedCosts = this.actor.items
-            .filter((i) => (i.type as string) === 'weapon' && i !== item)
-            // eslint-disable-next-line no-restricted-syntax -- boundary: per-weapon `isTwoHanded`/`state` fields are not on the shared item system union; narrowed inline
-            .filter((i) => (i.system as { state?: { equipped?: boolean } }).state?.equipped === true)
-            // eslint-disable-next-line no-restricted-syntax -- boundary: per-weapon `isTwoHanded` getter is not on the shared item system union; narrowed inline
-            .map((i) => handsForWeapon((i.system as { isTwoHanded?: boolean }).isTwoHanded === true));
-        const available = CombatContext.availableHands.call(this);
-        if (!canEquipWeapon(available, otherEquippedCosts, cost)) {
-            const remaining = Math.max(0, available - otherEquippedCosts.reduce((sum, c) => sum + c, 0));
-            this._notify(
-                'warning',
-                game.i18n.format(pluralKey('WH40K.Combat.HandBudgetExceeded', cost, game.i18n.lang), {
-                    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- item.name may be null per fvtt-types; ?? guard is intentional
-                    weapon: item.name ?? '',
-                    cost: String(cost),
-                    remaining: String(remaining),
-                    available: String(available),
-                }),
-                { duration: 5000 },
-            );
-            return;
-        }
-    }
-
     await item.update({ 'system.state.equipped': !currentlyEquipped });
+}
+
+/**
+ * Drop what is in hand (#778): the weapon on the clicked row, or every held weapon when the
+ * control names none. A Free Action in combat; the chat card offers Undo.
+ */
+export async function dropHeld(this: CharacterSheet, _event: Event, target: HTMLElement): Promise<void> {
+    const item = target.dataset['itemId'] === undefined ? undefined : this._resolveItemFromTarget(target) ?? undefined;
+    await dropHeldWeapons(this.actor, item);
 }
 
 /**

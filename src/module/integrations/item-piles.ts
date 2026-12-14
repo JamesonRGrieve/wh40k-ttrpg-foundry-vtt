@@ -67,6 +67,7 @@ interface ItemPilesApiLike {
         actorOverrides?: object;
     }) => Promise<ItemPilesCreateResult | string>;
     addItems?: (target: object, items: object[], options?: object) => Promise<void>;
+    removeItems?: (target: object, items: object[], options?: object) => Promise<void>;
 }
 
 /**
@@ -309,6 +310,27 @@ export async function addItemToItemPile(pileToken: object, itemData: object): Pr
         return true;
     } catch (err) {
         console.warn(`${SYSTEM_ID} | Item Piles addItems (same-tile merge) failed; creating a new pile instead.`, err);
+        return false;
+    }
+}
+
+/**
+ * Take items back out of an Item Piles pile (#778: undoing a drop from the hand).
+ * `pileToken` is the pile's scene TokenDocument, as for {@link addItemToItemPile};
+ * `items` are the pile's own Item documents. Item Piles routes the removal through
+ * the GM, so a player can take back what they dropped into a pile they don't own,
+ * and it deletes a pile left empty under its own settings. Returns false when Item
+ * Piles is absent, lacks the API, or the call throws (the caller then deletes the
+ * items directly).
+ */
+export async function removeItemsFromItemPile(pileToken: object, items: object[]): Promise<boolean> {
+    const api = itemPilesApi();
+    if (typeof api?.removeItems !== 'function') return false;
+    try {
+        await api.removeItems(pileToken, items);
+        return true;
+    } catch (err) {
+        console.warn(`${SYSTEM_ID} | Item Piles removeItems failed; deleting the items directly.`, err);
         return false;
     }
 }

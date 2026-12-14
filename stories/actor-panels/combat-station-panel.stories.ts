@@ -19,8 +19,9 @@ import { expect, within } from 'storybook/test';
 import { BODY_LOCATIONS, type BodyLocationId } from '../../src/module/data/shared/body-locations.ts';
 import { type BodyPlan, bodyPlanLabel, bodyPlanLacks } from '../../src/module/rules/body-plan.ts';
 import combatStationSrc from '../../src/templates/actor/panel/combat-station-panel.hbs?raw';
+import { localizeKey } from '../mocks/lang-localize';
 import { mockNpcSheetContext, mockPlayerSheetContext } from '../mocks/sheet-contexts';
-import { renderSheet } from '../test-helpers';
+import { captureActionClicks, renderSheet } from '../test-helpers';
 
 /** Width of the "compact" viewport the acceptance asks about. */
 const COMPACT_WIDTH_PX = 720;
@@ -124,6 +125,77 @@ export const NpcFateHidden: Story = {
     args: combatContext(mockNpcSheetContext({ systemId: 'dh2' }), { isNPC: true, npcFateHidden: true }),
     play: async ({ canvasElement }) => {
         await expect(canvasElement.querySelector('[data-field="system.fate.value"]')).toBeNull();
+    },
+};
+
+/** A weapon row as the arsenal reads it. */
+function weaponRow(id: string, name: string, equipped: boolean): object {
+    return {
+        id,
+        name,
+        isWeapon: true,
+        system: { state: { equipped, identified: true }, damageLabel: '1d10+3 I', rangeLabel: '100m' },
+    };
+}
+
+/** A player holding an autogun, with a laspistol holstered (#778). */
+function armedContext(systemId: 'dh2' | 'rt' = 'dh2'): object {
+    const base = mockPlayerSheetContext({ systemId, activeTab: 'combat' }) as { actor: object };
+    const autogun = weaponRow('w-autogun', 'Autogun', true);
+    const laspistol = weaponRow('w-laspistol', 'Laspistol', false);
+    return combatContext(base, {
+        actor: { ...base.actor, items: [autogun, laspistol] },
+        equippedWeapons: [autogun],
+        handBudget: { available: 2, used: 2, remaining: 0, overCommitted: false },
+    });
+}
+
+/**
+ * Drop held and Ready (#778). The arsenal header offers "Drop held" while a weapon is in
+ * hand, and each held row its own drop; the Draw/Holster toggle says it costs a Half
+ * Action. Each control sends the action (and the row's weapon) its handler reads.
+ */
+export const WeaponsDropHeld: Story = {
+    args: armedContext(),
+    play: async ({ canvasElement }) => {
+        const clicks = captureActionClicks(canvasElement);
+        const header = canvasElement.querySelector<HTMLButtonElement>('[data-action="dropHeld"]:not([data-item-id])');
+        await expect(header).not.toBeNull();
+        await expect(header?.textContent).toContain(localizeKey('WH40K.HeldDrop.DropHeld'));
+        // Only the held autogun gets a row drop; the holstered laspistol has none.
+        const rowDrops = [...canvasElement.querySelectorAll<HTMLButtonElement>('[data-action="dropHeld"][data-item-id]')];
+        await expect(rowDrops.map((b) => b.dataset['itemId'])).toEqual(['w-autogun']);
+        // The toggle states the Half Action: Stow on the held weapon, Draw on the holstered one.
+        const toggles = [...canvasElement.querySelectorAll<HTMLButtonElement>('[data-action="toggleEquip"]')];
+        await expect(toggles.map((b) => b.dataset['tooltip'])).toEqual([localizeKey('WH40K.Ready.StowTip'), localizeKey('WH40K.Ready.DrawTip')]);
+        header?.click();
+        rowDrops[0]?.click();
+        toggles[1]?.click();
+        await expect(clicks.map((c) => [c.action, c.dataset['itemId']])).toEqual([
+            ['dropHeld', undefined],
+            ['dropHeld', 'w-autogun'],
+            ['toggleEquip', 'w-laspistol'],
+        ]);
+    },
+};
+
+/** With nothing in hand there is nothing to drop: no header or row drop control (#778). */
+export const WeaponsNothingHeld: Story = {
+    args: (() => {
+        const base = mockPlayerSheetContext({ systemId: 'dh2', activeTab: 'combat' }) as { actor: object };
+        return combatContext(base, { actor: { ...base.actor, items: [weaponRow('w-laspistol', 'Laspistol', false)] }, equippedWeapons: [] });
+    })(),
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector('[data-action="dropHeld"]')).toBeNull();
+        await expect(canvasElement.querySelector('[data-action="toggleEquip"]')).not.toBeNull();
+    },
+};
+
+/** The same controls on another line (RT): the arsenal is shared, so the drop and Ready controls are too. */
+export const WeaponsDropHeldRT: Story = {
+    args: armedContext('rt'),
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelectorAll('[data-action="dropHeld"]')).toHaveLength(2);
     },
 };
 

@@ -7,6 +7,7 @@ import { type ActionsSpent, EMPTY_ACTIONS_SPENT } from './action-budget.ts';
 import {
     actionBudgetForActor,
     readActionsSpent,
+    refundActionForActor,
     registerActionEconomy,
     resetActionsForActor,
     spendActionForActor,
@@ -66,6 +67,17 @@ describe('action-economy combat glue (#264)', () => {
         // A third is a no-op (clamped).
         spendActionForActor('a1', 'half');
         expect(readActionsSpent(c)).toMatchObject({ half: 2 });
+    });
+
+    it('refunds an action for the actor, as an undone drop gives back its Free Action (#778)', () => {
+        const c = makeCombatant('a1', { ...EMPTY_ACTIONS_SPENT, free: 1, half: 1 });
+        stubCombat(c);
+        expect(refundActionForActor('a1', 'free')).toMatchObject({ freeSpent: 0, halfRemaining: 1 });
+        expect(readActionsSpent(c)).toMatchObject({ free: 0, half: 1 });
+        // Nothing left to refund: the budget stays put.
+        refundActionForActor('a1', 'free');
+        expect(readActionsSpent(c)).toMatchObject({ free: 0 });
+        expect(refundActionForActor('missing', 'free'), 'no combatant, nothing to refund').toBeNull();
     });
 
     it('calls setFlag bound to the combatant (regression: detached this crashes Foundry)', () => {

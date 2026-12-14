@@ -1682,6 +1682,26 @@
         "FateAddDoSConfirmTitle": "Spend Fate: Add Degree of Success",
         "FateAddDoSConfirmContent": "Spend a Fate Point for +1 Degree of Success on this test?",
         "FateAddDoSChat": "<strong>{name}</strong> spent a Fate Point to add a Degree of Success (now {dos} DoS).",
+        "HeldDrop": {
+            "DropHeld": "Drop held",
+            "DropHeldTip": "Drop what is in hand into a pile at your feet (Free Action). The chat card can undo it.",
+            "DropWeapon": "Drop {weapon}",
+            "DropWeaponTip": "Drop this weapon into a pile at your feet (Free Action)",
+            "Overline": "Dropped",
+            "FreeAction": "Free Action",
+            "Dropped": "{actor} drops {weapons}.",
+            "Undo": "Undo",
+            "UndoTip": "Take the dropped weapons back into the hand and refund the Free Action",
+            "Undone": "{actor} takes {weapons} back up; the drop is undone.",
+            "UndoMissing": "{actor}'s dropped weapons are no longer in a pile on this scene.",
+            "NothingHeld": "{actor} holds no weapon to drop."
+        },
+        "Ready": {
+            "DrawTip": "Draw this weapon (Half Action in combat)",
+            "StowTip": "Stow this weapon (Half Action in combat)",
+            "NoHalfAction": "{actor} has no Half Action left to draw or stow {weapon}.",
+            "Override": "{actor} draws or stows {weapon} with no Half Action left (GM override; nothing spent)."
+        },
         "Redirect": {
             "Heading": "GM: redirect this attack",
             "FumbleHeading": "Fumble: the GM may redirect this attack",

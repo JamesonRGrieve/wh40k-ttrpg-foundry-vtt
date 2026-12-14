@@ -301,6 +301,7 @@ export default class CharacterSheet extends BaseActorSheet {
 
             // Equipment actions
             'toggleEquip': EquipmentActions.toggleEquip,
+            'dropHeld': EquipmentActions.dropHeld,
             'useItem': EquipmentActions.useItem,
             'stowItem': EquipmentActions.stowItem,
             'unstowItem': EquipmentActions.unstowItem,

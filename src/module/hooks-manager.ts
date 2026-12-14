@@ -15,6 +15,7 @@ import { registerItemLightSync } from './actions/item-light-actions.ts';
 import { clearComradeFearAtCombatEnd } from './actions/ow-comrade-actions.ts';
 import { registerStructuredTimeRefresh } from './actions/structured-time-refresh.ts';
 import { DHTargetedActionManager } from './actions/targeted-action-manager.ts';
+import { wireHeldDropCard } from './actions/weapon-readiness-actions.ts';
 import { ACTOR_SHEETS } from './applications/actor/actor-sheet-registry.ts';
 import * as characterCreation from './applications/character-creation/_module.ts';
 import { CogitatorConsole } from './applications/cogitator/cogitator-console.ts';
@@ -52,6 +53,7 @@ import { registerBracing } from './canvas/brace.ts';
 import { onCogitatorTokenHUD } from './canvas/cogitator-hud.ts';
 import { registerExplorationMovement } from './canvas/exploration-movement-canvas.ts';
 import { registerGmNotesMode } from './canvas/gm-notes-mode.ts';
+import { onHeldWeaponTokenHUD } from './canvas/held-weapon-hud.ts';
 import { registerLeaveMelee } from './canvas/leave-melee-canvas.ts';
 import TokenRulerWH40K from './canvas/ruler.ts';
 import { registerMechanismDoorControl, registerMechanismSocket } from './canvas/scene-mechanisms-canvas.ts';
@@ -217,6 +219,10 @@ export class HooksManager {
         hooksOn('renderTokenHUD', (app: LootTokenHUDLike, html: HTMLElement | JQuery) => HooksManager.onLootTokenHUD(app, html));
         // A token within reach of a cogitator terminal gets "Use Cogitator" (scene mechanisms).
         hooksOn('renderTokenHUD', (app: Parameters<typeof onCogitatorTokenHUD>[0], html: HTMLElement | JQuery) => onCogitatorTokenHUD(app, html));
+        // A token whose actor holds a weapon gets "Drop held" (#778): a Free Action into a pile at its feet.
+        hooksOn('renderTokenHUD', (app: Parameters<typeof onHeldWeaponTokenHUD>[0], html: HTMLElement | JQuery) => onHeldWeaponTokenHUD(app, html));
+        // The drop's chat card offers Undo to the GM and the dropping actor's owners.
+        hooksOn('renderChatMessageHTML', (message: ChatMessage, html: HTMLElement) => wireHeldDropCard(message, html));
         // Loot piles are dropped in place — non-GM players can't drag them around.
         hooksOn('preUpdateToken', (doc: LootMoveTokenLike, change: { x?: number; y?: number }) => HooksManager.onPreUpdateToken(doc, change));
         // Runtime token art: a non-square token in rounded-rect ring mode (#587)

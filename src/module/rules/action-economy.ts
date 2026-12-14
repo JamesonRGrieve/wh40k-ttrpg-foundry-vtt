@@ -20,6 +20,7 @@ import {
     EMPTY_ACTIONS_SPENT,
     NO_REACTION_GRANTS,
     type ReactionGrants,
+    refundAction,
     spendAction,
     spendEvasion,
 } from './action-budget.ts';
@@ -146,6 +147,23 @@ export function spendActionForActor(actorId: string, kind: ActionKind, tokenId: 
         return actionBudgetView(next, limit, grants);
     } catch (err) {
         console.error('WH40K | action economy (spend) — ignoring', err);
+        return null;
+    }
+}
+
+/**
+ * Give back one action of `kind` to the given actor's combatant (by token when given), as
+ * when an action is undone (#778). Returns the new view (or null when not in combat).
+ */
+export function refundActionForActor(actorId: string, kind: ActionKind, tokenId: string | null = null): ActionBudgetView | null {
+    try {
+        const combatant = findCombatant(actorId, tokenId);
+        if (!combatant) return null;
+        const next = refundAction(readActionsSpent(combatant), kind);
+        writeActionsSpent(combatant, next);
+        return actionBudgetView(next, combatantActionLimit(combatant), combatantReactionGrants(combatant));
+    } catch (err) {
+        console.error('WH40K | action economy (refund) — ignoring', err);
         return null;
     }
 }

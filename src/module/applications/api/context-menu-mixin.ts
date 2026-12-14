@@ -3,6 +3,7 @@
  * Provides contextual action menus throughout the character sheet
  */
 
+import { readyWeapon } from '../../actions/weapon-readiness-actions.ts';
 import type { WH40KAcolyte } from '../../documents/acolyte.ts';
 import type { WH40KBaseActor } from '../../documents/base-actor.ts';
 import type { WH40KItem } from '../../documents/item.ts';
@@ -475,6 +476,11 @@ export default function ContextMenuMixin<T extends ApplicationV2Ctor>(Base: T): 
         async _weaponAttack(_item: WH40KItem, _mode: string): Promise<void> {}
 
         async _toggleEquipped(item: WH40KItem): Promise<void> {
+            // A weapon is drawn or stowed (#778): a Half Action in combat, gated on hands and budget.
+            if (item.type === 'weapon') {
+                await readyWeapon(this.actor, item);
+                return;
+            }
             const sys = item.system as { state?: { equipped?: boolean } };
             await item.update({ 'system.state.equipped': sys.state?.equipped !== true });
         }

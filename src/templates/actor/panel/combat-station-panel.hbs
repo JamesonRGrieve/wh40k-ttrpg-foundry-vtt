@@ -109,21 +109,32 @@
                         {{localize "WH40K.Combat.Hands"}} {{handBudget.remaining}}/{{handBudget.available}}
                     </span>
                     {{/if}}
+                    {{#if equippedWeapons.length}}
+                    {{!-- Drop what is in hand (#778): a Free Action, into a pile at the token's feet. --}}
+                    <button type="button"
+                            class="{{#if handBudget}}tw-ml-1.5{{else}}tw-ml-auto{{/if}} tw-shrink-0 tw-flex tw-items-center tw-gap-1 tw-px-2 tw-py-0.5 tw-rounded-full tw-text-[0.65rem] tw-font-bold tw-uppercase tw-tracking-wide tw-cursor-pointer tw-bg-[var(--wh40k-panel-bg-solid)] tw-border tw-border-solid tw-border-[color:var(--wh40k-border-medium)] tw-text-[color:var(--wh40k-text-secondary)] hover:tw-text-[color:var(--wh40k-accent-combat)] hover:tw-border-[color:var(--wh40k-accent-combat)]"
+                            data-action="dropHeld"
+                            data-tooltip="{{localize "WH40K.HeldDrop.DropHeldTip"}}"
+                            aria-label="{{localize "WH40K.HeldDrop.DropHeld"}}">
+                        <i class="fas fa-hand-holding tw-text-[0.7rem]"></i>
+                        {{localize "WH40K.HeldDrop.DropHeld"}}
+                    </button>
+                    {{/if}}
                 </div>
                 <div class="wh40k-panel-body tw-min-h-0 tw-overflow-y-auto tw-overflow-x-hidden">
                     {{#if actor.items}}
-                    {{!-- Header and rows keep tw-pr-14 clear on the right for each row's absolutely
-                          placed Draw/Holster and Delete buttons (right-1 to right-8 + w-5), so they
-                          never sit over the Range column (#698). --}}
+                    {{!-- Header and rows keep tw-pr-20 clear on the right for each row's absolutely
+                          placed Drop, Draw/Holster and Delete buttons (right-1 to right-[3.75rem] + w-5),
+                          so they never sit over the Range column (#698, #778). --}}
                     <div class="tw-flex tw-flex-col">
-                        <div class="tw-grid tw-grid-cols-content-auto-auto tw-gap-x-2 tw-pl-2 tw-pr-14 tw-py-1 tw-bg-[rgb(from_var(--wh40k-accent-combat)_r_g_b_/_0.08)] tw-border-b-2 tw-border-b-[rgb(from_var(--wh40k-accent-combat)_r_g_b_/_0.2)] tw-text-[color:var(--wh40k-text-secondary)]">
+                        <div class="tw-grid tw-grid-cols-content-auto-auto tw-gap-x-2 tw-pl-2 tw-pr-20 tw-py-1 tw-bg-[rgb(from_var(--wh40k-accent-combat)_r_g_b_/_0.08)] tw-border-b-2 tw-border-b-[rgb(from_var(--wh40k-accent-combat)_r_g_b_/_0.2)] tw-text-[color:var(--wh40k-text-secondary)]">
                             <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide">{{localize "WH40K.Items.Weapon"}}</span>
                             <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-center tw-min-w-12">{{localize "WH40K.ItemSheet.Weapon.DamageShort"}}</span>
                             <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-center tw-min-w-12">{{localize "WH40K.Weapon.Range"}}</span>
                         </div>
                         {{#each actor.items as |item|}}
                         {{#if item.isWeapon}}
-                        <div class="tw-group tw-relative tw-grid tw-grid-cols-content-auto-auto tw-gap-x-2 tw-items-center tw-pl-2 tw-pr-14 tw-py-1 tw-cursor-pointer tw-border-b tw-border-b-[rgba(0,0,0,0.08)] tw-transition-[background] hover:tw-bg-[rgb(from_var(--wh40k-accent-combat)_r_g_b_/_0.04)] item-drag item-edit {{#if item.system.state.equipped}}tw-bg-[rgb(from_var(--wh40k-color-success)_r_g_b_/_0.08)]{{/if}}" data-item-id="{{item.id}}" data-item-type="weapon">
+                        <div class="tw-group tw-relative tw-grid tw-grid-cols-content-auto-auto tw-gap-x-2 tw-items-center tw-pl-2 tw-pr-20 tw-py-1 tw-cursor-pointer tw-border-b tw-border-b-[rgba(0,0,0,0.08)] tw-transition-[background] hover:tw-bg-[rgb(from_var(--wh40k-accent-combat)_r_g_b_/_0.04)] item-drag item-edit {{#if item.system.state.equipped}}tw-bg-[rgb(from_var(--wh40k-color-success)_r_g_b_/_0.08)]{{/if}}" data-item-id="{{item.id}}" data-item-type="weapon">
                             <span class="tw-flex tw-items-center tw-gap-1 tw-overflow-hidden tw-text-ellipsis tw-whitespace-nowrap tw-text-sm">
                                 {{#if item.system.state.equipped}}<i class="fas fa-check-circle tw-text-[color:var(--wh40k-color-success)] tw-mr-[var(--wh40k-space-xs)] tw-text-[0.8em]"></i>{{/if}}
                                 {{item.name}}
@@ -134,10 +145,20 @@
                                     class="tw-absolute tw-right-8 tw-top-1/2 -tw-translate-y-1/2 tw-w-5 tw-h-5 tw-p-0 tw-bg-[var(--wh40k-panel-bg-solid)] tw-border tw-border-solid tw-rounded tw-text-[0.7rem] tw-cursor-pointer tw-transition-colors {{#if item.system.state.equipped}}tw-border-[color:var(--wh40k-color-success)] tw-text-[color:var(--wh40k-color-success)]{{else}}tw-border-[color:var(--wh40k-border-medium)] tw-text-[color:var(--wh40k-text-muted)] hover:tw-text-[color:var(--wh40k-accent-combat)] hover:tw-border-[color:var(--wh40k-accent-combat)]{{/if}}"
                                     data-action="toggleEquip"
                                     data-item-id="{{item.id}}"
-                                    title="{{#if item.system.state.equipped}}{{localize "WH40K.Weapon.HolsterWeapon"}}{{else}}{{localize "WH40K.Weapon.DrawWeapon"}}{{/if}}"
+                                    data-tooltip="{{#if item.system.state.equipped}}{{localize "WH40K.Ready.StowTip"}}{{else}}{{localize "WH40K.Ready.DrawTip"}}{{/if}}"
                                     aria-label="{{#if item.system.state.equipped}}{{localize "WH40K.Weapon.HolsterWeapon"}}{{else}}{{localize "WH40K.Weapon.DrawWeapon"}}{{/if}}">
                                 <i class="fas {{#if item.system.state.equipped}}fa-box-archive{{else}}fa-hand-fist{{/if}}"></i>
                             </button>
+                            {{#if item.system.state.equipped}}
+                            <button type="button"
+                                    class="tw-absolute tw-right-[3.75rem] tw-top-1/2 -tw-translate-y-1/2 tw-w-5 tw-h-5 tw-p-0 tw-bg-[var(--wh40k-panel-bg-solid)] tw-border tw-border-solid tw-border-[color:var(--wh40k-border-medium)] tw-rounded tw-text-[0.7rem] tw-text-[color:var(--wh40k-text-muted)] tw-cursor-pointer tw-transition-colors hover:tw-text-[color:var(--wh40k-accent-combat)] hover:tw-border-[color:var(--wh40k-accent-combat)]"
+                                    data-action="dropHeld"
+                                    data-item-id="{{item.id}}"
+                                    data-tooltip="{{localize "WH40K.HeldDrop.DropWeaponTip"}}"
+                                    aria-label="{{localize "WH40K.HeldDrop.DropWeapon" weapon=item.name}}">
+                                <i class="fas fa-hand-holding"></i>
+                            </button>
+                            {{/if}}
                             <button type="button"
                                     class="tw-absolute tw-right-1 tw-top-1/2 -tw-translate-y-1/2 tw-w-5 tw-h-5 tw-p-0 tw-bg-[var(--wh40k-panel-bg-solid)] tw-border tw-border-solid tw-border-[var(--wh40k-border-medium)] tw-rounded tw-text-[0.7rem] tw-text-[color:var(--wh40k-text-muted)] tw-opacity-0 tw-pointer-events-none tw-cursor-pointer hover:tw-text-[color:var(--wh40k-accent-combat)] hover:tw-border-[color:var(--wh40k-accent-combat)] group-hover:tw-opacity-100 group-hover:tw-pointer-events-auto focus:tw-opacity-100 focus:tw-pointer-events-auto tw-transition-opacity"
                                     data-action="itemDelete"

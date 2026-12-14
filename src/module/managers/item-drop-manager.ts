@@ -211,10 +211,14 @@ export class ItemDropManager {
      * `loot` pile token at the token's grid cell (merging into an existing
      * pile on that cell when present).
      *
+     * @param prepared  The item data to land in the pile, when the caller reshapes it first
+     *   (a weapon dropped from the hand, #778: no longer held, stamped with its drop).
+     *   Defaults to the item's own data.
      * @returns the loot Actor the item landed in, or null when the drop
-     *   could not be performed (no token, no permission, non-droppable).
+     *   could not be performed (no token, no permission, non-droppable) or
+     *   landed in an Item Piles pile.
      */
-    static async dropItemFromActor(sourceActor: WH40KBaseActor, item: WH40KItem): Promise<WH40KBaseActor | null> {
+    static async dropItemFromActor(sourceActor: WH40KBaseActor, item: WH40KItem, prepared?: ReturnType<WH40KItem['toObject']>): Promise<WH40KBaseActor | null> {
         if (!sourceActor.isOwner) {
             ui.notifications.warn(t('WH40K.Warning.LootDropDenied'));
             return null;
@@ -250,7 +254,7 @@ export class ItemDropManager {
         const sceneTokens = Array.from((scene as unknown as { tokens: Iterable<TokenLike & { actor?: WH40KBaseActor | null }> }).tokens);
         const mergeIndex = ItemDropManager.findMergeablePileIndex(sceneTokens, target, gridSize);
 
-        const itemData = item.toObject();
+        const itemData = prepared ?? item.toObject();
         // eslint-disable-next-line no-restricted-syntax -- boundary: toObject() returns untyped document source; _id is stripped before re-create
         delete (itemData as { _id?: unknown })._id;
 
@@ -384,6 +388,16 @@ export class ItemDropManager {
         }
 
         const pileName = lootActor.name;
+        await ItemDropManager.clearLootPile(lootActor);
+        ui.notifications.info(t('WH40K.Loot.PickedUpAll', { actor: receivingActor.name, pile: pileName }));
+        return true;
+    }
+
+    /**
+     * Remove a loot pile: its Actor and every scene token of it. Used when a pile is
+     * emptied by a pickup, or by undoing a drop (#778).
+     */
+    static async clearLootPile(lootActor: WH40KBaseActor): Promise<void> {
         const lootId = lootActor.id;
         // Tear the pile down idempotently. Delete the loot Actor FIRST: when the
         // Item Piles module is active it owns the pile's token and removes it via
@@ -407,9 +421,7 @@ export class ItemDropManager {
                 await Promise.all(deletions);
             }
         } catch (err) {
-            console.warn('WH40K | pickupLoot: loot pile teardown degraded (token/actor already removed)', err);
+            console.warn('WH40K | loot pile teardown degraded (token/actor already removed)', err);
         }
-        ui.notifications.info(t('WH40K.Loot.PickedUpAll', { actor: receivingActor.name, pile: pileName }));
-        return true;
     }
 }
