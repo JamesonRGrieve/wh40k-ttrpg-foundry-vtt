@@ -620,6 +620,7 @@ source and (b) is defined once, in data.
     - The server's `Region._preCreate` silently refuses a Region with `restriction.enabled` (it blocks sight, light, sound or movement) unless it sits on exactly one scene level. Nothing is thrown: `createEmbeddedDocuments` returns `[]`. Build area data through `rules/area-region.ts` `areaRegionData`, which takes the level, and create it through `canvas/area-regions.ts` `createAreaRegion`, which supplies the viewed level and warns on a refused create.
     - Only a GM may create a Region that carries behaviours; a player's area with a condition goes through the GM relay in `area-regions.ts`.
     - An unlinked token's effects land on its synthetic `token.actor`, not the world actor. Tests that check a condition from an area read `token.actor`.
+13. **Never share one options object between Foundry writes.** `update`, `createEmbeddedDocuments` and `deleteEmbeddedDocuments` write into the options object they are given (`parent`, `parentUuid`, `pack`, …). A module-level constant such as `const SYNC = { mySync: true }` passed to an embedded create, then to `actor.update`, carries the actor's own `parentUuid` into the update, and Foundry refuses it: "Actor is not a valid embedded Document within the Actor Document" (#773). Build the options fresh for each call (a small function that returns the object). A hook that does not await its write never shows the rejection, so await it or catch it where the failure matters.
 
 ---
 
