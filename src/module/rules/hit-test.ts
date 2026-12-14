@@ -167,28 +167,36 @@ export function serializeHitTestSource(source: HitTestSource): string {
 }
 
 /** One serialised quality, or null for anything that is not one. */
-function hitQualityFrom(raw: unknown): HitQuality | null {
-    if (raw === null || typeof raw !== 'object') return null;
-    const { identifier, name, level } = raw as Partial<Record<keyof HitQuality, unknown>>;
-    if (typeof identifier !== 'string' || typeof name !== 'string') return null;
-    return { identifier, name, level: typeof level === 'number' ? level : 0 };
+function hitQualityFrom(raw: object): HitQuality | null {
+    if (!('identifier' in raw) || typeof raw.identifier !== 'string') return null;
+    if (!('name' in raw) || typeof raw.name !== 'string') return null;
+    const level = 'level' in raw && typeof raw.level === 'number' ? raw.level : 0;
+    return { identifier: raw.identifier, name: raw.name, level };
 }
+
+/*
+ * Validation is hand-written, as in rules/scene-lighting: a runtime zod import would add
+ * the library to the shipped bundle for one small check.
+ */
 
 /** Read a serialised test source back; no qualities for a missing or malformed one. */
 export function parseHitTestSource(raw: string | undefined): HitTestSource {
     const none: HitTestSource = { qualities: [], weaponLine: '' };
     if (raw === undefined || raw === '') return none;
-    let parsed: unknown;
+    let parsed: ReturnType<typeof JSON.parse>;
     try {
         parsed = JSON.parse(raw);
     } catch {
         return none;
     }
-    if (parsed === null || typeof parsed !== 'object') return none;
-    const { qualities, weaponLine } = parsed as Partial<Record<keyof HitTestSource, unknown>>;
+    if (typeof parsed !== 'object' || parsed === null) return none;
+    const listed = 'qualities' in parsed && Array.isArray(parsed.qualities) ? parsed.qualities : [];
     return {
-        qualities: Array.isArray(qualities) ? qualities.map(hitQualityFrom).filter((q): q is HitQuality => q !== null) : [],
-        weaponLine: typeof weaponLine === 'string' ? weaponLine : '',
+        qualities: listed
+            .filter((entry) => typeof entry === 'object' && entry !== null)
+            .map(hitQualityFrom)
+            .filter((quality) => quality !== null),
+        weaponLine: 'weaponLine' in parsed && typeof parsed.weaponLine === 'string' ? parsed.weaponLine : '',
     };
 }
 
