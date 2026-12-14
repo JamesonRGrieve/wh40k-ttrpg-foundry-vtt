@@ -395,8 +395,9 @@ export const Factions: Story = {
         await expect(ministorum?.querySelector('[data-wh40k-hook="evt-faction-standing"]')?.textContent.trim()).toBe('Cooperative');
         await expect(ministorum?.textContent).toContain('The briefing vouched for the party.');
 
-        // The Dock Union has no journal and no authored standing.
-        await expect(card('name:dock union')?.querySelector('a.content-link')).toBeNull();
+        // The Dock Union has no journal and no authored standing; its member still links to the actor.
+        await expect(card('name:dock union')?.querySelector('header a.content-link')).toBeNull();
+        await expect(card('name:dock union')?.querySelector('[data-faction-member="Abel Harsk"] a.content-link[data-uuid="Actor.harsk"]')).not.toBeNull();
         await expect(card('name:dock union')?.querySelector('[data-wh40k-hook="evt-faction-standing"]')?.textContent.trim()).toBe('No standing');
 
         // The GM sets the party's standing with the Dock Union; "From events" restores the authored one.
