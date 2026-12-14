@@ -402,7 +402,7 @@ describe('a nullable group behind a switch (`group?`)', () => {
     });
 });
 
-describe('a Critical Damage row\'s tests editor (#769)', () => {
+describe("a Critical Damage row's tests editor (#769)", () => {
     // effects: a severity-keyed map of rows, each with its list of tests.
     const crit = field('SchemaField', {
         fields: {
@@ -440,7 +440,7 @@ describe('a Critical Damage row\'s tests editor (#769)', () => {
     if (testsSection === undefined) throw new Error('no tests section');
     const rows = buildSectionRows(layout, testsSection, crit, stored);
 
-    it('lists the severity\'s tests under that severity\'s form path', () => {
+    it("lists the severity's tests under that severity's form path", () => {
         const list = rows.at(0);
         expect(list?.kind === 'list' ? [list.name, list.entries.length] : []).toEqual(['system.effects.4.tests', 2]);
         const prone = list?.kind === 'list' ? inputRows(list.entries.at(1)?.rows) : [];

@@ -1,5 +1,5 @@
-import { HIT_TEST_DAMAGE_THRESHOLDS, HIT_TEST_DURATION_KINDS, HIT_TEST_ROUNDINGS, HIT_TEST_TIMINGS } from '../../rules/hit-test.ts';
 import { RIDER_TEST_CHARACTERISTICS } from '../../rules/grenade-rider.ts';
+import { HIT_TEST_DAMAGE_THRESHOLDS, HIT_TEST_DURATION_KINDS, HIT_TEST_ROUNDINGS, HIT_TEST_TIMINGS } from '../../rules/hit-test.ts';
 
 /**
  * The fields of a test a hit demands of its target (#769), as `rules/hit-test.ts` reads

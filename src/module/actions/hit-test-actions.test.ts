@@ -46,7 +46,7 @@ class FakeRoll {
     constructor(readonly formula: string) {
         this.total = FORMULA_TOTALS.get(formula) ?? 0;
     }
-    evaluate(): Promise<this> {
+    async evaluate(): Promise<this> {
         return Promise.resolve(this);
     }
 }
@@ -73,7 +73,7 @@ function fakeActor(): FakeActor {
         deleted: [],
         fatigue: 0,
         charDamage: [],
-        createEmbeddedDocuments: (_type, data) => {
+        createEmbeddedDocuments: async (_type, data) => {
             actor.created.push(...data);
             return Promise.resolve(
                 data.map(() => {
@@ -83,25 +83,25 @@ function fakeActor(): FakeActor {
                 }),
             );
         },
-        deleteEmbeddedDocuments: (_type, ids) => {
+        deleteEmbeddedDocuments: async (_type, ids) => {
             actor.deleted.push(...ids);
             ids.forEach((id) => effectIds.delete(id));
             return Promise.resolve([]);
         },
-        applyFatigue: (amount) => {
+        applyFatigue: async (amount) => {
             actor.fatigue += amount;
             return Promise.resolve();
         },
-        applyCharacteristicDamage: (characteristic, amount) => {
+        applyCharacteristicDamage: async (characteristic, amount) => {
             actor.charDamage.push([characteristic, amount]);
             return Promise.resolve();
         },
         getFlag: (_scope, key) => actor.flags[key],
-        setFlag: (_scope, key, value) => {
+        setFlag: async (_scope, key, value) => {
             actor.flags[key] = value;
             return Promise.resolve(actor);
         },
-        unsetFlag: (_scope, key) => {
+        unsetFlag: async (_scope, key) => {
             delete actor.flags[key];
             return Promise.resolve(actor);
         },
@@ -119,16 +119,16 @@ function fakeIo(d100: number[]): { io: HitTestIo; posted: Posted[]; damage: Arra
     const damage: Array<{ amount: number; ignoresArmour: boolean }> = [];
     const queue = [...d100];
     const io: HitTestIo = {
-        rollD100: () => {
+        rollD100: async () => {
             const roll = new FakeRoll('1d100');
             roll.total = queue.shift() ?? 50;
             return Promise.resolve(roll as unknown as Roll);
         },
-        post: (card, rolls) => {
+        post: async (card, rolls) => {
             posted.push({ card, rolls: rolls.length });
             return Promise.resolve();
         },
-        applyDamage: (_actor, dealt) => {
+        applyDamage: async (_actor, dealt) => {
             damage.push({ amount: dealt.amount, ignoresArmour: dealt.ignoresArmour });
             return Promise.resolve();
         },
@@ -172,7 +172,7 @@ afterEach(() => {
 });
 
 describe('qualityHitTests', () => {
-    it('reads each quality\'s tests from its pack and names the source with its level', () => {
+    it("reads each quality's tests from its pack and names the source with its level", () => {
         QUALITY_TESTS.set('concussive', [CONCUSSIVE, KNOCKDOWN]);
         const entries = qualityHitTests([{ identifier: 'concussive', name: 'Concussive', level: 2 }], 'dh2');
         expect(entries.map((entry) => entry.source)).toEqual(['Concussive (2)', 'Concussive (2)']);
@@ -188,7 +188,15 @@ describe('qualityHitTests', () => {
 
     it('drops an empty test and a quality with none', () => {
         QUALITY_TESTS.set('flame', [hitTestFromRaw({})]);
-        expect(qualityHitTests([{ identifier: 'flame', name: 'Flame', level: 0 }, { identifier: 'tearing', name: 'Tearing', level: 0 }], 'dh2')).toEqual([]);
+        expect(
+            qualityHitTests(
+                [
+                    { identifier: 'flame', name: 'Flame', level: 0 },
+                    { identifier: 'tearing', name: 'Tearing', level: 0 },
+                ],
+                'dh2',
+            ),
+        ).toEqual([]);
     });
 });
 
@@ -207,7 +215,12 @@ describe('resolveHitTests', () => {
     it('lands a test-less consequence only when the hit passed its damage gate', async () => {
         const below = fakeActor();
         const run = fakeIo([]);
-        await resolveHitTests(below, [{ source: 'Concussive (2)', sourceKey: 'concussive', test: KNOCKDOWN, level: 2 }], { ...CONTEXT, damageSuffered: 3 }, run.io);
+        await resolveHitTests(
+            below,
+            [{ source: 'Concussive (2)', sourceKey: 'concussive', test: KNOCKDOWN, level: 2 }],
+            { ...CONTEXT, damageSuffered: 3 },
+            run.io,
+        );
         expect(below.created).toEqual([]);
         expect(run.posted).toEqual([]);
 
@@ -216,7 +229,7 @@ describe('resolveHitTests', () => {
         expect(above.created).toEqual([expect.objectContaining({ statuses: ['prone'] })]);
     });
 
-    it('routes a failure\'s extra damage through the damage writer', async () => {
+    it("routes a failure's extra damage through the damage writer", async () => {
         FORMULA_TOTALS.set('1d10', 6);
         const actor = fakeActor();
         const { io, damage } = fakeIo([90]);
@@ -225,7 +238,11 @@ describe('resolveHitTests', () => {
     });
 
     it('in combat, queues an end-of-turn test once per source per round and posts it as pending', async () => {
-        vi.stubGlobal('game', { combat: { started: true, round: 2, turn: 0 }, user: { isGM: true }, i18n: { localize: (k: string) => k, format: (k: string) => k } });
+        vi.stubGlobal('game', {
+            combat: { started: true, round: 2, turn: 0 },
+            user: { isGM: true },
+            i18n: { localize: (k: string) => k, format: (k: string) => k },
+        });
         const actor = fakeActor();
         const { io, posted, damage } = fakeIo([]);
         const toxic = { source: 'Toxic (1)', sourceKey: 'toxic', test: TOXIC, level: 1 };
@@ -237,7 +254,11 @@ describe('resolveHitTests', () => {
     });
 
     it('resolves the waiting tests at the end of the turn and clears them', async () => {
-        vi.stubGlobal('game', { combat: { started: true, round: 1, turn: 0 }, user: { isGM: true }, i18n: { localize: (k: string) => k, format: (k: string) => k } });
+        vi.stubGlobal('game', {
+            combat: { started: true, round: 1, turn: 0 },
+            user: { isGM: true },
+            i18n: { localize: (k: string) => k, format: (k: string) => k },
+        });
         FORMULA_TOTALS.set('1d10', 4);
         const actor = fakeActor();
         await resolveHitTests(actor, [{ source: 'Toxic (1)', sourceKey: 'toxic', test: TOXIC, level: 1 }], CONTEXT, fakeIo([]).io);
@@ -262,7 +283,11 @@ describe('shared rolls (one test, several consequences)', () => {
     it('one roll of damage typed to two characteristics is applied to each', async () => {
         FORMULA_TOTALS.set('1d10', 7);
         const perception = hitTestFromRaw({ characteristic: 'toughness', characteristicDamage: { characteristic: 'perception', formula: '1d10' } });
-        const fellowship = hitTestFromRaw({ characteristic: 'toughness', characteristicDamage: { characteristic: 'fellowship', formula: '1d10' }, sharedRoll: true });
+        const fellowship = hitTestFromRaw({
+            characteristic: 'toughness',
+            characteristicDamage: { characteristic: 'fellowship', formula: '1d10' },
+            sharedRoll: true,
+        });
         const rows = [
             { source: 'Explosive Head 3', sourceKey: 'crit', test: perception, level: 0 },
             { source: 'Explosive Head 3', sourceKey: 'crit', test: fellowship, level: 0 },
@@ -291,7 +316,7 @@ describe('shared rolls (one test, several consequences)', () => {
         let captured: object | null = null;
         const io: HitTestIo = {
             ...fakeIo([95]).io,
-            post: (_card, _rolls, stored) => {
+            post: async (_card, _rolls, stored) => {
                 captured = stored;
                 return Promise.resolve();
             },
@@ -306,13 +331,13 @@ describe('shared rolls (one test, several consequences)', () => {
     });
 });
 
-describe('reresolveHitTestRow (the GM\'s re-roll and ruling)', () => {
+describe("reresolveHitTestRow (the GM's re-roll and ruling)", () => {
     async function stunned(): Promise<{ actor: FakeActor; stored: NonNullable<ReturnType<typeof readHitTestCard>> }> {
         const actor = fakeActor();
         let captured: object | null = null;
         const io: HitTestIo = {
             ...fakeIo([45]).io,
-            post: (_card, _rolls, stored) => {
+            post: async (_card, _rolls, stored) => {
                 captured = stored;
                 return Promise.resolve();
             },

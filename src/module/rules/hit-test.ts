@@ -325,7 +325,8 @@ export interface HitTestInput {
 export function resolveHitTest(input: HitTestInput): HitTestResult {
     const { test } = input;
     const ruled = input.forced !== undefined;
-    const scored = !ruled && hitTestHasTest(test) && input.roll !== null ? scoreD100Test(input.characteristic, hitTestComponents(test, input.hit), input.roll) : null;
+    const scored =
+        !ruled && hitTestHasTest(test) && input.roll !== null ? scoreD100Test(input.characteristic, hitTestComponents(test, input.hit), input.roll) : null;
     const suffers = input.forced ?? (scored === null ? !hitTestHasTest(test) : !scored.passed);
     // A GM ruling of failure counts as one degree, so a per-degree consequence still lands.
     const degrees = scored?.degreesOfFailure ?? (input.forced === true ? 1 : 0);

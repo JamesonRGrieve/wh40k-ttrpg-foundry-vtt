@@ -60,9 +60,7 @@ describe('buildHitTestResultsCard', () => {
             },
         ]);
         expect(row?.test?.degreesLabel).toBe('WH40K.GrenadeRider.DegreesOfFailure{"degrees":3}');
-        expect(row?.effectLabel).toBe(
-            'WH40K.GrenadeRider.ConditionRounds.Other{"condition":"#stunned","rounds":3}; WH40K.HitTest.Fatigue.One{"levels":1}',
-        );
+        expect(row?.effectLabel).toBe('WH40K.GrenadeRider.ConditionRounds.Other{"condition":"#stunned","rounds":3}; WH40K.HitTest.Fatigue.One{"levels":1}');
     });
 
     it('a resisted test prints its formula and no effect', () => {

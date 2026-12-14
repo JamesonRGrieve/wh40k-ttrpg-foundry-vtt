@@ -1,3 +1,4 @@
+import type { HitTestData } from '../../rules/hit-test.ts';
 import ItemDataModel from '../abstract/item-data-model.ts';
 import { identifierField } from '../fields/identifier-field.ts';
 import DescriptionTemplate from '../shared/description-template.ts';
@@ -11,7 +12,6 @@ import {
     WEAPON_QUALITY_TEMPLATE_RESOLUTIONS,
     type WeaponQualityMechanics,
 } from './weapon-quality-mechanics.ts';
-import type { HitTestData } from '../../rules/hit-test.ts';
 
 /**
  * Data model for Weapon Quality items (reference items for weapon qualities).

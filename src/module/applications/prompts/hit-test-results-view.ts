@@ -79,7 +79,10 @@ export function hitTestOutcome(result: HitTestResult | null): HitTestOutcome {
 function conditionPart(result: HitTestResult, conditionName: string, labels: GrenadeLabels): string {
     if (result.condition === '') return '';
     if (result.rounds !== null)
-        return labels.localize(pluralKey('WH40K.GrenadeRider.ConditionRounds', result.rounds, labels.lang), { condition: conditionName, rounds: result.rounds });
+        return labels.localize(pluralKey('WH40K.GrenadeRider.ConditionRounds', result.rounds, labels.lang), {
+            condition: conditionName,
+            rounds: result.rounds,
+        });
     if (result.untilEncounterEnd) return labels.localize('WH40K.GrenadeRider.ConditionEncounter', { condition: conditionName });
     return conditionName;
 }
@@ -87,7 +90,7 @@ function conditionPart(result: HitTestResult, conditionName: string, labels: Gre
 /** Everything that landed on the target, as the card states it; '' when nothing did. */
 function effectLabel(entry: HitTestCardEntry, conditionName: string, labels: GrenadeLabels): string {
     const { result } = entry;
-    if (result === null || !result.suffers) return '';
+    if (!result?.suffers) return '';
     const damage = result.failDamage;
     const characteristicDamage = result.characteristicDamage;
     const parts = [

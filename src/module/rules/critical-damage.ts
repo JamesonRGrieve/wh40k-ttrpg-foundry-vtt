@@ -1,6 +1,6 @@
 import { lineCategoryPack } from '../utils/line-packs.ts';
-import { type HitTestData, hitTestFromRaw } from './hit-test.ts';
 import { type CanonicalBodyPart, type CanonicalDamageType, normalizeBodyPart, normalizeDamageType } from './damage-type.ts';
+import { type HitTestData, hitTestFromRaw } from './hit-test.ts';
 
 /**
  * How a Critical Effects row's outcome is gated on armour worn at the struck

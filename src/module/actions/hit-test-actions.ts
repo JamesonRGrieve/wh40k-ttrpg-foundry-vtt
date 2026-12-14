@@ -177,7 +177,7 @@ function sharedFrom(entry: LeveledEntry, previous: StoredRow | undefined): Share
     const sameDamage = mine.formula !== '' && mine.formula === theirs.formula && mine.perDegree === 0 && theirs.perDegree === 0;
     return {
         roll: previous.result?.test?.roll ?? null,
-        characteristicDamage: sameDamage ? (previous.result?.characteristicDamage?.amount ?? null) : null,
+        characteristicDamage: sameDamage ? previous.result?.characteristicDamage?.amount ?? null : null,
     };
 }
 
@@ -218,7 +218,7 @@ async function scoreEntry(
         rolledRounds: hitTestRollsDuration(test) ? await rollFormula(test.duration.formula, rolls) : null,
         rolledFailDamage: await rollFormula(test.failDamage.formula, rolls),
         rolledCharacteristicDamage: hitTestDealsCharacteristicDamage(test)
-            ? (shared.characteristicDamage ?? (await rollFormula(test.characteristicDamage.formula, rolls)))
+            ? shared.characteristicDamage ?? (await rollFormula(test.characteristicDamage.formula, rolls))
             : null,
     });
 }
@@ -267,7 +267,10 @@ async function revertConsequence(actor: HitTestActor, applied: AppliedConsequenc
 async function drawEffectTable(result: HitTestResult): Promise<{ tableName: string; tableResult: string }> {
     if (!result.suffers || result.effectTable === '') return { tableName: '', tableResult: '' };
     // eslint-disable-next-line no-restricted-syntax -- boundary: fromUuid returns Foundry's untyped document; narrowed to the RollTable draw surface
-    const table = (await fromUuid(result.effectTable)) as unknown as { name: string; draw: () => Promise<{ results: Array<{ description?: string; name?: string }> }> } | null;
+    const table = (await fromUuid(result.effectTable)) as unknown as {
+        name: string;
+        draw: () => Promise<{ results: Array<{ description?: string; name?: string }> }>;
+    } | null;
     if (table === null) return { tableName: '', tableResult: '' };
     const drawn = await table.draw();
     const first = drawn.results[0];
@@ -439,7 +442,15 @@ export async function reresolveHitTestRow(
         // eslint-disable-next-line no-await-in-loop -- sequential by design: a ruling takes back and rewrites each consequence of the one test in turn
         await revertConsequence(actor, member.applied);
         // eslint-disable-next-line no-await-in-loop -- sequential by design: the rows after the first are scored on the row before's roll
-        const next = await resolveRow(actor, member.entry, stored.context, io, rolls, forced, i === group[0] ? NO_SHARED_ROLL : sharedFrom(member.entry, previous));
+        const next = await resolveRow(
+            actor,
+            member.entry,
+            stored.context,
+            io,
+            rolls,
+            forced,
+            i === group[0] ? NO_SHARED_ROLL : sharedFrom(member.entry, previous),
+        );
         previous = next;
         rows[i] = next;
     }

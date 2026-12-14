@@ -198,7 +198,7 @@ describe('resolveHitTest', () => {
         expect(result.condition).toBe('prone');
     });
 
-    it('a failure deals its rolled extra damage with the test\'s armour and Toughness flags', () => {
+    it("a failure deals its rolled extra damage with the test's armour and Toughness flags", () => {
         const toxic = test({
             characteristic: 'toughness',
             modifierPerDamage: -5,
@@ -210,7 +210,12 @@ describe('resolveHitTest', () => {
     });
 
     it('a failure adds its Fatigue and halves the degrees into Stunned rounds', () => {
-        const shock = test({ characteristic: 'toughness', condition: 'stunned', fatigue: 1, duration: { kind: 'degreesOfFailure', base: 0, formula: '', divisor: 2 } });
+        const shock = test({
+            characteristic: 'toughness',
+            condition: 'stunned',
+            fatigue: 1,
+            duration: { kind: 'degreesOfFailure', base: 0, formula: '', divisor: 2 },
+        });
         const result = resolveHitTest(input(shock, { roll: 75 }));
         expect(result.fatigue).toBe(1);
         expect(result.rounds).toBe(Math.ceil((result.test?.degreesOfFailure ?? 0) / 2));
@@ -228,7 +233,7 @@ describe('resolveHitTest', () => {
         expect(resolveHitTest(input(data, { roll: 5 })).effectTable).toBe('');
     });
 
-    it('the GM\'s ruling replaces the roll: a pass lands nothing, a failure counts one degree', () => {
+    it("the GM's ruling replaces the roll: a pass lands nothing, a failure counts one degree", () => {
         const passed = resolveHitTest(input(PER_LEVEL_STUN, { roll: 99, forced: false }));
         expect(passed.suffers).toBe(false);
         expect(passed.test).toBeNull();

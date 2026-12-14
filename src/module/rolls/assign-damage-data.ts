@@ -1,7 +1,7 @@
+import { HIT_TEST_CARD_FLAG, type HitTestActor, type HitTestContext, type HitTestIo, qualityHitTests, resolveHitTests } from '../actions/hit-test-actions.ts';
 import { vehicleCombatRulesFor } from '../config/game-systems/index.ts';
 import { SYSTEM_ID } from '../constants.ts';
 import type { HordeTrait } from '../data/actor/mixins/horde-template.ts';
-import { HIT_TEST_CARD_FLAG, type HitTestActor, type HitTestContext, type HitTestIo, qualityHitTests, resolveHitTests } from '../actions/hit-test-actions.ts';
 import { applyCriticalDamageConditions, type CriticalSideEffectReport } from '../rules/active-effects.ts';
 import { activeBodyPlan, type BodyPlan, type BodyPlanHit, bodyPlanHit } from '../rules/body-plan.ts';
 import { DAMAGE_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter } from '../rules/card-undo.ts';
@@ -703,7 +703,11 @@ export class AssignDamageData {
         const report = this.criticalSideEffects;
         const record = this.criticalRecord;
         if (this.hasCriticalDamage && record !== null && report !== null && !report.armourNegated && !report.unarmouredWorsens) {
-            const source = game.i18n.format('WH40K.HitTest.Source.Critical', { type: record.damageType, location: record.bodyPart, severity: String(record.severity) });
+            const source = game.i18n.format('WH40K.HitTest.Source.Critical', {
+                type: record.damageType,
+                location: record.bodyPart,
+                severity: String(record.severity),
+            });
             entries.push(...record.tests.filter(hitTestIsResolvable).map((test) => ({ source, sourceKey: 'critical', test, level: 0 })));
         }
         if (entries.length === 0) return;

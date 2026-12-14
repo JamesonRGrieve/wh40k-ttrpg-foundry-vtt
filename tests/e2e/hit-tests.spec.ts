@@ -73,14 +73,17 @@ interface HitTestRowView {
 
 /** The id of the Hit Tests card posted since `before`, once it posts; null if none does. */
 async function hitTestCardSince(page: Page, before: readonly string[]): Promise<string | null> {
-    return page.evaluate(async (known: string[]) => {
-        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime game global is injected by the licensed app; no shipped types
-        const g = globalThis as unknown as { game: { messages: { contents: Array<{ id: string; getFlag: (scope: string, key: string) => unknown }> } } };
-        const find = (): string | null =>
-            g.game.messages.contents.find((m) => !known.includes(m.id) && m.getFlag('wh40k-rpg', 'hitTests') !== undefined)?.id ?? null;
-        await globalThis.wh40kE2E.pollUntil(() => find() !== null, 20000);
-        return find();
-    }, [...before]);
+    return page.evaluate(
+        async (known: string[]) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime game global is injected by the licensed app; no shipped types
+            const g = globalThis as unknown as { game: { messages: { contents: Array<{ id: string; getFlag: (scope: string, key: string) => unknown }> } } };
+            const find = (): string | null =>
+                g.game.messages.contents.find((m) => !known.includes(m.id) && m.getFlag('wh40k-rpg', 'hitTests') !== undefined)?.id ?? null;
+            await globalThis.wh40kE2E.pollUntil(() => find() !== null, 20000);
+            return find();
+        },
+        [...before],
+    );
 }
 
 /** A Hit Tests card's rows, as its rendered data attributes state them. */
@@ -134,16 +137,24 @@ async function hitAndApply(page: Page, scene: HarnessScene, weapon: string): Pro
         choices: { action: 'Standard Attack' },
     });
     const prompt = await page.evaluate(
-        (ids: string[]) => ids.find((id) => document.querySelector(`#sidebar .chat-log .message[data-message-id="${id}"] .roll-control__take-hit`) !== null) ?? null,
+        (ids: string[]) =>
+            ids.find((id) => document.querySelector(`#sidebar .chat-log .message[data-message-id="${id}"] .roll-control__take-hit`) !== null) ?? null,
         attack.messageIds,
     );
     if (prompt !== null) {
-        await page.evaluate(async (a) => globalThis.wh40kAttack.clickInMessage(a), { messageId: prompt, buttonSelector: '.roll-control__take-hit', faces: [], expectMessages: 1 });
+        await page.evaluate(async (a) => globalThis.wh40kAttack.clickInMessage(a), {
+            messageId: prompt,
+            buttonSelector: '.roll-control__take-hit',
+            faces: [],
+            expectMessages: 1,
+        });
     }
     // The damage card: rolled on the hit by default, else from the attack card's Roll Damage.
     const findDamageCard = async (): Promise<string | null> =>
         page.evaluate(() => {
-            const cards = [...document.querySelectorAll<HTMLElement>('#sidebar .chat-log .message')].filter((m) => m.querySelector('.roll-control__assign-damage:not([data-applied])') !== null);
+            const cards = [...document.querySelectorAll<HTMLElement>('#sidebar .chat-log .message')].filter(
+                (m) => m.querySelector('.roll-control__assign-damage:not([data-applied])') !== null,
+            );
             return cards.at(-1)?.dataset['messageId'] ?? null;
         });
     let damageCard = await findDamageCard();
@@ -176,7 +187,10 @@ async function rulePassed(page: Page, messageId: string, row: number): Promise<v
         async (a: { messageId: string; row: number }) => {
             const sel = `#sidebar .chat-log .message[data-message-id="${a.messageId}"]`;
             document.querySelector<HTMLButtonElement>(`${sel} button[data-hit-test-ruling="pass"][data-hit-test-row="${a.row}"]`)?.click();
-            await globalThis.wh40kE2E.pollUntil(() => document.querySelector(`${sel} li[data-hit-test-row="${a.row}"][data-hit-test-outcome="resisted"]`) !== null, 10000);
+            await globalThis.wh40kE2E.pollUntil(
+                () => document.querySelector(`${sel} li[data-hit-test-row="${a.row}"][data-hit-test-outcome="resisted"]`) !== null,
+                10000,
+            );
         },
         { messageId, row },
     );
@@ -207,7 +221,11 @@ test.describe.serial('hit tests: rolled for the target, applied, and ruled by th
             const rows = concussive === null ? [] : await hitTestRows(page, concussive);
             const stunRow = rows.findIndex((row) => row.source.startsWith('Concussive') && row.effect.includes('Stunned'));
             const stun = rows[stunRow];
-            pass('hit-test-row-shows-rating-modifier', stun?.components.some((c) => c.endsWith('-10')) === true, `rows ${JSON.stringify(rows)}`);
+            pass(
+                'hit-test-row-shows-rating-modifier',
+                stun?.components.some((c) => c.endsWith('-10')),
+                `rows ${JSON.stringify(rows)}`,
+            );
             const stunned = await targetState(page, target);
             pass(
                 'concussive-failure-stuns-target',
@@ -236,7 +254,11 @@ test.describe.serial('hit tests: rolled for the target, applied, and ruled by th
             const toxic = needle.detail === '' ? await hitTestCardSince(page, needle.before) : null;
             const toxicRows = toxic === null ? [] : await hitTestRows(page, toxic);
             const toxicRow = toxicRows.find((row) => row.source.startsWith('Toxic'));
-            pass('toxic-rolled-at-once-out-of-combat', toxicRow !== undefined && toxicRow.outcome !== 'pending', needle.detail || `rows ${JSON.stringify(toxicRows)}`);
+            pass(
+                'toxic-rolled-at-once-out-of-combat',
+                toxicRow !== undefined && toxicRow.outcome !== 'pending',
+                needle.detail || `rows ${JSON.stringify(toxicRows)}`,
+            );
             if (toxic !== null) await snapMessage(page, 'hit-tests-toxic-card', toxic);
             // The hit's own result card, then the failure's extra damage card: two Undo-bearing cards.
             const damageCards = await page.evaluate(

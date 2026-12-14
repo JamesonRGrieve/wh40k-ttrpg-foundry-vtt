@@ -53,7 +53,12 @@ const TOXIC_PER_DAMAGE = hitTestFromRaw({
     failDamage: { formula: '1d10', damageType: 'impact', ignoresArmour: true, ignoresToughness: true },
 });
 /** An Agility test at −10 per level, or Helpless. */
-const SNARE = hitTestFromRaw({ characteristic: 'agility', modifierPerLevel: -10, condition: 'helpless', duration: { kind: 'encounter', base: 0, formula: '' } });
+const SNARE = hitTestFromRaw({
+    characteristic: 'agility',
+    modifierPerLevel: -10,
+    condition: 'helpless',
+    duration: { kind: 'encounter', base: 0, formula: '' },
+});
 
 interface Row {
     source: string;
@@ -137,7 +142,10 @@ export const ConcussiveStunsAndKnocksDown: Story = {
 
 /** A Shocking hit that the target resists prints the formula, no effect, and still offers the GM a ruling. */
 export const ShockingResisted: Story = {
-    render: () => card('Enforcer', { toughness: 45 }, { damageSuffered: 2, armour: 4, strengthBonus: 4, attackDegrees: 1 }, [{ source: 'Shocking', test: SHOCKING, roll: 20 }]),
+    render: () =>
+        card('Enforcer', { toughness: 45 }, { damageSuffered: 2, armour: 4, strengthBonus: 4, attackDegrees: 1 }, [
+            { source: 'Shocking', test: SHOCKING, roll: 20 },
+        ]),
     play: async ({ canvasElement }) => {
         const row = rowAt(canvasElement, 0);
         await expect(row.dataset['hitTestOutcome']).toBe('resisted');
@@ -149,7 +157,14 @@ export const ShockingResisted: Story = {
 
 /** A failed Shocking test: a level of Fatigue, Stunned for half the degrees rounded up (RT shown, per-system theme). */
 export const ShockingFatiguesAndStuns: Story = {
-    render: () => card('Mutineer', { toughness: 30 }, { damageSuffered: 3, armour: 2, strengthBonus: 3, attackDegrees: 1 }, [{ source: 'Shocking', test: SHOCKING, roll: 62 }], 'rt'),
+    render: () =>
+        card(
+            'Mutineer',
+            { toughness: 30 },
+            { damageSuffered: 3, armour: 2, strengthBonus: 3, attackDegrees: 1 },
+            [{ source: 'Shocking', test: SHOCKING, roll: 62 }],
+            'rt',
+        ),
     play: async ({ canvasElement }) => {
         // 30 against 62: four degrees, Stunned for two rounds.
         const effect = rowAt(canvasElement, 0).querySelector('[data-hit-test-effect]')?.textContent ?? '';
@@ -162,7 +177,13 @@ export const ShockingFatiguesAndStuns: Story = {
 /** A per-damage Toxic test prints the damage as its provenance row and deals its extra damage. */
 export const ToxicPerDamagePoint: Story = {
     render: () =>
-        card('Ganger', { toughness: 35 }, { damageSuffered: 4, armour: 3, strengthBonus: 3, attackDegrees: 1 }, [{ source: 'Toxic', test: TOXIC_PER_DAMAGE, roll: 40, failDamage: 7 }], 'dh1'),
+        card(
+            'Ganger',
+            { toughness: 35 },
+            { damageSuffered: 4, armour: 3, strengthBonus: 3, attackDegrees: 1 },
+            [{ source: 'Toxic', test: TOXIC_PER_DAMAGE, roll: 40, failDamage: 7 }],
+            'dh1',
+        ),
     play: async ({ canvasElement }) => {
         const row = rowAt(canvasElement, 0);
         await expect(row.querySelector('[data-hit-test-component]')?.textContent.replace(/\s+/g, ' ').trim()).toBe('Damage taken -20');
