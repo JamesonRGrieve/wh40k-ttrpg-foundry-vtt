@@ -96,6 +96,7 @@ import { ensureInquisitionArmoury } from './rules/armoury.ts';
 import { registerCombatTurnHooks } from './rules/combat-turn-hooks.ts';
 import {
     type ActorCanvasDrop,
+    adoptCompendiumTokenDocuments,
     ensureCompendiumTokenActor,
     placeCompendiumToken,
     preloadCompendiumTokenActors,
@@ -272,6 +273,15 @@ export class HooksManager {
             // eslint-disable-next-line no-restricted-syntax -- boundary: a Promise rejection reason is untyped; it is logged, never propagated
             preloadCompendiumTokenActors(game.scenes).catch((err: unknown) => {
                 console.error('compendium-token-actors: preload failed', err);
+            });
+        });
+        // The active GM copies into each token-only token's delta every compendium
+        // item or effect it does not own yet, so the server can edit it (#779).
+        hooksOn('ready', () => {
+            if (game.users.activeGM?.isSelf !== true) return;
+            // eslint-disable-next-line no-restricted-syntax -- boundary: a Promise rejection reason is untyped; it is logged, never propagated
+            adoptCompendiumTokenDocuments(game.scenes).catch((err: unknown) => {
+                console.error('compendium-token-actors: delta adoption failed', err);
             });
         });
         // Scene lighting from in-universe time + weather (#588): re-sync at load,
