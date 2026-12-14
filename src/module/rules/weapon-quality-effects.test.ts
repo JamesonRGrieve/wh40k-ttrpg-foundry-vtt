@@ -100,6 +100,11 @@ function hitTestOf(line: string, identifier: string, index = 0): HitTestData {
     return test;
 }
 
+/** A RollTable UUID in one of `line`'s own packs (each line rolls on its own table). */
+function ownLineTable(line: string): RegExp {
+    return new RegExp(`^Compendium\\.wh40k-rpg\\.${line}-[\\w-]+\\.RollTable\\.`);
+}
+
 /** The modifier a test's components sum to for a hit. */
 function modifierFor(test: HitTestData, hit: Partial<Parameters<typeof hitTestComponents>[1]>): number {
     const full = { level: 0, damageSuffered: 0, armour: 0, strengthBonus: 0, attackDegrees: 0, ...hit };
@@ -232,10 +237,10 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Hallucinogenic (X) — Toughness at −10
     it("rolls on its own line's table for 1 round plus 1 per degree of failure", () => {
         const dh2 = hitTestOf('dh2', 'hallucinogenic-x');
         expect(modifierFor(dh2, { level: 2 })).toBe(-20);
-        expect(dh2.effectTable).toMatch(/^Compendium\.wh40k-rpg\.dh2-core-rolltables\.RollTable\./);
+        expect(dh2.effectTable).toMatch(ownLineTable('dh2'));
         expect(durationRounds(dh2.duration, 2, null)).toBe(3);
-        expect(hitTestsOf('bc', 'hallucinogenic-x')[0]?.effectTable).toMatch(/bc-core-rolltables/);
-        expect(hitTestsOf('ow', 'hallucinogenic-x')[0]?.effectTable).toMatch(/ow-core-rolltables/);
+        expect(hitTestOf('bc', 'hallucinogenic-x').effectTable).toMatch(ownLineTable('bc'));
+        expect(hitTestOf('ow', 'hallucinogenic-x').effectTable).toMatch(ownLineTable('ow'));
     });
 });
 
