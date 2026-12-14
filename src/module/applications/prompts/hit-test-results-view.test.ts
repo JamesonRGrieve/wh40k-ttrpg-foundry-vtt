@@ -48,7 +48,7 @@ describe('buildHitTestResultsCard', () => {
     it('prints a failed test with its formula rows and everything that landed', () => {
         const card = buildHitTestResultsCard('Cultist', [entry({ result: failed })], (id) => `#${id}`, LABELS);
         expect(card.target).toBe('Cultist');
-        const [row] = card.rows;
+        const row = card.rows.at(0);
         expect(row).toMatchObject({ index: 0, source: 'Concussive (2)', outcome: 'suffers', overridden: false });
         expect(row?.test).toMatchObject({ base: 40, roll: 45, target: 20 });
         expect(row?.test?.label).toBe('WH40K.GrenadeRider.TestLabel{"characteristic":"TOUGHNESS"}');

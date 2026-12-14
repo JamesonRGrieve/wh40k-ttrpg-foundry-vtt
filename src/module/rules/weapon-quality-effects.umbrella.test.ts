@@ -177,9 +177,7 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Phase 5 registry promotions (#57 partial)
     }
 
     it('keeps the hit tests out of the shared mechanics: each line authors its own (#769)', () => {
-        for (const [key, keys] of storedMechanicsKeys) {
-            expect(keys, key).not.toContain('hitTests');
-            expect(keys, key).not.toContain('hitEffect');
-        }
+        const carrying = [...storedMechanicsKeys].filter(([, keys]) => keys.includes('hitTests') || keys.includes('hitEffect')).map(([key]) => key);
+        expect(carrying).toEqual([]);
     });
 });

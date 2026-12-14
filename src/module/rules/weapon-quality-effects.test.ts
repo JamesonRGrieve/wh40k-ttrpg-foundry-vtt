@@ -85,10 +85,17 @@ beforeAll(() => {
 function hitTestsOf(line: string, identifier: string): HitTestData[] {
     const dir = qualitySourceDir(line);
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
-        const doc = JSON.parse(readFileSync(resolve(dir, file), 'utf8')) as { system?: { identifier?: string; hitTests?: unknown } };
+        const doc = JSON.parse(readFileSync(resolve(dir, file), 'utf8')) as { system?: { identifier?: string; hitTests?: Parameters<typeof weaponQualityHitTestsFromRaw>[0] } };
         if (doc.system?.identifier === identifier) return weaponQualityHitTestsFromRaw(doc.system.hitTests);
     }
     throw new Error(`${line} weaponQuality pack has no doc for identifier "${identifier}"`);
+}
+
+/** One of a line's tests for a quality doc, by position; throws when the doc has fewer. */
+function hitTestOf(line: string, identifier: string, index = 0): HitTestData {
+    const test = hitTestsOf(line, identifier).at(index);
+    if (test === undefined) throw new Error(`${line} ${identifier} has no test ${index}`);
+    return test;
 }
 
 /** The modifier a test's components sum to for a hit. */
@@ -155,17 +162,16 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Blast (X) — template payload', () => {
 
 describe.skipIf(!HAS_PRIVATE_CONTENT)('Concussive (X) — Toughness test, Stunned per degree, Prone past SB (#769)', () => {
     it('DH2 tests Toughness at −10 per X and stuns a round per degree of failure', () => {
-        const [stun, prone] = hitTestsOf('dh2', 'concussive-x');
+        const stun = hitTestOf('dh2', 'concussive-x');
+        const prone = hitTestOf('dh2', 'concussive-x', 1);
         expect(stun).toMatchObject({ characteristic: 'toughness', condition: 'stunned' });
-        if (stun === undefined) throw new Error('no stun test');
         expect(modifierFor(stun, { level: 3 })).toBe(-30);
         expect(durationRounds(stun.duration, 3, null)).toBe(3);
         expect(prone).toMatchObject({ characteristic: '', condition: 'prone', damageThreshold: 'strengthBonus' });
     });
 
     it("DW tests at −10 per degree of the attack's success and stuns for 1 round", () => {
-        const [stun] = hitTestsOf('dw', 'concussive');
-        if (stun === undefined) throw new Error('no stun test');
+        const stun = hitTestOf('dw', 'concussive');
         expect(modifierFor(stun, { attackDegrees: 2 })).toBe(-20);
         expect(stun.duration).toMatchObject({ kind: 'roll', formula: '1' });
     });
@@ -188,9 +194,9 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Crippling (X)', () => {
 
     it('a wound leaves the target Crippled for the encounter (#769)', () => {
         for (const line of ['dh2', 'rt', 'ow', 'bc']) {
-            expect(hitTestsOf(line, 'crippling-x')).toEqual([
-                expect.objectContaining({ condition: 'crippled', damageThreshold: 'any', duration: expect.objectContaining({ kind: 'encounter' }) }),
-            ]);
+            const tests = hitTestsOf(line, 'crippling-x');
+            expect(tests).toHaveLength(1);
+            expect(tests).toMatchObject([{ condition: 'crippled', damageThreshold: 'any', duration: { kind: 'encounter' } }]);
         }
     });
 });
@@ -222,8 +228,7 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Graviton — bonus armour damage', () => 
 
 describe.skipIf(!HAS_PRIVATE_CONTENT)('Hallucinogenic (X) — Toughness at −10 per X, a roll on the effects table (#769)', () => {
     it("rolls on its own line's table for 1 round plus 1 per degree of failure", () => {
-        const [dh2] = hitTestsOf('dh2', 'hallucinogenic-x');
-        if (dh2 === undefined) throw new Error('no test');
+        const dh2 = hitTestOf('dh2', 'hallucinogenic-x');
         expect(modifierFor(dh2, { level: 2 })).toBe(-20);
         expect(dh2.effectTable).toMatch(/^Compendium\.wh40k-rpg\.dh2-core-rolltables\.RollTable\./);
         expect(durationRounds(dh2.duration, 2, null)).toBe(3);
@@ -398,16 +403,14 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Scatter — range-banded damage', () => {
 
 describe.skipIf(!HAS_PRIVATE_CONTENT)("Shocking — each line's Toughness test and Stun (#769)", () => {
     it('DH2: 1 Fatigue and Stunned for half the degrees of failure, rounded up', () => {
-        const [test] = hitTestsOf('dh2', 'shocking');
-        if (test === undefined) throw new Error('no test');
+        const test = hitTestOf('dh2', 'shocking');
         expect(test).toMatchObject({ characteristic: 'toughness', damageThreshold: 'any', fatigue: 1, condition: 'stunned' });
         expect([1, 2, 3, 4].map((dof) => durationRounds(test.duration, dof, null))).toEqual([1, 1, 2, 2]);
     });
 
     it('DH1, RT and DW: +10 per Armour point, Stunned for half the damage suffered', () => {
         for (const line of ['dh1', 'rt', 'dw']) {
-            const [test] = hitTestsOf(line, 'shocking');
-            if (test === undefined) throw new Error(`no ${line} test`);
+            const test = hitTestOf(line, 'shocking');
             expect(modifierFor(test, { armour: 3 })).toBe(30);
             expect(durationRounds(test.duration, 1, null, 5)).toBe(3);
         }
@@ -430,8 +433,7 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Smoke — concealment cloud (#758)', () =
 
 describe.skipIf(!HAS_PRIVATE_CONTENT)('Snare — Agility test or Helpless (#769)', () => {
     it('the rated lines test at −10 per X, the unrated at +0', () => {
-        const [rated] = hitTestsOf('dh2', 'snare-x');
-        if (rated === undefined) throw new Error('no test');
+        const rated = hitTestOf('dh2', 'snare-x');
         expect(rated).toMatchObject({ characteristic: 'agility', condition: 'helpless' });
         expect(modifierFor(rated, { level: 2 })).toBe(-20);
         expect(hitTestsOf('dh1', 'snare')).toEqual([
@@ -470,8 +472,7 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Spray — cone template, Agility avoidanc
 
 describe.skipIf(!HAS_PRIVATE_CONTENT)('Toxic — Toughness test or 1d10 more damage (#769)', () => {
     it("DH2 tests at the end of the turn at −10 per X, for damage of the weapon's type", () => {
-        const [test] = hitTestsOf('dh2', 'toxic-x');
-        if (test === undefined) throw new Error('no test');
+        const test = hitTestOf('dh2', 'toxic-x');
         expect(test).toMatchObject({ characteristic: 'toughness', damageThreshold: 'any', timing: 'endOfTurn' });
         expect(modifierFor(test, { level: 4 })).toBe(-40);
         expect(test.failDamage).toMatchObject({ formula: '1d10', damageType: '', ignoresArmour: false });
@@ -479,8 +480,7 @@ describe.skipIf(!HAS_PRIVATE_CONTENT)('Toxic — Toughness test or 1d10 more dam
 
     it('DH1, RT and DW test at −5 per point of damage, for Impact damage past armour and Toughness', () => {
         for (const line of ['dh1', 'rt', 'dw']) {
-            const [test] = hitTestsOf(line, 'toxic');
-            if (test === undefined) throw new Error(`no ${line} test`);
+            const test = hitTestOf(line, 'toxic');
             expect(modifierFor(test, { damageSuffered: 4 })).toBe(-20);
             expect(test.failDamage).toEqual({ formula: '1d10', damageType: 'impact', ignoresArmour: true, ignoresToughness: true });
         }

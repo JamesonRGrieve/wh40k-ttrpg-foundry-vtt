@@ -435,10 +435,10 @@ describe("a Critical Damage row's tests editor (#769)", () => {
             },
         },
     };
-    const layout = criticalInjuryTestsLayout(4);
-    const testsSection = layout.sections[0];
+    const injuryLayout = criticalInjuryTestsLayout(4);
+    const testsSection = injuryLayout.sections.at(0);
     if (testsSection === undefined) throw new Error('no tests section');
-    const rows = buildSectionRows(layout, testsSection, crit, stored);
+    const rows = buildSectionRows(injuryLayout, testsSection, crit, stored);
 
     it("lists the severity's tests under that severity's form path", () => {
         const list = rows.at(0);

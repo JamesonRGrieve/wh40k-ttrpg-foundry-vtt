@@ -20,6 +20,11 @@ async function changeSeverity(this: BaseItemSheet, _event: Event, target: HTMLEl
     }
 }
 
+/** Whether a sheet's item system is the critical-injury model (the sheet is registered only for that type). */
+function isCriticalInjurySystem(system: object): system is CriticalInjuryData {
+    return 'editableSeverities' in system;
+}
+
 /**
  * Sheet for critical injury items.
  * Displays injury details with severity slider and body location visual.
@@ -40,7 +45,8 @@ const CriticalInjurySheet = defineSimpleItemSheet({
     },
     // Each severity's tests (#769), as the shared list rows: one entry per test, with Add and remove.
     prepareContext: (sheet, context) => {
-        const system = sheet.item.system as CriticalInjuryData;
+        const { system } = sheet.item;
+        if (!isCriticalInjurySystem(system)) return;
         const rawSource = context['source'];
         const source = isFormValue(rawSource) ? rawSource : undefined;
         const rows: Record<number, readonly SchemaRow[]> = {};

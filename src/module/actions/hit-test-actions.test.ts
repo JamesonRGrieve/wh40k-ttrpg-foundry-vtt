@@ -122,6 +122,7 @@ function fakeIo(d100: number[]): { io: HitTestIo; posted: Posted[]; damage: Arra
         rollD100: async () => {
             const roll = new FakeRoll('1d100');
             roll.total = queue.shift() ?? 50;
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry's Roll class has no lightweight shipped mock; the stub carries only the total the code reads
             return Promise.resolve(roll as unknown as Roll);
         },
         post: async (card, rolls) => {
@@ -270,6 +271,13 @@ describe('resolveHitTests', () => {
     });
 });
 
+/** The card state a post captured, round-tripped through JSON as a chat message flag is. */
+function storedCard(captured: object | null): NonNullable<ReturnType<typeof readHitTestCard>> {
+    const stored = readHitTestCard(JSON.parse(JSON.stringify(captured)));
+    if (stored === null) throw new Error('no stored card');
+    return stored;
+}
+
 describe('shared rolls (one test, several consequences)', () => {
     it('scores every row of the test on one d100', async () => {
         FORMULA_TOTALS.set('1', 1);
@@ -316,15 +324,13 @@ describe('shared rolls (one test, several consequences)', () => {
         let captured: object | null = null;
         const io: HitTestIo = {
             ...fakeIo([95]).io,
-            post: async (_card, _rolls, stored) => {
-                captured = stored;
+            post: async (_card, _rolls, state) => {
+                captured = state;
                 return Promise.resolve();
             },
         };
         await resolveHitTests(actor, CRIT_ROWS, CONTEXT, io);
-        const stored = readHitTestCard(JSON.parse(JSON.stringify(captured)));
-        if (stored === null) throw new Error('no stored card');
-        const next = await reresolveHitTestRow(actor, stored, 1, 'reroll', fakeIo([5]).io);
+        const next = await reresolveHitTestRow(actor, storedCard(captured), 1, 'reroll', fakeIo([5]).io);
         expect(actor.deleted).toEqual(['e1', 'e2']);
         expect(next?.rolls).toHaveLength(1);
         expect(next?.card.rows.map((row) => row.outcome)).toEqual(['resisted', 'resisted']);
@@ -337,15 +343,13 @@ describe("reresolveHitTestRow (the GM's re-roll and ruling)", () => {
         let captured: object | null = null;
         const io: HitTestIo = {
             ...fakeIo([45]).io,
-            post: async (_card, _rolls, stored) => {
-                captured = stored;
+            post: async (_card, _rolls, state) => {
+                captured = state;
                 return Promise.resolve();
             },
         };
         await resolveHitTests(actor, [{ source: 'Concussive (2)', sourceKey: 'concussive', test: CONCUSSIVE, level: 2 }], CONTEXT, io);
-        const stored = readHitTestCard(JSON.parse(JSON.stringify(captured)));
-        if (stored === null) throw new Error('no stored card');
-        return { actor, stored };
+        return { actor, stored: storedCard(captured) };
     }
 
     it('a ruling of "passed" takes back the condition the row applied', async () => {

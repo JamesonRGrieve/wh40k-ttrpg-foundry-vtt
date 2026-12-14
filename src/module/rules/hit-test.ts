@@ -26,11 +26,11 @@ import { RIDER_DURATION_KINDS } from './grenade-rider.ts';
  * - `''`               — no printed duration.
  */
 export const HIT_TEST_DURATION_KINDS = [...RIDER_DURATION_KINDS, 'damageSuffered'] as const;
-export type HitTestDurationKind = (typeof HIT_TEST_DURATION_KINDS)[number];
+type HitTestDurationKind = (typeof HIT_TEST_DURATION_KINDS)[number];
 
 /** Which way a divided duration rounds. */
 export const HIT_TEST_ROUNDINGS = ['up', 'down'] as const;
-export type HitTestRounding = (typeof HIT_TEST_ROUNDINGS)[number];
+type HitTestRounding = (typeof HIT_TEST_ROUNDINGS)[number];
 
 /**
  * How much damage the hit must have dealt (after armour and Toughness Bonus) before the
@@ -38,14 +38,14 @@ export type HitTestRounding = (typeof HIT_TEST_ROUNDINGS)[number];
  * (Shocking, Toxic), `strengthBonus` more than the target's Strength Bonus (Concussive's Prone).
  */
 export const HIT_TEST_DAMAGE_THRESHOLDS = ['', 'any', 'strengthBonus'] as const;
-export type HitTestDamageThreshold = (typeof HIT_TEST_DAMAGE_THRESHOLDS)[number];
+type HitTestDamageThreshold = (typeof HIT_TEST_DAMAGE_THRESHOLDS)[number];
 
 /** When the test is taken: `''` as the hit lands, `endOfTurn` at the end of the target's turn (DH2 Toxic). */
 export const HIT_TEST_TIMINGS = ['', 'endOfTurn'] as const;
-export type HitTestTiming = (typeof HIT_TEST_TIMINGS)[number];
+type HitTestTiming = (typeof HIT_TEST_TIMINGS)[number];
 
 /** How long a failed test's effect lasts. */
-export interface HitTestDuration {
+interface HitTestDuration {
     kind: HitTestDurationKind;
     base: number;
     formula: string;
@@ -56,7 +56,7 @@ export interface HitTestDuration {
 }
 
 /** Damage a failed test deals (Toxic's 1d10), its type and what it ignores. `formula` '' for none. */
-export interface HitTestFailDamage {
+interface HitTestFailDamage {
     formula: string;
     /** The damage type key; '' takes the weapon's own. */
     damageType: string;
@@ -65,7 +65,7 @@ export interface HitTestFailDamage {
 }
 
 /** Characteristic damage a failed test deals: `formula` plus `perDegree` per degree of failure. */
-export interface HitTestCharacteristicDamage {
+interface HitTestCharacteristicDamage {
     characteristic: string;
     formula: string;
     perDegree: number;
@@ -159,7 +159,7 @@ export interface HitQuality {
 export type HitTestComponentSource = 'difficulty' | 'level' | 'damage' | 'armour' | 'attackDegree';
 
 /** One provenance-bearing modifier on a test. */
-export interface HitTestComponent {
+interface HitTestComponent {
     source: HitTestComponentSource;
     value: number;
 }
@@ -201,17 +201,14 @@ function divided(duration: HitTestDuration, amount: number): number {
  * base plus the divided degrees or damage, the rolled rounds, or null for none or the encounter.
  */
 export function durationRounds(duration: HitTestDuration, degrees: number, rolledRounds: number | null, damageSuffered = 0): number | null {
-    switch (duration.kind) {
-        case 'degreesOfFailure':
-            return duration.base + divided(duration, degrees);
-        case 'damageSuffered':
-            return duration.base + divided(duration, damageSuffered);
-        case 'roll':
-            return rolledRounds;
-        case 'encounter':
-        case '':
-            return null;
-    }
+    const rounds: Record<HitTestDurationKind, () => number | null> = {
+        degreesOfFailure: () => duration.base + divided(duration, degrees),
+        damageSuffered: () => duration.base + divided(duration, damageSuffered),
+        roll: () => rolledRounds,
+        encounter: () => null,
+        '': () => null,
+    };
+    return rounds[duration.kind]();
 }
 
 /** Whether the hit test has its target test (a consequence with no test lands on every hit). */
@@ -257,14 +254,12 @@ export interface HitTestHit {
 
 /** Whether the hit dealt enough damage for the test to apply. */
 export function hitTestApplies(test: HitTestData, hit: Pick<HitTestHit, 'damageSuffered' | 'strengthBonus'>): boolean {
-    switch (test.damageThreshold) {
-        case '':
-            return true;
-        case 'any':
-            return hit.damageSuffered > 0;
-        case 'strengthBonus':
-            return hit.damageSuffered > hit.strengthBonus;
-    }
+    const passes: Record<HitTestDamageThreshold, () => boolean> = {
+        '': () => true,
+        any: () => hit.damageSuffered > 0,
+        strengthBonus: () => hit.damageSuffered > hit.strengthBonus,
+    };
+    return passes[test.damageThreshold]();
 }
 
 /** The modifiers on the test, each with its provenance; a +0 row is left out (#616). */

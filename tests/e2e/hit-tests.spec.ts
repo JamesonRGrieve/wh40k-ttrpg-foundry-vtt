@@ -77,10 +77,10 @@ async function hitTestCardSince(page: Page, before: readonly string[]): Promise<
         async (known: string[]) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime game global is injected by the licensed app; no shipped types
             const g = globalThis as unknown as { game: { messages: { contents: Array<{ id: string; getFlag: (scope: string, key: string) => unknown }> } } };
-            const find = (): string | null =>
+            const posted = (): string | null =>
                 g.game.messages.contents.find((m) => !known.includes(m.id) && m.getFlag('wh40k-rpg', 'hitTests') !== undefined)?.id ?? null;
-            await globalThis.wh40kE2E.pollUntil(() => find() !== null, 20000);
-            return find();
+            await globalThis.wh40kE2E.pollUntil(() => posted() !== null, 20000);
+            return posted();
         },
         [...before],
     );
@@ -220,12 +220,9 @@ test.describe.serial('hit tests: rolled for the target, applied, and ruled by th
             pass('hit-tests-card-after-damage', concussive !== null, grav.detail || 'no Hit Tests card after the Grav Pistol hit');
             const rows = concussive === null ? [] : await hitTestRows(page, concussive);
             const stunRow = rows.findIndex((row) => row.source.startsWith('Concussive') && row.effect.includes('Stunned'));
-            const stun = rows[stunRow];
-            pass(
-                'hit-test-row-shows-rating-modifier',
-                stun?.components.some((c) => c.endsWith('-10')),
-                `rows ${JSON.stringify(rows)}`,
-            );
+            // findIndex gives -1 for no row, which .at() would read as the last row.
+            const stun = stunRow < 0 ? undefined : rows.at(stunRow);
+            pass('hit-test-row-shows-rating-modifier', stun?.components.some((c) => c.endsWith('-10')) === true, `rows ${JSON.stringify(rows)}`);
             const stunned = await targetState(page, target);
             pass(
                 'concussive-failure-stuns-target',
@@ -237,7 +234,7 @@ test.describe.serial('hit tests: rolled for the target, applied, and ruled by th
             if (concussive !== null && stunRow >= 0) {
                 await rulePassed(page, concussive, stunRow);
                 const after = await targetState(page, target);
-                const row = (await hitTestRows(page, concussive))[stunRow];
+                const row = (await hitTestRows(page, concussive)).at(stunRow);
                 pass(
                     'gm-ruling-passed-takes-stun-back',
                     row?.outcome === 'resisted' && !after.statuses.includes('stunned'),

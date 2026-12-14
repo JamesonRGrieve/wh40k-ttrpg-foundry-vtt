@@ -13,7 +13,7 @@ import type { I18nKey } from '../../types/i18n-keys';
 import type { GrenadeLabels } from './grenade-throw-view.ts';
 
 /** How a test came out: the consequence landed, the target resisted, or it waits for the end of the turn. */
-export type HitTestOutcome = 'suffers' | 'resisted' | 'pending';
+type HitTestOutcome = 'suffers' | 'resisted' | 'pending';
 
 /** One provenance row of a test, with its payload for the shared wh40k-tooltip "modifier" type. */
 interface HitTestComponentRow {
@@ -23,7 +23,7 @@ interface HitTestComponentRow {
 }
 
 /** One test as the card renders it. */
-export interface HitTestResultRow {
+interface HitTestResultRow {
     /** The row's place on the card; the GM's re-roll and override name it. */
     index: number;
     /** What demanded the test: "Toxic (2)", "Critical Damage: Energy, Body (5)". */
@@ -90,7 +90,7 @@ function conditionPart(result: HitTestResult, conditionName: string, labels: Gre
 /** Everything that landed on the target, as the card states it; '' when nothing did. */
 function effectLabel(entry: HitTestCardEntry, conditionName: string, labels: GrenadeLabels): string {
     const { result } = entry;
-    if (!result?.suffers) return '';
+    if (result?.suffers !== true) return '';
     const damage = result.failDamage;
     const characteristicDamage = result.characteristicDamage;
     const parts = [

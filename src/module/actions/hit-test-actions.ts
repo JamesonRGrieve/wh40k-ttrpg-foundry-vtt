@@ -63,7 +63,7 @@ export interface HitTestActor {
 }
 
 /** One test a hit demands, and where it came from. */
-export interface HitTestEntry {
+interface HitTestEntry {
     /** What demanded it, as the card names it: "Toxic (2)", "Critical Damage". */
     source: string;
     /** A key that names the source across hits (the quality id), so a once-per-round test is taken once. */
@@ -273,7 +273,7 @@ async function drawEffectTable(result: HitTestResult): Promise<{ tableName: stri
     } | null;
     if (table === null) return { tableName: '', tableResult: '' };
     const drawn = await table.draw();
-    const first = drawn.results[0];
+    const first = drawn.results.at(0);
     return { tableName: table.name, tableResult: first?.name ?? first?.description ?? '' };
 }
 
@@ -302,15 +302,15 @@ function sharesRollWith(entry: LeveledEntry, previous: LeveledEntry): boolean {
 export function sharedRollGroup(rows: readonly { entry: LeveledEntry }[], index: number): number[] {
     let first = index;
     for (let i = index; i > 0; i -= 1) {
-        const row = rows[i];
-        const before = rows[i - 1];
+        const row = rows.at(i);
+        const before = rows.at(i - 1);
         if (row === undefined || before === undefined || !sharesRollWith(row.entry, before.entry)) break;
         first = i - 1;
     }
     const group = [first];
     for (let i = first + 1; i < rows.length; i += 1) {
-        const row = rows[i];
-        const before = rows[i - 1];
+        const row = rows.at(i);
+        const before = rows.at(i - 1);
         if (row === undefined || before === undefined || !sharesRollWith(row.entry, before.entry)) break;
         group.push(i);
     }
@@ -343,7 +343,7 @@ interface PendingHitTest {
 // eslint-disable-next-line no-restricted-syntax -- boundary: raw is the actor flag Foundry's getFlag returns untyped
 export function readPendingHitTests(raw: unknown): PendingHitTest[] {
     if (!Array.isArray(raw)) return [];
-    return raw.flatMap((item: unknown) => {
+    return raw.flatMap((item) => {
         if (item === null || typeof item !== 'object') return [];
         const pending = item as Partial<PendingHitTest>;
         if (pending.entry === undefined || pending.context === undefined) return [];
@@ -415,7 +415,7 @@ export function readHitTestCard(raw: unknown): StoredCard | null {
 }
 
 /** What the GM does to one row: roll it again, or rule that it passed or failed. */
-export type HitTestRuling = 'reroll' | 'pass' | 'fail';
+type HitTestRuling = 'reroll' | 'pass' | 'fail';
 
 /**
  * The GM's re-roll or override of one row (#769): take back what the row wrote, resolve
@@ -429,15 +429,15 @@ export async function reresolveHitTestRow(
     ruling: HitTestRuling,
     io: HitTestIo,
 ): Promise<{ stored: StoredCard; card: HitTestResultsCard; rolls: Roll[] } | null> {
-    const row = stored.rows[index];
-    if (row === undefined || row.result === null) return null;
+    const row = stored.rows.at(index);
+    if (row?.result == null) return null;
     const group = sharedRollGroup(stored.rows, index);
     const rolls: Roll[] = [];
     const forced = ruling === 'reroll' ? null : ruling === 'fail';
     const rows = [...stored.rows];
     let previous: StoredRow | undefined;
     for (const i of group) {
-        const member = rows[i];
+        const member = rows.at(i);
         if (member === undefined) continue;
         // eslint-disable-next-line no-await-in-loop -- sequential by design: a ruling takes back and rewrites each consequence of the one test in turn
         await revertConsequence(actor, member.applied);
@@ -482,7 +482,7 @@ export function wireHitTestCard(message: ChatMessage, html: HTMLElement, io: Hit
             const next = await reresolveHitTestRow(actor, stored, index, ruling, io);
             if (next === null) return;
             const content = await render(next.card);
-            await message.update({ content, [`flags.${SYSTEM_ID}.${HIT_TEST_CARD_FLAG}`]: next.stored });
+            await message.update({ content, flags: { [SYSTEM_ID]: { [HIT_TEST_CARD_FLAG]: next.stored } } });
         });
     });
 }
