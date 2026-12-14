@@ -28,7 +28,12 @@ interface ProbeSyntheticActor {
     items: { get: (id: string) => ProbeItem | undefined; contents: ProbeItem[] };
     updateEmbeddedDocuments: (type: string, data: object[]) => Promise<object[]>;
     deleteEmbeddedDocuments: (type: string, ids: string[]) => Promise<object[]>;
-    sheet: { id: string; render: (options: { force: boolean }) => Promise<object>; close: () => Promise<void> } | null;
+    sheet: {
+        id: string;
+        render: (options: { force: boolean }) => Promise<object>;
+        changeTab: (tab: string, group: string) => void;
+        close: () => Promise<void>;
+    } | null;
 }
 interface ProbeToken {
     id: string;
@@ -169,10 +174,12 @@ test('a token-only token adopts the compendium items its delta lacks, and stays 
         const sheet = (globalThis as unknown as ProbeGlobal).game.scenes.get(sceneId)?.tokens.get(tokenId)?.actor?.sheet;
         if (sheet === null || sheet === undefined) return '';
         await sheet.render({ force: true });
+        sheet.changeTab('equipment', 'primary');
         return sheet.id;
     }, placed);
     expect(appId, 'the token has a sheet').not.toBe('');
-    await expect(page.locator(`#${appId}`)).toContainText('Adopted Probe Item', { timeout: scaledMs(30_000) });
+    // The shot shows the Equipment tab, where the edited item is listed.
+    await expect(page.locator(`#${appId} .tab[data-tab="equipment"]`).getByText('Adopted Probe Item')).toBeVisible({ timeout: scaledMs(30_000) });
     await snap(page, 'token-only-delta-adopted-item-sheet', { selector: `#${appId}`, closeWindows: true, keepWindow: appId });
 
     // Deleting the item from the token removes it there, and the delete survives a reload.
