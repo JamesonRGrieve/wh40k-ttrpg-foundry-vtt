@@ -259,6 +259,25 @@ describe('shared rolls (one test, several consequences)', () => {
         expect(posted[0]?.card.rows.map((row) => row.test?.roll)).toEqual([95, 95]);
     });
 
+    it('one roll of damage typed to two characteristics is applied to each', async () => {
+        FORMULA_TOTALS.set('1d10', 7);
+        const perception = hitTestFromRaw({ characteristic: 'toughness', characteristicDamage: { characteristic: 'perception', formula: '1d10' } });
+        const fellowship = hitTestFromRaw({ characteristic: 'toughness', characteristicDamage: { characteristic: 'fellowship', formula: '1d10' }, sharedRoll: true });
+        const rows = [
+            { source: 'Explosive Head 3', sourceKey: 'crit', test: perception, level: 0 },
+            { source: 'Explosive Head 3', sourceKey: 'crit', test: fellowship, level: 0 },
+        ];
+        const actor = fakeActor();
+        const { io, posted } = fakeIo([95]);
+        await resolveHitTests(actor, rows, CONTEXT, io);
+        expect(actor.charDamage).toEqual([
+            ['perception', 7],
+            ['fellowship', 7],
+        ]);
+        // The d100 and one 1d10: the second row rolls neither.
+        expect(posted[0]?.rolls).toBe(2);
+    });
+
     it('a row from another source rolls its own d100', () => {
         const rows = [...CRIT_ROWS, { source: 'Snare', sourceKey: 'snare', test: CRIT_PRONE, level: 0 }].map((entry) => ({ entry }));
         expect(sharedRollGroup(rows, 1)).toEqual([0, 1]);

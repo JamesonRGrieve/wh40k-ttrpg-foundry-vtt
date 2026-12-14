@@ -158,6 +158,30 @@ async function rollFormula(formula: string, rolls: Roll[]): Promise<number | nul
 }
 
 /**
+ * What a row takes from the test it shares a roll with: that test's d100, and the
+ * characteristic damage it rolled when both deal the same formula (one roll of damage
+ * typed to several characteristics, applied to each).
+ */
+interface SharedRoll {
+    roll: number | null;
+    characteristicDamage: number | null;
+}
+
+const NO_SHARED_ROLL: SharedRoll = { roll: null, characteristicDamage: null };
+
+/** What `entry` takes from `previous` when it shares its roll; nothing when it does not. */
+function sharedFrom(entry: LeveledEntry, previous: StoredRow | undefined): SharedRoll {
+    if (previous === undefined || !sharesRollWith(entry, previous.entry)) return NO_SHARED_ROLL;
+    const mine = entry.test.characteristicDamage;
+    const theirs = previous.entry.test.characteristicDamage;
+    const sameDamage = mine.formula !== '' && mine.formula === theirs.formula && mine.perDegree === 0 && theirs.perDegree === 0;
+    return {
+        roll: previous.result?.test?.roll ?? null,
+        characteristicDamage: sameDamage ? (previous.result?.characteristicDamage?.amount ?? null) : null,
+    };
+}
+
+/**
  * Score one test: roll its d100 (or take the GM's ruling, which rolls none; or the d100
  * the test it shares a roll with already rolled), then roll the formulas a failure needs.
  */
@@ -168,10 +192,10 @@ async function scoreEntry(
     io: HitTestIo,
     rolls: Roll[],
     forced: boolean | null,
-    sharedRoll: number | null,
+    shared: SharedRoll,
 ): Promise<HitTestResult> {
     const { test } = entry;
-    let roll: number | null = forced === null ? sharedRoll : null;
+    let roll: number | null = forced === null ? shared.roll : null;
     if (forced === null && roll === null && hitTestHasTest(test)) {
         const d100 = await io.rollD100();
         rolls.push(d100);
@@ -193,7 +217,9 @@ async function scoreEntry(
         ...input,
         rolledRounds: hitTestRollsDuration(test) ? await rollFormula(test.duration.formula, rolls) : null,
         rolledFailDamage: await rollFormula(test.failDamage.formula, rolls),
-        rolledCharacteristicDamage: hitTestDealsCharacteristicDamage(test) ? await rollFormula(test.characteristicDamage.formula, rolls) : null,
+        rolledCharacteristicDamage: hitTestDealsCharacteristicDamage(test)
+            ? (shared.characteristicDamage ?? (await rollFormula(test.characteristicDamage.formula, rolls)))
+            : null,
     });
 }
 
@@ -256,9 +282,9 @@ async function resolveRow(
     io: HitTestIo,
     rolls: Roll[],
     forced: boolean | null,
-    sharedRoll: number | null = null,
+    shared: SharedRoll = NO_SHARED_ROLL,
 ): Promise<StoredRow> {
-    const result = await scoreEntry(actor, entry, context, io, rolls, forced, sharedRoll);
+    const result = await scoreEntry(actor, entry, context, io, rolls, forced, shared);
     const applied = actor.isOwner ? await applyConsequence(actor, result, context, io, null) : null;
     const table = await drawEffectTable(result);
     return { entry, result, applied, overridden: forced !== null, ...table };
@@ -351,10 +377,8 @@ export async function resolveHitTests(actor: HitTestActor, entries: readonly Lev
     const rolls: Roll[] = [];
     const rows: StoredRow[] = [];
     for (const entry of now) {
-        const previous = rows.at(-1);
-        const shared = previous !== undefined && sharesRollWith(entry, previous.entry) ? (previous.result?.test?.roll ?? null) : null;
         // eslint-disable-next-line no-await-in-loop -- sequential by design: each test is its own roll on the card, and its consequence is written in turn
-        rows.push(await resolveRow(actor, entry, context, io, rolls, null, shared));
+        rows.push(await resolveRow(actor, entry, context, io, rolls, null, sharedFrom(entry, rows.at(-1))));
     }
     for (const entry of later) rows.push({ entry, result: null, applied: null, overridden: false, tableName: '', tableResult: '' });
     const stored: StoredCard = { actorUuid: actor.uuid, target: actor.name, context, rows };
@@ -408,15 +432,15 @@ export async function reresolveHitTestRow(
     const rolls: Roll[] = [];
     const forced = ruling === 'reroll' ? null : ruling === 'fail';
     const rows = [...stored.rows];
-    let shared: number | null = null;
+    let previous: StoredRow | undefined;
     for (const i of group) {
         const member = rows[i];
         if (member === undefined) continue;
         // eslint-disable-next-line no-await-in-loop -- sequential by design: a ruling takes back and rewrites each consequence of the one test in turn
         await revertConsequence(actor, member.applied);
-        // eslint-disable-next-line no-await-in-loop -- sequential by design: the rows after the first are scored on the first row's roll
-        const next = await resolveRow(actor, member.entry, stored.context, io, rolls, forced, shared);
-        shared ??= next.result?.test?.roll ?? null;
+        // eslint-disable-next-line no-await-in-loop -- sequential by design: the rows after the first are scored on the row before's roll
+        const next = await resolveRow(actor, member.entry, stored.context, io, rolls, forced, i === group[0] ? NO_SHARED_ROLL : sharedFrom(member.entry, previous));
+        previous = next;
         rows[i] = next;
     }
     const updated = { ...stored, rows };

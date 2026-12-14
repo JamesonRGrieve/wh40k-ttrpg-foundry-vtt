@@ -989,7 +989,9 @@ field defaults to absent, so author only the ones the rule uses.
     `effectTable` — the UUID of a RollTable a failure rolls on.
 -   `sharedRoll` — scored on the roll of the entry before it from the same source:
     one test with several consequences is several entries, the first rolled, the
-    rest with `sharedRoll: true`.
+    rest with `sharedRoll: true`. When such entries deal characteristic damage
+    with the same `formula` (and no `perDegree`), the damage is rolled once and
+    applied to each characteristic ("1d10 Perception and Fellowship damage").
 
 What the schema cannot say stays in the row's text: tests the rule makes other
 characters take, permanent characteristic loss, and what a success does.

@@ -98,7 +98,9 @@ export interface HitTestData {
     effectTable: string;
     /**
      * Scored on the d100 of the test before it from the same source: one test with several
-     * consequences ("Toughness test or be Stunned for 1 round and knocked Prone").
+     * consequences ("Toughness test or be Stunned for 1 round and knocked Prone"). When both
+     * deal characteristic damage with one formula, that damage is rolled once and applied
+     * to each characteristic ("1d10 Perception and Fellowship damage").
      */
     sharedRoll: boolean;
 }
