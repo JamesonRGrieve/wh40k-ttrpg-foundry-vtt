@@ -180,7 +180,9 @@ test('stored art paths an earlier release served are repaired on the server (wor
         return sheet.id;
     }, placed.actorId);
     await clearScreenOverlays(page, sheetId);
-    await expect(page.locator(`#${sheetId} img[src$="${MOVED_NOW}"]`).first()).toBeVisible();
+    // The sheet draws each gun with its compendium item's art (the in-memory join), which this release serves; no withdrawn path is left.
+    await expect(page.locator(`#${sheetId} img[src$="${placed.sourceArt}"]`).first()).toBeVisible();
+    await expect(page.locator(`#${sheetId} img[src$="${WITHDRAWN}"]`)).toHaveCount(0);
     await snap(page, 'retired-art-repaired-sheet', { selector: `#${sheetId}`, closeWindows: true, keepWindow: sheetId });
 
     await cleanup(page);
