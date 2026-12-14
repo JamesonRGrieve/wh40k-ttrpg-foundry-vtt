@@ -35,6 +35,7 @@ import type {
 import { firstSystemId } from '../../utils/chat-system-id.ts';
 import { formatSigned } from '../../utils/format.ts';
 import { skillReferencePack } from '../../utils/line-packs.ts';
+import { compareNames } from '../../utils/name-collator.ts';
 import { isNestedControlClick } from '../../utils/nested-control.ts';
 import { sortByDisplayName } from '../../utils/talent-trait-sort.ts';
 import { openInteriorScene, vehicleInteriorHeaderControls, type SceneLookup } from '../../vehicle/vehicle-interior.ts';
@@ -61,6 +62,7 @@ import ConfirmationDialog from '../dialogs/confirmation-dialog.ts';
 import { isFormValue } from '../item/reference-list-edits.ts';
 import { dropDuplicateSchemaRows } from '../item/schema-row-support.ts';
 import { buildSchemaSections, type SchemaSheetLayout } from '../item/schema-sheet-layout.ts';
+import { openTabParts, staleTabs } from './open-tab-render.ts';
 import * as SchemaSectionActions from './schema-section-actions.ts';
 // import EffectCreationDialog from '../prompts/effect-creation-dialog.ts';
 
@@ -186,6 +188,12 @@ const BaseActorSheetBase = ItemPreviewMixin(
     StatBreakdownBase as unknown as new (...args: unknown[]) => foundry.appv1.sheets.ActorSheet,
 ) as unknown as AnyApplicationV2Ctor;
 /* eslint-enable no-restricted-syntax */
+
+/** Stop the browser submitting a sheet's form; actor sheets save each field on its own. */
+function blockFormSubmit(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+}
 
 /**
  * Base actor sheet built on ApplicationV2.
@@ -446,6 +454,40 @@ export default class BaseActorSheet extends BaseActorSheetBase {
     /* -------------------------------------------- */
     /*  Rendering                                   */
     /* -------------------------------------------- */
+
+    /** Tabs an update has left out of date, redrawn when they are opened (#747). */
+    _staleTabs: ReadonlySet<string> = new Set();
+
+    /** The sheet's tabs that are drawn as parts of their own. */
+    get #tabParts(): string[] {
+        const { TABS = [], PARTS = {} } = this.constructor as { TABS?: ReadonlyArray<{ tab: string }>; PARTS?: Record<string, object> };
+        return TABS.map(({ tab }) => tab).filter((tab) => tab in PARTS);
+    }
+
+    /**
+     * An update redraws the header, the tab strip and the open tab (#747). The first render,
+     * a forced one and one that names its parts draw what they always did. Every field
+     * saves on its own, so a hidden tab's old values are never submitted.
+     */
+    override _configureRenderOptions(options: ApplicationV2Config.RenderOptions): void {
+        const render = options as ApplicationV2Config.RenderOptions & { parts?: string[]; isFirstRender?: boolean; force?: boolean };
+        const whole = render.parts !== undefined || render.isFirstRender === true || render.force === true;
+        super._configureRenderOptions(options);
+        if (!whole && render.parts !== undefined) render.parts = openTabParts(render.parts, this.#tabParts, this.tabGroups['primary']);
+    }
+
+    /** Opening a tab an update left out of date redraws it. */
+    override _onTabShown(tab: string, group: string): void {
+        if (group === 'primary' && this._staleTabs.has(tab)) void this.#redrawOpenTab(tab);
+    }
+
+    /** Redraw the open tab, keeping keyboard focus on its button in the tab strip. */
+    async #redrawOpenTab(tab: string): Promise<void> {
+        const strip = '[data-application-part="tabs"]';
+        const onStrip = document.activeElement !== null && this.element.querySelector(strip)?.contains(document.activeElement) === true;
+        await this.render();
+        if (onStrip) this.element.querySelector<HTMLElement>(`${strip} [data-tab="${tab}"]`)?.focus();
+    }
 
     /** @inheritDoc */
     override async _prepareContext(options: ApplicationV2Config.RenderOptions): Promise<HandlebarsContext> {
@@ -908,7 +950,7 @@ export default class BaseActorSheet extends BaseActorSheetBase {
         visibleSkills.sort((a, b) => {
             const labelA = typeof a[1].label === 'string' && a[1].label !== '' ? a[1].label : a[0];
             const labelB = typeof b[1].label === 'string' && b[1].label !== '' ? b[1].label : b[0];
-            return labelA.localeCompare(labelB, game.i18n.lang);
+            return compareNames(labelA, labelB, game.i18n.lang);
         });
 
         // Split into categories
@@ -1574,7 +1616,7 @@ export default class BaseActorSheet extends BaseActorSheetBase {
 
         // Sort each category
         for (const items of Object.values(itemsByType)) {
-            items?.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+            items?.sort((a, b) => compareNames(a.name, b.name, game.i18n.lang));
         }
 
         context['itemsByType'] = itemsByType;
@@ -1625,11 +1667,14 @@ export default class BaseActorSheet extends BaseActorSheetBase {
         // would submit it twice and fail the whole update (an NPC's personality skills).
         dropDuplicateSchemaRows(this.element);
 
-        // Prevent browser/full-form submit. Actor sheets update fields directly.
-        this.element.addEventListener('submit', (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-        });
+        const open = this.tabGroups['primary'];
+        this._staleTabs = staleTabs(this._staleTabs, this.#tabParts, (options as { parts?: string[] }).parts ?? [], open);
+        // A tab opened while this render was under way was not part of it.
+        if (open !== undefined && this._staleTabs.has(open)) void this.#redrawOpenTab(open);
+
+        // Prevent browser/full-form submit. Actor sheets update fields directly. One shared
+        // handler, so the window element, which outlives re-renders, carries it once (#747).
+        this.element.addEventListener('submit', blockFormSubmit);
 
         this._bindDirectFormUpdates();
 

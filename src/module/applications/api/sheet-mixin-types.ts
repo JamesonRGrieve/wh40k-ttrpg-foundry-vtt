@@ -90,6 +90,7 @@ export interface PrimarySheetMixinAPI extends DragDropMixinAPI {
     _onRender: (context: HandlebarsContext, options: ApplicationRenderOptions) => Promise<void>;
     _activateTabs: () => void;
     _activateTab: (tab: string, group: string, nav: HTMLElement, content: HTMLElement) => void;
+    _onTabShown: (tab: string, group: string) => void;
     animateStatChange: (element: HTMLElement, type?: string) => void;
     animateValueChange: (element: HTMLElement, oldValue: number, newValue: number) => void;
     _addDocument: (event: Event, target: HTMLElement) => void;

@@ -111,6 +111,8 @@ export default class CharacterSheet extends BaseActorSheet {
      */
     // eslint-disable-next-line no-restricted-syntax -- boundary: holds a slice of Foundry's untyped sheet-context payload
     _combatDataCache: Record<string, unknown> | null = null;
+    /** This render's inventory buckets, shared by the main context and the tabs that show them (#747). */
+    _categorizedCache: CategorizedItems | null = null;
     /** The ship-orders panel's active category filter (`''` = all). */
     _orderCategoryFilter = '';
     /** This render's Regimental Drawback descriptors, by drawback UUID (#160). */
@@ -600,6 +602,7 @@ export default class CharacterSheet extends BaseActorSheet {
         // New render pass — drop the memoised combat-data diff (#507) so the
         // next `_prepareCombatData` recomputes from current actor state.
         this._combatDataCache = null;
+        this._categorizedCache = null;
 
         // isGM / dh / inEditMode come from BaseActorSheet._prepareCommonContext (called by super).
         // Ruleset state is character-specific.
@@ -685,7 +688,7 @@ export default class CharacterSheet extends BaseActorSheet {
         context.originPathSummary = OriginContext.getOriginPathSummary.call(this);
 
         // Prepare navigator powers and ship roles (compute fresh)
-        const categorized = OverviewContext.getCategorizedItems.call(this);
+        const categorized = this._categorizedItems();
         context.navigatorPowers = this.actor.items.filter((item) => (item.type as string) === 'navigatorPower' || (item as WH40KItem).isNavigatorPower);
         context.shipRoles = this.actor.items.filter((item) => (item.type as string) === 'shipRole' || (item as WH40KItem).isShipRole);
 
@@ -732,6 +735,13 @@ export default class CharacterSheet extends BaseActorSheet {
         );
 
         return context;
+    }
+
+    /** The actor's inventory in its display buckets, sorted into them once per render (#747). */
+    _categorizedItems(): CategorizedItems {
+        const categorized = this._categorizedCache ?? OverviewContext.getCategorizedItems.call(this);
+        this._categorizedCache = categorized;
+        return categorized;
     }
 
     /**
@@ -837,7 +847,7 @@ export default class CharacterSheet extends BaseActorSheet {
         // the Equipment tab renders an empty inventory even though the actor
         // carries items.
         if (partId === 'equipment' || partId === 'combat') {
-            const categorized = OverviewContext.getCategorizedItems.call(this);
+            const categorized = this._categorizedItems();
             OverviewContext.prepareLoadoutData.call(this, context, categorized);
             CombatContext.prepareCombatData.call(this, context, categorized);
         }

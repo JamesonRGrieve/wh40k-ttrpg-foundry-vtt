@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { canvasClip } from './lib/canvas-capture';
+import { recordCoverage } from './lib/coverage-tracker';
 import { joinOrSkip } from './lib/join';
 import { compendiumUuid } from './lib/pack-lookup';
 import { snap } from './lib/screenshot';
@@ -145,11 +146,13 @@ test('a corpse-crawler fights as the body it enters, and as itself when it leave
             traits: ['Animate Corpse'],
         });
         await expect(button).toHaveAttribute('aria-pressed', 'true', { timeout: scaledMs(30_000) });
+        recordCoverage('hosted-profile.flow', 'enters-the-body');
         await snap(page, 'hosted-profile-in-body', { selector: `[id="${appId}"]`, closeWindows: true, keepWindow: appId });
 
         await button.click();
         await expect.poll(async () => (await view(page, placed)).width, { message: 'the token is its own size again', timeout: scaledMs(30_000) }).toBe(0.75);
         expect(await view(page, placed), 'itself again, healed').toEqual(own);
+        recordCoverage('hosted-profile.flow', 'leaves-as-itself');
         const points = [
             { x: 300, y: 400 },
             { x: 700, y: 500 },

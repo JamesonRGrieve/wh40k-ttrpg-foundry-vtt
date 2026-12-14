@@ -1113,6 +1113,13 @@ const TURN_BUDGET_FLOWS = [
 ];
 recordDimension('turn-budget.flow', covered['turn-budget.flow'], TURN_BUDGET_FLOWS);
 
+// A creature entering and leaving a body (#763), tests/e2e/hosted-profile.spec.ts.
+recordDimension('hosted-profile.flow', covered['hosted-profile.flow'], ['enters-the-body', 'leaves-as-itself']);
+
+// Actor sheets redraw only the open tab (#747), tests/e2e/open-tab-render.spec.ts. Keep in sync with OPEN_TAB_RENDER_FLOWS there.
+const OPEN_TAB_RENDER_FLOWS = ['update-draws-open-tab-only', 'opened-tab-shows-the-edit', 'unchanged-tab-not-redrawn'];
+recordDimension('open-tab-render.flow', covered['open-tab-render.flow'], OPEN_TAB_RENDER_FLOWS);
+
 // Range on a feet grid, retargeting and Fate re-rolls (#233, #761, #762, #764),
 // tests/e2e/range-feet-and-retarget.spec.ts. Keep in sync with RANGE_RETARGET_FLOWS there.
 const RANGE_RETARGET_FLOWS = [

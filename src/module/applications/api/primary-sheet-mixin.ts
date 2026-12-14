@@ -320,8 +320,11 @@ export default function PrimarySheetMixin<T extends ApplicationV2Ctor>(Base: T) 
          */
         _activateTabs(): void {
             const optionsWithTabs = this.options as unknown as ApplicationV2Config.DefaultOptions & { tabs?: SheetTabsConfig[] };
-            bindSheetTabs(this.element, optionsWithTabs.tabs ?? [], this.tabGroups);
+            bindSheetTabs(this.element, optionsWithTabs.tabs ?? [], this.tabGroups, (tab, group) => this._onTabShown(tab, group));
         }
+
+        /** A tab was opened. Sheets that redraw only the open tab refresh it here (#747). */
+        _onTabShown(_tab: string, _group: string): void {}
 
         /**
          * Activate a specific tab.
@@ -370,6 +373,7 @@ export default function PrimarySheetMixin<T extends ApplicationV2Ctor>(Base: T) 
                 changeTab?: (this: PrimarySheetWH40K, tab: string, group: string, options: Record<string, unknown>) => void;
             };
             prototype.changeTab?.call(this, tab, group, options);
+            this._onTabShown(tab, group);
             if (group !== 'primary') return;
             this.element.className = this.element.className.replace(/tab-\w+/g, '');
             this.element.classList.add(`tab-${tab}`);

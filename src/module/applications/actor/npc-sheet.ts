@@ -440,7 +440,6 @@ export default class NPCSheet extends CharacterSheet {
         this._prepareCharacteristicsContext(context);
         this._prepareWeaponsContext(context);
         this._prepareHordeContext(context);
-        this._prepareItems(context);
         this._prepareInteractionsContext(context);
         // Subfaction and Allegiance on the NPC tab's Faction & Allegiance panel (#796); Faction is a header field.
         const factionContext = this.#factionFieldContext();

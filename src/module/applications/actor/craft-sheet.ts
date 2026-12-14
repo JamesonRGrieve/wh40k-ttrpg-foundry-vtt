@@ -328,9 +328,6 @@ export default class CraftActorSheet extends BaseActorSheet {
         // Animate craft (daemon-engines / walkers) expose a creature profile; ordinary vehicles are null.
         context.characteristics = this.actor.system.characteristics;
 
-        // Categorize items
-        this._prepareItems(context);
-
         // Group weapons into the vehicle's declared hardpoints (named-hardpoint
         // loadout); ordinary vehicles with no hardpoints keep the flat list.
         this._prepareHardpoints(context);

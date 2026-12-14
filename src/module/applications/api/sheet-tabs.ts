@@ -59,9 +59,15 @@ export function activateSheetTab(
 /**
  * Bind every configured tab nav under `root` and open each group's remembered tab
  * (`tabGroups`, else the config's `initial`), or, when the template has no panel
- * for it, the panel the template marks active (else the first).
+ * for it, the panel the template marks active (else the first). `onShow` hears of each
+ * tab a click opens.
  */
-export function bindSheetTabs(root: HTMLElement, configs: readonly SheetTabsConfig[], tabGroups: Record<string, string>): void {
+export function bindSheetTabs(
+    root: HTMLElement,
+    configs: readonly SheetTabsConfig[],
+    tabGroups: Record<string, string>,
+    onShow?: (tab: string, group: string) => void,
+): void {
     for (const { navSelector, contentSelector, initial } of configs) {
         const nav = root.querySelector<HTMLElement>(navSelector);
         const content = root.querySelector<HTMLElement>(contentSelector);
@@ -78,7 +84,9 @@ export function bindSheetTabs(root: HTMLElement, configs: readonly SheetTabsConf
             tabLink.addEventListener('click', (event) => {
                 event.preventDefault();
                 const tab = tabLink.dataset['tab'];
-                if (tab !== undefined && tab !== '') activateSheetTab(root, tab, group, nav, content, tabGroups);
+                if (tab === undefined || tab === '') return;
+                activateSheetTab(root, tab, group, nav, content, tabGroups);
+                onShow?.(tab, group);
             });
         }
 
