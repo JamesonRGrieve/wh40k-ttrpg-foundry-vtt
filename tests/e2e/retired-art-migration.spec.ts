@@ -144,7 +144,7 @@ async function stored(page: Page, placed: Placed): Promise<Stored> {
 test('stored art paths an earlier release served are repaired on the server (world migration v6)', async ({ page }) => {
     await joinOrSkip(page);
     await cleanup(page);
-    const uuid = `Compendium.wh40k-rpg.${packHoldingId({ line: 'dh2', category: 'items-weapons' }, SHOTGUN_ID)}.Item.${SHOTGUN_ID}`;
+    const uuid = `Compendium.wh40k-rpg.${packHoldingId({ line: 'dh2', category: 'weapons' }, SHOTGUN_ID)}.Item.${SHOTGUN_ID}`;
     const placed = await place(page, uuid);
 
     const before = await stored(page, placed);

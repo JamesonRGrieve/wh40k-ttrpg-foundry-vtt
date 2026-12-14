@@ -4,7 +4,7 @@ import { critMovementFromCard, tokenCentre } from './crit-movement-controls.ts';
 /**
  * The GM's Move Token button on a damage card whose Critical Effect throws the target
  * (#767). The scene and the wall-collision backend are stubbed at the Foundry boundary; the
- * token writes are what is asserted. Grid: 100 px = 1 m. The attacker stands 3 m west of
+ * token writes are what is asserted. The wall test is the target token's own `checkCollision`. Grid: 100 px = 1 m. The attacker stands 3 m west of
  * the target.
  */
 describe('critMovementFromCard', () => {
@@ -17,17 +17,23 @@ describe('critMovementFromCard', () => {
         return button;
     }
 
+    /** The paths the target token was asked to test against its walls. */
+    const tested: Array<{ to: object; origin: object }> = [];
+
     /** Stub the scene; `wallAt` is the first point a wall blocks on any path (null: none). */
     function stubFoundry(isGM: boolean, wallAt: { x: number; y: number } | null = null, rotation = 0): void {
+        const checkCollision = (to: object, options: { origin: object }): { x: number; y: number } | null => {
+            tested.push({ to, origin: options.origin });
+            return wallAt;
+        };
         vi.stubGlobal('game', { user: { isGM }, i18n: { localize: (key: string) => key, format: (key: string) => key } });
         vi.stubGlobal('ui', { notifications: { warn: vi.fn(), info: vi.fn() } });
-        vi.stubGlobal('CONFIG', { Canvas: { polygonBackends: { move: { testCollision: () => wallAt } } } });
         vi.stubGlobal('canvas', {
             scene: {
                 grid: { size: 100, distance: 1 },
                 tokens: [
-                    { id: 't', x: 500, y: 500, width: 1, height: 1, rotation, actor: { uuid: 'Actor.t' } },
-                    { id: 'a', x: 200, y: 500, width: 1, height: 1, rotation: 0, actor: { uuid: 'Actor.a' } },
+                    { id: 't', x: 500, y: 500, width: 1, height: 1, rotation, actor: { uuid: 'Actor.t' }, object: { checkCollision } },
+                    { id: 'a', x: 200, y: 500, width: 1, height: 1, rotation: 0, actor: { uuid: 'Actor.a' }, object: null },
                 ],
                 updateEmbeddedDocuments: async (_name: string, list: object[]): Promise<void> => {
                     updates.push(list);
@@ -39,6 +45,7 @@ describe('critMovementFromCard', () => {
 
     beforeEach(() => {
         updates.length = 0;
+        tested.length = 0;
     });
     afterEach(() => vi.unstubAllGlobals());
 
@@ -76,6 +83,8 @@ describe('critMovementFromCard', () => {
         // The centre stops at 650, half a square before the wall at 700.
         expect(updates).toEqual([[{ _id: 't', x: 600, y: 500 }]]);
         expect(ui.notifications.info).toHaveBeenCalledWith('WH40K.CriticalDamage.Movement.Blocked');
+        // The target's own token tests the path, centre to centre, so its level's walls count.
+        expect(tested).toEqual([{ origin: { x: 550, y: 550 }, to: { x: 850, y: 550 } }]);
     });
 
     it('with no attacker on the scene, throws the target backwards from the way it faces', async () => {

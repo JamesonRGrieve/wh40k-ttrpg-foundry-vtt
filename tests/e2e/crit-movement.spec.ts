@@ -133,18 +133,25 @@ async function applyThrowingHit(page: Page, hit: ThrowingHit): Promise<ThrownVie
     });
 }
 
-/** Click the card's Move Token and wait for the token to move; returns where it ends. */
+/** Click the card's Move Token and wait for the token's move to finish; returns where it ends. */
 async function moveFromCard(page: Page, messageId: string, tokenId: string): Promise<{ x: number; y: number }> {
     const before = await tokenAt(page, tokenId);
     await page.evaluate(
         async (a: { messageId: string; tokenId: string; x: number; y: number }) => {
             document.querySelector<HTMLButtonElement>(`#sidebar .chat-log .message[data-message-id="${a.messageId}"] .roll-control__crit-move`)?.click();
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime canvas global is injected by the licensed app; no shipped types
-            const g = globalThis as unknown as { canvas: { scene: { tokens: { get: (i: string) => { x: number; y: number } | undefined } } } };
+            const g = globalThis as unknown as {
+                canvas: {
+                    scene: { tokens: { get: (i: string) => { x: number; y: number } | undefined } };
+                    tokens: { get: (i: string) => { movementAnimationPromise: Promise<void> | null } | undefined };
+                };
+            };
             await globalThis.wh40kE2E.pollUntil(() => {
                 const token = g.canvas.scene.tokens.get(a.tokenId);
                 return token !== undefined && (token.x !== a.x || token.y !== a.y);
             }, 10000);
+            // The position read while the token animates is part way along: wait for the move to end.
+            await g.canvas.tokens.get(a.tokenId)?.movementAnimationPromise;
         },
         { messageId, tokenId, ...before },
     );

@@ -17,6 +17,13 @@ interface SceneToken {
     readonly height: number;
     readonly rotation: number;
     readonly actor: { readonly uuid: string | null } | null;
+    /** The token on the canvas: it tests its moves against the walls of its own level. */
+    readonly object: CollisionTester | null;
+}
+
+/** Foundry's `Token#checkCollision`, the one wall test that knows the token's level and movement source. */
+interface CollisionTester {
+    checkCollision(destination: Point, options: { origin: Point; type: 'move'; mode: 'closest' }): unknown;
 }
 
 /** A point on the scene, in pixels. */
@@ -39,13 +46,14 @@ export function tokenCentre(token: Pick<SceneToken, 'x' | 'y' | 'width' | 'heigh
     return { x: token.x + (token.width * size) / 2, y: token.y + (token.height * size) / 2 };
 }
 
-/** The first point a move-blocking wall stops on the path, or null when it is clear. */
-function firstWallOn(from: Point, to: Point): Point | null {
-    // eslint-disable-next-line no-restricted-syntax -- boundary: CONFIG.Canvas.polygonBackends is Foundry's untyped runtime canvas registry, absent from fvtt-types here.
-    const backend = (CONFIG as unknown as { Canvas?: { polygonBackends?: { move?: { testCollision?: (o: Point, d: Point, opts: object) => unknown } } } })
-        .Canvas?.polygonBackends?.move;
-    if (typeof backend?.testCollision !== 'function') return null;
-    const hit = backend.testCollision(from, to, { type: 'move', mode: 'closest' });
+/**
+ * The first point a move-blocking wall stops on the path, or null when it is clear. The
+ * token's own collision test is used: walls belong to a scene level, and a bare polygon
+ * test with no level and no movement source finds none of them.
+ */
+function firstWallOn(token: SceneToken, from: Point, to: Point): Point | null {
+    if (token.object === null) return null;
+    const hit = token.object.checkCollision(to, { origin: from, type: 'move', mode: 'closest' });
     if (typeof hit !== 'object' || hit === null || !('x' in hit) || !('y' in hit)) return null;
     return typeof hit.x === 'number' && typeof hit.y === 'number' ? { x: hit.x, y: hit.y } : null;
 }
@@ -74,7 +82,7 @@ export async function critMovementFromCard(button: HTMLButtonElement): Promise<v
     const bearing = lineOfAttack(from, attacker === null ? null : tokenCentre(attacker, size), tokenFacingBearing(target.rotation));
     const offset = critMovementOffset(data, bearing, scene.grid);
     const to = { x: from.x + offset.x, y: from.y + offset.y };
-    const wall = firstWallOn(from, to);
+    const wall = firstWallOn(target, from, to);
     const stop = critMovementStop(from, to, wall, size / 2);
     await scene.updateEmbeddedDocuments('Token', [
         { _id: target.id, x: Math.round(stop.x - (target.width * size) / 2), y: Math.round(stop.y - (target.height * size) / 2) },

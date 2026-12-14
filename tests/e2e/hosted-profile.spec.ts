@@ -31,14 +31,14 @@ interface Placed {
     tokenId: string;
 }
 
-/** The crawler's token as the world holds it. */
+/** The crawler's token as the world holds it. Its weapons leave out the strike every creature is granted (Unarmed), which no profile swaps. */
 async function view(page: Page, placed: Placed): Promise<View> {
     return page.evaluate(({ sceneId, tokenId }): View => {
         interface TokenLike {
             width: number;
             actor: {
                 system: { size: number; tier: string; wounds: { value: number }; characteristics: { strength: { total: number } } };
-                items: { contents: Array<{ name: string; type: string }> };
+                items: { contents: Array<{ name: string; type: string; system: { grantedByDefault?: boolean } }> };
             };
         }
         // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
@@ -49,7 +49,7 @@ async function view(page: Page, placed: Placed): Promise<View> {
         if (token === undefined) throw new Error('the crawler token is gone');
         const named = (type: string): string[] =>
             token.actor.items.contents
-                .filter((item) => item.type === type)
+                .filter((item) => item.type === type && item.system.grantedByDefault !== true)
                 .map((item) => item.name)
                 .sort((a, b) => a.localeCompare(b));
         const { system } = token.actor;
