@@ -39,6 +39,12 @@ const PARTIAL = /\{\{#?>\s*["']?(systems\/wh40k-rpg\/templates\/[^\s"'}]+)/g;
  */
 const CONTROL_NAME = /(?<![\w-])(?:name|target|data-edit|data-field|data-sidebar-field|field|valueName|maxName)=["']system\.([^"'\s]+)["']/g;
 
+/**
+ * A faction field's shared control (#796), whose view names its input at render:
+ * `field=factionFields.allegiance` draws the `system.allegiance` input.
+ */
+const FACTION_CONTROL = /\/faction-link-field\.hbs\s+field=factionFields\.(\w+)/g;
+
 /** A control name as a layout path: an interpolated or numeric index becomes `[]`. */
 function toLayoutPath(name: string): string {
     return name
@@ -58,7 +64,10 @@ export function templateNames(template: string, seen = new Set<string>()): strin
     } catch {
         return [];
     }
-    const names = [...source.matchAll(CONTROL_NAME)].map((match) => toLayoutPath(match[1]));
+    const names = [
+        ...[...source.matchAll(CONTROL_NAME)].map((match) => toLayoutPath(match[1])),
+        ...[...source.matchAll(FACTION_CONTROL)].map((match) => match[1]),
+    ];
     for (const match of source.matchAll(PARTIAL)) names.push(...templateNames(match[1], seen));
     return names;
 }
