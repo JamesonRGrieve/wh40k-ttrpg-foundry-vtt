@@ -68,6 +68,8 @@ interface Row {
     roll: number | null;
     pending?: boolean;
     failDamage?: number;
+    /** The GM ruled this row passed or failed. */
+    overridden?: boolean;
 }
 
 function card(target: string, characteristics: Record<string, number>, hit: Omit<HitTestHit, 'level'>, rows: Row[], system: GameSystemId = 'dh2'): HTMLElement {
@@ -86,7 +88,7 @@ function card(target: string, characteristics: Record<string, number>, hit: Omit
                       rolledFailDamage: row.failDamage ?? null,
                       rolledCharacteristicDamage: null,
                   }),
-        overridden: false,
+        overridden: row.overridden === true,
         tableName: '',
         tableResult: '',
     }));
@@ -205,5 +207,23 @@ export const EndOfTurnTestWaits: Story = {
         await expect(waiting.querySelector('[data-hit-test-roll]')).toBeNull();
         await expect(waiting.querySelector('[data-hit-test-ruling]')).toBeNull();
         await expect(rowAt(canvasElement, 1).querySelector('[data-hit-test-effect]')?.textContent).toContain('Helpless until the end of the encounter');
+    },
+};
+
+/**
+ * A row the GM ruled passed: the longer "Resisted · GM ruling" label wraps under the
+ * source rather than clipping it, so the card still says which test was ruled.
+ */
+export const RuledPassedKeepsItsName: Story = {
+    render: () =>
+        card('Hit Test Target', { toughness: 10 }, { damageSuffered: 6, armour: 0, strengthBonus: 2, attackDegrees: 1 }, [
+            { source: 'Concussive (1)', test: CONCUSSIVE, level: 1, roll: 1, overridden: true },
+        ]),
+    play: async ({ canvasElement }) => {
+        const row = rowAt(canvasElement, 0);
+        await expect(row.querySelector('[data-hit-test-outcome-label]')?.textContent).toContain('GM ruling');
+        const source = row.querySelector<HTMLElement>('[data-hit-test-source]');
+        await expect(source?.textContent).toBe('Concussive (1)');
+        await expect(source !== null && source.scrollWidth <= source.clientWidth).toBe(true);
     },
 };
