@@ -59,7 +59,7 @@ export interface UndoneMoves {
 /** Undo back to position `to`; null when no move this turn started there. */
 export function undoMoves(moves: readonly TurnMove[], declared: DeclaredMove, to: { readonly x: number; readonly y: number }): UndoneMoves | null {
     const index = moves.findLastIndex((move) => move.x === to.x && move.y === to.y);
-    const undone = moves[index];
+    const undone = moves.at(index);
     if (index < 0 || undone === undefined) return null;
     return { moves: moves.slice(0, index), declared: undone.before, refund: actionsOf(declared).slice(actionsOf(undone.before).length) };
 }

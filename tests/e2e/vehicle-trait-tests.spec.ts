@@ -210,7 +210,7 @@ test.describe.serial('Vehicle traits as mechanics (Tier B, content#28)', () => {
             // The long title wraps inside the header instead of being cut off.
             // The long title wraps onto a second line inside its heading, never cut off or broken mid-word.
             const title = terrainDialog.locator('[data-wh40k-hook="roll-title"]');
-            expect(await title.evaluateAll(overflowingLabels)).toEqual([]);
+            expect(await title.evaluateAll(overflowingLabels, 2)).toEqual([]);
             expect(await title.locator('span').evaluate((el) => globalThis.wh40kE2E.textLines(el))).toBe(2);
             expect(await title.evaluate((el) => globalThis.wh40kE2E.splitWords(el))).toEqual([]);
             expect(await snapWindow(page, 'vehicle-traits-untrained-operate-surface-dialog', terrainDialog)).not.toBeNull();

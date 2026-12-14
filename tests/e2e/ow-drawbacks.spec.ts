@@ -181,7 +181,7 @@ test.describe.serial('OW Regimental Drawbacks panel (Tier B, #160)', () => {
             // #668: every name, "Lost Home World" included, fits inside its button.
             const choices = dialog.locator('[data-item-choices] button');
             await expect(choices.filter({ hasText: /^Lost Home World$/ })).toHaveCount(1);
-            expect(await choices.evaluateAll(overflowingLabels)).toEqual([]);
+            expect(await choices.evaluateAll(overflowingLabels, 2)).toEqual([]);
             await snap(page, 'ow-drawback-picker', { selector: 'dialog.application[open]' });
             await dialog.locator('button', { hasText: /^Doomed$/ }).click();
             await expect.poll(async () => (await drawbackState(page, actor.id)).drawbacks).toEqual([dropped.uuid, DOOMED]);

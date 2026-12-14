@@ -47,9 +47,9 @@ export const InAHost: Story = {
     render: () => renderPanel({ active: true, label: 'Leave Dead Guard' }),
     play: async ({ canvasElement }) => {
         const [button] = buttons(canvasElement);
-        await expect(button?.getAttribute('aria-pressed')).toBe('true');
-        await expect(button?.title).toBe('Leave Dead Guard');
-        await expect(button?.querySelector('.fa-right-from-bracket')).not.toBeNull();
+        await expect(button.getAttribute('aria-pressed')).toBe('true');
+        await expect(button.title).toBe('Leave Dead Guard');
+        await expect(button.querySelector('.fa-right-from-bracket')).not.toBeNull();
     },
 };
 

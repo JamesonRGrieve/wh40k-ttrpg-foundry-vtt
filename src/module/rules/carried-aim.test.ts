@@ -57,7 +57,8 @@ describe('aimAvailability (#768)', () => {
 
     it('No Aim is always open, and outside a turn every aim is', () => {
         expect(aimAvailability('none', { ...FRESH, pointsLeft: 0 }).open).toBe(true);
-        for (const key of ['none', 'half', 'full']) expect(aimAvailability(key, { ...FRESH, pointsLeft: null })).toEqual({ open: true, points: 0, reason: null });
+        for (const key of ['none', 'half', 'full'])
+            expect(aimAvailability(key, { ...FRESH, pointsLeft: null })).toEqual({ open: true, points: 0, reason: null });
     });
 });
 

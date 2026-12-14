@@ -53,7 +53,6 @@ export function decideTokenMove(input: TokenMoveDecisionInput): MovementEvaluati
     });
 }
 
-/* eslint-disable no-restricted-syntax -- boundary: Foundry TokenDocument / Combat / Combatant / canvas.grid are loosely typed framework surfaces; reads are structural and guarded, all wrapped in allow-on-error */
 type LooseToken = {
     id?: string | null;
     x?: number;
@@ -67,6 +66,8 @@ interface MovableToken {
     readonly update: (data: object, options?: object) => Promise<object | undefined>;
     readonly setFlag: (scope: string, key: string, value: string) => Promise<object | undefined>;
 }
+/** The options of a token update, Foundry's and this module's, read by name. */
+type MoveOptions = { readonly [option: string]: FlagValue };
 // Kept minimal so Foundry's Combat/Combatant are structurally assignable to it
 // (its getFlag/setFlag carry a narrow scope type that a `string` param rejects).
 type LooseCombatant = { tokenId?: string | null };
@@ -77,6 +78,11 @@ type FlagAccessor = {
     getFlag?: (scope: string, key: string) => FlagValue;
     setFlag?: (scope: string, key: string, value: number | string | boolean | readonly TurnMove[]) => Promise<void>;
 };
+
+/** The hook's token document, as the writes a declared move makes. */
+function movable(token: object): MovableToken {
+    return token as MovableToken;
+}
 
 /** The per-turn moved-metres flag on a combatant (0 when unset / unreadable). */
 function readMovedMetres(combatant: LooseCombatant | null | undefined): number {
@@ -135,11 +141,11 @@ async function declareAndMove(
         const actorId = tokenDoc.actor?.id ?? null;
         if (actorId !== null) spendActionForActor(actorId, actionCostOf(choice), tokenDoc.id ?? null);
         await writeDeclared(combatant, choice === 'secondHalf' ? 'twoHalves' : choice);
-        if (choice !== 'secondHalf') await (tokenDoc as unknown as MovableToken).setFlag(SYSTEM_ID, MOVE_MODE_FLAG, choice);
+        if (choice !== 'secondHalf') await movable(tokenDoc).setFlag(SYSTEM_ID, MOVE_MODE_FLAG, choice);
         // Run: until its next turn, ranged attacks against it take −20 and melee +20.
         if (choice === 'run') await (combatant as FlagAccessor | null | undefined)?.setFlag?.(SYSTEM_ID, RAN_FLAG, true);
     }
-    await (tokenDoc as unknown as MovableToken).update(
+    await movable(tokenDoc).update(
         { x: changes.x ?? tokenDoc.x, y: changes.y ?? tokenDoc.y },
         { [DECLARED_MOVE_OPTION]: true, [DECLARED_BEFORE_OPTION]: before, [FREE_MOVE_OPTION]: choice === 'free' },
     );
@@ -166,7 +172,7 @@ function measureMoveMetres(token: { x?: number; y?: number }, changes: { x?: num
 function onPreUpdateToken(
     tokenDoc: LooseToken,
     changes: { x?: number | null | undefined; y?: number | null | undefined },
-    options: Record<string, unknown> = {},
+    options: MoveOptions = {},
 ): boolean {
     try {
         if (!('x' in changes) && !('y' in changes)) return true;
@@ -235,7 +241,7 @@ function onPreUpdateToken(
 function onUpdateToken(
     tokenDoc: LooseToken,
     changes: { x?: number | null | undefined; y?: number | null | undefined },
-    options: Record<string, unknown>,
+    options: MoveOptions,
     userId: string,
 ): void {
     try {
@@ -243,7 +249,7 @@ function onUpdateToken(
         if (userId !== game.user.id) return;
         const combat = game.combat as LooseCombat | null;
         const combatant = combat?.combatant;
-        if (combat?.started !== true || combatant?.tokenId !== tokenDoc.id) return;
+        if (combat?.started !== true || combatant == null || combatant.tokenId !== tokenDoc.id) return;
         // The document already stands at the new position; the move it records says where it came from.
         const from = tokenDoc.movement?.origin;
         if (from === undefined) return;
@@ -308,9 +314,8 @@ export function movedThisTurn(tokenId: string): boolean {
 
 /** Repeat a move whose action is already declared (a Charge's approach), past the declaration prompt. */
 export async function moveDeclared(token: object, to: { x: number; y: number }): Promise<void> {
-    await (token as MovableToken).update({ x: to.x, y: to.y }, { [DECLARED_MOVE_OPTION]: true });
+    await movable(token).update({ x: to.x, y: to.y }, { [DECLARED_MOVE_OPTION]: true });
 }
-/* eslint-enable no-restricted-syntax */
 
 /** Ask which move action this is (#805); null when the player cancels. A GM may also move freely. */
 async function askMoveAction(
@@ -344,12 +349,10 @@ async function askMoveAction(
 /** Register the combat movement-enforcement hooks. Idempotent enough for boot. */
 export function registerMovementEnforcement(): void {
     Hooks.on('preUpdateToken', (doc, changes, options) =>
-        // eslint-disable-next-line no-restricted-syntax -- boundary: the preUpdateToken hook payload (TokenDocument, its change, Foundry's update options) is read structurally
-        onPreUpdateToken(doc as LooseToken, changes as { x?: number; y?: number }, options as unknown as Record<string, unknown>),
+        onPreUpdateToken(doc as LooseToken, changes as { x?: number; y?: number }, options as MoveOptions),
     );
     Hooks.on('updateToken', (doc, changes, options, userId) => {
-        // eslint-disable-next-line no-restricted-syntax -- boundary: the updateToken hook payload (TokenDocument, its change, Foundry's update options) is read structurally
-        onUpdateToken(doc as unknown as LooseToken, changes as { x?: number; y?: number }, options as unknown as Record<string, unknown>, userId);
+        onUpdateToken(doc, changes, options as MoveOptions, userId);
     });
     // Per-turn budget resets via the shared turn-start hook (#413), the single
     // place the combatant turn boundary is derived.

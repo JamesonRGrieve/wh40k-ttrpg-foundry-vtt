@@ -45,13 +45,13 @@ interface ProbeActor extends ProbeDocument {
 }
 interface ProbeClass<T, S> {
     create: (data: object) => Promise<T>;
-    implementation: { database: { get: (cls: object, operation: { query: object }) => Promise<Array<{ _source: S }>> } };
+    implementation: { database: { get: (cls: object, operation: { query: object }) => Promise<Array<{ _source: S } | undefined>> } };
 }
 interface ProbeGlobal {
     fromUuid: (uuid: string) => Promise<{ img: string } | null>;
     Actor: ProbeClass<ProbeActor, StoredActor>;
     Item: ProbeClass<ProbeDocument, StoredItem>;
-    Scene: ProbeClass<ProbeDocument, { tokens: Array<{ delta: { items: StoredItem[] } }> }>;
+    Scene: ProbeClass<ProbeDocument, { tokens: Array<{ delta: { items: StoredItem[] } } | undefined> }>;
     game: {
         actors: { get: (id: string) => ProbeActor | undefined; filter: (fn: (d: ProbeDocument) => boolean) => ProbeDocument[] };
         items: { filter: (fn: (d: ProbeDocument) => boolean) => ProbeDocument[] };
@@ -80,9 +80,9 @@ interface Stored {
 async function cleanup(page: Page): Promise<void> {
     await page.evaluate(async (prefix) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
-        const { game } = globalThis as unknown as ProbeGlobal;
+        const g = globalThis as unknown as ProbeGlobal;
         const mine = (d: ProbeDocument): boolean => d.name.startsWith(prefix);
-        for (const doc of [...game.scenes.filter(mine), ...game.actors.filter(mine), ...game.items.filter(mine)]) await doc.delete();
+        for (const doc of [...g.game.scenes.filter(mine), ...g.game.actors.filter(mine), ...g.game.items.filter(mine)]) await doc.delete();
     }, PREFIX);
 }
 
@@ -105,7 +105,16 @@ async function place(page: Page, uuid: string): Promise<Placed> {
                 name: `${a.prefix} scene`,
                 width: 800,
                 height: 800,
-                tokens: [{ name: 'Probe', x: 100, y: 100, actorId: actor.id, actorLink: false, delta: { items: [{ _id: 'retiredArtProbe1', ...gun('Token Gun', a.withdrawn) }] } }],
+                tokens: [
+                    {
+                        name: 'Probe',
+                        x: 100,
+                        y: 100,
+                        actorId: actor.id,
+                        actorLink: false,
+                        delta: { items: [{ _id: 'retiredArtProbe1', ...gun('Token Gun', a.withdrawn) }] },
+                    },
+                ],
             });
             return { actorId: actor.id, itemId: item.id, sceneId: scene.id, sourceArt: source.img };
         },

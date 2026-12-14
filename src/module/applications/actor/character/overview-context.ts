@@ -89,12 +89,14 @@ export function prepareCharacteristicHUD(this: CharacterSheet, context: Record<s
     });
 }
 
-/**
- * Get categorized items. Called fresh each time (no caching).
- * @returns {object} Categorized items
- * @protected
- */
+/** The actor's inventory in its display buckets, sorted into them once per render (#747): `_prepareContext` clears the cache. */
 export function getCategorizedItems(this: CharacterSheet): CategorizedItems {
+    if (this._categorizedCache === null) this._categorizedCache = categorizeItems.call(this);
+    return this._categorizedCache;
+}
+
+/** Sort the actor's items into the inventory's display buckets. */
+function categorizeItems(this: CharacterSheet): CategorizedItems {
     const categories: CategorizedItems = {
         all: [],
         allCarried: [], // Items on person or in backpack (not ship)

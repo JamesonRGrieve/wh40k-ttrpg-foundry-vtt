@@ -143,8 +143,8 @@ export async function toggleHosting(actor: Actor.Implementation, trait: Item.Imp
         ui.notifications.info(game.i18n.format('WH40K.Hosting.Left', { name: actor.name, host: state.hostName }));
         return;
     }
-    const [target, ...others] = game.user.targets;
-    const host = others.length === 0 ? target?.actor ?? null : null;
+    const targets = Array.from(game.user.targets);
+    const host = targets.length === 1 ? targets.at(0)?.actor ?? null : null;
     if (host === null || host === actor || !('characteristics' in host.system)) {
         ui.notifications.warn(game.i18n.localize('WH40K.Hosting.TargetOne'));
         return;

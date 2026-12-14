@@ -71,7 +71,7 @@ async function effectsOf(page: Page, collection: 'actors' | 'items', id: string)
 
 /** The category tabs whose label spills out of its button (#651). */
 async function overflowingTabLabels(dialog: Locator): Promise<string[]> {
-    return dialog.locator('[data-action="selectCategory"]').evaluateAll(overflowingLabels);
+    return dialog.locator('[data-action="selectCategory"]').evaluateAll(overflowingLabels, 2);
 }
 
 /** The window id of an open dialog, for an in-place `snap` by selector. */

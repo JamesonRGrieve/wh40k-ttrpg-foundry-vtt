@@ -142,7 +142,9 @@ const PARTIAL_STORY = /^dev-(actor-partials|partials|shared-fieldrow|shared-comp
 async function missingArt(page: Page): Promise<string[]> {
     return page.evaluate(() => {
         const root = document.querySelector('#storybook-root') ?? document.body;
-        const images = [...root.querySelectorAll('img')].filter((img) => img.complete && img.naturalWidth === 0).map((img) => `image ${img.getAttribute('src') ?? ''}`);
+        const images = [...root.querySelectorAll('img')]
+            .filter((img) => img.complete && img.naturalWidth === 0)
+            .map((img) => `image ${img.getAttribute('src') ?? ''}`);
         const icons = [...root.querySelectorAll('i.fas, i.far, i.fa-solid, i.fa-regular')]
             .filter((icon) => !getComputedStyle(icon, '::before').maskImage.includes('url('))
             .map((icon) => `icon ${icon.className}`);

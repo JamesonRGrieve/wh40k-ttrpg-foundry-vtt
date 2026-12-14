@@ -12,13 +12,15 @@ const FIGURE = `<circle cx='32' cy='24' r='11' fill='#a8894a'/><path d='M10 60a2
 const PLAQUE = `<path d='M32 14l18 18-18 18-18-18z' fill='none' stroke='#a8894a' stroke-width='4'/>`;
 
 function art(shape: string): string {
-    return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256' viewBox='0 0 64 64'>${FRAME}${shape}</svg>`)}`;
+    return `data:image/svg+xml,${encodeURIComponent(
+        `<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256' viewBox='0 0 64 64'>${FRAME}${shape}</svg>`,
+    )}`;
 }
 
 /** The placeholder for an image path Foundry would serve, or null for any other path. Pure. */
 export function placeholderArt(src: string): string | null {
-    if (!/^\/?(?:icons|systems|modules)\//.test(src)) return null;
-    return art(/portrait|mystery-man|cowled|token/i.test(src) ? FIGURE : PLAQUE);
+    const served = /^\/?(?:icons|systems|modules)\//.test(src);
+    return served ? art(/portrait|mystery-man|cowled|token/i.test(src) ? FIGURE : PLAQUE) : null;
 }
 
 /** Give every image that fails to load its placeholder. Load errors do not bubble, so this listens on the way down. */

@@ -814,10 +814,10 @@ export const OneHalfActionLeft: Story = {
     args: costPanel({ carried: null, pointsLeft: 1 }),
     render: (args: Ctx) => renderSheetParts(PARTS, args, { systemId: 'dh1' }),
     play: async ({ canvasElement }) => {
-        const closed = closedCards(canvasElement, 'selectAttackMode');
-        await expect(closed).toContain('semiAuto');
-        await expect(closed).toContain('fullAuto');
-        await expect(closed).not.toContain('standard');
+        const closedModes = closedCards(canvasElement, 'selectAttackMode');
+        await expect(closedModes).toContain('semiAuto');
+        await expect(closedModes).toContain('fullAuto');
+        await expect(closedModes).not.toContain('standard');
         await expect(closedCards(canvasElement, 'selectAimMode')).toEqual(['half', 'full']);
     },
 };

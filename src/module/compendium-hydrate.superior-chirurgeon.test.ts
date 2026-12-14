@@ -195,7 +195,8 @@ beforeEach(() => {
     // WH40KSettings.getFatigueMode reads a world setting; 'auto' keeps the line's RAW model.
     vi.stubGlobal('game', {
         settings: { get: () => 'auto' },
-        packs: { filter: (predicate: (pack: IndexPackStub) => boolean) => [SC_PACK].filter(predicate) },
+        // No pack is found by name, so the join falls back to its own `fromUuid` for each document.
+        packs: { filter: (predicate: (pack: IndexPackStub) => boolean) => [SC_PACK].filter(predicate), get: () => undefined },
         wh40k: { log: vi.fn() },
     });
     vi.stubGlobal('CONFIG', { Item: { dataModels: { talent: { cleanData: () => ({ identifier: '', modifiers: structuredClone(EMPTY_MODIFIERS) }) } } } });

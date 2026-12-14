@@ -7,10 +7,19 @@
 import { DHTargetedActionManager } from '../../../actions/targeted-action-manager.ts';
 import { brace, type BraceToken } from '../../../canvas/brace.ts';
 import { SYSTEM_ID } from '../../../constants.ts';
+import { t } from '../../../i18n/t.ts';
 import { AssignDamageData, type ActorLike } from '../../../rolls/assign-damage-data.ts';
 import { Hit } from '../../../rolls/damage-data.ts';
-import { t } from '../../../i18n/t.ts';
-import { actionBudgetForActor, markDisengaged, resetActionsForActor, spendActionForActor, stanceForActor, takeAimForActor, writeStanceForActor } from '../../../rules/action-economy.ts';
+import type { ActionKind } from '../../../rules/action-budget.ts';
+import {
+    actionBudgetForActor,
+    markDisengaged,
+    resetActionsForActor,
+    spendActionForActor,
+    stanceForActor,
+    takeAimForActor,
+    writeStanceForActor,
+} from '../../../rules/action-economy.ts';
 import type { AimKind } from '../../../rules/carried-aim.ts';
 import { actionKindFor, actionUnaffordable } from '../../../rules/combat-action-display.ts';
 import { configuredActionType } from '../../../rules/combat-actions.ts';

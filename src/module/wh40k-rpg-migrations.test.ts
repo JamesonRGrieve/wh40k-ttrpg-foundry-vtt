@@ -321,7 +321,11 @@ describe('checkAndMigrateWorld — v5 empty compendium magazines (#574)', () => 
 describe('checkAndMigrateWorld — v6 retired art paths', () => {
     const RETIRED = 'systems/wh40k-rpg/images/items/dh2/autogun.webp';
     const SERVED = 'systems/wh40k-rpg/packs/images/items/dh2/autogun.webp';
-    const artItem = (img: string): ItemStub & { _source: { img: string } } => ({ id: 'gun', name: 'gun', _source: { _id: 'gun', name: 'gun', type: 'gear', img } });
+    const artItem = (img: string): ItemStub & { _source: { _id: string; name: string; type: string; img: string } } => ({
+        id: 'gun',
+        name: 'gun',
+        _source: { _id: 'gun', name: 'gun', type: 'gear', img },
+    });
 
     it('repairs a world at version 5 and records version 6', async () => {
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -338,9 +342,8 @@ describe('checkAndMigrateWorld — v6 retired art paths', () => {
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         const gun = artItem(RETIRED);
         const npc = makeActor(5, undefined, [gun]);
-        npc.update.mockImplementation(async () => {
+        npc.update.mockImplementation(() => {
             gun._source.img = SERVED; // the join lands while the footprint step writes
-            return Promise.resolve({});
         });
         installGame({ isGM: true, storedVersion: 3, actors: [npc], scenes: [] });
 

@@ -30,7 +30,7 @@ interface ArtFlags {
 export interface ArtActor extends ArtItemOwner {
     name: string;
     items: Iterable<ArtItem>;
-    flags: ArtFlags;
+    flags: object;
     update: (data: { flags: object }, options: { diff: false }) => Promise<object | undefined>;
 }
 
@@ -75,7 +75,8 @@ function itemRepair(owner: string, writer: ArtItemOwner | null, records: readonl
 
 /** One repair per saved equipment pick: each is its own path inside the actor's flag. */
 function pickRepairs(actor: ArtActor): ArtRepair[] {
-    const picks = actor.flags['wh40k-rpg']?.originPathBuilderState?.equipmentSelections ?? {};
+    const { 'wh40k-rpg': own } = actor.flags as ArtFlags;
+    const picks = own?.originPathBuilderState?.equipmentSelections ?? {};
     return retiredPickArt(picks).map((pick) => ({
         owner: `${actor.name} (saved equipment pick)`,
         found: [pick],

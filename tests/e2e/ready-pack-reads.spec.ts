@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { recordCoverage } from './lib/coverage-tracker';
 import { createActor, deleteDocuments } from './combat-resolution-flow';
+import { recordCoverage } from './lib/coverage-tracker';
 import { joinOrSkip } from './lib/join';
 import { packHoldingId } from './lib/pack-lookup';
 import { expect, test } from './lib/test';
@@ -35,7 +35,13 @@ import { scaledMs } from './lib/timing';
  * match READY_PACK_READS_FLOWS in scripts/e2e-coverage.mjs.
  */
 
-const READY_PACK_READS_FLOWS = ['ready-indexes-each-pack-once', 'ready-reads-no-pack-documents', 'owned-items-one-read-per-pack', 'name-cache-asks-no-pack', 'skill-tooltips-from-index'] as const;
+const READY_PACK_READS_FLOWS = [
+    'ready-indexes-each-pack-once',
+    'ready-reads-no-pack-documents',
+    'owned-items-one-read-per-pack',
+    'name-cache-asks-no-pack',
+    'skill-tooltips-from-index',
+] as const;
 type FlowName = (typeof READY_PACK_READS_FLOWS)[number];
 
 const WIDGET_ID = 'wh40k-world-time-widget';
@@ -191,7 +197,7 @@ test.describe.serial('compendium reads on ready (Tier B, #706)', () => {
         results.push(
             {
                 name: 'owned-items-one-read-per-pack',
-                ok: ownedReads.length === 1 && OWNED_TALENTS.every((id) => ownedReads[0]?.ids.includes(id) === true),
+                ok: ownedReads.length === 1 && OWNED_TALENTS.every((id) => ownedReads[0]?.ids.includes(id)),
                 detail: `reads of the probe's talents: ${ownedReads.map((r) => r.ids.length).join(', ')}`,
             },
             {

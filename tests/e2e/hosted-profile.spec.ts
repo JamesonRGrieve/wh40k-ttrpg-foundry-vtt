@@ -42,7 +42,9 @@ async function view(page: Page, placed: Placed): Promise<View> {
             };
         }
         // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
-        const g = globalThis as unknown as { game: { scenes: { get: (id: string) => { tokens: { get: (id: string) => TokenLike | undefined } } | undefined } } };
+        const g = globalThis as unknown as {
+            game: { scenes: { get: (id: string) => { tokens: { get: (id: string) => TokenLike | undefined } } | undefined } };
+        };
         const token = g.game.scenes.get(sceneId)?.tokens.get(tokenId);
         if (token === undefined) throw new Error('the crawler token is gone');
         const named = (type: string): string[] =>
@@ -96,7 +98,9 @@ test('a corpse-crawler fights as the body it enters, and as itself when it leave
         await scene.view();
         const at = async (actor: ActorLike, x: number): Promise<object> =>
             (await actor.getTokenDocument({ x, y: 400, actorLink: false }, { parent: scene })).toObject();
-        const [crawlerToken, corpseToken] = await scene.createEmbeddedDocuments('Token', [await at(crawler, 300), await at(corpse, 600)]);
+        const placedTokens = await scene.createEmbeddedDocuments('Token', [await at(crawler, 300), await at(corpse, 600)]);
+        const crawlerToken = placedTokens.at(0);
+        const corpseToken = placedTokens.at(1);
         if (crawlerToken === undefined || corpseToken === undefined) throw new Error('token placement failed');
         await globalThis.wh40kE2E.waitFor(
             () => g.canvas.tokens.get(corpseToken.id) !== undefined,

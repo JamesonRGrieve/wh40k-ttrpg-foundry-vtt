@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { type ArtActor, type ArtScene, type ArtWorldItem, collectRetiredArt, repairRetiredArt } from './retired-art-migration.ts';
 
 const UUID = 'Compendium.wh40k-rpg.dh2-weapons.Item.autogun000000000';
@@ -17,10 +17,17 @@ interface ItemRecord {
 
 const record = (id: string, img: string, compendiumSource: string | null = UUID): ItemRecord => ({ _id: id, name: id, img, _stats: { compendiumSource } });
 
-function makeActor(name: string, records: ItemRecord[], flags: ArtActor['flags'] = {}) {
+/** An actor whose writes are recorded. */
+interface RecordingActor extends ArtActor {
+    items: Array<{ _source: ItemRecord }>;
+    update: Mock<ArtActor['update']>;
+    updateEmbeddedDocuments: Mock<ArtActor['updateEmbeddedDocuments']>;
+}
+
+function makeActor(name: string, records: ItemRecord[], flags: ArtActor['flags'] = {}): RecordingActor {
     const updateEmbeddedDocuments = vi.fn<ArtActor['updateEmbeddedDocuments']>(async () => Promise.resolve([]));
     const update = vi.fn<ArtActor['update']>(async () => Promise.resolve({}));
-    return { name, items: records.map((source) => ({ _source: source })), flags, update, updateEmbeddedDocuments } satisfies ArtActor;
+    return { name, items: records.map((source) => ({ _source: source })), flags, update, updateEmbeddedDocuments };
 }
 
 function makeScene(name: string, token: { actorLink?: boolean; actor: ArtActor | null; delta: ItemRecord[] | null }): ArtScene {
@@ -88,7 +95,10 @@ describe('retired art migration (v6)', () => {
 
         expect(result.repaired).toBe(1);
         const repaired = { Compendium: { 'wh40k-rpg': { 'dh2-weapons': { autogun: { img: ART } } } } };
-        expect(pc.update).toHaveBeenCalledExactlyOnceWith({ flags: { 'wh40k-rpg': { originPathBuilderState: { equipmentSelections: repaired } } } }, { diff: false });
+        expect(pc.update).toHaveBeenCalledExactlyOnceWith(
+            { flags: { 'wh40k-rpg': { originPathBuilderState: { equipmentSelections: repaired } } } },
+            { diff: false },
+        );
     });
 
     it('still repairs a path the compendium join hid after the collecting pass', async () => {

@@ -230,7 +230,8 @@ const GAME_LINES = ['dh1', 'dh2', 'rt', 'bc', 'dw', 'ow'] as const;
 
 /**
  * #603: with a long attacker name, the Counter Attack label ran past its button's
- * border at chat width. It now wraps inside the button, under every line's theme.
+ * border at chat width. It now wraps inside the button, under every line's theme;
+ * beside the button's icon this name takes three lines.
  */
 export const SimpleParryCounterAttackChatWidth: Story = {
     name: 'Simple Roll / Parry — Counter Attack label fits at chat width',
@@ -266,7 +267,7 @@ export const SimpleParryCounterAttackChatWidth: Story = {
     play: async ({ canvasElement }) => {
         const buttons = Array.from(canvasElement.querySelectorAll('.roll-control__counter-attack'));
         await expect(buttons.length).toBe(GAME_LINES.length);
-        await expect(overflowingLabels(buttons)).toEqual([]);
+        await expect(overflowingLabels(buttons, 3)).toEqual([]);
     },
 };
 

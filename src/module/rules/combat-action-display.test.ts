@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { actionBudgetView, EMPTY_ACTIONS_SPENT } from './action-budget.ts';
-import {
-    actionKindFor,
-    actionUnaffordable,
-    COMBAT_ACTION_TIMINGS,
-    combatActionIcon,
-    combatTimingKey,
-    isCombatActionTiming,
-} from './combat-action-display.ts';
+import { actionKindFor, actionUnaffordable, COMBAT_ACTION_TIMINGS, combatActionIcon, combatTimingKey, isCombatActionTiming } from './combat-action-display.ts';
 
 describe('isCombatActionTiming', () => {
     it('accepts every enumerated timing', () => {
@@ -73,6 +66,14 @@ describe('actionUnaffordable (#768)', () => {
     });
 
     it('maps only a single-action cost to the economy', () => {
-        expect(['half', 'full', 'reaction', 'free', 'varies', 'half-full', undefined].map(actionKindFor)).toEqual(['half', 'full', 'reaction', 'free', null, null, null]);
+        expect(['half', 'full', 'reaction', 'free', 'varies', 'half-full', undefined].map(actionKindFor)).toEqual([
+            'half',
+            'full',
+            'reaction',
+            'free',
+            null,
+            null,
+            null,
+        ]);
     });
 });

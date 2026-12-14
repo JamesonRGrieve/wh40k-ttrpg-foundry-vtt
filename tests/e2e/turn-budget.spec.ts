@@ -82,7 +82,9 @@ async function readCosts(page: Page, firer: string, target: string, shot: string
             const targetToken = g.canvas.tokens.get(targetId);
             if (firerToken === undefined || weapon === undefined || targetToken === undefined) throw new Error('no shooter, pistol or target');
             const open = (): DialogLike | undefined =>
-                [...g.foundry.applications.instances.values()].find((app): app is DialogLike => app instanceof dialogModule.default && (app as DialogLike).rendered);
+                [...g.foundry.applications.instances.values()].find(
+                    (app): app is DialogLike => app instanceof dialogModule.default && (app as DialogLike).rendered,
+                );
             if (player) Object.defineProperty(g.game.user, 'isGM', { get: () => false, configurable: true });
             try {
                 targeted.DHTargetedActionManager.performWeaponAttack(firerToken, targetToken, weapon);
@@ -108,7 +110,8 @@ async function readCosts(page: Page, firer: string, target: string, shot: string
     );
     await snap(page, shot);
     await page.evaluate(async () => {
-        const dialogModule = (await import(/* @vite-ignore */ `/systems/wh40k-rpg/module/applications/prompts/unified-roll-dialog.js`)) as {
+        const root = '/systems/wh40k-rpg/module';
+        const dialogModule = (await import(/* @vite-ignore */ `${root}/applications/prompts/unified-roll-dialog.js`)) as {
             default: new () => object;
         };
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
@@ -148,7 +151,7 @@ async function act(page: Page, step: Step): Promise<number> {
             game: { combats: { contents: CombatLike[] }; combat: CombatLike | null };
             canvas: { tokens: { get: (id: string) => { document: TokenDocLike } | undefined; undoHistory: () => Promise<object[]> } };
         };
-        const { settle, waitFor, scaledMs } = globalThis.wh40kE2E;
+        const { settle, waitFor, scaledMs: scaled } = globalThis.wh40kE2E;
         if (s.kind === 'endCombat') {
             await Promise.all(g.game.combats.contents.map(async (combat) => combat.delete()));
             return 0;
@@ -165,7 +168,7 @@ async function act(page: Page, step: Step): Promise<number> {
         const takeTurn = async (): Promise<void> => {
             const turn = g.game.combat?.turns.findIndex((c) => c.tokenId === s.tokenId) ?? -1;
             await g.game.combat?.update({ turn });
-            await waitFor(() => g.game.combat?.combatant?.tokenId === s.tokenId, "the shooter's turn", scaledMs(10_000));
+            await waitFor(() => g.game.combat?.combatant?.tokenId === s.tokenId, "the shooter's turn", scaled(10_000));
         };
         if (s.kind === 'startCombat') {
             const combat = await g.Combat.create({ scene: s.sceneId, active: true });
@@ -207,7 +210,9 @@ async function sheetAction(page: Page, actorId: string, key: string, shot: strin
                 actors: {
                     get: (
                         i: string,
-                    ) => { sheet: { id: string; render: (force: boolean) => Promise<object>; changeTab: (tab: string, group: string) => void } | null } | undefined;
+                    ) =>
+                        | { sheet: { id: string; render: (force: boolean) => Promise<object>; changeTab: (tab: string, group: string) => void } | null }
+                        | undefined;
                 };
             };
         };

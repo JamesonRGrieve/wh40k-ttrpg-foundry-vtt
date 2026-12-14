@@ -23,6 +23,7 @@ const HOSTING = { hosting: { enabled: true, tier: 'elite', keptItems: ['Spit'] }
 /** An actor that applies the updates the swap writes to it. */
 class FakeActor {
     flags: Record<string, Record<string, object>> = {};
+    _source: { system: FakeSystem };
     readonly isToken = true;
     readonly token: { width: number; height: number; parent: { grid: { distance: number; units: string } }; update: (data: object) => Promise<void> };
 
@@ -37,6 +38,7 @@ class FakeActor {
             },
         };
         this.token = token;
+        this._source = { system: this.system };
         for (const owned of items) this.#storable(owned);
     }
 
@@ -46,14 +48,11 @@ class FakeActor {
         Object.assign(owned, { toObject: () => ({ _id: id, name, type, system, flags: { ...owned.flags } }) });
     }
 
-    get _source(): { system: FakeSystem } {
-        return { system: this.system };
-    }
-
     async update(data: { flags?: Record<string, Record<string, object>>; system?: Partial<FakeSystem> }): Promise<void> {
-        for (const [scope, flags] of Object.entries(data.flags ?? {})) this.flags[scope] = { ...this.flags[scope], ...flags };
-        const { wounds, ...rest } = data.system ?? {};
+        const { flags: written = {}, system: { wounds, ...rest } = {} } = data;
+        for (const [scope, flags] of Object.entries(written)) this.flags[scope] = { ...this.flags[scope], ...flags };
         this.system = { ...this.system, ...rest, wounds: { ...this.system.wounds, ...wounds } };
+        this._source = { system: this.system };
         return Promise.resolve();
     }
 
@@ -149,7 +148,7 @@ describe('entering a body (#763)', () => {
         targets.add({ actor: worm });
         await press();
         expect(warn).toHaveBeenCalledTimes(2);
-        game.user.isGM = false;
+        Object.assign(game.user, { isGM: false });
         targets.clear();
         targets.add({ actor: corpse });
         await press();

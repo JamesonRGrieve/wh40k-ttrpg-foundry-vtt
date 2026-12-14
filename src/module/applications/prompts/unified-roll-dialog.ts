@@ -33,7 +33,14 @@ import {
 import { buildModifierComponents, type RollData, type RollModifierComponent, WeaponRollData } from '../../rolls/roll-data.ts';
 import { degreesResultFormula, getDegreeForMode, isD100Success, printedDegrees, resolveDegreesMethod, sendActionDataToChat } from '../../rolls/roll-helpers.ts';
 import { isRollKeepMode, keepModeOptions, type RollKeepMode } from '../../rolls/roll-keep.ts';
-import { carriedAimForActor, reactedSinceLastTurn, recordAttackForActor, stanceForActor, turnAttacksForActor, turnBudgetForActor } from '../../rules/action-economy.ts';
+import {
+    carriedAimForActor,
+    reactedSinceLastTurn,
+    recordAttackForActor,
+    stanceForActor,
+    turnAttacksForActor,
+    turnBudgetForActor,
+} from '../../rules/action-economy.ts';
 import { ASSIST_BONUS_PER_ALLY, DEFAULT_ASSISTANT_CAP, getAssistanceBonus } from '../../rules/assistance.ts';
 import { actionCostOfLabel, type AttackPlan, attackPoints, attackSpend, canAfford } from '../../rules/attack-cost.ts';
 import {
@@ -67,6 +74,7 @@ import {
     rangedAttackWhileEngaged,
     shootingIntoMelee,
 } from '../../rules/engagement.ts';
+import type { DynamicModifierItemLike } from '../../rules/dynamic-modifiers.ts';
 import { type FreeAttack, freeAttackFor } from '../../rules/free-attacks.ts';
 import { appliesHighGround, highGroundKey, highGroundMode } from '../../rules/high-ground.ts';
 import { hitDropdown, resolveHitLocationId } from '../../rules/hit-locations.ts';
@@ -1654,12 +1662,13 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         const ids = this.#attackerIds();
         const { weapon, sourceActor } = this.rollData;
         if (ids === null || weapon?.id == null || sourceActor === null || this.#pointsLeft() === null) return null;
+        const { effectiveWeaponClass: weaponClass = '' } = weapon.system as { effectiveWeaponClass?: string };
         return freeAttackFor({
-            items: sourceActor.items,
+            items: sourceActor.items as Iterable<DynamicModifierItemLike>,
             talents: ownedTalents(sourceActor),
             weapon: {
                 id: weapon.id,
-                weaponClass: (weapon.system as { effectiveWeaponClass?: string }).effectiveWeaponClass ?? '',
+                weaponClass,
                 isMelee: !weapon.isRanged,
             },
             action: actionName,
@@ -2042,7 +2051,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             canSpreadHits: isBurstAction(rd.action ?? '') && targets.length > 0,
             spreadHits: rd.hitAllocation === 'spread',
             spreadTargetCount: targets.length,
-            spreadTargetNames: targets.map((t) => t.name).join(', '),
+            spreadTargetNames: targets.map((target) => target.name).join(', '),
         };
     }
 

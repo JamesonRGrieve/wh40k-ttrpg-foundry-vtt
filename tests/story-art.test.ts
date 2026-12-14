@@ -18,10 +18,10 @@ describe('story placeholder art (#753)', () => {
         installStoryArt(document);
         document.body.innerHTML = '<img src="icons/svg/item-bag.svg"><img src="nowhere.png">';
         const [known, unknown] = document.querySelectorAll('img');
-        known?.dispatchEvent(new Event('error'));
-        unknown?.dispatchEvent(new Event('error'));
-        expect(known?.srcset).toMatch(/^data:image\/svg\+xml,\S+ 1x$/);
-        expect(known?.getAttribute('src')).toBe('icons/svg/item-bag.svg');
-        expect(unknown?.srcset).toBe('');
+        known.dispatchEvent(new Event('error'));
+        unknown.dispatchEvent(new Event('error'));
+        expect(known.srcset).toMatch(/^data:image\/svg\+xml,\S+ 1x$/);
+        expect(known.getAttribute('src')).toBe('icons/svg/item-bag.svg');
+        expect(unknown.srcset).toBe('');
     });
 });

@@ -59,7 +59,9 @@ export interface FreeAttack {
 }
 
 function grantFits(grant: GrantedEffectEntry, ctx: FreeAttackContext): boolean {
-    return grant.kind === 'freeAttack' && (grant.weaponClass === '' || grant.weaponClass === ctx.weapon.weaponClass) && hookApplies(grant, { action: MOVE_ACTION });
+    return (
+        grant.kind === 'freeAttack' && (grant.weaponClass === '' || grant.weaponClass === ctx.weapon.weaponClass) && hookApplies(grant, { action: MOVE_ACTION })
+    );
 }
 
 /** The unused free attack a grant gives after a move, or null. */
@@ -77,9 +79,9 @@ function grantedFreeAttack(ctx: FreeAttackContext): FreeAttack | null {
 /** The two-weapon follow-up, when the last paid attack this turn opens one for this weapon. */
 function offHandFollowUp(ctx: FreeAttackContext): FreeAttack | null {
     if (ctx.attacks.some((attack) => attack.freeKey === OFF_HAND_KEY)) return null;
-    const opener = ctx.attacks.filter((attack) => attack.freeKey === null).at(-1);
-    if (opener === undefined || opener.weaponId === ctx.weapon.id) return null;
-    if (opener.action !== ctx.action || opener.isMelee !== ctx.weapon.isMelee) return null;
+    const lastPaid = ctx.attacks.filter((attack) => attack.freeKey === null).at(-1);
+    if (lastPaid === undefined || lastPaid.weaponId === ctx.weapon.id) return null;
+    if (lastPaid.action !== ctx.action || lastPaid.isMelee !== ctx.weapon.isMelee) return null;
     // The resolver answers "not granted" for any action that is not a two-weapon opener.
     const plan = resolveTwoWeaponRefocus({ isMelee: ctx.weapon.isMelee, talents: ctx.talents, mode: ctx.action as TwoWeaponAttackMode });
     return plan.granted ? { key: OFF_HAND_KEY, name: null } : null;

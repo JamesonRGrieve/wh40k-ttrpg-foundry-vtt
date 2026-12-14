@@ -76,6 +76,7 @@ import {
     toast,
     RESOURCE_WALLETS_EDITED_ELSEWHERE,
     type SheetTabConfig,
+    type CategorizedItems,
     type CharacterSheetContext,
     type OriginSummary,
     type UtilityMenuOption,
@@ -688,7 +689,7 @@ export default class CharacterSheet extends BaseActorSheet {
         context.originPathSummary = OriginContext.getOriginPathSummary.call(this);
 
         // Prepare navigator powers and ship roles (compute fresh)
-        const categorized = this._categorizedItems();
+        const categorized = OverviewContext.getCategorizedItems.call(this);
         context.navigatorPowers = this.actor.items.filter((item) => (item.type as string) === 'navigatorPower' || (item as WH40KItem).isNavigatorPower);
         context.shipRoles = this.actor.items.filter((item) => (item.type as string) === 'shipRole' || (item as WH40KItem).isShipRole);
 
@@ -735,13 +736,6 @@ export default class CharacterSheet extends BaseActorSheet {
         );
 
         return context;
-    }
-
-    /** The actor's inventory in its display buckets, sorted into them once per render (#747). */
-    _categorizedItems(): CategorizedItems {
-        const categorized = this._categorizedCache ?? OverviewContext.getCategorizedItems.call(this);
-        this._categorizedCache = categorized;
-        return categorized;
     }
 
     /**
@@ -847,7 +841,7 @@ export default class CharacterSheet extends BaseActorSheet {
         // the Equipment tab renders an empty inventory even though the actor
         // carries items.
         if (partId === 'equipment' || partId === 'combat') {
-            const categorized = this._categorizedItems();
+            const categorized = OverviewContext.getCategorizedItems.call(this);
             OverviewContext.prepareLoadoutData.call(this, context, categorized);
             CombatContext.prepareCombatData.call(this, context, categorized);
         }

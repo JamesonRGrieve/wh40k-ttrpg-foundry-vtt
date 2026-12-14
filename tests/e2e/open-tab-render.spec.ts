@@ -47,7 +47,9 @@ test('an update redraws the open tab, and another tab shows the edit when opened
     try {
         const sheetId = await openActorSheet(page, pc.id, 'overview');
         const sheet = page.locator(`[id="${sheetId}"]`);
-        await expect(sheet.locator('.tab[data-tab="overview"].active, [data-application-part="overview"].active').first()).toBeVisible({ timeout: scaledMs(30_000) });
+        await expect(sheet.locator('.tab[data-tab="overview"].active, [data-application-part="overview"].active').first()).toBeVisible({
+            timeout: scaledMs(30_000),
+        });
         await recordParts(page, sheetId);
 
         await page.evaluate(async (id) => {
@@ -57,11 +59,11 @@ test('an update redraws the open tab, and another tab shows the edit when opened
             };
             await g.game.actors.get(id)?.items.contents[0]?.update({ name: 'Renamed Blade' });
         }, pc.id);
-        let drawn: string[] = [];
+        const drawn: string[] = [];
         await expect
             .poll(
                 async () => {
-                    drawn = [...drawn, ...(await drawnParts(page))];
+                    drawn.push(...(await drawnParts(page)));
                     return drawn.includes('overview');
                 },
                 { message: 'the update redraws the open tab', timeout: scaledMs(30_000) },

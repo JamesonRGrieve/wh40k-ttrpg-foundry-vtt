@@ -3,7 +3,12 @@ import { actionCostOfLabel, attackPoints, attackSpend, canAfford } from './attac
 
 describe('what an attack costs (#768)', () => {
     it('reads the cost a card prints', () => {
-        expect([actionCostOfLabel('Half'), actionCostOfLabel('Full'), actionCostOfLabel(null), actionCostOfLabel('Varies')]).toEqual(['half', 'full', null, null]);
+        expect([actionCostOfLabel('Half'), actionCostOfLabel('Full'), actionCostOfLabel(null), actionCostOfLabel('Varies')]).toEqual([
+            'half',
+            'full',
+            null,
+            null,
+        ]);
         expect([attackPoints('half'), attackPoints('full'), attackPoints(null)]).toEqual([1, 2, 0]);
     });
 

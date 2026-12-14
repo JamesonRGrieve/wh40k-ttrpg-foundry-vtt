@@ -21,7 +21,8 @@ const COMPENDIUM_UUID = /^Compendium\.([^.]+\.[^.]+)\.(?:[A-Za-z]+\.)?([A-Za-z0-
 /** The pack and document id a compendium reference names, or null for any other reference. Pure. */
 export function packReference(uuid: string): { pack: string; id: string } | null {
     const match = COMPENDIUM_UUID.exec(uuid);
-    const [, pack, id] = match ?? [];
+    const pack = match?.at(1);
+    const id = match?.at(2);
     return pack === undefined || id === undefined ? null : { pack, id };
 }
 
@@ -31,7 +32,7 @@ const inFlight = new Map<string, Promise<void>>();
 /** The installed pack named `name`, or undefined outside a running world (headless tooling, unit tests). */
 function installedPack(name: string): DocumentPack | undefined {
     if (typeof game === 'undefined' || !('packs' in game)) return undefined;
-    return game.packs.get(name) as DocumentPack | undefined;
+    return game.packs.get(name);
 }
 
 /** Ask `pack` once for `ids`. A failure is logged and left for the caller's own lookup of each document to report. */

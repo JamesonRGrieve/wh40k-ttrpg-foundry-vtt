@@ -477,7 +477,7 @@ export default class BaseActorSheet extends BaseActorSheetBase {
     }
 
     /** Opening a tab an update left out of date redraws it. */
-    override _onTabShown(tab: string, group: string): void {
+    _onTabShown(tab: string, group: string): void {
         if (group === 'primary' && this._staleTabs.has(tab)) void this.#redrawOpenTab(tab);
     }
 
@@ -1670,6 +1670,7 @@ export default class BaseActorSheet extends BaseActorSheetBase {
         const open = this.tabGroups['primary'];
         this._staleTabs = staleTabs(this._staleTabs, this.#tabParts, (options as { parts?: string[] }).parts ?? [], open);
         // A tab opened while this render was under way was not part of it.
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- parser mismatch: tsconfig.json has noUncheckedIndexedAccess on, the lint project has it off
         if (open !== undefined && this._staleTabs.has(open)) void this.#redrawOpenTab(open);
 
         // Prevent browser/full-form submit. Actor sheets update fields directly. One shared
