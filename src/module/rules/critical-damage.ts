@@ -1,4 +1,5 @@
 import { lineCategoryPack } from '../utils/line-packs.ts';
+import { type CritMovement, critMovementFrom } from './crit-movement.ts';
 import { type CanonicalBodyPart, type CanonicalDamageType, normalizeBodyPart, normalizeDamageType } from './damage-type.ts';
 import { type HitTestData, hitTestFromRaw } from './hit-test.ts';
 
@@ -37,6 +38,8 @@ export type TimedCriticalCondition = 'stunned' | 'blinded' | 'deafened' | 'prone
 interface CriticalDamageRow {
     readonly text: string;
     readonly tests: readonly HitTestData[];
+    /** How the row moves the struck creature (#767); null when it moves nothing. */
+    readonly movement: CritMovement | null;
 }
 
 interface CriticalDamageTable {
@@ -135,6 +138,8 @@ export interface CriticalDamageRecord {
      * the prose classification.
      */
     readonly tests: readonly HitTestData[];
+    /** How the row moves the struck creature ("flung 1d5 metres …", #767), as its pack document authors it; null when it moves nothing. */
+    readonly movement: CritMovement | null;
 }
 
 /** Empty rider set — used when no effect text is available to classify. */
@@ -352,7 +357,7 @@ function criticalInjuryPack(systemId: string): ReturnType<typeof game.packs.get>
 }
 
 // eslint-disable-next-line no-restricted-syntax -- boundary: `tests` is the untyped hit-test payload stored inside the crit pack document's free-form effects object, merged by hitTestFromRaw
-type ConsolidatedEffect = { text?: string | null; permanent?: boolean; tests?: unknown };
+type ConsolidatedEffect = { text?: string | null; permanent?: boolean; tests?: unknown; movement?: { formula?: string; direction?: string } | null };
 type ConsolidatedCriticalInjuryItem = {
     system?: {
         damageType?: string;
@@ -405,7 +410,7 @@ async function buildCriticalDamageTable(systemId: string): Promise<CriticalDamag
             if (!Number.isFinite(severity)) continue;
             const raw = effect.text ?? '';
             const tests = Array.isArray(effect.tests) ? effect.tests.map(hitTestFromRaw) : [];
-            sMap.set(severity, { text: stripOuterParagraph(raw), tests });
+            sMap.set(severity, { text: stripOuterParagraph(raw), tests, movement: critMovementFrom(effect.movement) });
         }
     }
 
@@ -516,6 +521,7 @@ export async function getCriticalDamageRecord(
         effect,
         riders: classifyCriticalEffect(effect),
         tests: row?.tests ?? [],
+        movement: row?.movement ?? null,
     };
 }
 

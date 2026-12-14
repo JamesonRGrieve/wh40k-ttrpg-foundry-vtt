@@ -27,6 +27,7 @@ vi.mock('../rules/critical-damage.ts', async (importOriginal) => {
                 effect,
                 riders: original.classifyCriticalEffect(effect),
                 tests: [],
+                movement: null,
             });
         },
     };

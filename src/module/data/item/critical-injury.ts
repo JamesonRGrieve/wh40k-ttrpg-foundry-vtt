@@ -1,3 +1,4 @@
+import { CRIT_MOVEMENT_DIRECTIONS } from '../../rules/crit-movement.ts';
 import { editableSeverities } from '../../rules/critical-injury-severity.ts';
 import type { HitTestData } from '../../rules/hit-test.ts';
 import ItemDataModel from '../abstract/item-data-model.ts';
@@ -11,6 +12,8 @@ interface CriticalInjuryEffect {
     text: string | null;
     permanent: boolean;
     tests: HitTestData[];
+    /** How the row moves the struck creature (#767): '' formula and direction when it moves nothing. */
+    movement: { formula: string; direction: string };
 }
 
 /**
@@ -53,7 +56,7 @@ export default class CriticalInjuryData extends ItemDataModel.mixin(DescriptionT
             // Current severity level (1-10+)
             severity: new fields.NumberField({ required: true, initial: 1, min: 1, integer: true }),
 
-            // Every severity level, keyed by its number: { "1": { text, permanent, tests }, … }.
+            // Every severity level, keyed by its number: { "1": { text, permanent, tests, movement }, … }.
             // `tests` are the "test or …" clauses the row demands of the struck creature (#769),
             // rolled when the Critical Damage lands (rules/hit-test.ts).
             effects: new fields.TypedObjectField(
@@ -61,6 +64,12 @@ export default class CriticalInjuryData extends ItemDataModel.mixin(DescriptionT
                     text: new fields.StringField({ required: false, blank: true, nullable: true, initial: '' }),
                     permanent: new fields.BooleanField({ required: false, initial: false }),
                     tests: new fields.ArrayField(new fields.SchemaField(hitTestSchemaFields())),
+                    // "Flung 1d5 metres …" (#767): the distance dice, and straight away from the
+                    // attack or along a scatter roll (rules/crit-movement.ts).
+                    movement: new fields.SchemaField({
+                        formula: new fields.StringField({ required: true, blank: true, initial: '' }),
+                        direction: new fields.StringField({ required: true, blank: true, initial: '', choices: ['', ...CRIT_MOVEMENT_DIRECTIONS] }),
+                    }),
                 }),
                 { required: false, initial: {} },
             ),

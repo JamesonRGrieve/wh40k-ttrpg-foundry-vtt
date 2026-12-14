@@ -1066,6 +1066,17 @@ const HIT_TEST_FLOWS = [
 ];
 recordDimension('hit-tests.flow', covered['hit-tests.flow'], HIT_TEST_FLOWS);
 
+// Critical Effects that throw the target: rolled, stated on the card and moved by the GM (#767),
+// tests/e2e/crit-movement.spec.ts. Keep in sync with CRIT_MOVEMENT_FLOWS there.
+const CRIT_MOVEMENT_FLOWS = [
+    'thrown-card-states-distance',
+    'away-moves-token-from-attacker',
+    'wall-stops-thrown-token',
+    'scatter-card-draws-diagram',
+    'scatter-moves-token-rolled-distance',
+];
+recordDimension('crit-movement.flow', covered['crit-movement.flow'], CRIT_MOVEMENT_FLOWS);
+
 // The combat rules the attack dialog applies by itself (Half Aim, bracing, Defensive Stance,
 // the dead out of melee, the target list outside combat), tests/e2e/combat-dialog-rules.spec.ts.
 // Keep in sync with COMBAT_DIALOG_FLOWS there.

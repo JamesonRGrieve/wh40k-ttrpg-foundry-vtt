@@ -92,6 +92,8 @@ export interface AttackDataLike {
         /** The psyker's Psy Rating on a psychic attack — the `PR` term in its damage / penetration. */
         pr?: number;
         sourceActor: ActorStateSource & {
+            /** The attacker's UUID, carried on each hit (#767). */
+            uuid?: string;
             // `effectiveBonus` carries the base bonus PLUS the bonus-only modifier
             // channel and fatigue halving (#415); outcome consumers read it, falling
             // back to `bonus` for any actor path that hasn't populated it.
@@ -345,6 +347,8 @@ export class Hit {
     targetName = '';
     /** The actor this hit lands on when it differs from the card's target (an area hit, #599); '' otherwise. */
     targetUuid = '';
+    /** The attacker: a Critical Effect that throws the target away from the attack reads its position (#767). */
+    attackerUuid = '';
 
     /**
      * Cover armour bonus the target benefits from at this hit location.
@@ -453,6 +457,7 @@ export class Hit {
         vehicle: VehicleTargetProfile | null = null,
     ): Promise<Hit> {
         const hit = new Hit();
+        hit.attackerUuid = attackData.rollData.sourceActor.uuid ?? '';
         await hit.resolveProfile(attackData);
         // A resolved profile with no dice (beyond every band, a table result that only
         // does something else, nothing to borrow from) deals nothing at all: no roll,

@@ -5,6 +5,7 @@ import type { HordeTrait } from '../data/actor/mixins/horde-template.ts';
 import { applyCriticalDamageConditions, type CriticalSideEffectReport } from '../rules/active-effects.ts';
 import { activeBodyPlan, type BodyPlan, type BodyPlanHit, bodyPlanHit } from '../rules/body-plan.ts';
 import { DAMAGE_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter } from '../rules/card-undo.ts';
+import { type CritMovement, type CritMovementButtonData, rollCritMovement, type ScatterDiagramPoint, scatterDiagramPoints } from '../rules/crit-movement.ts';
 import { classifyCriticalEffect, type CriticalDamageRecord, getCriticalDamageRecord, stripOuterParagraph } from '../rules/critical-damage.ts';
 import { damageTypeDropdown, normalizeBodyPart } from '../rules/damage-type.ts';
 import { type BreakCheck, magnitudeLossForHit, resolveBreakCheck } from '../rules/dw-horde-magnitude.ts';
@@ -70,6 +71,9 @@ export interface ActorLike extends ActorStateSource {
         bodyPlan?: BodyPlan;
     };
     hasTalent: (name: string) => boolean;
+    /** The document's UUID and name: the GM's Move button on a crit that throws it finds its token by them (#767). */
+    uuid?: string;
+    name?: string;
     /** The Foundry document id — matched against the combat's current combatant for turn-bound hooks. */
     id?: string | null;
     /** Where the actor was imported from (its compendium UUID), which picks its book's printing of a critical chart. */
@@ -133,6 +137,27 @@ interface HitLike {
     /** The attack's qualities and the attacker's line: the tests the hit demands of its target (#769). */
     qualities?: readonly HitQuality[];
     weaponLine?: string;
+    /** The attacker: a crit that throws the target away from the attack reads its position (#767). */
+    attackerUuid?: string;
+}
+
+/** How a Critical Effect moves the target (#767), as the card states it and its Move button carries it. */
+export interface CriticalMovementView extends CritMovementButtonData {
+    /** The card's statement: how far, and which way. */
+    text: string;
+    /** The scatter diagram's points for a random direction; empty for a move straight away. */
+    diagram: ScatterDiagramPoint[];
+    /** The diagram's accessible name. */
+    diagramLabel: string;
+}
+
+/** Radius of the card's scatter diagram, in SVG units. */
+const SCATTER_DIAGRAM_RADIUS = 34;
+
+/** Roll a movement's distance in metres. */
+async function rollDistance(formula: string): Promise<number> {
+    const roll = await new Roll(formula).evaluate();
+    return roll.total;
 }
 
 export class AssignDamageData {
@@ -177,6 +202,13 @@ export class AssignDamageData {
     criticalSideEffects: CriticalSideEffectReport | null = null;
     /** Convenience flag for Handlebars: the crit produced surfaceable side effects. */
     hasCriticalSideEffects = false;
+    /**
+     * How the Critical Effect moves the target (#767), rolled when the crit lands. Null
+     * when the row moves nothing, or the target's armour negated it.
+     */
+    criticalMovement: CriticalMovementView | null = null;
+    /** Rolls a movement's distance; tests replace it to run without dice. */
+    movementDistance: (formula: string) => Promise<number> = rollDistance;
 
     /**
      * The hit read against the target's homebrew body plan (#791), or null when the
@@ -487,8 +519,8 @@ export class AssignDamageData {
         const row = await this.criticalChartLookup(chart, line, source === null ? null : packFolderId(packOfUuid(source)), criticalValue);
         if (row === null) return standard;
         const effect = stripOuterParagraph(row.text);
-        // A creature's own chart row carries no structured tests: its clauses are the prose's.
-        return { ...standard, effect, riders: classifyCriticalEffect(effect), tests: [] };
+        // A creature's own chart row carries no structured tests or movement: its clauses are the prose's.
+        return { ...standard, effect, riders: classifyCriticalEffect(effect), tests: [], movement: null };
     }
 
     /**
@@ -685,10 +717,34 @@ export class AssignDamageData {
             const report = await applyCriticalDamageConditions(this.actor as unknown as WH40KBaseActorDocument, this.criticalRecord);
             this.criticalSideEffects = report;
             this.hasCriticalSideEffects = report.hasSideEffects;
+            const movement = this.criticalRecord.movement;
+            if (movement !== null && !report.armourNegated) this.criticalMovement = await this.rollCriticalMovement(movement);
         }
 
         if (this.postResultCard) await postFlattenedInstanceToChat(this, ASSIGN_DAMAGE_TEMPLATE, undo());
         await this.#resolveHitTests();
+    }
+
+    /**
+     * Roll how far, and which way, the Critical Effect throws the target (#767). The GM
+     * moves the token from the card.
+     */
+    async rollCriticalMovement(movement: CritMovement): Promise<CriticalMovementView> {
+        const rolled = rollCritMovement(movement, await this.movementDistance(movement.formula));
+        const targetName = this.actor.name ?? '';
+        const text =
+            rolled.direction === 'scatter'
+                ? game.i18n.format('WH40K.CriticalDamage.Movement.Scatter', { name: targetName, metres: String(rolled.metres), direction: String(rolled.scatter) })
+                : game.i18n.format('WH40K.CriticalDamage.Movement.Away', { name: targetName, metres: String(rolled.metres) });
+        return {
+            ...rolled,
+            targetUuid: this.actor.uuid ?? '',
+            targetName,
+            attackerUuid: this.hit.attackerUuid ?? '',
+            text,
+            diagram: scatterDiagramPoints(rolled.scatter, SCATTER_DIAGRAM_RADIUS),
+            diagramLabel: game.i18n.format('WH40K.CriticalDamage.Movement.Diagram', { direction: String(rolled.scatter) }),
+        };
     }
 
     /**

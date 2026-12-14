@@ -3343,6 +3343,18 @@
                         "Other": "{condition} for {amount} days ({formula})"
                     }
                 }
+            },
+            "Movement": {
+                "Title": "Thrown",
+                "Away": "{name} is thrown {metres} m directly away from the attack.",
+                "Scatter": "{name} is thrown {metres} m in a random direction: {direction} on the Scatter Diagram.",
+                "Diagram": "Scatter Diagram: direction {direction}, the attack coming from below",
+                "Move": "Move Token",
+                "MoveTooltip": "Move the token as the Critical Effect says. It stops short of the first wall in its path.",
+                "GMOnly": "Only the GM moves a thrown token.",
+                "NoToken": "{name} has no token on this scene.",
+                "Done": "{name} is moved {metres} m.",
+                "Blocked": "{name} stops short against a wall."
             }
         },
         "TwoWeaponWielder": {
@@ -10090,7 +10102,19 @@
                         "label": "Effect"
                     },
                     "effects": {
-                        "label": "Effects"
+                        "label": "Effects",
+                        "movement": {
+                            "formula": {
+                                "label": "Moves the Target (metres)"
+                            },
+                            "direction": {
+                                "label": "Direction Moved",
+                                "choices": {
+                                    "Away": "Directly away from the attack",
+                                    "Scatter": "Random (Scatter Diagram)"
+                                }
+                            }
+                        }
                     },
                     "exampleAdditionalUses": {
                         "description": {

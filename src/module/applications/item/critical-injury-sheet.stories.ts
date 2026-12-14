@@ -188,13 +188,19 @@ const injurySchema = node('SchemaField', {
                             },
                         }),
                     }),
+                    movement: node('SchemaField', {
+                        fields: {
+                            formula: node('StringField'),
+                            direction: node('StringField', { choices: ['', 'away', 'scatter'] }),
+                        },
+                    }),
                 },
             }),
         }),
     },
 });
 
-/** Level 4: a Toughness test that Stuns and knocks Prone on one roll; the other levels have none. */
+/** Level 4: a Toughness test that Stuns and knocks Prone on one roll, and a throw on the scatter diagram; the other levels have none. */
 const injurySource = {
     effects: {
         '4': {
@@ -203,6 +209,7 @@ const injurySource = {
                 { characteristic: 'toughness', modifier: 0, condition: 'stunned', sharedRoll: false },
                 { characteristic: 'toughness', modifier: 0, condition: 'prone', sharedRoll: true },
             ],
+            movement: { formula: '1d5', direction: 'scatter' },
         },
     },
 };
@@ -225,6 +232,9 @@ export const LevelTestsEditable: Story = {
         await expect(named('system.effects.4.tests.0.condition')?.value).toBe('stunned');
         await expect(named('system.effects.4.tests.1.condition')?.value).toBe('prone');
         await expect(named('system.effects.4.tests.1.sharedRoll')).not.toBeNull();
+        // How the level moves the struck creature (#767).
+        await expect(named('system.effects.4.movement.formula')?.value).toBe('1d5');
+        await expect(level?.querySelector<HTMLSelectElement>('[name="system.effects.4.movement.direction"]')?.value).toBe('scatter');
         // Level 2 has no tests yet: its list is there, empty, for its own Add button.
         const addTwo = canvasElement.querySelector<HTMLElement>('[data-action="addEntry"][data-path="system.effects.2.tests"]');
         await expect(addTwo).not.toBeNull();

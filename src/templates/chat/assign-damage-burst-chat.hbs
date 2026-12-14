@@ -3,7 +3,8 @@
 
     Context:
         actorName  — the creature hit
-        rows       — [{ location, damage, critical, effect }] one per hit, in order
+        rows       — [{ location, damage, critical, effect, movement }] one per hit, in order;
+                     movement is the hit's thrown block (#767), or null
         totals     — { damage, critical }
         wounds     — { value, max, critical } after the last hit
 --}}
@@ -21,6 +22,7 @@
                 </span>
             </div>
             {{#if effect}}<div class="tw-text-xs tw-italic tw-text-[var(--wh40k-card-muted)]">{{{effect}}}</div>{{/if}}
+            {{#if movement}}{{> systems/wh40k-rpg/templates/chat/partial/crit-movement.hbs mv=movement}}{{/if}}
         {{/each}}
         <div class="tw-h-px tw-bg-[var(--wh40k-border-color)] tw-my-1"></div>
         <div class="tw-flex tw-justify-between tw-font-semibold" data-burst-total>

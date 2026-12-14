@@ -32,7 +32,7 @@ interface FixtureItem {
     system: {
         damageType: string;
         bodyPart: string;
-        effects: Record<string, { text: string }>;
+        effects: Record<string, { text: string; movement?: { formula: string; direction: string } }>;
     };
 }
 
@@ -65,6 +65,7 @@ const FIXTURE: FixtureItem[] = [
             bodyPart: 'Leg',
             effects: {
                 1: { text: '<p>Leg crit 1: pushed back 1 m; test or Prone.</p>' },
+                4: { text: '<p>Leg crit 4: flung 1d5 metres in a random direction.</p>', movement: { formula: '1d5', direction: 'scatter' } },
                 6: {
                     text: '<p>Leg crit 6: 1d10 Fatigue; leg Useless; test or Lost Foot.</p>',
                 },
@@ -286,6 +287,11 @@ describe('getCriticalDamageRecord (#108)', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
         invalidateCriticalDamageCache();
+    });
+
+    it("carries the row's movement (#767), and none for a row that moves nothing", async () => {
+        expect((await getCriticalDamageRecord('Explosive', 'Left Leg', 4))?.movement).toEqual({ formula: '1d5', direction: 'scatter' });
+        expect((await getCriticalDamageRecord('Explosive', 'Left Leg', 1))?.movement).toBeNull();
     });
 
     it('Energy / Arm / low (1) — minor graze, no fatal/blood-loss', async () => {

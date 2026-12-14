@@ -565,8 +565,8 @@ const HIT_TEST_CHOICE_LABELS = {
 };
 
 /**
- * The tests one severity of a Critical Damage row demands (#769), as list rows the
- * critical injury sheet renders under that severity's text. Labelled as a weapon
+ * The tests one severity of a Critical Damage row demands (#769), and how it moves the
+ * struck creature (#767), as rows the critical injury sheet renders under that severity's text. Labelled as a weapon
  * quality's tests, which store the same fields.
  */
 export function criticalInjuryTestsLayout(severity: number): SchemaSheetLayout {
@@ -579,7 +579,8 @@ export function criticalInjuryTestsLayout(severity: number): SchemaSheetLayout {
                 icon: 'fa-dice-d20',
                 labelAliases: { 'effects.tests': 'hitTests' },
                 choiceLabels: HIT_TEST_CHOICE_LABELS,
-                paths: columns(`effects.${severity}.tests[]`, HIT_TEST_COLUMNS),
+                // The row's tests, then how it moves the creature (#767).
+                paths: [...columns(`effects.${severity}.tests[]`, HIT_TEST_COLUMNS), `effects.${severity}.movement.formula`, `effects.${severity}.movement.direction`],
             },
         ],
     };

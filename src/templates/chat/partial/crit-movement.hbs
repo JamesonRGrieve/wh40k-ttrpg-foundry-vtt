@@ -1,0 +1,32 @@
+{{!--
+    A Critical Effect that throws the target (#767): how far and which way, the scatter
+    diagram for a random direction, and the GM's Move Token button.
+
+    Context:
+        mv — CriticalMovementView (rolls/assign-damage-data.ts): metres, direction,
+             scatter, targetUuid, targetName, attackerUuid, text, diagram, diagramLabel
+--}}
+<div class="tw-my-2 tw-p-3 tw-flex tw-flex-col tw-gap-2 tw-bg-[var(--wh40k-panel-bg-translucent)] tw-border-l-2 tw-border-[var(--wh40k-card-gold)] tw-rounded-r-md" data-crit-movement="{{mv.direction}}">
+    <div class="tw-font-display tw-text-xs tw-font-bold {{themeClassFor 'chatAccent'}} tw-uppercase tw-tracking-widest">{{localize "WH40K.CriticalDamage.Movement.Title"}}</div>
+    <p class="tw-m-0 tw-text-sm tw-text-[var(--wh40k-card-text)] tw-leading-snug" data-crit-movement-text>{{mv.text}}</p>
+    {{#if mv.diagram.length}}
+        <svg class="tw-self-center tw-w-24 tw-h-24" viewBox="-48 -48 96 96" role="img" aria-label="{{mv.diagramLabel}}" data-crit-movement-diagram="{{mv.scatter}}">
+            <circle cx="0" cy="0" r="3" fill="var(--wh40k-card-gold)" />
+            <polygon points="0,40 -5,48 5,48" fill="var(--wh40k-card-text)" opacity="0.6" />
+            {{#each mv.diagram as |pt|}}
+                {{#if pt.rolled}}
+                    <line x1="0" y1="0" x2="{{pt.x}}" y2="{{pt.y}}" stroke="var(--wh40k-card-gold)" stroke-width="2" />
+                    <circle cx="{{pt.x}}" cy="{{pt.y}}" r="7" fill="var(--wh40k-card-gold)" data-crit-movement-rolled="{{pt.n}}" />
+                {{/if}}
+                <text x="{{pt.x}}" y="{{pt.y}}" text-anchor="middle" dominant-baseline="central" font-size="8" fill="{{#if pt.rolled}}#111{{else}}var(--wh40k-card-text){{/if}}">{{pt.n}}</text>
+            {{/each}}
+        </svg>
+    {{/if}}
+    <button type="button" class="roll-control__crit-move {{chatActionButton 'wounds'}}"
+        data-tooltip="{{localize 'WH40K.CriticalDamage.Movement.MoveTooltip'}}"
+        data-target-uuid="{{mv.targetUuid}}" data-target-name="{{mv.targetName}}" data-attacker-uuid="{{mv.attackerUuid}}"
+        data-metres="{{mv.metres}}" data-direction="{{mv.direction}}" data-scatter="{{mv.scatter}}">
+        <i class="fas fa-arrows-alt" aria-hidden="true"></i>
+        <span>{{localize "WH40K.CriticalDamage.Movement.Move"}}</span>
+    </button>
+</div>

@@ -132,6 +132,11 @@
                     </div>
                 {{/with}}
             {{/if}}
+
+            {{!-- #767: the Critical Effect throws the target; the GM moves the token. --}}
+            {{#if this.criticalMovement}}
+                {{> systems/wh40k-rpg/templates/chat/partial/crit-movement.hbs mv=this.criticalMovement}}
+            {{/if}}
             {{/if}}
         </div>
     </div>

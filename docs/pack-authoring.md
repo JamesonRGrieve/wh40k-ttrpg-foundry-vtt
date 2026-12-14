@@ -996,6 +996,22 @@ field defaults to absent, so author only the ones the rule uses.
 What the schema cannot say stays in the row's text: tests the rule makes other
 characters take, permanent characteristic loss, and what a success does.
 
+### Critical Damage rows that move the target
+
+A Critical Damage row that throws the struck creature ("flung 1d5 metres away in a
+random direction using the Scatter Diagram", "thrown 1d10 metres directly away from
+the attack") carries `system.effects.<level>.movement`:
+
+-   `formula` — the distance in metres, as dice or a whole number (`1d5`, `2d10`).
+-   `direction` — `away` (straight away from the attacker, "backwards") or
+    `scatter` (a random direction rolled on the Scatter Diagram).
+
+Both blank means the row moves nothing. The distance and any scatter direction are
+rolled when the crit lands. The damage card states them and gives the GM a
+**Move Token** button, which moves the token and stops short of the first wall in
+its path. Only the creature's own token moves: a row that sends a severed part
+flying moves nothing.
+
 ## Source & Provenance
 
 `system.source` is a per-line keyed object (one of `dh1`/`dh2`/`rt`/`dw`/`bc`/

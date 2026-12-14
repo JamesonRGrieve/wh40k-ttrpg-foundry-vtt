@@ -419,6 +419,12 @@ describe("a Critical Damage row's tests editor (#769)", () => {
                                 },
                             }),
                         }),
+                        movement: field('SchemaField', {
+                            fields: {
+                                formula: field('StringField'),
+                                direction: field('StringField', { choices: ['', 'away', 'scatter'] }),
+                            },
+                        }),
                     },
                 }),
             }),
@@ -432,6 +438,7 @@ describe("a Critical Damage row's tests editor (#769)", () => {
                     { characteristic: 'toughness', condition: 'stunned', sharedRoll: false },
                     { characteristic: 'toughness', condition: 'prone', sharedRoll: true },
                 ],
+                movement: { formula: '1d5', direction: 'away' },
             },
         },
     };
@@ -460,5 +467,16 @@ describe("a Critical Damage row's tests editor (#769)", () => {
             'WH40K.ItemFields.Common.FIELDS.hitTests.sharedRoll.label',
         ]);
         expect(choiceLabelKey(layout, testsSection, 'effects.4.tests[].characteristic', 'toughness')).toBe('WH40K.Characteristic.Toughness');
+    });
+
+    it("then edits how the severity moves the struck creature (#767), under that severity's form path", () => {
+        const movement = inputRows(rows.slice(1));
+        expect(movement.map((row) => [row.name, row.value, row.labelKey])).toEqual([
+            ['system.effects.4.movement.formula', '1d5', 'WH40K.ItemFields.Common.FIELDS.effects.movement.formula.label'],
+            ['system.effects.4.movement.direction', 'away', 'WH40K.ItemFields.Common.FIELDS.effects.movement.direction.label'],
+        ]);
+        expect(choiceLabelKey(injuryLayout, testsSection, 'effects.4.movement.direction', 'scatter')).toBe(
+            'WH40K.ItemFields.Common.FIELDS.effects.movement.direction.choices.Scatter',
+        );
     });
 });

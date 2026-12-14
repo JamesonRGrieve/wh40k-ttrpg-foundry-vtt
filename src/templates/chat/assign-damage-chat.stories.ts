@@ -71,6 +71,21 @@ interface AssignDamageCardCtx {
     coverOverrun?: boolean;
     /** The cover's AP, named in the overrun note. */
     coverAP?: number;
+    /** A Critical Effect that throws the target (#767). */
+    criticalMovement?: MovementCtx;
+}
+
+/** The card's thrown block (#767): `CriticalMovementView` in assign-damage-data.ts. */
+interface MovementCtx {
+    metres: number;
+    direction: 'away' | 'scatter';
+    scatter: number;
+    targetUuid: string;
+    targetName: string;
+    attackerUuid: string;
+    text: string;
+    diagram: Array<{ n: number; x: number; y: number; rolled: boolean }>;
+    diagramLabel: string;
 }
 
 // ── Localized strings the play functions assert against (src/lang/en.json) ────
@@ -282,6 +297,92 @@ export const NoCoverOverrun: Story = {
     render: () => renderCard(cardContext({}, { hasCriticalSideEffects: false, coverOverrun: false, coverAP: 4 })),
     play: async ({ canvasElement }) => {
         await expect(canvasElement.querySelector('[data-cover-overrun]')).toBeNull();
+    },
+};
+
+// ── A Critical Effect that throws the target (#767) ────────────────────────────
+
+/** The scatter diagram the card draws for direction `rolled` (mirrors `scatterDiagramPoints`). */
+function diagram(rolled: number): MovementCtx['diagram'] {
+    return Array.from({ length: 10 }, (_, index) => {
+        const radians = ((180 - index * 30) * Math.PI) / 180;
+        return { n: index + 1, x: Math.round(34 * Math.sin(radians)), y: Math.round(-34 * Math.cos(radians)), rolled: index + 1 === rolled };
+    });
+}
+
+/** A thrown block for the default actor. */
+function thrown(direction: 'away' | 'scatter', metres: number, scatter = 0): MovementCtx {
+    const name = DEFAULT_ACTOR.name;
+    return {
+        metres,
+        direction,
+        scatter,
+        targetUuid: DEFAULT_ACTOR.uuid,
+        targetName: name,
+        attackerUuid: 'Actor.shooter',
+        text:
+            direction === 'away'
+                ? `${name} is thrown ${metres} m directly away from the attack.`
+                : `${name} is thrown ${metres} m in a random direction: ${scatter} on the Scatter Diagram.`,
+        diagram: direction === 'scatter' ? diagram(scatter) : [],
+        diagramLabel: `Scatter Diagram: direction ${scatter}, the attack coming from below`,
+    };
+}
+
+/** The thrown block's Move button, asserted present with its tooltip and data. */
+async function assertMoveButton(root: HTMLElement, data: { metres: string; direction: string; scatter: string }): Promise<void> {
+    const button = root.querySelector<HTMLButtonElement>('[data-crit-movement] .roll-control__crit-move');
+    await expect(button).toBeTruthy();
+    await expect(button?.dataset['tooltip']).toBe('Move the token as the Critical Effect says. It stops short of the first wall in its path.');
+    await expect(button?.textContent).toContain('Move Token');
+    await expect({ metres: button?.dataset['metres'], direction: button?.dataset['direction'], scatter: button?.dataset['scatter'] }).toEqual(data);
+    await expect(button?.dataset['targetUuid']).toBe(DEFAULT_ACTOR.uuid);
+    await expect(button?.dataset['attackerUuid']).toBe('Actor.shooter');
+}
+
+export const ThrownAway: Story = {
+    name: 'Thrown straight away from the attack (#767)',
+    render: () => renderCard(cardContext({}, { hasCriticalSideEffects: false, criticalMovement: thrown('away', 3) })),
+    play: async ({ canvasElement }) => {
+        const block = canvasElement.querySelector<HTMLElement>('[data-crit-movement="away"]');
+        await expect(block).toBeTruthy();
+        await expect(within(canvasElement).getByText('Thrown')).toBeTruthy();
+        await expect(block?.querySelector('[data-crit-movement-text]')?.textContent).toBe('Acolyte Vex is thrown 3 m directly away from the attack.');
+        // A throw straight away has no diagram.
+        await expect(block?.querySelector('svg')).toBeNull();
+        await assertMoveButton(canvasElement, { metres: '3', direction: 'away', scatter: '0' });
+    },
+};
+
+export const ThrownScatter: Story = {
+    name: 'Thrown in a random direction, with the scatter diagram (#767)',
+    render: () => renderCard(cardContext({ helmetTornOff: 'Mesh Coif' }, { criticalMovement: thrown('scatter', 4, 8) })),
+    play: async ({ canvasElement }) => {
+        const block = canvasElement.querySelector<HTMLElement>('[data-crit-movement="scatter"]');
+        await expect(block).toBeTruthy();
+        await expect(block?.querySelector('[data-crit-movement-text]')?.textContent).toBe('Acolyte Vex is thrown 4 m in a random direction: 8 on the Scatter Diagram.');
+        const svg = block?.querySelector<SVGElement>('svg[data-crit-movement-diagram="8"]');
+        await expect(svg).toBeTruthy();
+        await expect(svg?.getAttribute('aria-label')).toBe('Scatter Diagram: direction 8, the attack coming from below');
+        await expect(svg?.querySelectorAll('text')).toHaveLength(10);
+        const rolled = [...(svg?.querySelectorAll<SVGElement>('[data-crit-movement-rolled]') ?? [])].map((el) => el.dataset['critMovementRolled']);
+        await expect(rolled).toEqual(['8']);
+        // The side effects above it still render.
+        await expect(canvasElement.textContent).toContain(L.helmetTornOff);
+        await assertMoveButton(canvasElement, { metres: '4', direction: 'scatter', scatter: '8' });
+    },
+};
+
+export const ThrownScatterRT: Story = {
+    name: 'Thrown, Rogue Trader (withSystem, #767)',
+    render: () => {
+        const actor = actorFromMock(withSystem(mockActor(), 'rt'));
+        return renderCard(cardContext({}, { actor, gameSystem: 'rt', hasCriticalSideEffects: false, criticalMovement: thrown('scatter', 2, 1) }));
+    },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector('[data-wh40k-system="rt"] [data-crit-movement="scatter"]')).toBeTruthy();
+        await expect(canvasElement.querySelector('[data-crit-movement-rolled="1"]')).toBeTruthy();
+        await assertMoveButton(canvasElement, { metres: '2', direction: 'scatter', scatter: '1' });
     },
 };
 

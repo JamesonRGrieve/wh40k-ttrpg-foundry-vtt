@@ -12,7 +12,7 @@ import { t } from '../i18n/t.ts';
 import { registerActionCardHandlers } from '../rolls/action-card-handlers.ts';
 import type { ActionData } from '../rolls/action-data.ts';
 import { areaResultRows } from '../rolls/area-statement.ts';
-import { AssignDamageData, type ActorLike } from '../rolls/assign-damage-data.ts';
+import { AssignDamageData, type ActorLike, type CriticalMovementView } from '../rolls/assign-damage-data.ts';
 import { COUNTER_ATTACK_FLAG, currentCombatRound } from '../rolls/counter-attack-flow.ts';
 import { Hit } from '../rolls/damage-data.ts';
 import { dosDamageDieOffered } from '../rolls/dos-damage-die.ts';
@@ -68,6 +68,7 @@ import { cardMessage, markAppliedHits, recordAppliedHit } from './applied-hit-ac
 import { applyRedirectFromMessage, wireRedirectControls } from './attack-redirect-actions.ts';
 import { renderCardUndo, type UndoMessage } from './card-undo-actions.ts';
 import { onClickOnce } from './click-once.ts';
+import { critMovementFromCard } from './crit-movement-controls.ts';
 import { postCriticalEscalation } from './critical-escalation-actions.ts';
 import { damageControlReroll, disableSpentDamageControl } from './damage-control.ts';
 import { grapplePushFromCard } from './grapple-controls.ts';
@@ -161,6 +162,15 @@ export class BasicActionManager {
                     ev.preventDefault();
                     await grapplePushFromCard(el);
                 });
+            });
+            // A Critical Effect that throws the target (#767): only the GM moves the token.
+            html.querySelectorAll<HTMLButtonElement>('.roll-control__crit-move').forEach((el) => {
+                if (!game.user.isGM) el.remove();
+                else
+                    onClickOnce(el, async (ev: Event) => {
+                        ev.preventDefault();
+                        await critMovementFromCard(el);
+                    });
             });
             html.querySelectorAll('.roll-control__apply-damage').forEach((el) => {
                 onClickOnce(el, async (ev: Event) => this._applyDamage(ev));
@@ -1154,6 +1164,8 @@ export class BasicActionManager {
         const { qualities, weaponLine } = parseHitTestSource(div.dataset['hitTests']);
         hitData.qualities = qualities;
         hitData.weaponLine = weaponLine;
+        // The attacker, whose position a crit that throws the target reads (#767).
+        hitData.attackerUuid = div.dataset['attackerUuid'] ?? '';
 
         // A card's hit is assigned once (#789): one dialog per hit, a hit already applied is
         // refused (a GM may confirm applying it again), and the apply marks it on the card.
@@ -1235,7 +1247,7 @@ export class BasicActionManager {
             // eslint-disable-next-line no-restricted-syntax -- boundary: the target is an opaque Foundry Actor; the undo snapshot reads its _source, uuid, items and effects
             const undoDoc = actor as unknown as UndoDoc;
             const before = snapshotForUndo(undoDoc, DAMAGE_UNDO_PATHS);
-            const rows: Array<{ location: string; damage: number; critical: number; effect: string }> = [];
+            const rows: Array<{ location: string; damage: number; critical: number; effect: string; movement: CriticalMovementView | null }> = [];
             for (const hit of targetHits) {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: the target is an opaque Foundry Actor; AssignDamageData consumes the untyped ActorLike system shape
                 const assign = new AssignDamageData(actor as unknown as ActorLike, hit);
@@ -1245,7 +1257,13 @@ export class BasicActionManager {
                 await assign.finalize();
                 // eslint-disable-next-line no-await-in-loop -- as above
                 await assign.performActionAndSendToChat();
-                rows.push({ location: hit.location, damage: assign.damageTaken, critical: assign.criticalDamageTaken, effect: assign.criticalEffect });
+                rows.push({
+                    location: hit.location,
+                    damage: assign.damageTaken,
+                    critical: assign.criticalDamageTaken,
+                    effect: assign.criticalEffect,
+                    movement: assign.criticalMovement,
+                });
             }
             const wounds = (actor.system as { wounds?: { value: number; max: number; critical: number } }).wounds;
             // eslint-disable-next-line no-await-in-loop -- one card per target, in order
