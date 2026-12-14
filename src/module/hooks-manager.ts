@@ -11,6 +11,7 @@ import { DHBasicActionManager } from './actions/basic-action-manager.ts';
 import { DHCombatActionManager } from './actions/combat-action-manager.ts';
 import { endEffectsOnDeathFromHook, registerDeathRevive } from './actions/death-sweep-actions.ts';
 import { registerFatigueIconSync } from './actions/fatigue-icon-actions.ts';
+import { registerItemLightSync } from './actions/item-light-actions.ts';
 import { clearComradeFearAtCombatEnd } from './actions/ow-comrade-actions.ts';
 import { registerStructuredTimeRefresh } from './actions/structured-time-refresh.ts';
 import { DHTargetedActionManager } from './actions/targeted-action-manager.ts';
@@ -1445,6 +1446,7 @@ export class HooksManager {
         registerPartyRollSocket();
         registerDeathRevive();
         registerFatigueIconSync();
+        registerItemLightSync();
         registerAttackCueSocket();
         registerAreaRegionSocket();
         // Door passes and cogitator commands a player asks the GM to make.

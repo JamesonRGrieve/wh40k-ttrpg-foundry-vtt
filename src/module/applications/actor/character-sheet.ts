@@ -309,6 +309,7 @@ export default class CharacterSheet extends BaseActorSheet {
             'swapCheckedItems': EquipmentActions.swapCheckedItems,
             'giveCheckedItems': EquipmentActions.giveCheckedItems,
             'toggleActivate': EquipmentActions.toggleActivate,
+            'cycleLight': EquipmentActions.cycleLight,
             'filterEquipment': EquipmentFilterActions.filterEquipment,
             'clearEquipmentSearch': EquipmentFilterActions.clearEquipmentSearch,
             'bulkEquip': EquipmentActions.bulkEquip,

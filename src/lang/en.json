@@ -7690,7 +7690,9 @@
             "NoEffect": "No effect description",
             "Consumable": "Consumable",
             "ConsumableSettings": "Consumable Settings",
-            "NamePlaceholder": "Gear Name"
+            "NamePlaceholder": "Gear Name",
+            "Light": "Light",
+            "LightNext": "Next light, or put it out"
         },
         "Details": "Details",
         "Quantity": "Quantity",
@@ -11597,6 +11599,27 @@
                                 "label": "Wounds"
                             }
                         },
+                        "light": {
+                            "angle": {
+                                "label": "Angle (°)"
+                            },
+                            "animation": {
+                                "label": "Animation"
+                            },
+                            "bright": {
+                                "label": "Bright Radius (m)"
+                            },
+                            "color": {
+                                "label": "Colour"
+                            },
+                            "dim": {
+                                "label": "Dim Radius (m)"
+                            },
+                            "label": "Light",
+                            "name": {
+                                "label": "Name"
+                            }
+                        },
                         "senses": {
                             "kind": {
                                 "choices": {
@@ -11765,6 +11788,7 @@
                     "craftsmanshipGated": "Craftsmanship-Gated Modifiers",
                     "dynamicModifiers": "Dynamic Modifiers",
                     "grantedEffects": "Granted Effects",
+                    "light": "Light",
                     "modifiers": "Modifiers",
                     "senses": "Senses",
                     "situational": "Situational Modifiers",

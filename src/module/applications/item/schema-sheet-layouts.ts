@@ -1068,6 +1068,12 @@ export const ITEM_COMMON_LAYOUT: SchemaSheetLayout = {
             paths: ['kind', 'mode', 'range', 'rangeSource'].map((column) => `modifiers.senses[].${column}`),
         },
         {
+            key: 'light',
+            icon: 'fa-lightbulb',
+            labelPrefix: MODIFIERS_PREFIX,
+            paths: ['name', 'dim', 'bright', 'angle', 'color', 'animation'].map((column) => `modifiers.light[].${column}`),
+        },
+        {
             key: 'testSubstitutions',
             icon: 'fa-exchange-alt',
             labelPrefix: MODIFIERS_PREFIX,

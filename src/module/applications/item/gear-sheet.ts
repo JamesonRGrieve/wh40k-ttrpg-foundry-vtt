@@ -2,6 +2,7 @@
  * @file GearSheet - ApplicationV2 sheet for gear/consumable/drug/tool items
  */
 
+import { cycleItemLight } from '../../actions/item-light-actions.ts';
 import type GearData from '../../data/item/gear.ts';
 import type { WH40KItemDocument } from '../../types/global.d.ts';
 import type { OwnedEditGate } from '../../wh40k-rpg-settings.ts';
@@ -34,6 +35,7 @@ export default class GearSheet extends BaseItemSheet<GearItem> {
         actions: {
             resetUses: GearSheet.#onResetUses,
             consumeUse: GearSheet.#onConsumeUse,
+            cycleLight: GearSheet.#onCycleLight,
         },
         position: {
             width: 600,
@@ -106,5 +108,10 @@ export default class GearSheet extends BaseItemSheet<GearItem> {
      */
     static async #onConsumeUse(this: GearSheet, _event: Event, _target: HTMLElement): Promise<void> {
         await this.item.system.consume();
+    }
+
+    /** Step the item's light: off, each profile in turn, then off (#784). */
+    static async #onCycleLight(this: GearSheet, _event: Event, _target: HTMLElement): Promise<void> {
+        await cycleItemLight(this.item);
     }
 }

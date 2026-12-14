@@ -2,6 +2,7 @@ import { ringModeUpdate } from '../canvas/token-rounded-ring.ts';
 import { hydrateActorInMemory } from '../compendium-hydrate.ts';
 import { SYSTEM_ID } from '../constants.ts';
 import { cachedCompendiumActor, compendiumActorUuidOf } from '../rules/compendium-token-actors.ts';
+import { lightBearersOf, resolveLight, tokenLightUpdate } from '../rules/item-light.ts';
 import { resolveSenses, senseBearersOf, tokenSensesUpdate } from '../rules/token-senses.ts';
 import { centredSubSquarePosition } from '../rules/token-snap.ts';
 import { disembark, embark, embarkOnDropOnto, slaveOccupantTokens } from '../rules/vehicle-embark.ts';
@@ -135,7 +136,11 @@ export class TokenDocumentWH40K extends TokenDocument {
             grid: grid === undefined ? null : { distance: grid.distance, units: grid.units },
         });
         const senses = tokenSensesUpdate(resolveSenses(senseBearersOf(actor.items)));
-        this.updateSource({ ...footprint, ...senses });
+        const light = resolveLight(lightBearersOf(actor.items));
+        // A token placed while its bearer holds a lit lamp starts lit (#784); an unlit
+        // bearer keeps whatever light the prototype token authors.
+        const lit = light === null ? {} : tokenLightUpdate(light, grid?.units);
+        this.updateSource({ ...footprint, ...senses, ...lit });
 
         // A non-square token runs the rounded-rect ring instead of the core
         // circle, which would shrink to its short side (#587).

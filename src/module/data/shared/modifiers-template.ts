@@ -1,3 +1,4 @@
+import type { LightProfile } from '../../rules/item-light.ts';
 import { CRAFTSMANSHIP_TIERS, type Craftsmanship } from '../../rules/ow-craftsmanship.ts';
 import type { SituationalFailureConsequence } from '../../rules/situational-limits.ts';
 import { SENSE_KINDS, SENSE_RANGE_SOURCES, type SenseEntry } from '../../rules/token-senses.ts';
@@ -334,6 +335,22 @@ function sensesSchema(): foundry.data.fields.DataField.Any {
     );
 }
 
+/** The `ArrayField` of {@link LightProfile} light sources (#784). Radii are metres. */
+function lightSchema(): foundry.data.fields.DataField.Any {
+    const fields = foundry.data.fields;
+    return new fields.ArrayField(
+        new fields.SchemaField({
+            name: new fields.StringField({ required: true, blank: true, initial: '' }),
+            dim: new fields.NumberField({ required: true, initial: 0, min: 0 }),
+            bright: new fields.NumberField({ required: true, initial: 0, min: 0 }),
+            angle: new fields.NumberField({ required: true, initial: 360, min: 1, max: 360 }),
+            color: new fields.StringField({ required: true, blank: true, initial: '' }),
+            animation: new fields.StringField({ required: true, blank: true, initial: '' }),
+        }),
+        { required: true, initial: [] },
+    );
+}
+
 /** The `ArrayField` of {@link CraftsmanshipGatedEntry} tier-gated bonuses. */
 function craftsmanshipGatedSchema(): foundry.data.fields.DataField.Any {
     const fields = foundry.data.fields;
@@ -647,6 +664,8 @@ export default class ModifiersTemplate extends SystemDataModel {
         craftsmanshipGated: CraftsmanshipGatedEntry[];
         /** Data-driven token senses (Direction #7, #582) — see {@link SenseEntry}. */
         senses: SenseEntry[];
+        /** Data-driven light sources (Direction #7, #784) — see {@link LightProfile}. */
+        light: LightProfile[];
         /** Data-driven test substitutions (Direction #7) — see {@link TestSubstitutionEntry}. */
         testSubstitutions: TestSubstitutionEntry[];
         /** What the item does to Ganging Up (#804): Combat Master denies it, Double Team adds to it. */
@@ -706,6 +725,11 @@ export default class ModifiersTemplate extends SystemDataModel {
                 // (Dark-sight → darkvision, Unnatural Senses (X) → senseAll at X m).
                 // Folded onto the token's sight/detection modes at token creation.
                 senses: sensesSchema(),
+                // Data-driven light sources (Direction #7, #784). Empty on legacy items;
+                // authored on gear that sheds light (glow-globe, stablight, lantern).
+                // One profile per device the item covers; the bearer picks one with
+                // state.lightProfile and switches it on with state.activated.
+                light: lightSchema(),
                 // Data-driven test substitutions (Direction #7). Empty on legacy items;
                 // authored on content that lets its bearer roll a different skill in place
                 // of a Called Shot or an area-avoidance roll, under stated conditions.

@@ -59,6 +59,49 @@ export const UsesExhausted: Story = {
     },
 };
 
+/** A lit lamp shows the light button on the Overview tab, gold and marked on, offering the next light (#784). */
+export const LightLit: Story = {
+    args: {
+        overrides: {
+            system: {
+                modifiers: { light: [{ name: 'Glow-globe', dim: 12, bright: 6, angle: 360, color: '', animation: '' }] },
+                state: { activated: true, lightProfile: 0 },
+            },
+        },
+    },
+    play: async ({ canvasElement }) => {
+        const button = canvasElement.querySelector<HTMLButtonElement>('.tab[data-tab="overview"] [data-action="cycleLight"]');
+        await expect(button).not.toBeNull();
+        await expect(button?.dataset['lightOn']).toBe('true');
+        await expect(button?.classList.contains('tw-text-gold')).toBe(true);
+        await expect(button?.textContent).toContain('Next light, or put it out');
+    },
+};
+
+/** An unlit lamp offers to light it. */
+export const LightUnlit: Story = {
+    args: {
+        overrides: {
+            system: {
+                modifiers: { light: [{ name: 'Glow-globe', dim: 12, bright: 6, angle: 360, color: '', animation: '' }] },
+                state: { activated: false, lightProfile: 0 },
+            },
+        },
+    },
+    play: async ({ canvasElement }) => {
+        const button = canvasElement.querySelector<HTMLButtonElement>('[data-action="cycleLight"]');
+        await expect(button?.dataset['lightOn']).toBe('false');
+        await expect(button?.textContent.trim()).toBe('Light');
+    },
+};
+
+/** Gear that authors no light has no light button. */
+export const NoLightButton: Story = {
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector('[data-action="cycleLight"]')).toBeNull();
+    },
+};
+
 export const RendersName: Story = {
     play: ({ canvasElement }) => {
         const cv = within(canvasElement);

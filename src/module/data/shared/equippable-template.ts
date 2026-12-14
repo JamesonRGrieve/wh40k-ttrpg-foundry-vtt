@@ -8,6 +8,8 @@ export interface EquippableState {
     container: string;
     activated: boolean;
     overloaded: boolean;
+    /** Which of the item's light profiles is chosen (#784); 0 = the first. Read only while `activated`. */
+    lightProfile: number;
     /**
      * Whether the item's mechanical stats are known to players (#262). Defaults
      * to `true`; a GM can mark a weapon unidentified so players cannot see its
@@ -77,6 +79,8 @@ export default class EquippableTemplate extends SystemDataModel {
                 container: new fields.StringField({ required: false, blank: true, initial: '' }),
                 activated: new fields.BooleanField({ required: true, initial: false }),
                 overloaded: new fields.BooleanField({ required: true, initial: false }),
+                // #784 — the chosen light profile of an item that authors modifiers.light.
+                lightProfile: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
                 // #262 — players cannot see an unidentified weapon's stats. Defaults
                 // to identified so existing/RAW gear is visible; GM toggles per item.
                 identified: new fields.BooleanField({ required: true, initial: true }),

@@ -4,6 +4,7 @@
  * Split out of `character-sheet.ts` (#716): `this`-typed handlers the sheet binds in
  * `DEFAULT_OPTIONS.actions`; ApplicationV2 calls each with the sheet as `this`.
  */
+import { cycleItemLight } from '../../../actions/item-light-actions.ts';
 import type { WH40KItem } from '../../../documents/item.ts';
 import { pluralKey } from '../../../i18n/plural.ts';
 import { canEquipWeapon, handsForWeapon } from '../../../rules/hand-budget.ts';
@@ -286,6 +287,18 @@ export async function toggleActivate(this: CharacterSheet, _event: Event, target
     if (!item) return;
     // eslint-disable-next-line no-restricted-syntax -- boundary: item.system.state is Foundry DataModel; activated not on base type; bracket access needs Record cast
     await item.update({ 'system.state.activated': ((item.system as Record<string, unknown>)['state'] as Record<string, unknown>)['activated'] !== true });
+}
+
+/**
+ * Step an item's light: off, each profile in turn, then off (#784).
+ * @this {CharacterSheet}
+ * @param {Event} event         Triggering click event.
+ * @param {HTMLElement} target  Button that was clicked.
+ */
+export async function cycleLight(this: CharacterSheet, _event: Event, target: HTMLElement): Promise<void> {
+    const item = this._resolveItemFromTarget(target);
+    if (!item) return;
+    await cycleItemLight(item);
 }
 
 /**

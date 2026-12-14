@@ -90,6 +90,13 @@
                                         <i class="fas {{#if item.system.state.equipped}}fa-toggle-on{{else}}fa-toggle-off{{/if}} tw-text-[0.75rem]"></i>
                                     </button>
                                     {{/if}}
+                                    {{!-- Light button (#784): off → each light profile → off. Shown only for
+                                         items that author modifiers.light. --}}
+                                    {{#if item.system.modifiers.light.length}}
+                                    <button type="button" class="tw-bg-transparent tw-border-none tw-cursor-pointer tw-p-0.5 tw-mr-1 {{#if item.system.state.activated}}tw-text-gold{{else}}tw-text-[color:var(--wh40k-text-muted)]{{/if}} hover:tw-text-gold" data-action="cycleLight" data-item-id="{{item.id}}" data-light-on="{{#if item.system.state.activated}}true{{else}}false{{/if}}" title="{{#if item.system.state.activated}}{{localize 'WH40K.Gear.LightNext'}}{{else}}{{localize 'WH40K.Gear.Light'}}{{/if}}" aria-label="{{#if item.system.state.activated}}{{localize 'WH40K.Gear.LightNext'}}{{else}}{{localize 'WH40K.Gear.Light'}}{{/if}}">
+                                        <i class="fas fa-lightbulb tw-text-[0.75rem]"></i>
+                                    </button>
+                                    {{/if}}
                                     {{!-- Use button for consumables/drugs with a dose left — consume one
                                          use straight from the inventory, mirroring the equip toggle. --}}
                                     {{#if item.system.uses.max}}

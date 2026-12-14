@@ -116,7 +116,16 @@
       
       {{!-- OVERVIEW TAB --}}
       <div class="tab active" data-tab="overview" data-group="primary">
-        
+        {{!-- Light (#784): off → each light profile → off. Only for items that author modifiers.light. --}}
+        {{#if system.modifiers.light.length}}
+        <div class="tw-flex tw-justify-end tw-mb-2">
+          <button type="button" class="tw-inline-flex tw-items-center tw-gap-1 tw-px-3 tw-py-2 tw-bg-[var(--wh40k-btn-bg)] tw-border tw-border-[var(--wh40k-border-color)] tw-rounded-md tw-text-sm tw-cursor-pointer hover:tw-border-[var(--wh40k-gold)] hover:tw-text-gold {{#if system.state.activated}}tw-text-gold{{else}}tw-text-[color:var(--wh40k-text-dark)]{{/if}}" data-action="cycleLight" data-light-on="{{#if system.state.activated}}true{{else}}false{{/if}}">
+            <i class="fas fa-lightbulb"></i>
+            {{#if system.state.activated}}{{localize "WH40K.Gear.LightNext"}}{{else}}{{localize "WH40K.Gear.Light"}}{{/if}}
+          </button>
+        </div>
+        {{/if}}
+
         {{!-- 2-Column Layout --}}
         <div class="tw-grid tw-grid-cols-2 tw-gap-3">
           
