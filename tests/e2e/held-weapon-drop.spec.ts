@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
     awaitCard,
     cardHtml,
@@ -98,9 +98,22 @@ async function pileActorIds(page: Page): Promise<string[]> {
     });
 }
 
+/** The Combat tab's arsenal: the weapons panel with the draw/stow buttons. */
+function arsenalOf(page: Page, sheetId: string): Locator {
+    return page.locator(`#${sheetId} .wh40k-panel[data-accepts="weapon"]`, { has: page.locator('[data-action="toggleEquip"]') }).first();
+}
+
+/**
+ * Draw or stow a weapon from its arsenal row. A held weapon also shows an Unequip button in the
+ * Combat tab's equipped list (the same action), so the click is scoped to the arsenal.
+ */
+async function toggleInArsenal(page: Page, sheetId: string, itemId: string): Promise<void> {
+    await arsenalOf(page, sheetId).locator(`[data-action="toggleEquip"][data-item-id="${itemId}"]`).click();
+}
+
 /** Capture the Combat tab's arsenal (the weapons panel), scrolled into view: it sits below the fold. */
 async function snapArsenal(page: Page, label: string, sheetId: string): Promise<string | null> {
-    const arsenal = page.locator(`#${sheetId} .wh40k-panel[data-accepts="weapon"]`, { has: page.locator('[data-action="toggleEquip"]') }).first();
+    const arsenal = arsenalOf(page, sheetId);
     await arsenal.scrollIntoViewIfNeeded();
     const box = await arsenal.boundingBox();
     if (box === null) return null;
@@ -221,9 +234,9 @@ test.describe.serial('Drop held and Ready (Tier B, DH2)', () => {
             // The undo brings the autogun back under the id it had before the drop (keepId), so macros and effect origins still find it.
             const autogunId = await weaponId(page, gunner.id, 'Autogun');
             expect(autogunId, 'the undone autogun keeps its id').toBe(gunner.items['Autogun']);
-            await clickOnSheet(page, sheetId, `[data-action="toggleEquip"][data-item-id="${autogunId}"]`);
+            await toggleInArsenal(page, sheetId, autogunId);
             await expect.poll(async () => (await heldState(page, gunner.id)).spent.half, { message: 'stowing spends a Half Action' }).toBe(1);
-            await clickOnSheet(page, sheetId, `[data-action="toggleEquip"][data-item-id="${gunner.items['Laspistol'] ?? ''}"]`);
+            await toggleInArsenal(page, sheetId, gunner.items['Laspistol'] ?? '');
             await expect.poll(async () => (await heldState(page, gunner.id)).spent.half, { message: 'drawing spends a Half Action' }).toBe(2);
             const ready = await heldState(page, gunner.id);
             expect(ready.weapons['Autogun'], 'the autogun is stowed, still loaded').toEqual([false, 30]);
