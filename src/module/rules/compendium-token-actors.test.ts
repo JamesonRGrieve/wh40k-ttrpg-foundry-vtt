@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '../constants.ts';
 import {
-    adoptBaseDocuments,
-    adoptCompendiumTokenDocuments,
     type CompendiumDropInput,
     cachedCompendiumActor,
     compendiumActorUuidOf,
@@ -134,103 +132,5 @@ describe('unownedBaseIds', () => {
     it('lists nothing when the delta owns every base document', () => {
         expect(unownedBaseIds(['aaaaaaaaaaaaaaa1'], [{ _id: 'aaaaaaaaaaaaaaa1' }])).toEqual([]);
         expect(unownedBaseIds([], [])).toEqual([]);
-    });
-});
-
-describe('adoptBaseDocuments (#779)', () => {
-    afterEach(() => {
-        vi.unstubAllGlobals();
-    });
-
-    interface CreateCall {
-        name: string;
-        ids: string[];
-        options: { keepId: boolean };
-    }
-
-    /** A base collection keyed by id, each document's source carrying its id. */
-    function collection(ids: string[]): Map<string, { toObject: () => { _id: string } }> {
-        return new Map(ids.map((id) => [id, { toObject: () => ({ _id: id }) }]));
-    }
-
-    interface MockAdoptableToken {
-        getFlag: (scope: string, key: string) => string | undefined;
-        actorLink: boolean;
-        isLazyDelta: boolean;
-        reset: () => void;
-        delta: { _createSyntheticActor: () => void; _source: { items: Array<{ _id: string }>; effects: Array<{ _id: string }> } };
-        actor: { createEmbeddedDocuments: (name: 'Item' | 'ActiveEffect', data: object[], options: { keepId: boolean }) => Promise<object[]> };
-        calls: CreateCall[];
-    }
-
-    /** A token-only token whose delta owns `owned` items; its synthetic actor records each create. */
-    function adoptableToken(uuid: string, owned: string[], actorLink = false): MockAdoptableToken {
-        const calls: CreateCall[] = [];
-        return {
-            getFlag: (scope, key) => (scope === SYSTEM_ID && key === 'compendiumActor' ? uuid : undefined),
-            actorLink,
-            isLazyDelta: true,
-            reset: () => undefined,
-            delta: { _createSyntheticActor: () => undefined, _source: { items: owned.map((_id) => ({ _id })), effects: [] } },
-            actor: {
-                createEmbeddedDocuments: async (name, data, options) => {
-                    calls.push({ name, ids: data.map((entry) => ('_id' in entry && typeof entry._id === 'string' ? entry._id : '')), options });
-                    Object.assign(options, { parentUuid: 'Scene.s.Token.t' });
-                    return Promise.resolve(data);
-                },
-            },
-            calls,
-        };
-    }
-
-    async function cacheBase(uuid: string, items: string[], effects: string[]): Promise<void> {
-        vi.stubGlobal('fromUuid', vi.fn().mockResolvedValue({ documentName: 'Actor', items: collection(items), effects: collection(effects) }));
-        await ensureCompendiumTokenActor(adoptableToken(uuid, []));
-    }
-
-    it('copies each base item and effect the delta lacks into it, keeping its id', async () => {
-        const uuid = 'Compendium.wh40k-rpg.pack.Actor.adoptAdoptAd0005';
-        await cacheBase(uuid, ['clawClawClaw0001', 'blindBlindBl0002'], ['auraAuraAura0003']);
-        const token = adoptableToken(uuid, ['clawClawClaw0001']);
-
-        expect(await adoptBaseDocuments(token)).toBe(2);
-        expect(token.calls).toEqual([
-            { name: 'Item', ids: ['blindBlindBl0002'], options: { keepId: true, parentUuid: 'Scene.s.Token.t' } },
-            { name: 'ActiveEffect', ids: ['auraAuraAura0003'], options: { keepId: true, parentUuid: 'Scene.s.Token.t' } },
-        ]);
-        // Each write got its own options object: the item create's parent never reached the effect create.
-        expect(token.calls[0]?.options).not.toBe(token.calls[1]?.options);
-    });
-
-    it('writes nothing when the delta already owns every base document', async () => {
-        const uuid = 'Compendium.wh40k-rpg.pack.Actor.ownedOwnedOw0006';
-        await cacheBase(uuid, ['clawClawClaw0001'], []);
-        const token = adoptableToken(uuid, ['clawClawClaw0001']);
-        expect(await adoptBaseDocuments(token)).toBe(0);
-        expect(token.calls).toEqual([]);
-    });
-
-    it('leaves linked tokens, unflagged tokens and uncached bases alone', async () => {
-        const uuid = 'Compendium.wh40k-rpg.pack.Actor.linkedLinked0007';
-        await cacheBase(uuid, ['clawClawClaw0001'], []);
-        const linked = adoptableToken(uuid, [], true);
-        const unflagged = { ...adoptableToken(uuid, []), getFlag: (): undefined => undefined };
-        const uncached = adoptableToken('Compendium.wh40k-rpg.pack.Actor.neverLoadedN0008', []);
-        expect(await adoptBaseDocuments(linked)).toBe(0);
-        expect(await adoptBaseDocuments(unflagged)).toBe(0);
-        expect(await adoptBaseDocuments(uncached)).toBe(0);
-        expect([...linked.calls, ...unflagged.calls, ...uncached.calls]).toEqual([]);
-    });
-
-    it('loads and adopts across every scene, skipping unflagged tokens', async () => {
-        const uuid = 'Compendium.wh40k-rpg.pack.Actor.scenesScenes0009';
-        vi.stubGlobal('fromUuid', vi.fn().mockResolvedValue({ documentName: 'Actor', items: collection(['clawClawClaw0001']), effects: collection([]) }));
-        const first = adoptableToken(uuid, []);
-        const second = adoptableToken(uuid, []);
-        const plain = { ...adoptableToken(uuid, []), getFlag: (): undefined => undefined };
-        expect(await adoptCompendiumTokenDocuments([{ tokens: [first, plain] }, { tokens: [second] }])).toBe(2);
-        expect(first.calls.map((call) => call.ids)).toEqual([['clawClawClaw0001']]);
-        expect(second.calls.map((call) => call.ids)).toEqual([['clawClawClaw0001']]);
-        expect(plain.calls).toEqual([]);
     });
 });

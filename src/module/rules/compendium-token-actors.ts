@@ -188,32 +188,6 @@ export function unownedBaseIds(baseIds: Iterable<string>, deltaEntries: readonly
     return [...baseIds].filter((id) => !owned.has(id));
 }
 
-/** A base actor's embedded collection, as adoption reads it. */
-interface AdoptionBaseCollection {
-    keys: () => Iterable<string>;
-    get: (id: string) => { toObject: () => object } | undefined;
-}
-
-/** The token slice adoption touches: its flag, its delta's source, and its synthetic actor. */
-export interface AdoptableToken {
-    // eslint-disable-next-line no-restricted-syntax -- boundary: mirrors TokenDocument#getFlag, whose return is untyped; read only through compendiumActorUuidOf
-    getFlag: (scope: typeof SYSTEM_ID, key: string) => unknown;
-    actorLink: boolean;
-    delta: { _source: { items: readonly DeltaSourceEntry[]; effects: readonly DeltaSourceEntry[] } } | null;
-    actor: { createEmbeddedDocuments: (embeddedName: 'Item' | 'ActiveEffect', data: object[], options: { keepId: boolean }) => Promise<object[]> } | null;
-}
-
-/** The base actor slice adoption reads. */
-interface AdoptionBaseActor {
-    items: AdoptionBaseCollection;
-    effects: AdoptionBaseCollection;
-}
-
-/** The base actor a token-only token resolves from, if this client has cached it. */
-function cachedAdoptionBase(uuid: string): AdoptionBaseActor | null {
-    return cachedCompendiumActor(uuid);
-}
-
 /**
  * Copy into a token-only token's delta every item and effect of its compendium
  * actor the delta does not own yet, under the same id, so every later edit lands
@@ -221,34 +195,32 @@ function cachedAdoptionBase(uuid: string): AdoptionBaseActor | null {
  * actor gained a document (a pack rebuild) shows that document through the base,
  * and the server could not edit it. Returns how many documents were adopted.
  */
-export async function adoptBaseDocuments(token: AdoptableToken): Promise<number> {
+export async function adoptBaseDocuments(token: TokenDocument.Implementation): Promise<number> {
     const uuid = compendiumActorUuidOf(token);
-    if (uuid === null || token.actorLink || token.delta === null || token.actor === null) return 0;
-    const base = cachedAdoptionBase(uuid);
+    const { actor, delta } = token;
+    if (uuid === null || token.actorLink || delta === null || actor === null) return 0;
+    const base = cachedCompendiumActor(uuid);
     if (base === null) return 0;
-    const { actor } = token;
-    const items = adoptionData(base.items, unownedBaseIds(base.items.keys(), token.delta._source.items));
-    const effects = adoptionData(base.effects, unownedBaseIds(base.effects.keys(), token.delta._source.effects));
-    // Items, then effects: both writes go to the same token. Each gets fresh
-    // options, because Foundry writes into the options it is given (#773).
+    const items = unownedBaseIds(base.items.keys(), delta._source.items).flatMap((id) => {
+        const doc = base.items.get(id);
+        return doc === undefined ? [] : [doc.toObject()];
+    });
+    const effects = unownedBaseIds(base.effects.keys(), delta._source.effects).flatMap((id) => {
+        const doc = base.effects.get(id);
+        return doc === undefined ? [] : [doc.toObject()];
+    });
+    // Items, then effects: both writes go to the same token. Each call builds its
+    // own options, because Foundry writes into the options it is given (#773).
     if (items.length > 0) await actor.createEmbeddedDocuments('Item', items, { keepId: true });
     if (effects.length > 0) await actor.createEmbeddedDocuments('ActiveEffect', effects, { keepId: true });
     return items.length + effects.length;
-}
-
-/** The source of each listed base document, skipping any the collection lacks. */
-function adoptionData(collection: AdoptionBaseCollection, ids: readonly string[]): object[] {
-    return ids.flatMap((id) => {
-        const doc = collection.get(id);
-        return doc === undefined ? [] : [doc.toObject()];
-    });
 }
 
 /**
  * Load every flagged token's compendium actor and adopt the documents its delta
  * does not own (#779). Run by the active GM only, once the world is ready.
  */
-export async function adoptCompendiumTokenDocuments(scenes: Iterable<{ tokens: Iterable<CompendiumBackedToken & AdoptableToken> }>): Promise<number> {
+export async function adoptCompendiumTokenDocuments(scenes: Iterable<{ tokens: Iterable<TokenDocument.Implementation> }>): Promise<number> {
     const work: Array<Promise<number>> = [];
     for (const scene of scenes) {
         for (const token of scene.tokens) {
