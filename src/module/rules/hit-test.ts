@@ -201,12 +201,12 @@ function divided(duration: HitTestDuration, amount: number): number {
  * base plus the divided degrees or damage, the rolled rounds, or null for none or the encounter.
  */
 export function durationRounds(duration: HitTestDuration, degrees: number, rolledRounds: number | null, damageSuffered = 0): number | null {
-    const rounds: Record<HitTestDurationKind, () => number | null> = {
+    if (duration.kind === '') return null;
+    const rounds: Record<Exclude<HitTestDurationKind, ''>, () => number | null> = {
         degreesOfFailure: () => duration.base + divided(duration, degrees),
         damageSuffered: () => duration.base + divided(duration, damageSuffered),
         roll: () => rolledRounds,
         encounter: () => null,
-        '': () => null,
     };
     return rounds[duration.kind]();
 }
@@ -254,8 +254,8 @@ export interface HitTestHit {
 
 /** Whether the hit dealt enough damage for the test to apply. */
 export function hitTestApplies(test: HitTestData, hit: Pick<HitTestHit, 'damageSuffered' | 'strengthBonus'>): boolean {
-    const passes: Record<HitTestDamageThreshold, () => boolean> = {
-        '': () => true,
+    if (test.damageThreshold === '') return true;
+    const passes: Record<Exclude<HitTestDamageThreshold, ''>, () => boolean> = {
         any: () => hit.damageSuffered > 0,
         strengthBonus: () => hit.damageSuffered > hit.strengthBonus,
     };

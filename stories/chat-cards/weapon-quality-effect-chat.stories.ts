@@ -1,13 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { expect } from 'storybook/test';
+import { durationRounds, hitTestComponents, hitTestFromRaw } from '../../src/module/rules/hit-test.ts';
 import {
     resolveGravitonBonusDamage,
-    resolveHitEffectSaveTarget,
     resolveLanceBonus,
     resolveMaximalEffect,
     resolvePowerFieldParryDestroys,
     resolveScatterRangeBand,
-    resolveStunDuration,
     resolveTemplateRadius,
 } from '../../src/module/rules/weapon-quality-effects.ts';
 import { setWeaponQualityPayloadsForTesting } from '../../src/module/rules/weapon-quality-payloads.ts';
@@ -35,17 +34,29 @@ import { renderSheet } from '../test-helpers';
 initializeStoryHandlebars();
 
 // Seed the #303 boot index with the rt-core weaponQuality pack values the
-// index-backed resolvers below read (Scatter range bands, Maximal package,
-// Concussive hit-effect save penalty). Pure resolvers (Lance, Graviton, Stun,
-// Template radius) do not consult the index.
+// index-backed resolvers below read (Scatter range bands, Maximal package). Pure
+// resolvers (Lance, Graviton, Template radius) do not consult the index.
 setWeaponQualityPayloadsForTesting({
     scatter: { type: 'damage', rangeBands: { pointBlank: 3, shortRange: 0, standardRange: -3, longRange: -3, extremeRange: -3 } },
     maximal: { type: 'damage', maximalDamageDice: '1d10', maximalPenetrationBonus: 2, triggersRecharge: true },
-    concussive: {
-        type: 'hit-effect',
-        hitEffect: { requiresSave: 'toughness', failEffect: 'stunned', stunRoundsVariable: true, stunRounds: null, saveTargetPenaltyPerLevel: -10 },
-    },
 });
+
+// The tests a hit demands are pack data read by the hit-test rules (#769): the same
+// shapes the DH2 Flame, Shocking and Concussive (X) docs author.
+const FLAME_TEST = hitTestFromRaw({ characteristic: 'agility', condition: 'on-fire' });
+const SHOCKING_TEST = hitTestFromRaw({
+    characteristic: 'toughness',
+    damageThreshold: 'any',
+    condition: 'stunned',
+    duration: { kind: 'degreesOfFailure', divisor: 2, round: 'up' },
+});
+const CONCUSSIVE_TEST = hitTestFromRaw({ characteristic: 'toughness', modifierPerLevel: -10, condition: 'stunned', duration: { kind: 'degreesOfFailure' } });
+const NO_HIT = { level: 0, damageSuffered: 0, armour: 0, strengthBonus: 0, attackDegrees: 0 };
+
+/** A test's target for a characteristic total at a quality level: the total plus every modifier row. */
+function testTarget(test: ReturnType<typeof hitTestFromRaw>, characteristicTotal: number, level: number): number {
+    return hitTestComponents(test, { ...NO_HIT, level }).reduce((sum, component) => sum + component.value, characteristicTotal);
+}
 
 interface QualityPayload {
     radius?: number;
@@ -136,7 +147,7 @@ export const SprayTemplate: Story = {
 export const FlameBurning: Story = {
     name: 'Flame — Agility test or Burning',
     render: () => {
-        const target = resolveHitEffectSaveTarget({ characteristicTotal: 35, key: 'flame', level: 0 });
+        const target = testTarget(FLAME_TEST, 35, 0);
         return renderSheet(
             qualityChatSrc,
             ctx({
@@ -289,7 +300,7 @@ export const ShockingStun: Story = {
                 payload: {
                     saveCharacteristic: 'toughness',
                     saveTarget: 40,
-                    stunRounds: resolveStunDuration({ dof: 3, key: 'shocking' }),
+                    stunRounds: durationRounds(SHOCKING_TEST.duration, 3, null) ?? 0,
                     fatigue: 1,
                     failEffectKey: 'WH40K.Quality.FailEffect.stunned',
                 },
@@ -328,7 +339,7 @@ export const PerSystemImperiumMaledictum: Story = {
                 gameSystem: 'im',
                 payload: {
                     saveCharacteristic: 'toughness',
-                    saveTarget: resolveHitEffectSaveTarget({ characteristicTotal: 40, key: 'concussive', level: 3 }),
+                    saveTarget: testTarget(CONCUSSIVE_TEST, 40, 3),
                     savePenalty: -30,
                     stunRounds: 2,
                     failEffectKey: 'WH40K.Quality.FailEffect.stunned',

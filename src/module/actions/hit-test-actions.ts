@@ -468,7 +468,9 @@ export function wireHitTestCard(message: ChatMessage, html: HTMLElement, io: Hit
     if (stored === null) return;
     const controls = html.querySelectorAll<HTMLElement>('[data-hit-test-ruling]');
     if (!game.user.isGM) {
-        controls.forEach((control) => control.remove());
+        controls.forEach((control) => {
+            control.remove();
+        });
         return;
     }
     controls.forEach((control) => {

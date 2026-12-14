@@ -31,7 +31,7 @@ function defaultsOf(fields: Record<string, object>): Defaults {
 
 /** A leaf field's choices; none for any other field. */
 function choicesOf(field: object | undefined): readonly string[] {
-    return field instanceof LeafField ? (field.options.choices ?? []) : [];
+    return field instanceof LeafField ? field.options.choices ?? [] : [];
 }
 
 describe('hitTestSchemaFields', () => {

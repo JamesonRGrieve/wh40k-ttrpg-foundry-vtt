@@ -85,7 +85,9 @@ beforeAll(() => {
 function hitTestsOf(line: string, identifier: string): HitTestData[] {
     const dir = qualitySourceDir(line);
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
-        const doc = JSON.parse(readFileSync(resolve(dir, file), 'utf8')) as { system?: { identifier?: string; hitTests?: Parameters<typeof weaponQualityHitTestsFromRaw>[0] } };
+        const doc = JSON.parse(readFileSync(resolve(dir, file), 'utf8')) as {
+            system?: { identifier?: string; hitTests?: Parameters<typeof weaponQualityHitTestsFromRaw>[0] };
+        };
         if (doc.system?.identifier === identifier) return weaponQualityHitTestsFromRaw(doc.system.hitTests);
     }
     throw new Error(`${line} weaponQuality pack has no doc for identifier "${identifier}"`);

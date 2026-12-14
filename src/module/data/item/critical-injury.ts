@@ -102,7 +102,7 @@ export default class CriticalInjuryData extends ItemDataModel.mixin(DescriptionT
      */
     get availableSeverities(): number[] {
         return Object.keys(this.effects)
-            .map((k) => parseInt(k))
+            .map((k) => parseInt(k, 10))
             .sort((a, b) => a - b);
     }
 
