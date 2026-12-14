@@ -134,6 +134,16 @@ async function weaponId(page: Page, actorId: string, name: string): Promise<stri
     );
 }
 
+/** The names of the open item sheets for these item ids. */
+async function openItemSheets(page: Page, itemIds: string[]): Promise<string[]> {
+    return page.evaluate((ids) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `foundry.applications.instances` has no browser-side types
+        const apps = (globalThis as unknown as { foundry: { applications: { instances: Map<string, { document?: { id: string; name: string } }> } } }).foundry
+            .applications.instances;
+        return Array.from(apps.values()).flatMap((app) => (app.document !== undefined && ids.includes(app.document.id) ? [app.document.name] : []));
+    }, itemIds);
+}
+
 /** Click a control on the open sheet. */
 async function clickOnSheet(page: Page, sheetId: string, selector: string): Promise<void> {
     await page.locator(`#${sheetId} ${selector}`).click();
@@ -250,6 +260,8 @@ test.describe.serial('Drop held and Ready (Tier B, DH2)', () => {
             const ready = await heldState(page, gunner.id);
             expect(ready.weapons['Autogun'], 'the autogun is stowed, still loaded').toEqual([false, 30]);
             expect(ready.weapons['Laspistol'], 'the laspistol is drawn').toEqual([true, expect.any(Number)]);
+            // The draw/stow buttons sit inside the row that opens the item: a click on one must not open the weapon too.
+            expect(await openItemSheets(page, [autogunId, gunner.items['Laspistol'] ?? '']), 'no weapon sheet opened').toEqual([]);
             expect(await snapArsenal(page, 'held-drop-sheet-drawn', sheetId)).not.toBeNull();
             recordCoverage('held-drop.flow', 'ready-half');
             await closeWindow(page, sheetId);

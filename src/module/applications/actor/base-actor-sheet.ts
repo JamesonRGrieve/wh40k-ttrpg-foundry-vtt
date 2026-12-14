@@ -33,6 +33,7 @@ import type {
 import { firstSystemId } from '../../utils/chat-system-id.ts';
 import { formatSigned } from '../../utils/format.ts';
 import { skillReferencePack } from '../../utils/line-packs.ts';
+import { isNestedControlClick } from '../../utils/nested-control.ts';
 import { sortByDisplayName } from '../../utils/talent-trait-sort.ts';
 import { openInteriorScene, vehicleInteriorHeaderControls, type SceneLookup } from '../../vehicle/vehicle-interior.ts';
 import type { ApplicationV2Ctor, DialogV2Like } from '../api/application-types.ts';
@@ -1713,6 +1714,8 @@ export default class BaseActorSheet extends BaseActorSheetBase {
         this.element.querySelectorAll('.item-edit').forEach((el) => {
             el.addEventListener('click', (event) => {
                 const ct = event.currentTarget as HTMLElement;
+                // A control inside the row (draw/stow, drop, a quantity field) acts on its own; it must not also open the item.
+                if (isNestedControlClick(event.target, ct)) return;
                 const itemId = ct.dataset['itemId'] ?? ct.closest('[data-item-id]')?.getAttribute('data-item-id');
                 if (itemId !== null && itemId !== undefined && itemId !== '') BaseActorSheet.#itemEdit.call(this, event, ct);
             });
@@ -1890,7 +1893,7 @@ export default class BaseActorSheet extends BaseActorSheetBase {
         // A click on an interactive control inside the header (e.g. the Fate-uses
         // label button, #35) fires its own data-action and must NOT also toggle
         // the panel's collapse state.
-        if (event.target instanceof Element && event.target.closest('[data-action]') !== null) return;
+        if (isNestedControlClick(event.target, event.currentTarget as Element)) return;
         event.preventDefault();
         const target = (event.currentTarget as HTMLElement).dataset['toggle'];
         if (target === undefined || target === '') return;
