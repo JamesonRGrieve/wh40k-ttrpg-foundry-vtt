@@ -5,7 +5,14 @@ import type { HordeTrait } from '../data/actor/mixins/horde-template.ts';
 import { applyCriticalDamageConditions, type CriticalSideEffectReport } from '../rules/active-effects.ts';
 import { activeBodyPlan, type BodyPlan, type BodyPlanHit, bodyPlanHit } from '../rules/body-plan.ts';
 import { DAMAGE_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter } from '../rules/card-undo.ts';
-import { type CritMovement, type CritMovementButtonData, rollCritMovement, type ScatterDiagramPoint, scatterDiagramPoints } from '../rules/crit-movement.ts';
+import {
+    type CritMovement,
+    type CritMovementButtonData,
+    rollCritMovement,
+    type ScatterDiagramPoint,
+    scatterDiagramPoints,
+    settleMovementRoll,
+} from '../rules/crit-movement.ts';
 import { classifyCriticalEffect, type CriticalDamageRecord, getCriticalDamageRecord, stripOuterParagraph } from '../rules/critical-damage.ts';
 import { damageTypeDropdown, normalizeBodyPart } from '../rules/damage-type.ts';
 import { type BreakCheck, magnitudeLossForHit, resolveBreakCheck } from '../rules/dw-horde-magnitude.ts';
@@ -731,6 +738,8 @@ export class AssignDamageData {
      */
     async rollCriticalMovement(movement: CritMovement): Promise<CriticalMovementView> {
         const rolled = rollCritMovement(movement, await this.movementDistance(movement.formula));
+        // The effect's text names the distance as dice; show the distance this throw rolled.
+        this.criticalEffect = settleMovementRoll(this.criticalEffect, movement.formula, rolled.metres);
         const targetName = this.actor.name ?? '';
         const text =
             rolled.direction === 'scatter'

@@ -175,7 +175,8 @@ test('stored art paths an earlier release served are repaired on the server (wor
         const sheet = (globalThis as unknown as ProbeGlobal).game.actors.get(id)?.sheet;
         if (sheet === undefined) throw new Error('the probe actor has no sheet');
         await sheet.render({ force: true });
-        sheet.changeTab('combat', 'primary');
+        // The inventory lists every carried item with its art; the combat tab shows only weapons in hand.
+        sheet.changeTab('equipment', 'primary');
         return sheet.id;
     }, placed.actorId);
     await clearScreenOverlays(page, sheetId);

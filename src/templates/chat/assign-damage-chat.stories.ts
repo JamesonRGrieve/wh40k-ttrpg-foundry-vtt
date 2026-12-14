@@ -84,7 +84,7 @@ interface MovementCtx {
     targetName: string;
     attackerUuid: string;
     text: string;
-    diagram: Array<{ n: number; x: number; y: number; rolled: boolean }>;
+    diagram: Array<{ n: number; x: number; y: number; angle: number; distance: number; rolled: boolean }>;
     diagramLabel: string;
 }
 
@@ -306,7 +306,14 @@ export const NoCoverOverrun: Story = {
 function diagram(rolled: number): MovementCtx['diagram'] {
     return Array.from({ length: 10 }, (_, index) => {
         const radians = ((180 - index * 30) * Math.PI) / 180;
-        return { n: index + 1, x: Math.round(34 * Math.sin(radians)), y: Math.round(-34 * Math.cos(radians)), rolled: index + 1 === rolled };
+        return {
+            n: index + 1,
+            x: Math.round(34 * Math.sin(radians)),
+            y: Math.round(-34 * Math.cos(radians)),
+            angle: 90 - index * 30,
+            distance: 34,
+            rolled: index + 1 === rolled,
+        };
     });
 }
 
@@ -349,7 +356,7 @@ export const ThrownAway: Story = {
         await expect(within(canvasElement).getByText('Thrown')).toBeTruthy();
         await expect(block?.querySelector('[data-crit-movement-text]')?.textContent).toBe('Acolyte Vex is thrown 3 m directly away from the attack.');
         // A throw straight away has no diagram.
-        await expect(block?.querySelector('svg')).toBeNull();
+        await expect(block?.querySelector('[data-crit-movement-diagram]')).toBeNull();
         await assertMoveButton(canvasElement, { metres: '3', direction: 'away', scatter: '0' });
     },
 };
@@ -363,11 +370,13 @@ export const ThrownScatter: Story = {
         await expect(block?.querySelector('[data-crit-movement-text]')?.textContent).toBe(
             'Acolyte Vex is thrown 4 m in a random direction: 8 on the Scatter Diagram.',
         );
-        const svg = block?.querySelector<SVGElement>('svg[data-crit-movement-diagram="8"]');
-        await expect(svg).toBeTruthy();
-        await expect(svg?.getAttribute('aria-label')).toBe('Scatter Diagram: direction 8, the attack coming from below');
-        await expect(svg?.querySelectorAll('text')).toHaveLength(10);
-        const rolled = [...(svg?.querySelectorAll<SVGElement>('[data-crit-movement-rolled]') ?? [])].map((el) => el.dataset['critMovementRolled']);
+        const diagramEl = block?.querySelector<HTMLElement>('[data-crit-movement-diagram="8"]');
+        await expect(diagramEl).toBeTruthy();
+        await expect(diagramEl?.getAttribute('aria-label')).toBe('Scatter Diagram: direction 8, the attack coming from below');
+        // Foundry's chat sanitizer strips <svg> from a message, so the diagram is plain HTML.
+        await expect(block?.querySelector('svg')).toBeNull();
+        await expect(diagramEl?.querySelectorAll('[data-crit-movement-point]')).toHaveLength(10);
+        const rolled = [...(diagramEl?.querySelectorAll<HTMLElement>('[data-crit-movement-rolled]') ?? [])].map((el) => el.dataset['critMovementRolled']);
         await expect(rolled).toEqual(['8']);
         // The side effects above it still render.
         await expect(canvasElement.textContent).toContain(L.helmetTornOff);

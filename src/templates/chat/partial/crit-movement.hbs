@@ -10,17 +10,18 @@
     <div class="tw-font-display tw-text-xs tw-font-bold {{themeClassFor 'chatAccent'}} tw-uppercase tw-tracking-widest">{{localize "WH40K.CriticalDamage.Movement.Title"}}</div>
     <p class="tw-m-0 tw-text-sm tw-text-[var(--wh40k-card-text)] tw-leading-snug" data-crit-movement-text>{{mv.text}}</p>
     {{#if mv.diagram.length}}
-        <svg class="tw-self-center tw-w-24 tw-h-24" viewBox="-48 -48 96 96" role="img" aria-label="{{mv.diagramLabel}}" data-crit-movement-diagram="{{mv.scatter}}">
-            <circle cx="0" cy="0" r="3" fill="var(--wh40k-card-gold)" />
-            <polygon points="0,40 -5,48 5,48" fill="var(--wh40k-card-text)" opacity="0.6" />
+        {{!-- Plain HTML, not SVG: Foundry's chat sanitizer strips <svg> from a message. --}}
+        <div class="tw-relative tw-self-center tw-w-24 tw-h-24" role="img" aria-label="{{mv.diagramLabel}}" data-crit-movement-diagram="{{mv.scatter}}">
+            <span class="tw-absolute tw-left-1/2 tw-top-1/2 tw-w-1.5 tw-h-1.5 -tw-translate-x-1/2 -tw-translate-y-1/2 tw-rounded-full tw-bg-[var(--wh40k-card-gold)]"></span>
+            <i class="fas fa-caret-up tw-absolute tw-left-1/2 tw-bottom-0 -tw-translate-x-1/2 tw-text-xs tw-leading-none tw-text-[var(--wh40k-card-text)] tw-opacity-60" aria-hidden="true"></i>
             {{#each mv.diagram as |pt|}}
                 {{#if pt.rolled}}
-                    <line x1="0" y1="0" x2="{{pt.x}}" y2="{{pt.y}}" stroke="var(--wh40k-card-gold)" stroke-width="2" />
-                    <circle cx="{{pt.x}}" cy="{{pt.y}}" r="7" fill="var(--wh40k-card-gold)" data-crit-movement-rolled="{{pt.n}}" />
+                    <span class="tw-absolute tw-left-1/2 tw-top-1/2 tw-h-0.5 tw-origin-left tw-bg-[var(--wh40k-card-gold)]" style="width: {{pt.distance}}px; transform: rotate({{pt.angle}}deg)"></span>
                 {{/if}}
-                <text x="{{pt.x}}" y="{{pt.y}}" text-anchor="middle" dominant-baseline="central" font-size="8" fill="{{#if pt.rolled}}#111{{else}}var(--wh40k-card-text){{/if}}">{{pt.n}}</text>
+                <span class="tw-absolute tw-flex tw-items-center tw-justify-center tw-w-3.5 tw-h-3.5 -tw-translate-x-1/2 -tw-translate-y-1/2 tw-rounded-full tw-text-[8px] tw-leading-none {{#if pt.rolled}}tw-bg-[var(--wh40k-card-gold)] tw-text-[#111] tw-font-bold{{else}}tw-text-[var(--wh40k-card-text)]{{/if}}"
+                    style="left: calc(50% + {{pt.x}}px); top: calc(50% + {{pt.y}}px)" data-crit-movement-point="{{pt.n}}"{{#if pt.rolled}} data-crit-movement-rolled="{{pt.n}}"{{/if}}>{{pt.n}}</span>
             {{/each}}
-        </svg>
+        </div>
     {{/if}}
     <button type="button" class="roll-control__crit-move {{chatActionButton 'wounds'}}"
         data-tooltip="{{localize 'WH40K.CriticalDamage.Movement.MoveTooltip'}}"

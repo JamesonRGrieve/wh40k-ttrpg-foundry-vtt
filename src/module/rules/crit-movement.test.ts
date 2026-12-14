@@ -7,6 +7,7 @@ import {
     readCritMovementButton,
     rollCritMovement,
     scatterDiagramPoints,
+    settleMovementRoll,
 } from './crit-movement.ts';
 
 /** A grid of 100 px squares, 1 m each. */
@@ -119,5 +120,35 @@ describe("the card's scatter diagram (#767)", () => {
         expect(at(1)).toMatchObject({ x: 0, y: 30, rolled: false });
         expect(at(10)).toMatchObject({ x: -30, y: 0, rolled: false });
         expect(points.filter((point) => point.rolled)).toHaveLength(1);
+    });
+
+    it("gives each point the bearing and length of the rolled point's line", () => {
+        const points = scatterDiagramPoints(1, 30);
+        const at = (n: number): { angle: number; distance: number } | undefined => points.find((point) => point.n === n);
+        // East is 0°, clockwise on the screen: 1 is down, 4 is east, 7 up, 10 west.
+        expect(at(1)).toMatchObject({ angle: 90, distance: 30 });
+        expect(at(4)).toMatchObject({ angle: 0, distance: 30 });
+        expect(at(7)).toMatchObject({ angle: -90, distance: 30 });
+        expect(at(10)).toMatchObject({ angle: -180, distance: 30 });
+    });
+});
+
+describe("the effect's text and the throw agree (#767)", () => {
+    it('puts the rolled metres in place of the distance dice', () => {
+        expect(settleMovementRoll('<p>The explosion flings the target backwards [[1d5]] metres.</p>', '1d5', 4)).toBe(
+            '<p>The explosion flings the target backwards 4 metres.</p>',
+        );
+    });
+
+    it('settles only the first roll of that formula, so other dice in the text still roll', () => {
+        expect(settleMovementRoll('Thrown [[1d5]] m, Stunned [[1d5]] rounds, and [[1d10]] more.', '1d5', 2)).toBe(
+            'Thrown 2 m, Stunned [[1d5]] rounds, and [[1d10]] more.',
+        );
+    });
+
+    it('reads a /r roll and spacing, and leaves text without the formula unchanged', () => {
+        expect(settleMovementRoll('flung [[ /r 2d10 ]] metres', '2d10', 11)).toBe('flung 11 metres');
+        expect(settleMovementRoll('flung [[1d10+5]] metres', '1d10', 3)).toBe('flung [[1d10+5]] metres');
+        expect(settleMovementRoll('no dice here', '1d5', 3)).toBe('no dice here');
     });
 });

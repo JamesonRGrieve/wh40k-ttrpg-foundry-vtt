@@ -115,11 +115,15 @@ export function critMovementStop(
     return { x: from.x + dx * scale, y: from.y + dy * scale };
 }
 
-/** One numbered point of the scatter diagram the card draws, in SVG units around the target. */
+/** One numbered point of the scatter diagram the card draws, in pixels from the target at its centre (y down). */
 export interface ScatterDiagramPoint {
     readonly n: number;
     readonly x: number;
     readonly y: number;
+    /** The bearing from the centre to the point, in degrees clockwise from east: the rolled point's line is drawn at it. */
+    readonly angle: number;
+    /** How far the point is from the centre, in pixels: the length of the rolled point's line. */
+    readonly distance: number;
     readonly rolled: boolean;
 }
 
@@ -134,6 +138,18 @@ export function scatterDiagramPoints(rolled: ScatterDirection | 0, radius: numbe
         const n = index + 1;
         const radians = ((180 - index * 30) * Math.PI) / 180;
         const round = (value: number): number => Math.round(value * 10) / 10 + 0;
-        return { n, x: round(radius * Math.sin(radians)), y: round(-radius * Math.cos(radians)), rolled: n === rolled };
+        return { n, x: round(radius * Math.sin(radians)), y: round(-radius * Math.cos(radians)), angle: 90 - index * 30, distance: radius, rolled: n === rolled };
     });
+}
+
+/**
+ * The Critical Effect's text with the throw's own roll in place of its distance dice. The
+ * effect's text carries the distance as an inline roll, which the chat card would roll a
+ * second time; the first inline roll of exactly the movement's formula becomes the metres
+ * the token is actually thrown, so the text and the Move button agree.
+ */
+export function settleMovementRoll(text: string, formula: string, metres: number): string {
+    const escaped = formula.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (escaped === '') return text;
+    return text.replace(new RegExp(`\\[\\[\\s*(?:/r(?:oll)?\\s+)?${escaped}\\s*\\]\\]`), String(metres));
 }

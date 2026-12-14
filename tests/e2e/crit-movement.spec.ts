@@ -128,7 +128,7 @@ async function applyThrowingHit(page: Page, hit: ThrowingHit): Promise<ThrownVie
             metres: Number(button.dataset['metres']),
             scatter: Number(button.dataset['scatter']),
             text: block.querySelector<HTMLElement>('[data-crit-movement-text]')?.innerText.trim() ?? '',
-            diagramRolled: block.querySelector<SVGElement>('[data-crit-movement-rolled]')?.dataset['critMovementRolled'] ?? '',
+            diagramRolled: block.querySelector<HTMLElement>('[data-crit-movement-rolled]')?.dataset['critMovementRolled'] ?? '',
         };
     });
 }

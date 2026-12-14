@@ -84,6 +84,13 @@ describe('a Critical Effect that throws the target (#767)', () => {
         expect(formats).toContainEqual(['WH40K.CriticalDamage.Movement.Scatter', { name: 'Thrown Target', metres: '4', direction: String(view.scatter) }]);
     });
 
+    it("puts the rolled distance in the effect's text in place of its dice, so the card does not roll it twice", async () => {
+        const assign = assignment(4);
+        assign.criticalEffect = '<p>The explosion flings the target backwards [[1d5]] metres.</p>';
+        await assign.rollCriticalMovement({ formula: '1d5', direction: 'away' });
+        expect(assign.criticalEffect).toBe('<p>The explosion flings the target backwards 4 metres.</p>');
+    });
+
     it('takes an unknown attacker as none', async () => {
         const hit = new Hit();
         const assign = new AssignDamageData(target(), hit);
