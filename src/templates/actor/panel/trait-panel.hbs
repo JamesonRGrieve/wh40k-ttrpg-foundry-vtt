@@ -73,6 +73,17 @@
                     {{/if}}
 
                     <div class="tw-flex tw-items-center tw-ml-auto tw-shrink-0">
+                        {{#if trait.hosting}}
+                        <button type="button"
+                                class="tw-bg-none tw-border-none tw-cursor-pointer tw-px-[6px] tw-py-[4px] tw-rounded-[3px] tw-text-[0.85rem] {{#if trait.hosting.active}}tw-text-gold{{else}}tw-text-[var(--wh40k-text-muted)]{{/if}} hover:tw-text-gold"
+                                data-action="toggleHosting"
+                                data-item-id="{{trait.id}}"
+                                aria-pressed="{{#if trait.hosting.active}}true{{else}}false{{/if}}"
+                                aria-label="{{trait.hosting.label}}"
+                                title="{{trait.hosting.label}}">
+                            <i class="{{concat 'fas'}} {{#if trait.hosting.active}}fa-right-from-bracket{{else}}fa-right-to-bracket{{/if}}"></i>
+                        </button>
+                        {{/if}}
                         <button type="button"
                                 class="tw-bg-none tw-border-none tw-cursor-pointer tw-px-[6px] tw-py-[4px] tw-rounded-[3px] tw-text-[0.85rem] tw-text-[var(--wh40k-text-muted)]"
                                 data-action="itemVocalize"

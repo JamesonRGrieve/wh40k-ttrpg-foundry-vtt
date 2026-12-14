@@ -4,6 +4,7 @@
  */
 
 import { awardConferralRenown, refuseBelowRenownRank } from '../../actions/dw-distinction-actions.ts';
+import { hostNameOf } from '../../actions/hosted-profile-actions.ts';
 import { hydrateActorInMemory } from '../../compendium-hydrate.ts';
 import { SystemConfigRegistry } from '../../config/game-systems/index.ts';
 import { WH40K } from '../../config.ts';
@@ -18,6 +19,7 @@ import {
     portraitJournalLink,
 } from '../../managers/actor-journal-link.ts';
 import { ItemDropManager } from '../../managers/item-drop-manager.ts';
+import { hostingSpecOf } from '../../rules/hosted-profile.ts';
 import { effectivePoolSize, type PortraitActorLike } from '../../rules/portrait-spawn.ts';
 import { nextTokenArtMode } from '../../rules/token-art.ts';
 import { generateActorImageOnDemand, type TokenImageActor } from '../../rules/token-image-gen-runtime.ts';
@@ -1319,7 +1321,17 @@ export default class BaseActorSheet extends BaseActorSheetBase {
             isVariable: sys.isVariable ?? false,
             categoryIcon: this._getTraitIcon(category),
             categoryColor: this._getTraitCategoryColor(category),
+            hosting: this.#hostingButton(trait),
         };
+    }
+
+    /** The GM's button on a trait that enters a body (#763): whether its bearer is in one, and what a press does. */
+    #hostingButton(trait: TraitLike): { active: boolean; label: string } | null {
+        if (!game.user.isGM || hostingSpecOf(trait.system) === null) return null;
+        const host = hostNameOf(this.actor);
+        return host === null
+            ? { active: false, label: game.i18n.localize('WH40K.Hosting.Enter') }
+            : { active: true, label: game.i18n.format('WH40K.Hosting.Leave', { host }) };
     }
 
     /**

@@ -1,3 +1,4 @@
+import type { HostingSpec } from '../../rules/hosted-profile.ts';
 import { firstSystemId } from '../../utils/chat-system-id.ts';
 import { composeSpecializationName } from '../../utils/specialization-name.ts';
 import ItemDataModel from '../abstract/item-data-model.ts';
@@ -52,6 +53,8 @@ export default class TraitData extends ItemDataModel.mixin(DescriptionTemplate, 
      * the line's roll tables. '' = the Critical Effects tables.
      */
     declare criticalChart: string;
+    /** Lets its bearer enter a body and fight as it (#763); see `rules/hosted-profile.ts`. */
+    declare hosting: HostingSpec;
 
     /** @inheritdoc */
     static override defineSchema(): Record<string, foundry.data.fields.DataField.Any> {
@@ -97,6 +100,14 @@ export default class TraitData extends ItemDataModel.mixin(DescriptionTemplate, 
             // The critical chart its bearer reads Critical damage on instead of the
             // Critical Effects tables (BC Daemon Engine: `daemon-engine`); '' = none.
             criticalChart: new fields.StringField({ required: false, blank: true, initial: '' }),
+
+            // Entering a host's body (#763): the tier taken while inside ('' = its own)
+            // and the bearer's own weapons it can still use there.
+            hosting: new fields.SchemaField({
+                enabled: new fields.BooleanField({ required: true, initial: false }),
+                tier: new fields.StringField({ required: true, blank: true, initial: '', choices: ['', 'troop', 'elite', 'master'] }),
+                keptItems: new fields.ArrayField(new fields.StringField({ required: true, blank: false })),
+            }),
         };
     }
 

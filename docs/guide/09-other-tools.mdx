@@ -99,6 +99,14 @@ Right-click a player character in the Actors sidebar, choose **Convert System**,
 
 Dropping a compendium NPC or vehicle on a scene places only a token. It is backed by the compendium entry, tracks its own wounds and changes, and adds nothing to the Actors sidebar. If the compendium entry later gains an item or effect, the GM's client copies it onto the token when the world next loads, so it can be edited like the rest. Hold Ctrl while dropping to import a full actor, or enable **Compendium drops import a world Actor**. Player characters always import.
 
+## Creatures that enter a body
+
+A corpse-crawler can enter a dead body and fight as it. Target the body's token, open the crawler's sheet and press the **Enter the targeted body** button on its **Animate Corpse** trait (GM only). The crawler becomes an Elite and takes the body's size, Strength, Toughness, Agility, movement, traits and weapons, and its token takes the body's footprint. It keeps its own wounds and its Acid Spray. Armour is not carried over.
+
+Press the button again when it leaves: it gets its own profile, items and footprint back, with its wounds healed. The body's own token is left as it was, so remove it from the scene yourself. Entering takes two Full Actions and leaving takes a Half Action; the button spends neither.
+
+Any trait can do this: on its sheet in edit mode, the **Entering a Host** section switches it on, sets the tier taken and lists the creature's own weapons it can still use.
+
 ## Cogitator Terminal
 
 Shows a set of items as an in-world data terminal. Select a record on the left to read it; links between records in the same terminal open in place.

@@ -7,19 +7,8 @@
  */
 
 import { hasLight, lightBearersOf, nextLightState, resolveLight, tokenLightUpdate, unequipsLitLamp } from '../rules/item-light.ts';
+import { tokensOf } from '../utils/actor-tokens.ts';
 import { hooksOn } from '../utils/hooks-on.ts';
-
-/** Every token the actor's light shows on: its own synthetic token, or every token linked to it in the world. */
-function tokensOf(actor: Actor.Implementation): TokenDocument.Implementation[] {
-    if (actor.isToken) return actor.token === null ? [] : [actor.token];
-    const tokens: TokenDocument.Implementation[] = [];
-    for (const scene of game.scenes) {
-        for (const token of scene.tokens) {
-            if (token.actorLink && token.actorId === actor.id) tokens.push(token);
-        }
-    }
-    return tokens;
-}
 
 /** Re-light every token of an actor from its lit items. */
 async function syncTokenLight(actor: Actor.Implementation): Promise<void> {

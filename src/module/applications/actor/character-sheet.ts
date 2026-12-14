@@ -328,6 +328,7 @@ export default class CharacterSheet extends BaseActorSheet {
             'filterTraits': TraitActions.filterTraits,
             'clearTraitsFilter': TraitActions.clearTraitsFilter,
             'adjustTraitLevel': TraitActions.adjustTraitLevel,
+            'toggleHosting': TraitActions.toggleHosting,
             'openAddSpecialistDialog': SkillActions.openAddSpecialistDialog,
 
             // Powers actions

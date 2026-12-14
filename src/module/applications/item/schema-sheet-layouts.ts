@@ -481,7 +481,11 @@ export const TALENT_EXTRA_LAYOUT: SchemaSheetLayout = {
 export const TRAIT_EXTRA_LAYOUT: SchemaSheetLayout = {
     type: 'trait',
     labelPrefix: 'WH40K.ItemFields.Trait',
-    sections: [REROLL, { key: 'critical', icon: 'fa-skull-crossbones', paths: ['criticalChart'] }],
+    sections: [
+        REROLL,
+        { key: 'critical', icon: 'fa-skull-crossbones', paths: ['criticalChart'] },
+        { key: 'hosting', icon: 'fa-person-rays', paths: ['hosting.enabled', 'hosting.tier', 'hosting.keptItems[]'] },
+    ],
 };
 
 export const SKILL_EXTRA_LAYOUT: SchemaSheetLayout = {

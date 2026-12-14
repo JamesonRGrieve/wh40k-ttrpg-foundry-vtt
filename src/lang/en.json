@@ -4805,6 +4805,13 @@
                 "callerShort": "The caller cannot cover the rest of the cost."
             }
         },
+        "Hosting": {
+            "Enter": "Enter the targeted body",
+            "Entered": "{name} enters {host} and fights as it.",
+            "Leave": "Leave {host}",
+            "Left": "{name} leaves {host}, its wounds healed.",
+            "TargetOne": "Target one creature's token to enter its body."
+        },
         "Inquest": {
             "PanelHeader": "Inquests",
             "OpenTracker": "Inquest tracker",
@@ -13234,11 +13241,28 @@
             },
             "Trait": {
                 "Sections": {
-                    "critical": "Critical Damage"
+                    "critical": "Critical Damage",
+                    "hosting": "Entering a Host"
                 },
                 "FIELDS": {
                     "criticalChart": {
                         "label": "Critical Chart"
+                    },
+                    "hosting": {
+                        "enabled": {
+                            "label": "Can Enter a Body"
+                        },
+                        "tier": {
+                            "label": "Tier While Inside",
+                            "choices": {
+                                "Troop": "Troop",
+                                "Elite": "Elite",
+                                "Master": "Master"
+                            }
+                        },
+                        "keptItems": {
+                            "label": "Own Weapons Still Usable"
+                        }
                     }
                 }
             },
