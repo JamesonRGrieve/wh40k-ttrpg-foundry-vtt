@@ -93,8 +93,18 @@ async function pileActorIds(page: Page): Promise<string[]> {
     return page.evaluate(() => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `canvas` global has no browser-side types
         const g = globalThis as unknown as { canvas: { scene: { tokens: Array<{ actorId: string | null; actor: { type: string } | null }> } | null } };
-        return (g.canvas.scene?.tokens ?? []).flatMap((t) => (t.actor?.type === 'loot' && t.actorId !== null ? [t.actorId] : []));
+        // scene.tokens is a Foundry Collection (a Map), which has no flatMap.
+        return Array.from(g.canvas.scene?.tokens ?? []).flatMap((t) => (t.actor?.type === 'loot' && t.actorId !== null ? [t.actorId] : []));
     });
+}
+
+/** Capture the Combat tab's arsenal (the weapons panel), scrolled into view: it sits below the fold. */
+async function snapArsenal(page: Page, label: string, sheetId: string): Promise<string | null> {
+    const arsenal = page.locator(`#${sheetId} .wh40k-panel[data-accepts="weapon"]`, { has: page.locator('[data-action="toggleEquip"]') }).first();
+    await arsenal.scrollIntoViewIfNeeded();
+    const box = await arsenal.boundingBox();
+    if (box === null) return null;
+    return snap(page, label, { clip: { x: box.x - 8, y: box.y - 8, width: box.width + 16, height: box.height + 16 } });
 }
 
 /** Click a control on the open sheet. */
@@ -162,7 +172,7 @@ test.describe.serial('Drop held and Ready (Tier B, DH2)', () => {
                 page.locator(`#${sheetId} [data-action="dropHeld"][data-item-id="${gunner.items['Laspistol'] ?? ''}"]`),
                 'a holstered weapon has no drop',
             ).toHaveCount(0);
-            expect(await snap(page, 'held-drop-sheet-controls', { selector: `#${sheetId}` })).not.toBeNull();
+            expect(await snapArsenal(page, 'held-drop-sheet-controls', sheetId)).not.toBeNull();
             recordCoverage('held-drop.flow', 'sheet-controls');
 
             /* ---- 2. Drop held ---- */
@@ -187,7 +197,8 @@ test.describe.serial('Drop held and Ready (Tier B, DH2)', () => {
             expect(undone.piled['Autogun'], 'no pile holds the autogun').toBeUndefined();
             expect(undone.pileTokens, 'the emptied pile is cleared away').toBe(0);
             expect(undone.spent, 'the Free Action is refunded').toEqual({ free: 0, half: 0 });
-            expect(await cardHtml(page, card.id), 'Undo is gone').not.toContain('data-held-drop-undo');
+            // An exact attribute match: the undone marker, data-held-drop-undone, starts with the same text.
+            expect(await cardHtml(page, card.id), 'Undo is gone').not.toMatch(/data-held-drop-undo[\s>=]/);
             expect(await snapCard(page, 'held-drop-card-undone', card.id)).not.toBeNull();
             recordCoverage('held-drop.flow', 'undo');
 
@@ -200,7 +211,7 @@ test.describe.serial('Drop held and Ready (Tier B, DH2)', () => {
             const ready = await heldState(page, gunner.id);
             expect(ready.weapons['Autogun'], 'the autogun is stowed, still loaded').toEqual([false, 30]);
             expect(ready.weapons['Laspistol'], 'the laspistol is drawn').toEqual([true, expect.any(Number)]);
-            expect(await snap(page, 'held-drop-sheet-drawn', { selector: `#${sheetId}` })).not.toBeNull();
+            expect(await snapArsenal(page, 'held-drop-sheet-drawn', sheetId)).not.toBeNull();
             recordCoverage('held-drop.flow', 'ready-half');
             await closeWindow(page, sheetId);
 
