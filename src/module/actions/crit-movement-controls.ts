@@ -23,7 +23,7 @@ interface SceneToken {
 
 /** Foundry's `Token#checkCollision`, the one wall test that knows the token's level and movement source. */
 interface CollisionTester {
-    checkCollision(destination: Point, options: { origin: Point; type: 'move'; mode: 'closest' }): unknown;
+    readonly checkCollision: (destination: Point, options: { origin: Point; type: 'move'; mode: 'closest' }) => Point | null;
 }
 
 /** A point on the scene, in pixels. */
@@ -54,8 +54,7 @@ export function tokenCentre(token: Pick<SceneToken, 'x' | 'y' | 'width' | 'heigh
 function firstWallOn(token: SceneToken, from: Point, to: Point): Point | null {
     if (token.object === null) return null;
     const hit = token.object.checkCollision(to, { origin: from, type: 'move', mode: 'closest' });
-    if (typeof hit !== 'object' || hit === null || !('x' in hit) || !('y' in hit)) return null;
-    return typeof hit.x === 'number' && typeof hit.y === 'number' ? { x: hit.x, y: hit.y } : null;
+    return hit === null ? null : { x: hit.x, y: hit.y };
 }
 
 /**
