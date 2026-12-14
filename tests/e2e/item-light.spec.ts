@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { joinOrSkip } from './lib/join';
+import { compendiumUuid } from './lib/pack-lookup';
 import { snap } from './lib/screenshot';
 import { expect, test } from './lib/test';
 import { scaledMs } from './lib/timing';
@@ -204,4 +205,68 @@ test('the light button lights the bearer’s token, profile by profile (#784)', 
         await g.game.scenes.get(sceneId)?.delete();
         await g.game.actors.get(actorId)?.delete();
     }, placed);
+});
+
+/** Each pack lamp's light, in metres, by the profile its bearer lights. */
+const PACK_LAMPS = [
+    { uuid: compendiumUuid({ line: 'dh1', category: 'gear' }, 'a77871c508a03b12'), type: 'dh1-npc', profile: 0, light: { dim: 6, bright: 3, angle: 360 } },
+    { uuid: compendiumUuid({ line: 'dh2', category: 'misc' }, 'RqDX25fekprtRytr'), type: 'dh2-npc', profile: 0, light: { dim: 24, bright: 12, angle: 60 } },
+    { uuid: compendiumUuid({ line: 'dh2', category: 'misc' }, 'WeldTorchHbDh201'), type: 'dh2-npc', profile: 0, light: { dim: 3, bright: 1.5, angle: 360 } },
+    { uuid: compendiumUuid({ line: 'dw', category: 'gear' }, 'g1h2i3j4k5l6m7n8'), type: 'dw-npc', profile: 0, light: { dim: 6, bright: 3, angle: 360 } },
+];
+
+test('the lamps in the packs light their bearers as far as their entries say (#784)', async ({ page }) => {
+    await joinOrSkip(page, 'no Gamemaster user available in this test world');
+    const result = await page.evaluate(async (lamps): Promise<{ sceneId: string; actorIds: string[]; lights: ProbeLight[] }> => {
+        interface LampData {
+            system: { state?: object };
+        }
+        // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
+        const g = globalThis as unknown as {
+            Actor: { create: (data: object) => Promise<ProbeActor> };
+            Scene: {
+                create: (data: object) => Promise<ProbeScene & { createEmbeddedDocuments: (type: string, data: object[]) => Promise<ProbeToken[]> }>;
+            };
+            fromUuid: (uuid: string) => Promise<{ toObject: () => LampData } | null>;
+        };
+        const scene = await g.Scene.create({
+            name: 'Pack Lamp Probe',
+            width: 2400,
+            height: 1200,
+            grid: { size: 50, distance: 1, units: 'm' },
+            environment: { darknessLevel: 1 },
+        });
+        await scene.view();
+        const actorIds: string[] = [];
+        const lights: ProbeLight[] = [];
+        for (const [index, lamp] of lamps.entries()) {
+            const source = await g.fromUuid(lamp.uuid);
+            if (source === null) throw new Error(`${lamp.uuid} is missing from the compendium`);
+            const data = source.toObject();
+            data.system.state = { ...data.system.state, equipped: true, activated: true, lightProfile: lamp.profile };
+            const actor = await g.Actor.create({ name: `Lamp Bearer ${index}`, type: lamp.type, items: [data] });
+            actorIds.push(actor.id);
+            const placed = await actor.getTokenDocument({ x: 300 + index * 550, y: 600 }, { parent: scene });
+            const [token] = await scene.createEmbeddedDocuments('Token', [placed.toObject()]);
+            if (token === undefined) throw new Error('token placement failed');
+            lights.push({ dim: token.light.dim, bright: token.light.bright, angle: token.light.angle });
+        }
+        return { sceneId: scene.id, actorIds, lights };
+    }, PACK_LAMPS);
+    try {
+        expect(result.lights).toEqual(PACK_LAMPS.map((lamp) => lamp.light));
+        await snap(page, 'item-light-pack-lamps', { selector: '#board', closeWindows: true });
+    } finally {
+        await page.evaluate(async ({ sceneId, actorIds }) => {
+            interface Deletable {
+                delete: () => Promise<object>;
+            }
+            // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
+            const g = globalThis as unknown as {
+                game: { scenes: { get: (id: string) => Deletable | undefined }; actors: { get: (id: string) => Deletable | undefined } };
+            };
+            await g.game.scenes.get(sceneId)?.delete();
+            for (const id of actorIds) await g.game.actors.get(id)?.delete();
+        }, result);
+    }
 });
