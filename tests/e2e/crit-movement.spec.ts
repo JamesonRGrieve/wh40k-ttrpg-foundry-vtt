@@ -172,7 +172,7 @@ async function removeWall(page: Page, sceneId: string, wallId: string): Promise<
         async (a: { sceneId: string; wallId: string }) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
             const g = globalThis as unknown as {
-                game: { scenes: { get: (i: string) => { deleteEmbeddedDocuments: (t: string, ids: string[]) => Promise<unknown> } | undefined } };
+                game: { scenes: { get: (i: string) => { deleteEmbeddedDocuments: (t: string, ids: string[]) => Promise<object[]> } | undefined } };
             };
             await g.game.scenes.get(a.sceneId)?.deleteEmbeddedDocuments('Wall', [a.wallId]);
         },
