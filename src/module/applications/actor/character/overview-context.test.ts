@@ -9,7 +9,7 @@ vi.stubGlobal('foundry', { applications: { ux: { TextEditor: { implementation: {
 installApplicationV2Stub();
 // The XP-cost table is the only value this module takes from the base sheet, whose class needs Foundry to load.
 vi.mock('../base-actor-sheet.ts', () => ({ ADVANCE_XP_COSTS: [100, 250, 500, 750, 1000] }));
-const { injectInfluenceAsCharacteristic } = await import('./overview-context.ts');
+const { getCategorizedItems, injectInfluenceAsCharacteristic } = await import('./overview-context.ts');
 
 /** The Overview tab's context, split out of the character sheet (#716). */
 beforeEach(() => {
@@ -36,5 +36,22 @@ describe('injectInfluenceAsCharacteristic (#716)', () => {
         const context: CharacterSheetContext = {};
         injectInfluenceAsCharacteristic.call(asCharacterSheet({ actor: { system: { influence: 37 } } }), context);
         expect(context).toEqual({});
+    });
+});
+
+describe('getCategorizedItems (#747)', () => {
+    const gear = (name: string): object => ({ name, type: 'gear', system: {} });
+
+    it('sorts the inventory once per render, and again after the render cache is cleared', () => {
+        const items = [gear('Rope')];
+        const sheet = asCharacterSheet({ actor: { items }, _categorizedCache: null });
+        const first = getCategorizedItems.call(sheet);
+        expect(first.gear.map((item) => item.name)).toEqual(['Rope']);
+
+        items.push(gear('Lamp'));
+        expect(getCategorizedItems.call(sheet)).toBe(first);
+
+        sheet._categorizedCache = null;
+        expect(getCategorizedItems.call(sheet).gear.map((item) => item.name)).toEqual(['Rope', 'Lamp']);
     });
 });

@@ -114,12 +114,15 @@ export const TabsSwitch: Story = {
 function renderWithSchemaFields(systemId?: SystemId): HTMLFormElement {
     const context = {
         ...{ ...meta.args, inEditMode: true, editable: true },
-        schemaSections: mockSchemaSections(TRAIT_EXTRA_LAYOUT, { reroll: { appliesTo: { types: ['skill'], keys: ['dodge'] } } }),
+        schemaSections: mockSchemaSections(TRAIT_EXTRA_LAYOUT, {
+            reroll: { appliesTo: { types: ['skill'], keys: ['dodge'] } },
+            hosting: { keptItems: ['Compendium.wh40k-rpg.story-weapons.Item.storyWeapon00001'] },
+        }),
     };
     return inForm(renderSheet(templateSrc, context), systemId);
 }
 
-/** Edit mode: the re-roll block and critical chart submit under their `system.` paths on every line (#733). */
+/** Edit mode: the re-roll block, critical chart (#733) and entering a host (#763) submit under their `system.` paths on every line. */
 export const SchemaFields: StoryObj = {
     render: () => renderWithSchemaFields(),
     play: ({ canvasElement }) => {
@@ -137,6 +140,9 @@ export const SchemaFields: StoryObj = {
                 'system.reroll.appliesTo.types.0',
                 'system.reroll.appliesTo.keys.0',
                 'system.criticalChart',
+                'system.hosting.enabled',
+                'system.hosting.tier',
+                'system.hosting.keptItems.0',
             ],
             renderWithSchemaFields,
         );

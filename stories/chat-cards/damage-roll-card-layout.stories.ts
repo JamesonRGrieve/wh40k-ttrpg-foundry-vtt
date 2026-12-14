@@ -25,6 +25,9 @@ type Story = StoryObj;
 /** The chat sidebar's card width. */
 const CHAT_CARD_WIDTH_PX = 300;
 
+/** The creature that made the attack. */
+const STORY_ATTACKER_UUID = 'Actor.storyAttacker001';
+
 /** A damage card against a named target, one hit per Effective value, at the chat sidebar's width. */
 function card(effectiveValues: readonly number[]): HTMLElement {
     const hits = effectiveValues.map((effective) => ({
@@ -41,6 +44,7 @@ function card(effectiveValues: readonly number[]): HTMLElement {
         effectiveDamage: effective,
         effectiveArmour: 0,
         effectiveTb: 0,
+        attackerUuid: STORY_ATTACKER_UUID,
     }));
     const el = renderSheet(damageRollChatSrc, mockDamageRollData({ weaponName: 'Conversion Beamer', gameSystem: 'dh1', targetName: 'Near Target', hits }));
     const frame = document.createElement('div');
@@ -57,6 +61,16 @@ export const OverlineFromLangpack: Story = {
         await expect(canvasElement.textContent).toContain(localizeKey('WH40K.Chat.Damage.Overline'));
         // The wounds callout's header is the langpack's "Damage", not a literal.
         await expect(canvasElement.textContent).toContain(localizeKey('WH40K.Weapon.Damage'));
+    },
+};
+
+/** Each hit's Assign Damage button names the attacker: a Critical Effect that throws the target away needs to know from whom (#767). */
+export const AssignDamageNamesTheAttacker: Story = {
+    name: 'Assign Damage — names the attacker',
+    render: () => card([7, 15]),
+    play: async ({ canvasElement }) => {
+        const buttons = [...canvasElement.querySelectorAll<HTMLElement>('.roll-control__assign-damage')];
+        await expect(buttons.map((button) => button.dataset['attackerUuid'])).toEqual([STORY_ATTACKER_UUID, STORY_ATTACKER_UUID]);
     },
 };
 
