@@ -17,6 +17,7 @@
 import { SYSTEM_ID } from '../constants.ts';
 import { t } from '../i18n/t.ts';
 import { actionBudgetForActor, stanceForActor } from '../rules/action-economy.ts';
+import { cardRetiresAttack } from '../rules/attack-redirect.ts';
 import { NO_STANCE, stanceExtraReactions } from '../rules/combat-stance.ts';
 import { resolveActionLimit } from '../rules/condition-mechanics.ts';
 import { activeConditionMechanics, type ConditionBearer } from '../rules/condition-registry.ts';
@@ -199,6 +200,18 @@ export function findEvasionOutcome(attackId: string): EvasionOutcome | null {
         if (outcome?.attackId === attackId) return outcome;
     }
     return null;
+}
+
+/**
+ * Whether the GM has redirected an attack away from this prompt's defender (#783):
+ * its card lists the prompt's attack id as retired. Read off the chat log.
+ * @param {string} attackId  The prompt's attack id.
+ */
+export function attackRedirectedAway(attackId: string): boolean {
+    for (const message of game.messages) {
+        if (cardRetiresAttack(message.content, attackId)) return true;
+    }
+    return false;
 }
 
 /**

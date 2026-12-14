@@ -105,6 +105,14 @@ interface ActionRollChatCtx {
         rows: { label: string; value: number; tooltipData: string }[];
         fullyEvaded: boolean;
     };
+    /** The GM's redirect controls (#783): the render hook strips them for players. */
+    redirect?: {
+        attackerUuid: string;
+        attackerName: string;
+        prominent: boolean;
+        log: { kind: 'retarget' | 'self'; fromUuid: string; fromName: string; toUuid: string; toName: string }[];
+        canUndo: boolean;
+    };
 }
 
 function sourced(label: string, value: number, source: string, detail: Record<string, string | number | boolean> = {}): SourcedComponent {
@@ -792,5 +800,87 @@ export const CreatureTargetLocation: Story = {
     play: async ({ canvasElement }) => {
         await expect(canvasElement.querySelector('[data-attack-hit-location="creature"]')).not.toBeNull();
         await expect(canvasElement.querySelector('[data-attack-hit-location="vehicle"]')).toBeNull();
+    },
+};
+
+// ── #783 — the GM's redirect controls ───────────────────────────────────────────
+
+const GUNNER = { attackerUuid: 'Actor.gunner', attackerName: 'Sergeant Hale' };
+
+/** #783: a hit carries the GM's Retarget and Hit self; with nothing redirected yet there is no Undo. */
+export const RedirectControls: Story = {
+    name: 'GM redirect — Retarget and Hit self on a hit',
+    args: {
+        id: 'roll-redirect',
+        label: 'Ballistic Skill Test',
+        rollData: successRollData({ ignoreControls: false, showDamage: true }),
+        effectOutput: [],
+        redirect: { ...GUNNER, prominent: false, log: [], canUndo: false },
+    },
+    render: (args) => renderCard(args),
+    play: async ({ canvasElement }) => {
+        const block = canvasElement.querySelector<HTMLElement>('[data-redirect-controls]');
+        await expect(block).not.toBeNull();
+        await expect(block?.hasAttribute('data-redirect-prominent')).toBe(false);
+        await expect(block?.textContent).toContain(localizeKey('WH40K.Redirect.Heading'));
+        const kinds = [...(block?.querySelectorAll<HTMLButtonElement>('.roll-control__redirect') ?? [])].map((button) => button.dataset['redirect']);
+        await expect(kinds).toEqual(['retarget', 'self']);
+        const hitSelf = block?.querySelector<HTMLButtonElement>('[data-redirect="self"]');
+        await expect(hitSelf?.dataset['attackerUuid']).toBe('Actor.gunner');
+        await expect(hitSelf?.dataset['rollId']).toBe('roll-redirect');
+        await expect(block?.querySelector('[data-redirect-log]')).toBeNull();
+    },
+};
+
+/** #783: a jam shows the controls prominently, logs the redirect, and offers Undo. */
+export const RedirectFumbleLogged: Story = {
+    name: 'GM redirect — a jam, shown prominently, redirected and logged',
+    args: {
+        id: 'roll-redirect-jam',
+        label: 'Ballistic Skill Test',
+        rollData: successRollData({ roll: { total: 97 }, success: false, dos: 0, dof: 5, ignoreControls: false }),
+        effectOutput: [],
+        redirect: {
+            ...GUNNER,
+            prominent: true,
+            log: [{ kind: 'self', fromUuid: 'Actor.ork', fromName: 'Ork Boy', toUuid: 'Actor.gunner', toName: 'Sergeant Hale' }],
+            canUndo: true,
+        },
+    },
+    render: (args) => renderCard(args),
+    play: async ({ canvasElement }) => {
+        const block = canvasElement.querySelector<HTMLElement>('[data-redirect-controls]');
+        await expect(block?.hasAttribute('data-redirect-prominent')).toBe(true);
+        await expect(block?.textContent).toContain(localizeKey('WH40K.Redirect.FumbleHeading'));
+        await expect(block?.querySelector('[data-redirect="undo"]')).not.toBeNull();
+        const log = within(block ?? canvasElement).getAllByRole('listitem');
+        await expect(log.length).toBe(1);
+        await expect(log[0]?.textContent).toContain('Sergeant Hale');
+    },
+};
+
+/** #783: the controls are the same in every line. */
+export const RedirectAcrossSystems: Story = {
+    name: 'GM redirect — every line',
+    render: () => {
+        const column = document.createElement('div');
+        column.style.display = 'grid';
+        column.style.gap = '12px';
+        for (const system of ['dh2', 'dh1', 'rt', 'bc', 'ow', 'dw'] as const) {
+            column.appendChild(
+                renderCard({
+                    id: `roll-redirect-${system}`,
+                    label: 'Ballistic Skill Test',
+                    rollData: successRollData({ gameSystem: system, ignoreControls: false, showDamage: true }),
+                    effectOutput: [],
+                    redirect: { ...GUNNER, prominent: false, log: [], canUndo: false },
+                }),
+            );
+        }
+        return column;
+    },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelectorAll('[data-redirect-controls]').length).toBe(6);
+        await expect(canvasElement.querySelectorAll('[data-wh40k-system] [data-redirect="self"]').length).toBe(6);
     },
 };

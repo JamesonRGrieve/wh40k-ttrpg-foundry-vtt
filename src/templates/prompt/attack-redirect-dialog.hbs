@@ -1,0 +1,22 @@
+{{!--
+    Retarget dialog (#783): the GM picks the token an attack goes to, and whether
+    the attack is rolled to hit again against it. Rendered into a DialogV2 by
+    `promptRetarget` (actions/attack-redirect-actions.ts).
+
+    Context: options[{ uuid, name, selected }].
+--}}
+<div class="tw-flex tw-flex-col tw-gap-3" data-wh40k-hook="attack-redirect-dialog">
+    <label class="tw-flex tw-flex-col tw-gap-1 tw-text-sm">
+        <span class="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-[0.06em]">{{localize "WH40K.Redirect.NewTarget"}}</span>
+        <select name="target">
+            {{#each options as |option|}}
+                <option value="{{option.uuid}}" {{#if option.selected}}selected{{/if}}>{{option.name}}</option>
+            {{/each}}
+        </select>
+    </label>
+    <label class="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-cursor-pointer">
+        <input type="checkbox" name="reroll" />
+        <span>{{localize "WH40K.Redirect.Reroll"}}</span>
+    </label>
+    <p class="tw-m-0 tw-text-xs tw-opacity-80">{{localize "WH40K.Redirect.KeepsRoll"}}</p>
+</div>

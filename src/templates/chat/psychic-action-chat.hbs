@@ -68,6 +68,10 @@
                     {{/if}}
                     {{> systems/wh40k-rpg/templates/chat/partial/reroll-controls.hbs rerollOptions=@root.rerollOptions rollId=@root.id}}
                 </div>
+                {{!-- The GM's Retarget / Hit self (#783), prominent on Perils; removed for players at render. --}}
+                {{#if @root.redirect}}
+                    {{> systems/wh40k-rpg/templates/chat/partial/redirect-controls.hbs redirect=@root.redirect rollId=@root.id targetUuid=targetActor.uuid retired=@root.retiredAttackIds}}
+                {{/if}}
             {{/with}}
 
             {{!-- Collapsible Effect: the power's whole text, uncapped. A 150px cap scrolled it inside the card,

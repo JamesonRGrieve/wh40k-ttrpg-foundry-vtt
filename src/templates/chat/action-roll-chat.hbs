@@ -264,6 +264,10 @@
                         {{/if}}
                     </div>
                 {{/unless}}
+                {{!-- The GM's Retarget / Hit self (#783); removed for players at render. --}}
+                {{#if @root.redirect}}
+                    {{> systems/wh40k-rpg/templates/chat/partial/redirect-controls.hbs redirect=@root.redirect rollId=@root.id targetUuid=targetActor.uuid retired=@root.retiredAttackIds}}
+                {{/if}}
             {{/with}}
             {{!-- A burst's damage (semi-auto, full-auto, suppressing): rolled onto this card, with Apply all hits. --}}
             {{#if @root.embeddedDamage}}

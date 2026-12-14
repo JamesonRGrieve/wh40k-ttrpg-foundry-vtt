@@ -17,6 +17,7 @@ import { COUNTER_ATTACK_FLAG, currentCombatRound } from '../rolls/counter-attack
 import { Hit } from '../rolls/damage-data.ts';
 import { dosDamageDieOffered } from '../rolls/dos-damage-die.ts';
 import {
+    attackRedirectedAway,
     closeEvasionPrompt,
     defenderWeaponsCanParry,
     EVASION_DECLINED_TEMPLATE,
@@ -63,6 +64,7 @@ import { formatSigned } from '../utils/format.ts';
 import { prepareModifierTooltipData } from '../utils/modifier-tooltip.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
 import { cardMessage, markAppliedHits, recordAppliedHit } from './applied-hit-actions.ts';
+import { applyRedirectFromMessage, wireRedirectControls } from './attack-redirect-actions.ts';
 import { renderCardUndo, type UndoMessage } from './card-undo-actions.ts';
 import { onClickOnce } from './click-once.ts';
 import { postCriticalEscalation } from './critical-escalation-actions.ts';
@@ -176,6 +178,8 @@ export class BasicActionManager {
                 if (!game.user.isGM) el.remove();
                 else onClickOnce(el, async () => postCriticalEscalation(el));
             });
+            // The GM's Retarget / Hit self / Undo on an attack card (#783); a player never sees them.
+            wireRedirectControls(this, html);
             html.querySelectorAll<HTMLButtonElement>('.roll-control__counter-attack').forEach((el) => {
                 onClickOnce(el, async (ev: Event) => this._counterAttack(ev));
             });
@@ -220,6 +224,10 @@ export class BasicActionManager {
             closeEvasionPrompt(html, prompt.attackId, t('WH40K.Evasion.AlreadyAnswered'));
             return;
         }
+        if (attackRedirectedAway(prompt.attackId)) {
+            closeEvasionPrompt(html, prompt.attackId, t('WH40K.Redirect.PromptRedirected', { defender: prompt.defenderName }));
+            return;
+        }
         html.querySelectorAll<HTMLButtonElement>('.roll-control__evade').forEach((el) => {
             onClickOnce(el, async (ev: Event) => {
                 const skill = el.dataset['skill'];
@@ -242,6 +250,8 @@ export class BasicActionManager {
         applyComradeHitFromMessage(message);
         // An opposed test's prompt or the opponent's answer (#787).
         onOpposedTestMessage(this, message);
+        // The GM redirected an attack this client posted (#783).
+        applyRedirectFromMessage(this, message);
         const prompt = readEvasionPrompt(message.getFlag(SYSTEM_ID, EVASION_PROMPT_FLAG));
         if (prompt !== null && !message.isAuthor && message.whisper.includes(game.user.id)) {
             ui.notifications.info(t('WH40K.Evasion.PromptNotice', { defender: prompt.defenderName, attacker: prompt.attackerName }));
@@ -361,6 +371,10 @@ export class BasicActionManager {
             ui.notifications.warn(t('WH40K.Evasion.AlreadyAnswered'));
             return null;
         }
+        if (attackRedirectedAway(prompt.attackId)) {
+            ui.notifications.warn(t('WH40K.Redirect.PromptRedirected', { defender: prompt.defenderName }));
+            return null;
+        }
         return defender;
     }
 
@@ -372,7 +386,8 @@ export class BasicActionManager {
      */
     async applyEvasionOutcome(outcome: EvasionOutcome): Promise<void> {
         const actionData = this.getActionData(outcome.attackId);
-        if (actionData?.evasion?.status !== 'pending') return;
+        // An answer to a prompt from before the GM redirected the attack (#783) names its old id.
+        if (actionData?.id !== outcome.attackId || actionData.evasion?.status !== 'pending') return;
         actionData.evasion = resolvedAttackEvasion(outcome);
         await rerenderActionDataInChat(actionData);
         await actionData.maybeAutoRollDamage();

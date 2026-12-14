@@ -11,6 +11,7 @@ import { t } from '../i18n/t.ts';
 import { stanceForActor, writeStanceForActor } from '../rules/action-economy.ts';
 import { refundAmmo, useAmmo } from '../rules/ammo.ts';
 import { type AreaTargetResult, type AreaTemplateSpec, type SmokeCloudSpec, smokeCloudRadius } from '../rules/area-template.ts';
+import { type RedirectControls, type RedirectEntry, redirectControls, withRetiredId } from '../rules/attack-redirect.ts';
 import { hitsForDegrees, isBurstAction } from '../rules/auto-fire.ts';
 import { ATTACKER_UNDO_PATHS, snapshotForUndo, type UndoDoc, undoFlags, undoTargetAfter, WEAPON_UNDO_PATHS } from '../rules/card-undo.ts';
 import { isChargeAction } from '../rules/combat-actions.ts';
@@ -124,6 +125,7 @@ import {
     emitChatFromTemplate,
     getDegreeForMode,
     isD100Success,
+    rerenderActionDataInChat,
     resolveDegreesMethod,
     roll1d100,
     sendActionDataToChat,
@@ -221,6 +223,10 @@ export class ActionData {
     comradeHit: ComradeHitStrike | null = null;
     /** Whether a damage card has already carried {@link comradeHit} to the GM (it is applied once). */
     comradeHitRelayed = false;
+    /** The GM's redirects of this attack (#783), oldest first. A re-roll keeps them. */
+    redirects: RedirectEntry[] = [];
+    /** The ids this attack had before each in-place redirect, space-separated, for its card (#783). */
+    retiredAttackIds = '';
 
     constructor() {
         this.rollData = new RollData();
@@ -235,6 +241,61 @@ export class ActionData {
     get sourceFatePoints(): number {
         const fate = (this.rollData.sourceActor?.system as { fate?: { value?: number } } | undefined)?.fate;
         return fate?.value ?? 0;
+    }
+
+    /** Whether the GM may redirect this action (#783): attacks — weapons and psychic powers — only. */
+    protected get isRedirectable(): boolean {
+        return false;
+    }
+
+    /**
+     * The GM's redirect controls for this attack's card (#783): Retarget, Hit self,
+     * the log of redirects and Undo. Null when the attack has no attacker.
+     */
+    get redirect(): RedirectControls | null {
+        if (!this.isRedirectable) return null;
+        const attacker = this.rollData.sourceActor;
+        return redirectControls(attacker === null ? null : { uuid: attacker.uuid, name: attacker.name }, this.effects, this.redirects);
+    }
+
+    /**
+     * Send this attack at another target (#783), or back to an earlier one on an undo.
+     * The roll made stands — its success, degrees and hit location — and the attack is
+     * resolved again against `target`: its hits are recalculated, the new target's
+     * evasion window opens and its owners are prompted, and damage follows. With
+     * `reroll` the attack is rolled to hit again against the new target, on a new card.
+     * @param {WH40KBaseActor | null} target  The new target.
+     * @param {RedirectEntry[]} history  The redirect log after this change.
+     * @param {boolean} reroll  Roll to hit again rather than keep the roll made.
+     */
+    async redirectTo(target: WH40KBaseActor | null, history: RedirectEntry[], reroll: boolean): Promise<void> {
+        this.rollData.targetActor = target;
+        this.redirects = history;
+        if (reroll) {
+            // The same path a talent re-roll takes: the ammunition the attack spent is
+            // refunded and spent again by the new roll, which posts its own card.
+            this.id = uuid();
+            await this.refundResources();
+            this.reset();
+            await this.performActionAndSendToChat();
+            return;
+        }
+        // A new id: the old target's evasion prompt names the old one, and an answer
+        // counts only for the attack's current id, so it cannot close the new target's
+        // window. The card's buttons carry the new id once it re-renders.
+        this.retiredAttackIds = withRetiredId(this.retiredAttackIds, this.id);
+        this.id = uuid();
+        actionCardHandlers().storeActionData(this);
+        // The hits were allocated against the old target; the attack's hit count stands.
+        if (this.damageData !== undefined) this.damageData.hits = [];
+        this.embeddedDamage = '';
+        this.allHitsApplied = false;
+        this.comradeHit = null;
+        this.comradeHitRelayed = false;
+        this.openEvasion();
+        await rerenderActionDataInChat(this);
+        await this.promptEvasion();
+        await this.maybeAutoRollDamage();
     }
 
     /**
@@ -1474,6 +1535,10 @@ export class WeaponActionData extends ActionData {
         this.damageData = new WeaponDamageData();
     }
 
+    protected override get isRedirectable(): boolean {
+        return true;
+    }
+
     override async performActionAndSendToChat(): Promise<void> {
         // A weapon that deals no damage (#601) resolves on its qualities alone, so
         // there is no damage roll to auto-roll, offer, or post.
@@ -1599,6 +1664,10 @@ export class PsychicActionData extends ActionData {
         this.hasDamage = true;
         this.rollData = new PsychicRollData();
         this.damageData = new PsychicDamageData();
+    }
+
+    protected override get isRedirectable(): boolean {
+        return true;
     }
 
     override async performActionAndSendToChat(): Promise<void> {

@@ -1,0 +1,65 @@
+{{!--
+    The GM's redirect controls on an attack card (#783): Retarget sends the attack at
+    another token, Hit self turns it on the attacker, and Undo takes back the last
+    redirect. Each redirect is logged. The render hook removes the block for players
+    (actions/attack-redirect-actions.ts), so only a GM ever sees it. On a fumble (a
+    jam, an Overheat, Perils of the Warp) the block is shown prominently.
+
+    Context: redirect (RedirectControls), rollId, targetUuid, retired (the attack's
+    earlier ids, which an evasion prompt from before a redirect still names).
+--}}
+<div
+    class="tw-flex tw-flex-col tw-gap-1 tw-mt-2 tw-px-3 tw-py-2 tw-rounded-md tw-border tw-border-dashed {{#if redirect.prominent}}tw-border-[var(--wh40k-danger-secondary)] tw-bg-[rgba(176,48,48,0.12)]{{else}}tw-border-[var(--wh40k-border-color)]{{/if}}"
+    data-redirect-controls
+    {{#if redirect.prominent}}data-redirect-prominent{{/if}}
+>
+    <div class="tw-flex tw-items-center tw-gap-1.5 tw-text-[0.7rem] tw-font-semibold tw-uppercase tw-tracking-[0.05em] tw-text-[var(--wh40k-card-muted)]">
+        <i class="fas fa-user-shield" aria-hidden="true"></i>
+        <span>{{#if redirect.prominent}}{{localize "WH40K.Redirect.FumbleHeading"}}{{else}}{{localize "WH40K.Redirect.Heading"}}{{/if}}</span>
+    </div>
+    <div class="tw-flex tw-flex-wrap tw-gap-1.5">
+        <button
+            type="button"
+            class="roll-control__redirect tw-flex-auto {{chatActionButton 'slate' 'sm'}}"
+            data-redirect="retarget"
+            data-roll-id="{{rollId}}"
+            data-target-uuid="{{targetUuid}}"
+            data-tooltip="{{localize 'WH40K.Redirect.RetargetTip'}}"
+        >
+            <i class="fas fa-crosshairs" aria-hidden="true"></i>
+            <span>{{localize "WH40K.Redirect.Retarget"}}</span>
+        </button>
+        <button
+            type="button"
+            class="roll-control__redirect tw-flex-auto {{chatActionButton 'wounds' 'sm'}}"
+            data-redirect="self"
+            data-roll-id="{{rollId}}"
+            data-attacker-uuid="{{redirect.attackerUuid}}"
+            data-attacker-name="{{redirect.attackerName}}"
+            data-tooltip="{{localize 'WH40K.Redirect.HitSelfTip'}}"
+        >
+            <i class="fas fa-person-falling-burst" aria-hidden="true"></i>
+            <span>{{localize "WH40K.Redirect.HitSelf"}}</span>
+        </button>
+        {{#if redirect.canUndo}}
+            <button
+                type="button"
+                class="roll-control__redirect tw-flex-auto {{chatActionButton 'gold' 'sm'}}"
+                data-redirect="undo"
+                data-roll-id="{{rollId}}"
+                data-tooltip="{{localize 'WH40K.Redirect.UndoTip'}}"
+            >
+                <i class="fas fa-rotate-left" aria-hidden="true"></i>
+                <span>{{localize "WH40K.Redirect.Undo"}}</span>
+            </button>
+        {{/if}}
+    </div>
+    {{#if retired}}<span hidden data-retired-attacks="{{retired}}"></span>{{/if}}
+    {{#if redirect.log.length}}
+        <ol class="tw-m-0 tw-pl-4 tw-text-[0.75rem] tw-text-[var(--wh40k-card-text)]" data-redirect-log>
+            {{#each redirect.log as |entry|}}
+                <li>{{#if (eq entry.kind "self")}}{{localize "WH40K.Redirect.LoggedSelf" target=entry.toName}}{{else}}{{localize "WH40K.Redirect.Logged" target=entry.toName}}{{/if}}</li>
+            {{/each}}
+        </ol>
+    {{/if}}
+</div>
