@@ -21,9 +21,9 @@
                     {{/if}}
                     {{#unless (eq row.outcome "pending")}}
                         <div class="tw-flex tw-justify-end tw-gap-1 tw-mt-0.5" data-hit-test-controls>
-                            <button type="button" class="tw-text-[0.7rem] tw-px-1.5 tw-py-0.5 tw-w-auto tw-leading-tight" data-hit-test-ruling="reroll" data-hit-test-row="{{row.index}}" data-tooltip="{{localize "WH40K.HitTest.Reroll"}}"><i class="fas fa-dice-d20" aria-hidden="true"></i> {{localize "WH40K.HitTest.Reroll"}}</button>
-                            <button type="button" class="tw-text-[0.7rem] tw-px-1.5 tw-py-0.5 tw-w-auto tw-leading-tight" data-hit-test-ruling="pass" data-hit-test-row="{{row.index}}">{{localize "WH40K.HitTest.RulePass"}}</button>
-                            <button type="button" class="tw-text-[0.7rem] tw-px-1.5 tw-py-0.5 tw-w-auto tw-leading-tight" data-hit-test-ruling="fail" data-hit-test-row="{{row.index}}">{{localize "WH40K.HitTest.RuleFail"}}</button>
+                            <button type="button" class="tw-text-[0.7rem] tw-px-1.5 tw-py-0.5 tw-w-auto tw-leading-tight" data-hit-test-ruling="reroll" data-hit-test-row="{{row.index}}" data-tooltip="{{localize "WH40K.HitTest.RerollTooltip"}}"><i class="fas fa-dice-d20" aria-hidden="true"></i> {{localize "WH40K.HitTest.Reroll"}}</button>
+                            <button type="button" class="tw-text-[0.7rem] tw-px-1.5 tw-py-0.5 tw-w-auto tw-leading-tight" data-hit-test-ruling="pass" data-hit-test-row="{{row.index}}" data-tooltip="{{localize "WH40K.HitTest.RulePassTooltip"}}">{{localize "WH40K.HitTest.RulePass"}}</button>
+                            <button type="button" class="tw-text-[0.7rem] tw-px-1.5 tw-py-0.5 tw-w-auto tw-leading-tight" data-hit-test-ruling="fail" data-hit-test-row="{{row.index}}" data-tooltip="{{localize "WH40K.HitTest.RuleFailTooltip"}}">{{localize "WH40K.HitTest.RuleFail"}}</button>
                         </div>
                     {{/unless}}
                 </li>

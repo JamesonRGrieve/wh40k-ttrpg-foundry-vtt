@@ -13964,8 +13964,11 @@
             },
             "Overridden": "GM ruling",
             "Reroll": "Re-roll",
+            "RerollTooltip": "Take back this test's consequence and roll it again",
             "RulePass": "Passed",
-            "RuleFail": "Failed"
+            "RulePassTooltip": "Rule that the target passed this test: any condition, Fatigue or characteristic damage it gave is taken back",
+            "RuleFail": "Failed",
+            "RuleFailTooltip": "Rule that the target failed this test: its consequence is applied"
         }
     }
 }
