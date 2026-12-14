@@ -195,7 +195,7 @@ export function unownedBaseIds(baseIds: Iterable<string>, deltaEntries: readonly
  * actor gained a document (a pack rebuild) shows that document through the base,
  * and the server could not edit it. Returns how many documents were adopted.
  */
-export async function adoptBaseDocuments(token: TokenDocument.Implementation): Promise<number> {
+async function adoptBaseDocuments(token: TokenDocument.Implementation): Promise<number> {
     const uuid = compendiumActorUuidOf(token);
     const { actor, delta } = token;
     if (uuid === null || token.actorLink || delta === null || actor === null) return 0;
