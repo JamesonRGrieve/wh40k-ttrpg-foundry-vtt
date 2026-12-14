@@ -174,12 +174,14 @@ test('a token-only token adopts the compendium items its delta lacks, and stays 
         const sheet = (globalThis as unknown as ProbeGlobal).game.scenes.get(sceneId)?.tokens.get(tokenId)?.actor?.sheet;
         if (sheet === null || sheet === undefined) return '';
         await sheet.render({ force: true });
-        sheet.changeTab('equipment', 'primary');
+        sheet.changeTab('skills', 'primary');
         return sheet.id;
     }, placed);
     expect(appId, 'the token has a sheet').not.toBe('');
-    // The shot shows the Equipment tab, where the edited item is listed.
-    await expect(page.locator(`#${appId} .tab[data-tab="equipment"]`).getByText('Adopted Probe Item')).toBeVisible({ timeout: scaledMs(30_000) });
+    // The omitted item is the creature's talent, listed in the Skills tab's talent panel: the shot scrolls it into view.
+    const adopted = page.locator(`#${appId} .tab[data-tab="skills"]`).getByText('Adopted Probe Item');
+    await adopted.scrollIntoViewIfNeeded({ timeout: scaledMs(30_000) });
+    await expect(adopted).toBeVisible({ timeout: scaledMs(30_000) });
     await snap(page, 'token-only-delta-adopted-item-sheet', { selector: `#${appId}`, closeWindows: true, keepWindow: appId });
 
     // Deleting the item from the token removes it there, and the delete survives a reload.
