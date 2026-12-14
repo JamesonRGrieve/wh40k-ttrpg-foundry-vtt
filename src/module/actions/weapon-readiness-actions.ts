@@ -153,7 +153,7 @@ export async function dropHeldWeapons(actor: WH40KBaseActor, only?: WH40KItem): 
         // eslint-disable-next-line no-restricted-syntax -- boundary: Item#toObject returns the document's untyped source; the held state and flags are the only fields reshaped
         const source = weapon.toObject() as unknown as HeldItemSource;
         // eslint-disable-next-line no-restricted-syntax -- boundary: the reshaped source goes back to Item#toObject's untyped shape for createEmbeddedDocuments
-        const prepared = droppedItemData(source, SYSTEM_ID, stamp) as unknown as ItemSource;
+        const prepared = droppedItemData(source, SYSTEM_ID, { ...stamp, itemId: weapon.id ?? '' }) as unknown as ItemSource;
         await ItemDropManager.dropItemFromActor(actor, weapon, prepared);
         // The drop deletes the weapon from the actor once it has landed (an Item Piles drop returns no pile to check).
         if (!actor.items.has(weapon.id ?? '')) dropped.push(weapon.name);
@@ -190,9 +190,10 @@ async function undoHeldDrop(message: ChatMessage, stamp: HeldDropStamp): Promise
         return;
     }
     // eslint-disable-next-line no-restricted-syntax -- boundary: Item#toObject returns the document's untyped source; restored and re-created on the actor
-    const restored = found.map(({ item }) => restoredItemData(item.toObject() as unknown as HeldItemSource, SYSTEM_ID));
+    const restored = found.map(({ item }) => restoredItemData(item.toObject() as unknown as HeldItemSource, SYSTEM_ID, actor.items));
+    // keepId: each weapon comes back under the id it had before the drop (restoredItemData leaves it out when taken).
     // eslint-disable-next-line no-restricted-syntax -- boundary: createEmbeddedDocuments item-data param is not statically typed for our projection
-    await actor.createEmbeddedDocuments('Item', restored as unknown as Parameters<typeof actor.createEmbeddedDocuments<'Item'>>[1]);
+    await actor.createEmbeddedDocuments('Item', restored as unknown as Parameters<typeof actor.createEmbeddedDocuments<'Item'>>[1], { keepId: true });
     // One pile at a time: a pile emptied by one removal is cleared before the next is read.
     await found.reduce<Promise<void>>(async (previous, { token, item }) => {
         await previous;

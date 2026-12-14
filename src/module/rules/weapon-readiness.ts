@@ -40,8 +40,18 @@ export interface HeldDropStamp {
     readonly actorUuid: string;
 }
 
-/** The item data surface a drop and its undo rewrite: the held state and the system's flags. */
+/**
+ * A dropped weapon's own stamp: the drop, plus the id the weapon had on the actor, so an
+ * undo brings it back under that id and whatever held the id (a hotbar macro, an effect's
+ * origin, a readied-weapon reference) still finds it.
+ */
+export interface HeldItemStamp extends HeldDropStamp {
+    readonly itemId: string;
+}
+
+/** The item data surface a drop and its undo rewrite: the id, the held state and the system's flags. */
 export interface HeldItemSource {
+    _id?: string | null;
     system: { state?: { equipped?: boolean } };
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry Document flags are untyped JSON per module scope; the held-drop stamp is read through readHeldDropStamp
     flags?: Record<string, Record<string, unknown>>;
@@ -68,12 +78,23 @@ export function heldDropStampOf(flags: object, scope: string): HeldDropStamp | n
     return isRecord(scoped) ? readHeldDropStamp(scoped[HELD_DROP_FLAG]) : null;
 }
 
+/** The id a dropped weapon had on its actor, off its stamp; null when the stamp carries none. */
+export function heldDropItemIdOf(flags: object, scope: string): string | null {
+    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry Document flags are untyped JSON per module scope; narrowed by isRecord below
+    const scoped: unknown = Reflect.get(flags, scope);
+    if (!isRecord(scoped)) return null;
+    const stamp = scoped[HELD_DROP_FLAG];
+    if (!isRecord(stamp)) return null;
+    const { itemId } = stamp;
+    return typeof itemId === 'string' && itemId !== '' ? itemId : null;
+}
+
 /**
  * The item data a weapon lands in the pile with: no longer in hand, and stamped with
  * the drop. Everything else (the loaded magazine, a jam, the quality state) travels
  * unchanged, so picking it up again restores it as it was.
  */
-export function droppedItemData<T extends HeldItemSource>(source: T, scope: string, stamp: HeldDropStamp): T {
+export function droppedItemData<T extends HeldItemSource>(source: T, scope: string, stamp: HeldItemStamp): T {
     const flags = source.flags ?? {};
     return {
         ...source,
@@ -82,13 +103,23 @@ export function droppedItemData<T extends HeldItemSource>(source: T, scope: stri
     };
 }
 
-/** The item data an undone drop returns to the actor with: back in hand, the stamp removed. */
-export function restoredItemData<T extends HeldItemSource>(source: T, scope: string): T {
+/** An undone weapon's item data: the pile copy's id is gone, and the id it had before the drop is back when free. */
+export type RestoredItem<T extends HeldItemSource> = Omit<T, '_id'> & { _id?: string };
+
+/**
+ * The item data an undone drop returns to the actor with: back in hand, the stamp removed,
+ * and under the id it had before the drop. When that id is taken on the actor, or the stamp
+ * has none, the id is left out and the actor gives the weapon a new one.
+ */
+export function restoredItemData<T extends HeldItemSource>(source: T, scope: string, taken: { has: (id: string) => boolean }): RestoredItem<T> {
     const flags = source.flags ?? {};
+    const itemId = heldDropItemIdOf(flags, scope);
     const { [HELD_DROP_FLAG]: _stamp, ...rest } = flags[scope] ?? {};
-    return {
-        ...source,
+    const { _id: _pileId, ...body } = source;
+    const restored = {
+        ...body,
         system: { ...source.system, state: { ...source.system.state, equipped: true } },
         flags: { ...flags, [scope]: rest },
     };
+    return itemId !== null && !taken.has(itemId) ? { ...restored, _id: itemId } : restored;
 }

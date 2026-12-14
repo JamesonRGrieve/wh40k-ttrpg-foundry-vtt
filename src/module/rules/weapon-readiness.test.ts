@@ -4,6 +4,7 @@ import {
     DROP_ACTION,
     droppedItemData,
     HELD_DROP_FLAG,
+    heldDropItemIdOf,
     heldDropStampOf,
     type HeldItemSource,
     READY_ACTION,
@@ -89,12 +90,13 @@ describe('heldDropStampOf (#778)', () => {
 });
 
 describe('droppedItemData (#778)', () => {
-    const stamp = { dropId: 'd1', actorUuid: 'Actor.a1' };
+    const stamp = { dropId: 'd1', actorUuid: 'Actor.a1', itemId: 'gun0000000000001' };
 
-    it('lands the weapon out of hand and stamped with the drop', () => {
+    it('lands the weapon out of hand and stamped with the drop and its own id', () => {
         const dropped = droppedItemData(autogun(), 'wh40k-rpg', stamp);
         expect(dropped.system.state?.equipped).toBe(false);
-        expect(readHeldDropStamp(dropped.flags?.['wh40k-rpg']?.[HELD_DROP_FLAG])).toEqual(stamp);
+        expect(readHeldDropStamp(dropped.flags?.['wh40k-rpg']?.[HELD_DROP_FLAG])).toEqual({ dropId: 'd1', actorUuid: 'Actor.a1' });
+        expect(heldDropItemIdOf(dropped.flags ?? {}, 'wh40k-rpg')).toBe('gun0000000000001');
     });
 
     it('keeps the magazine, the jam and every other flag', () => {
@@ -117,14 +119,48 @@ describe('droppedItemData (#778)', () => {
         const { name, system } = autogun();
         const bare: WeaponSource = { name, system };
         const dropped = droppedItemData(bare, 'wh40k-rpg', stamp);
-        expect(readHeldDropStamp(dropped.flags?.['wh40k-rpg']?.[HELD_DROP_FLAG])).toEqual(stamp);
+        expect(heldDropItemIdOf(dropped.flags ?? {}, 'wh40k-rpg')).toBe('gun0000000000001');
+    });
+});
+
+describe('heldDropItemIdOf (#778)', () => {
+    it("reads the weapon's own id off its stamp", () => {
+        expect(heldDropItemIdOf({ 'wh40k-rpg': { heldDrop: { dropId: 'd1', actorUuid: 'Actor.a1', itemId: 'i1' } } }, 'wh40k-rpg')).toBe('i1');
+    });
+
+    it('finds none on a stamp without one, an empty one, or no stamp', () => {
+        expect(heldDropItemIdOf({ 'wh40k-rpg': { heldDrop: { dropId: 'd1', actorUuid: 'Actor.a1' } } }, 'wh40k-rpg')).toBeNull();
+        expect(heldDropItemIdOf({ 'wh40k-rpg': { heldDrop: { itemId: '' } } }, 'wh40k-rpg')).toBeNull();
+        expect(heldDropItemIdOf({ 'wh40k-rpg': { favourite: true } }, 'wh40k-rpg')).toBeNull();
+        expect(heldDropItemIdOf({}, 'wh40k-rpg')).toBeNull();
     });
 });
 
 describe('restoredItemData (#778)', () => {
+    const stamp = { dropId: 'd1', actorUuid: 'Actor.a1', itemId: 'gun0000000000001' };
+    const none = new Set<string>();
+    /** The weapon as it lies in the pile: dropped, and given the pile's own id. */
+    function piled(): WeaponSource {
+        return { ...droppedItemData(autogun(), 'wh40k-rpg', stamp), _id: 'pile000000000001' };
+    }
+
+    it('brings the weapon back under the id it had before the drop', () => {
+        expect(restoredItemData(piled(), 'wh40k-rpg', none)._id).toBe('gun0000000000001');
+    });
+
+    it('leaves the id out when the actor already has one by that id, so the actor gives a new one', () => {
+        const restored = restoredItemData(piled(), 'wh40k-rpg', new Set(['gun0000000000001']));
+        expect('_id' in restored).toBe(false);
+    });
+
+    it("never carries the pile's id back to the actor", () => {
+        const { flags: _flags, ...unstamped } = piled();
+        const restored = restoredItemData(unstamped, 'wh40k-rpg', none);
+        expect('_id' in restored).toBe(false);
+    });
+
     it('puts the weapon back in hand and removes the stamp, keeping the rest', () => {
-        const dropped = droppedItemData(autogun(), 'wh40k-rpg', { dropId: 'd1', actorUuid: 'Actor.a1' });
-        const restored = restoredItemData(dropped, 'wh40k-rpg');
+        const restored = restoredItemData(piled(), 'wh40k-rpg', none);
         expect(restored.system.state?.equipped).toBe(true);
         expect(restored.flags?.['wh40k-rpg']?.[HELD_DROP_FLAG]).toBeUndefined();
         expect(restored.flags?.['wh40k-rpg']?.['favourite']).toBe(true);

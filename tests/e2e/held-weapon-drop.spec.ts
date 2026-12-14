@@ -107,6 +107,20 @@ async function snapArsenal(page: Page, label: string, sheetId: string): Promise<
     return snap(page, label, { clip: { x: box.x - 8, y: box.y - 8, width: box.width + 16, height: box.height + 16 } });
 }
 
+/** The id of the actor's weapon named `name` as it stands now. */
+async function weaponId(page: Page, actorId: string, name: string): Promise<string> {
+    return page.evaluate(
+        ({ id, weapon }) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
+            const g = globalThis as unknown as { game: { actors: { get: (i: string) => { items: Array<{ id: string; name: string }> } | undefined } } };
+            const found = Array.from(g.game.actors.get(id)?.items ?? []).find((item) => item.name === weapon);
+            if (found === undefined) throw new Error(`no ${weapon} on the actor`);
+            return found.id;
+        },
+        { id: actorId, weapon: name },
+    );
+}
+
 /** Click a control on the open sheet. */
 async function clickOnSheet(page: Page, sheetId: string, selector: string): Promise<void> {
     await page.locator(`#${sheetId} ${selector}`).click();
@@ -204,7 +218,10 @@ test.describe.serial('Drop held and Ready (Tier B, DH2)', () => {
 
             /* ---- 4. Stow the autogun, draw the laspistol: a Half Action each ---- */
             await openActorSheet(page, gunner.id, 'combat');
-            await clickOnSheet(page, sheetId, `[data-action="toggleEquip"][data-item-id="${gunner.items['Autogun'] ?? ''}"]`);
+            // The undo brings the autogun back under the id it had before the drop (keepId), so macros and effect origins still find it.
+            const autogunId = await weaponId(page, gunner.id, 'Autogun');
+            expect(autogunId, 'the undone autogun keeps its id').toBe(gunner.items['Autogun']);
+            await clickOnSheet(page, sheetId, `[data-action="toggleEquip"][data-item-id="${autogunId}"]`);
             await expect.poll(async () => (await heldState(page, gunner.id)).spent.half, { message: 'stowing spends a Half Action' }).toBe(1);
             await clickOnSheet(page, sheetId, `[data-action="toggleEquip"][data-item-id="${gunner.items['Laspistol'] ?? ''}"]`);
             await expect.poll(async () => (await heldState(page, gunner.id)).spent.half, { message: 'drawing spends a Half Action' }).toBe(2);
