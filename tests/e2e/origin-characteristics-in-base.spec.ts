@@ -48,9 +48,9 @@ interface OriginWindow {
 interface GrantWindow {
     game: {
         actors: {
-            get: (id: string) =>
-                | { system: { skills: { dodge: { originRank: number; rank: number } }; originPath: { homeWorld: string; background: string } } }
-                | undefined;
+            get: (
+                id: string,
+            ) => { system: { skills: { dodge: { originRank: number; rank: number } }; originPath: { homeWorld: string; background: string } } } | undefined;
         };
     };
 }
@@ -180,7 +180,12 @@ test.describe.serial('origin characteristic modifiers reach the base once (Tier 
                 const actor = (globalThis as unknown as GrantWindow).game.actors.get(actorId);
                 if (actor === undefined) throw new Error(`actor ${actorId} missing`);
                 const { dodge } = actor.system.skills;
-                return { originRank: dodge.originRank, rank: dodge.rank, homeWorld: actor.system.originPath.homeWorld, background: actor.system.originPath.background };
+                return {
+                    originRank: dodge.originRank,
+                    rank: dodge.rank,
+                    homeWorld: actor.system.originPath.homeWorld,
+                    background: actor.system.originPath.background,
+                };
             }, id);
 
         const built = await make('Granting Outcast', false);

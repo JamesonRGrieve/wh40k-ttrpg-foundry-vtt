@@ -286,7 +286,11 @@ describe.each(SYSTEMS)('Path A — static item modifiers reach the computed targ
     // (its build's skills, wounds, Fate and characteristics). With the mark set its
     // origins are provenance only: they add no skill rank, wounds or Fate.
     it('an origin whose grants the sheet already carries adds no skill rank, wounds or Fate', () => {
-        const voidborn = makeItem('Voidborn', 'originPath', { characteristics: { intelligence: 5 }, skills: { awareness: 10 }, resources: { wounds: 2, fate: 1 } });
+        const voidborn = makeItem('Voidborn', 'originPath', {
+            characteristics: { intelligence: 5 },
+            skills: { awareness: 10 },
+            resources: { wounds: 2, fate: 1 },
+        });
         const granting = { ...voidborn, system: { ...voidborn.system, grants: { skills: [{ name: 'Awareness', level: 'trained' }] } } };
 
         const builderMade = prepare(gameSystem, [granting]);
