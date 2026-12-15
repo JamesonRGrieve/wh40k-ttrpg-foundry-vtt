@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BasicActionManager } from '../src/module/actions/basic-action-manager.ts';
 import type { TargetedActionManager } from '../src/module/actions/targeted-action-manager.ts';
 import type { WH40KBaseActor } from '../src/module/documents/base-actor.ts';
@@ -143,6 +143,15 @@ afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
 });
+
+// The first import of this module graph is cold and, on a loaded runner, outlasts the 30 s test
+// timeout on its own (rel050a, rel050d, rel050g). Warm it once here so each test times only itself.
+const COLD_IMPORT_TIMEOUT_MS = 120_000;
+beforeAll(async () => {
+    installGlobals();
+    await loadModules();
+    vi.unstubAllGlobals();
+}, COLD_IMPORT_TIMEOUT_MS);
 
 /* -------------------------------------------- */
 /*  4. Modifier / formula breakdown assembly    */

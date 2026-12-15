@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { importModelOrSkip } from '../../testing/model-import.ts';
 
 /**
@@ -8,6 +8,12 @@ import { importModelOrSkip } from '../../testing/model-import.ts';
  * identifier stamped at create among them (#745).
  */
 describe('WeaponData._migrateData special', () => {
+    // The model's first import is cold and, on a loaded runner, outlasts the 30 s test timeout on
+    // its own (rel050g). Warm it once here so each test times only itself.
+    beforeAll(async () => {
+        await importModelOrSkip(import('./weapon.ts'));
+    }, 120_000);
+
     it('leaves an absent special alone, so a partial update keeps the qualities', async () => {
         const mod = await importModelOrSkip(import('./weapon.ts'));
         // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
