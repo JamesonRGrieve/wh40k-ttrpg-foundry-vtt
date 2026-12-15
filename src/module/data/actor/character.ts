@@ -331,6 +331,8 @@ export default class CharacterData extends CreatureTemplate {
         customBases: CharacterGenerationCustomBases;
         /** Whether each characteristic's base already includes its origins' modifiers (#793). */
         originModifiersInBase: boolean;
+        /** Whether the sheet already carries everything its origins grant; its origins are provenance only (#793). */
+        originGrantsApplied: boolean;
     };
 
     /** Computed during _updateWoundsFateModifiers */
@@ -673,8 +675,18 @@ export default class CharacterData extends CreatureTemplate {
                 // commit; a base written any other way (an import, a hand-made
                 // sheet) does not, and its origin correction is still owed.
                 originModifiersInBase: new fields.BooleanField({ initial: false }),
+                // Whether the sheet already carries everything its origins grant
+                // (#793): skills, wounds, Fate and characteristics written from an
+                // imported build. Its origins are then provenance only. The
+                // kanka-foundry importer sets it when it embeds a build's origins.
+                originGrantsApplied: new fields.BooleanField({ initial: false }),
             }),
         };
+    }
+
+    /** @inheritDoc */
+    protected override _originGrantsApplied(): boolean {
+        return this.characterGeneration.originGrantsApplied;
     }
 
     /* -------------------------------------------- */
@@ -964,8 +976,10 @@ export default class CharacterData extends CreatureTemplate {
         // persisted in `electiveAptitudes`. Legacy actors that hand-stored their
         // full aptitude array have those electives recovered on first prepare
         // (the stored value is still in `this.aptitudes` here, pre-overwrite).
+        // A sheet that already carries its origins' grants (#793, an imported build)
+        // keeps its own aptitudes: its origins name the steps but grant nothing.
         const grantedAptitudes: string[] = [];
-        for (const item of originItems) {
+        for (const item of this._grantingOriginPathItems()) {
             const grants = item.system.grants as AptitudeGrantSource | undefined;
             // eslint-disable-next-line no-restricted-syntax -- boundary: item.system.selectedChoices is a dynamic field not in the typed schema; keyed by choice label
             const selectedChoices = (item.system['selectedChoices'] ?? {}) as Record<string, string[]>;
@@ -1246,7 +1260,8 @@ export default class CharacterData extends CreatureTemplate {
         const actor = this.parent as ActorParent | null | undefined;
         if (actor?.items === undefined) return;
 
-        const originItems = this._originPathItems();
+        // A sheet that already carries its origins' grants keeps its own wounds.max (#793).
+        const originItems = this._grantingOriginPathItems();
 
         let computedMax = 0;
         let hasWoundFormula = false;

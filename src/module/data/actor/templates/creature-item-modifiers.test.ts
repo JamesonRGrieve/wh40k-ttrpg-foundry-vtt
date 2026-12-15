@@ -118,9 +118,11 @@ const DEFAULT_BASES: Record<string, [number, string]> = {
  * `bases` overrides a characteristic's stored base (e.g. one the Origin Path
  * Builder already raised).
  */
-function prepare(gameSystem: string, items: FakeItem[], bases: Record<string, number> = {}): Creature {
+function prepare(gameSystem: string, items: FakeItem[], bases: Record<string, number> = {}, originGrantsApplied = false): Creature {
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry's TypeDataModel constructor demands (data, options), which the stubbed base ignores; the instance is populated by hand below
     const creature = new (CreatureTemplate as unknown as new () => Creature)();
+    // A character's DataModel answers this from its stored mark (#793); a creature never carries one.
+    Object.defineProperty(creature, '_originGrantsApplied', { value: () => originGrantsApplied });
     Object.assign(creature, {
         gameSystem,
         characteristics: Object.fromEntries(Object.entries(DEFAULT_BASES).map(([key, [base, short]]) => [key, characteristic(bases[key] ?? base, short)])),
@@ -278,6 +280,30 @@ describe.each(SYSTEMS)('Path A — static item modifiers reach the computed targ
             expect.objectContaining({ name: 'Fortune', type: 'originPath', uuid: 'Actor.a.Item.Fortune-id', value: 1 }),
             expect.objectContaining({ name: 'Agri-World', type: 'originPath', value: 3 }),
         ]);
+    });
+
+    // #793: an imported character's sheet already carries what its origins grant
+    // (its build's skills, wounds, Fate and characteristics). With the mark set its
+    // origins are provenance only: they add no skill rank, wounds or Fate.
+    it('an origin whose grants the sheet already carries adds no skill rank, wounds or Fate', () => {
+        const voidborn = makeItem('Voidborn', 'originPath', { characteristics: { intelligence: 5 }, skills: { awareness: 10 }, resources: { wounds: 2, fate: 1 } });
+        const granting = { ...voidborn, system: { ...voidborn.system, grants: { skills: [{ name: 'Awareness', level: 'trained' }] } } };
+
+        const builderMade = prepare(gameSystem, [granting]);
+        builderMade._registerOriginPathSkillSources();
+        expect(builderMade._getOriginPathSkillRank('awareness')).toBe(1);
+        expect(builderMade._getOriginPathWoundsModifier()).toBe(2);
+        expect(builderMade._getOriginPathFateModifier()).toBe(1);
+        expect(builderMade.modifierSources.skills['awareness']?.map((s) => s.value)).toEqual([1, 10]);
+
+        const imported = prepare(gameSystem, [granting], {}, true);
+        imported._registerOriginPathSkillSources();
+        expect(imported._getOriginPathSkillRank('awareness')).toBe(0);
+        expect(imported._getOriginPathWoundsModifier()).toBe(0);
+        expect(imported._getOriginPathFateModifier()).toBe(0);
+        expect(imported.modifierSources.skills['awareness'] ?? []).toEqual([]);
+        // Its characteristic stays listed as included in the base.
+        expect(imported.modifierSources.characteristics['intelligence']).toEqual([expect.objectContaining({ name: 'Voidborn', type: 'originPath', value: 5 })]);
     });
 
     it('an origin-path bonus does not mask a real item bonus on the same characteristic', () => {

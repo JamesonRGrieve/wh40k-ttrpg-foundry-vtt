@@ -45,6 +45,16 @@ interface OriginWindow {
     game: { actors: { get: (id: string) => OriginActor | undefined } };
 }
 
+interface GrantWindow {
+    game: {
+        actors: {
+            get: (id: string) =>
+                | { system: { skills: { dodge: { originRank: number; rank: number } }; originPath: { homeWorld: string; background: string } } }
+                | undefined;
+        };
+    };
+}
+
 interface BuilderLike {
     selections: Map<string, { system: object }>;
     _collectOriginCharacteristicBonuses: () => Record<string, number>;
@@ -137,6 +147,53 @@ test.describe.serial('origin characteristic modifiers reach the base once (Tier 
         expect(lists.filter((list) => list.title !== 'Included in base:').flatMap((list) => list.rows)).not.toContain('Voidborn');
         await snap(page, 'origin-characteristics-included-in-base', { selector: `#${sheetId}`, keepTooltip: true });
         recordCoverage('sheet.render', 'actor.originCharacteristicsInBase');
+    });
+
+    // An imported character's build already carries what its origins grant, so the
+    // importer embeds them marked as applied: they name the steps and add nothing.
+    // Outcast grants Dodge at Known; the build's own Dodge advance holds it.
+    test('origins embedded with their grants applied name the steps and add nothing', async ({ page }) => {
+        const outcast = await page.evaluate(async (ref) => globalThis.wh40kE2E.compendiumUuid(ref), { ...VOIDBORN, name: 'Outcast' });
+        const characteristics = Object.fromEntries(Object.entries(ROLLED).map(([key, base]) => [key, { base }]));
+        const skills = { dodge: { advance: 1 } };
+        const make = async (name: string, applied: boolean): Promise<{ actorId: string; sheetId: string }> => {
+            const ids = await openProbeSheet(
+                page,
+                {
+                    name,
+                    type: 'dh2-character',
+                    system: {
+                        gameSystem: 'dh2',
+                        characteristics,
+                        skills,
+                        characterGeneration: { originModifiersInBase: applied, originGrantsApplied: applied },
+                    },
+                },
+                'skills',
+            );
+            await addCompendiumItems(page, ids.actorId, [await voidbornUuid(page), outcast]);
+            return ids;
+        };
+        const readDodge = async (id: string): Promise<{ originRank: number; rank: number; homeWorld: string; background: string }> =>
+            page.evaluate((actorId) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+                const actor = (globalThis as unknown as GrantWindow).game.actors.get(actorId);
+                if (actor === undefined) throw new Error(`actor ${actorId} missing`);
+                const { dodge } = actor.system.skills;
+                return { originRank: dodge.originRank, rank: dodge.rank, homeWorld: actor.system.originPath.homeWorld, background: actor.system.originPath.background };
+            }, id);
+
+        const built = await make('Granting Outcast', false);
+        expect(await readDodge(built.actorId)).toEqual({ originRank: 1, rank: 2, homeWorld: 'Voidborn', background: 'Outcast' });
+
+        const imported = await make('Imported Outcast', true);
+        expect(await readDodge(imported.actorId)).toEqual({ originRank: 0, rank: 1, homeWorld: 'Voidborn', background: 'Outcast' });
+        expect(await originState(page, imported.actorId)).toEqual({ owed: {}, bases: ROLLED, marked: true });
+
+        await showSheetTab(page, imported.actorId, 'skills');
+        await clearScreenOverlays(page, imported.sheetId);
+        await snap(page, 'origin-grants-applied-import', { selector: `#${imported.sheetId}` });
+        recordCoverage('sheet.render', 'actor.originGrantsApplied');
     });
 
     test('a builder-committed Voidborn owes nothing, and the builder sums what an import is owed', async ({ page }) => {

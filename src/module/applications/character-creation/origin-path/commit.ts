@@ -794,6 +794,9 @@ export async function commit(this: OriginPathBuilder, _event: Event, _target: HT
             console.warn('Grant application had errors:', result.errors);
         }
 
+        // The builder now owns what the origins grant: they add to the sheet again (#793).
+        await this.actor.update({ 'system.characterGeneration.originGrantsApplied': false });
+
         // Create origin path items on actor (for reference/display). Includes
         // the resolved divination (#316) so it is embedded + stamped into the
         // origin-grant ledger, keeping the boot reconcile idempotent.

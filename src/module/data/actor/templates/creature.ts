@@ -943,6 +943,23 @@ export default class CreatureTemplate extends CommonTemplate {
     }
 
     /**
+     * Whether the actor's sheet already carries what its origins grant (#793): an
+     * imported character whose skills, wounds, Fate and characteristics were written
+     * from its build. Its origins are then provenance only. A creature never is.
+     */
+    protected _originGrantsApplied(): boolean {
+        return false;
+    }
+
+    /**
+     * The origin-path items whose grants (skill ranks, wounds, Fate) still add to the
+     * sheet: every origin, or none once the sheet already carries them (#793).
+     */
+    protected _grantingOriginPathItems(): WH40KItem[] {
+        return this._originGrantsApplied() ? [] : this._originPathItems();
+    }
+
+    /**
      * Prepare characteristic totals and bonuses.
      * Formula: total = base + (advance * 5) + modifier - damage (the effective value).
      * Bonus = floor(total / 10), modified by unnatural multiplier (the base bonus).
@@ -1449,7 +1466,7 @@ export default class CreatureTemplate extends CommonTemplate {
         const actor = this.parent as { items?: { filter: (fn: (item: WH40KItem) => boolean) => WH40KItem[] } } | null | undefined;
         if (actor?.items === undefined) return 0;
         let total = 0;
-        const originItems = this._originPathItems();
+        const originItems = this._grantingOriginPathItems();
         for (const item of originItems) {
             const wounds = (item.system.modifiers as ItemModifiersBlock | null | undefined)?.resources?.wounds;
             if (typeof wounds === 'number') {
@@ -1468,7 +1485,7 @@ export default class CreatureTemplate extends CommonTemplate {
         const actor = this.parent as { items?: { filter: (fn: (item: WH40KItem) => boolean) => WH40KItem[] } } | null | undefined;
         if (actor?.items === undefined) return 0;
         let total = 0;
-        const originItems = this._originPathItems();
+        const originItems = this._grantingOriginPathItems();
         for (const item of originItems) {
             const fate = (item.system.modifiers as ItemModifiersBlock | null | undefined)?.resources?.fate;
             if (typeof fate === 'number') {
@@ -1577,7 +1594,7 @@ export default class CreatureTemplate extends CommonTemplate {
         if (actor?.items === undefined) return 0;
 
         let maxRank = 0;
-        const originItems = this._originPathItems();
+        const originItems = this._grantingOriginPathItems();
         const isSpecialist = SkillKeyHelper.SPECIALIST_KEYS.has(skillKey);
 
         if (originItems.length === 0) return 0;
@@ -1624,7 +1641,9 @@ export default class CreatureTemplate extends CommonTemplate {
         const actor = this.parent as ActorWithItems | null | undefined;
         if (actor?.items === undefined) return;
 
-        const originItems = this._originPathItems();
+        // These rows are summed into the skill (`_getTotalSkillModifier`), so an origin
+        // whose grants the sheet already carries contributes none (#793).
+        const originItems = this._grantingOriginPathItems();
         for (const item of originItems) {
             const grants = (item.system.grants as { skills?: SkillGrantEntry[] } | null | undefined)?.skills ?? [];
             for (const grant of grants) {
@@ -1677,7 +1696,7 @@ export default class CreatureTemplate extends CommonTemplate {
      */
     protected _ensureOriginSpecialistEntries(skillKey: string, skill: SkillData): void {
         if (skill.entries === undefined) return;
-        const grantSources = this._originPathItems().map((item) => ({
+        const grantSources = this._grantingOriginPathItems().map((item) => ({
             grants: (item.system.grants as { skills?: SkillGrantEntry[] } | null | undefined) ?? null,
         }));
         synthesizeOriginSpecialistEntries(grantSources, skillKey, {

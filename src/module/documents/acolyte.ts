@@ -123,7 +123,7 @@ type WH40KCharacterSystemData = WH40KActorSystemData & {
     // eslint-disable-next-line no-restricted-syntax -- boundary: originPath schema varies by game system
     originPath: Record<string, unknown>;
     backpack: WH40KBackpack;
-    characterGeneration: { originModifiersInBase: boolean };
+    characterGeneration: { originModifiersInBase: boolean; originGrantsApplied: boolean };
     modifierSources: CharacterModifierSources;
     totalWoundsModifier: number;
     totalFateModifier: number;
@@ -244,8 +244,10 @@ export class WH40KAcolyte extends WH40KBaseActor {
                 activeModifiers: item.system['activeModifiers'] as OriginCharacteristicSource['activeModifiers'],
             }),
         );
+        const { originModifiersInBase, originGrantsApplied } = this.system.characterGeneration;
         return owedOriginCorrection(
-            this.system.characterGeneration.originModifiersInBase,
+            // A sheet that carries all its origins' grants carries their characteristics too.
+            originModifiersInBase || originGrantsApplied,
             sumOriginCharacteristicModifiers(origins),
             Object.keys(this.system.characteristics),
         );
