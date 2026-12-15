@@ -4,8 +4,8 @@
  */
 
 import { t } from '../i18n/t.ts';
-import { PartyRollRowActionData } from '../rolls/party-roll-action-data.ts';
 import { messageSystemFlag } from '../rolls/evasion-flow.ts';
+import { PartyRollRowActionData } from '../rolls/party-roll-action-data.ts';
 import { PARTY_ROLL_FLAG, partyRollTestLabel } from '../rolls/party-roll-flow.ts';
 import { partyRollRow, type PartyRollState, readPartyRoll } from '../rules/party-roll.ts';
 import type { WH40KBaseActorDocument } from '../types/global.d.ts';
