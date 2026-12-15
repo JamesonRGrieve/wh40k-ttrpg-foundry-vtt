@@ -190,6 +190,12 @@ function registerFoundryCoreHelpers(): void {
             }
             return option;
         });
+        // Foundry's `blank=` adds an empty option first, labelled by it, unless the choices already hold one.
+        if (typeof hash.blank === 'string' && !normalized.some((option) => option.value === '')) normalized.unshift({ value: '', label: hash.blank });
+        // Foundry's `localize=true` reads each label as a langpack key.
+        if (hash.localize === true) {
+            for (const option of normalized) option.label = lookupLocalization(option.label, enLang) ?? option.label;
+        }
 
         const isDisabled = Boolean(hash.disabled);
         const html = normalized

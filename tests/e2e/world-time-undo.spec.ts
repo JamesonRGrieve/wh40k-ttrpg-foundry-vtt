@@ -62,7 +62,13 @@ async function setUp(page: Page): Promise<{ actorId: string; effectId: string }>
             const actor = await g.Actor.create({
                 name: 'probe-world-time-undo',
                 type: 'dh2-character',
-                system: { gameSystem: 'dh2', fatigue: { value: args.fatigue } },
+                // Toughness and Willpower 40 (bonus 4): fatigue 3 leaves the probe awake and alive. At 0 it died of
+                // fatigue, and the death ended its effects (#771) before the hour's recovery could be read.
+                system: {
+                    gameSystem: 'dh2',
+                    fatigue: { value: args.fatigue },
+                    characteristics: { toughness: { base: 40 }, willpower: { base: 40 } },
+                },
             });
             if (actor === null) throw new Error('probe actor not created');
             const created = await actor.createEmbeddedDocuments('ActiveEffect', [

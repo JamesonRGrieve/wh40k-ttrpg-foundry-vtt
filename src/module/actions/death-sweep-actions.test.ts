@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildConditionCatalog, setConditionCatalog } from '../rules/condition-registry.ts';
 import { ENDED_BY_DEATH_FLAG } from '../rules/death-sweep.ts';
+import { FATIGUE_SYNC_OPTION } from '../rules/fatigue-icons.ts';
 import { conditionPackFixture } from '../testing/condition-catalog.ts';
 import { buildLangStub } from '../testing/lang-stub.ts';
 import { endEffectsOnDeath, restoreEffectsOnRevive } from './death-sweep-actions.ts';
@@ -26,8 +27,8 @@ interface FakeActor {
     effects: FakeEffect[];
     deleted: string[];
     created: object[];
-    deleteEmbeddedDocuments: (type: 'ActiveEffect', ids: string[]) => Promise<object[]>;
-    createEmbeddedDocuments: (type: 'ActiveEffect', data: object[], options: { keepId: boolean }) => Promise<object[]>;
+    deleteEmbeddedDocuments: (type: 'ActiveEffect', ids: string[], options: Record<string, boolean>) => Promise<object[]>;
+    createEmbeddedDocuments: (type: 'ActiveEffect', data: object[], options: Record<string, boolean>) => Promise<object[]>;
 }
 
 function fakeActor(): FakeActor {
@@ -89,8 +90,11 @@ describe('death ends what needs a living subject (#771)', () => {
         fakeEffect(actor, 'fatigued', ['fatigued']);
         fakeEffect(actor, 'on-fire', ['on-fire']);
         fakeEffect(actor, 'pinned', ['pinned']);
+        const remove = vi.spyOn(actor, 'deleteEmbeddedDocuments');
         await endEffectsOnDeath(actor, dead);
         expect(actor.deleted).toEqual(['fatigued', 'pinned']);
+        // The fatigue sync's marker: ending the Fatigued icons leaves the fatigue track as it was (#773).
+        expect(remove).toHaveBeenCalledWith('ActiveEffect', ['fatigued', 'pinned'], { [FATIGUE_SYNC_OPTION]: true });
         expect(dead.flags[ENDED_BY_DEATH_FLAG]).toEqual([
             { _id: 'fatigued', name: 'fatigued', statuses: ['fatigued'] },
             { _id: 'pinned', name: 'pinned', statuses: ['pinned'] },
@@ -124,7 +128,8 @@ describe('death ends what needs a living subject (#771)', () => {
         const keepId = vi.spyOn(actor, 'createEmbeddedDocuments');
         await restoreEffectsOnRevive(actor, dead);
         expect(actor.created).toEqual([{ _id: 'fatigued', name: 'Fatigued', statuses: ['fatigued'] }]);
-        expect(keepId).toHaveBeenCalledWith('ActiveEffect', actor.created, { keepId: true });
+        // The fatigue sync's marker: restoring the Fatigued icons does not recount the track (#773).
+        expect(keepId).toHaveBeenCalledWith('ActiveEffect', actor.created, { keepId: true, [FATIGUE_SYNC_OPTION]: true });
         expect(create.mock.calls[0]?.[0].content).toBe('<p>Hab Sentry is no longer dead; restored: Fatigued.</p>');
     });
 

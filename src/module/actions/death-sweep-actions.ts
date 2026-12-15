@@ -9,6 +9,7 @@ import { DEAD_STATUS_ID, SYSTEM_ID } from '../constants.ts';
 import { t } from '../i18n/t.ts';
 import { bearerLine, conditionMechanicsFor } from '../rules/condition-registry.ts';
 import { type DeathSweepEffect, ENDED_BY_DEATH_FLAG, effectsEndedByDeath } from '../rules/death-sweep.ts';
+import { FATIGUE_SYNC_OPTION } from '../rules/fatigue-icons.ts';
 import { hooksOn } from '../utils/hooks-on.ts';
 
 /** An effect on the actor, as far as the sweep touches it. */
@@ -29,9 +30,16 @@ interface SweptActor {
     readonly name: string;
     readonly system?: object | undefined;
     readonly effects: Iterable<SweptEffect>;
-    deleteEmbeddedDocuments: (type: 'ActiveEffect', ids: string[]) => Promise<object[]>;
-    createEmbeddedDocuments: (type: 'ActiveEffect', data: object[], options: { keepId: boolean }) => Promise<object[]>;
+    deleteEmbeddedDocuments: (type: 'ActiveEffect', ids: string[], options: SweepWriteOptions) => Promise<object[]>;
+    createEmbeddedDocuments: (type: 'ActiveEffect', data: object[], options: SweepWriteOptions & { keepId: boolean }) => Promise<object[]>;
 }
+
+/**
+ * The options of the sweep's own writes. They carry the fatigue sync's marker (#773), so
+ * ending or restoring the Fatigued icons leaves the fatigue track where it was: a death does
+ * not wipe a character's fatigue, and a revive does not count it from the icons.
+ */
+type SweepWriteOptions = Record<typeof FATIGUE_SYNC_OPTION, boolean>;
 
 /** The sweep's view of one effect. */
 function sweepView(effect: SweptEffect, actor: SweptActor): DeathSweepEffect & { readonly effect: SweptEffect } {
@@ -65,6 +73,7 @@ export async function endEffectsOnDeath(actor: SweptActor, dead: SweptEffect): P
     await actor.deleteEmbeddedDocuments(
         'ActiveEffect',
         ended.map((view) => view.id),
+        { [FATIGUE_SYNC_OPTION]: true },
     );
     await postDeathSweepNote(t('WH40K.Death.EffectsEnded', { actor: actor.name, effects: ended.map((view) => view.name).join(', ') }));
 }
@@ -89,7 +98,7 @@ function keptName(data: object): string {
 export async function restoreEffectsOnRevive(actor: SweptActor, dead: SweptEffect): Promise<void> {
     const kept = keptEffects(dead);
     if (kept.length === 0) return;
-    await actor.createEmbeddedDocuments('ActiveEffect', kept, { keepId: true });
+    await actor.createEmbeddedDocuments('ActiveEffect', kept, { keepId: true, [FATIGUE_SYNC_OPTION]: true });
     await postDeathSweepNote(t('WH40K.Death.EffectsRestored', { actor: actor.name, effects: kept.map(keptName).join(', ') }));
 }
 
