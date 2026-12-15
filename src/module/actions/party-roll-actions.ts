@@ -3,9 +3,9 @@
  * character's owners and the GM, opening the character's own roll dialog.
  */
 
-import { SYSTEM_ID } from '../constants.ts';
 import { t } from '../i18n/t.ts';
 import { PartyRollRowActionData } from '../rolls/party-roll-action-data.ts';
+import { messageSystemFlag } from '../rolls/evasion-flow.ts';
 import { PARTY_ROLL_FLAG, partyRollTestLabel } from '../rolls/party-roll-flow.ts';
 import { partyRollRow, type PartyRollState, readPartyRoll } from '../rules/party-roll.ts';
 import type { WH40KBaseActorDocument } from '../types/global.d.ts';
@@ -78,8 +78,9 @@ async function mayRollRow(actorUuid: string): Promise<boolean> {
  * @param html     The rendered message.
  * @param message  The message, read for its party roll flag.
  */
-export async function wirePartyRollCard(html: HTMLElement, message: ChatMessage): Promise<void> {
-    const state = readPartyRoll(message.getFlag(SYSTEM_ID, PARTY_ROLL_FLAG));
+export async function wirePartyRollCard(html: HTMLElement, message: object): Promise<void> {
+    // Read from `flags`, not `getFlag`: the render hook may hand over a payload that is not a ChatMessage.
+    const state = readPartyRoll(messageSystemFlag(message, PARTY_ROLL_FLAG));
     if (state === null) return;
     const rows = await Promise.all(
         [...html.querySelectorAll<HTMLButtonElement>('.roll-control__party-roll')].map(async (button) => {

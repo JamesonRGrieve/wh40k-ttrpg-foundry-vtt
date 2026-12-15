@@ -60,7 +60,6 @@ import {
     type WornArmourCandidate,
 } from '../rules/weapon-quality-effects.ts';
 import type { WH40KBaseActorDocument } from '../types/global.d.ts';
-import { isFlaggedMessage } from '../utils/chat-message-guard.ts';
 import { firstSystemId } from '../utils/chat-system-id.ts';
 import { formatSigned } from '../utils/format.ts';
 import { prepareModifierTooltipData } from '../utils/modifier-tooltip.ts';
@@ -144,8 +143,7 @@ export class BasicActionManager {
             html.querySelectorAll('.roll-control__fate-add-dos').forEach((el) => {
                 onClickOnce(el, async (ev: Event) => this._fateAddDoS(ev));
             });
-            const appliedHits = isFlaggedMessage(message) ? message.getFlag(SYSTEM_ID, APPLIED_HITS_FLAG) : null;
-            markAppliedHits(html, readAppliedHits(appliedHits), game.user.isGM);
+            markAppliedHits(html, readAppliedHits(messageSystemFlag(message, APPLIED_HITS_FLAG)), game.user.isGM);
             html.querySelectorAll('.roll-control__assign-damage').forEach((el) => {
                 onClickOnce(el, async (ev: Event) => this._assignDamage(ev));
             });
