@@ -1752,6 +1752,9 @@ export class WH40KBaseActor extends Actor {
 
     /** The characteristic named by key or short name (`intelligence`, `Int`), in any case. */
     getCharacteristicFuzzy(char: string): WH40KCharacteristic | undefined {
+        // A starship or vehicle has no characteristics: it names none (the action economy's Reaction grants ask every combatant, #776).
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- characteristics may be undefined on actors without a DataModel; guard is intentional
+        if (this.characteristics === undefined) return undefined;
         return findCharacteristic(this.characteristics, char);
     }
 
