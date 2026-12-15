@@ -173,6 +173,16 @@ interface LootTokenHUDLike {
     };
 }
 
+/**
+ * True when a `renderChatMessageHTML` payload is a chat message document whose flags
+ * can be read. The hook hands handlers whatever Foundry or another module passes, and
+ * a throw inside one aborts every later handler for that message.
+ */
+function isFlaggedMessage(message: ChatMessage): boolean {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- boundary: the renderChatMessageHTML hook payload is whatever Foundry or another module passes, not necessarily a ChatMessage
+    return typeof message?.getFlag === 'function';
+}
+
 /** Minimal TokenDocument shape needed by the loot-move veto (preUpdateToken). */
 interface LootMoveTokenLike {
     actor?: (FlaggableActor & { type?: string }) | null;
@@ -224,11 +234,14 @@ export class HooksManager {
         // A token whose actor holds a weapon gets "Drop held" (#778): a Free Action into a pile at its feet.
         hooksOn('renderTokenHUD', (app: Parameters<typeof onHeldWeaponTokenHUD>[0], html: HTMLElement | JQuery) => onHeldWeaponTokenHUD(app, html));
         // The drop's chat card offers Undo to the GM and the dropping actor's owners.
-        hooksOn('renderChatMessageHTML', (message: ChatMessage, html: HTMLElement) => wireHeldDropCard(message, html));
+        hooksOn('renderChatMessageHTML', (message: ChatMessage, html: HTMLElement) => {
+            if (isFlaggedMessage(message)) wireHeldDropCard(message, html);
+        });
         // A hit's tests card (#769) offers the GM Re-roll, Pass and Fail on each test.
-        hooksOn('renderChatMessageHTML', (message: ChatMessage, html: HTMLElement) =>
-            wireHitTestCard(message, html, hitTestIo(), async (card) => foundry.applications.handlebars.renderTemplate(HIT_TEST_RESULTS_TEMPLATE, { ...card })),
-        );
+        hooksOn('renderChatMessageHTML', (message: ChatMessage, html: HTMLElement) => {
+            if (!isFlaggedMessage(message)) return;
+            wireHitTestCard(message, html, hitTestIo(), async (card) => foundry.applications.handlebars.renderTemplate(HIT_TEST_RESULTS_TEMPLATE, { ...card }));
+        });
         // Loot piles are dropped in place — non-GM players can't drag them around.
         hooksOn('preUpdateToken', (doc: LootMoveTokenLike, change: { x?: number; y?: number }) => HooksManager.onPreUpdateToken(doc, change));
         // Runtime token art: a non-square token in rounded-rect ring mode (#587)

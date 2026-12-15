@@ -294,7 +294,8 @@ function isHtml(node: SchemaNode): boolean {
  * SchemaField and throws, so one never reaches it.
  */
 function isFreeformObject(node: SchemaNode): boolean {
-    return node.constructor.name === 'ObjectField' || node.constructor.name === 'SchemaField';
+    // A TypedObjectField (a critical injury's effects, keyed by severity) has no input either.
+    return ['ObjectField', 'SchemaField', 'TypedObjectField'].includes(node.constructor.name);
 }
 
 /** A number field with no choices: rendered as a compact box (operator, 2026-11-24). */

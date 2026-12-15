@@ -479,4 +479,15 @@ describe("a Critical Damage row's tests editor (#769)", () => {
             'WH40K.ItemFields.Common.FIELDS.effects.movement.direction.choices.Scatter',
         );
     });
+
+    it('shows the whole severity map named bare as JSON text, never as an input Foundry cannot draw', () => {
+        // The shared layout names `effects` whole; Foundry's formInput throws on a TypedObjectField.
+        const wholeSection: SchemaSheetSection = { key: 'whole', icon: 'fa-list', paths: ['effects'] };
+        const wholeLayout: SchemaSheetLayout = { type: 'criticalInjury', labelPrefix: 'WH40K.ItemFields.Common', sections: [wholeSection] };
+        const effects = buildSectionRows(wholeLayout, wholeSection, crit, stored).at(0);
+        expect(effects?.kind === 'input' && typeof effects.value === 'string' ? [effects.json, JSON.parse(effects.value)] : []).toEqual([
+            true,
+            stored.effects,
+        ]);
+    });
 });

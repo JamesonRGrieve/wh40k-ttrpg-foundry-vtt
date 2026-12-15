@@ -12,6 +12,7 @@ import templateSrc from '../../../templates/item/item-psychic-power-sheet.hbs?ra
 import { PSYCHIC_DISCIPLINE_CHOICES, psychicDisciplineOptions } from '../../data/item/psychic-discipline';
 import { PSYCHIC_SUBTYPE_LABELS } from '../../data/item/psychic-subtype';
 import { attackSpecialItemFromQuality } from '../../rules/attack-specials';
+import { PSYCHIC_ATTACK_LABELS } from '../../rules/psychic-attack';
 import { PSYCHIC_POWER_EXTRA_LAYOUT } from './schema-sheet-layouts.ts';
 
 initializeStoryHandlebars();
@@ -28,7 +29,7 @@ interface PsychicPowerCtx {
     /** The container sheet's nested items: the power's attack specials. */
     nestedItems?: NestedSpecial[];
     /** The rules config the sheet reads its option lists from. */
-    dh: { combat: { psychic_subtypes: typeof PSYCHIC_SUBTYPE_LABELS } };
+    dh: { combat: { psychic_subtypes: typeof PSYCHIC_SUBTYPE_LABELS; psychic_attacks: typeof PSYCHIC_ATTACK_LABELS } };
 }
 
 /** A nested attack special as the template reads it. */
@@ -70,7 +71,7 @@ function makeCtx(overrides: Partial<PsychicPowerCtx> = {}): PsychicPowerCtx {
         inEditMode: false,
         editable: true,
         effects: [],
-        dh: { combat: { psychic_subtypes: PSYCHIC_SUBTYPE_LABELS } },
+        dh: { combat: { psychic_subtypes: PSYCHIC_SUBTYPE_LABELS, psychic_attacks: PSYCHIC_ATTACK_LABELS } },
         tabs: {
             details: { id: 'details', tab: 'details', group: 'primary', active: true, cssClass: 'active' },
             description: { id: 'description', tab: 'description', group: 'primary', active: false, cssClass: '' },
@@ -164,6 +165,26 @@ export const DamageFormulaField: Story = {
         void expect(input?.value).toBe('1d10+PR');
         void expect(canvasElement.querySelector('input[name="system.damage"]')).toBeNull();
         void expect(canvasElement.innerHTML).not.toContain('[object Object]');
+    },
+};
+
+// ── Attack type (#813) ─────────────────────────────────────────────────────
+//
+// The power stores `bolt` / `blast` / `barrage` / `storm`, or nothing. The select
+// once offered the printed names ("Psychic Bolt"), which the schema refuses, so every
+// later edit to the power failed to save.
+
+export const AttackTypeOffersStoredValues: Story = {
+    render: () => {
+        const ctx = makeCtx({ inEditMode: true });
+        ctx.item.system['attackType'] = '';
+        return renderSheet(templateSrc, ctx);
+    },
+    play: ({ canvasElement }) => {
+        const select = canvasElement.querySelector<HTMLSelectElement>('select[name="system.attackType"]');
+        void expect(Array.from(select?.options ?? [], (option) => option.value)).toEqual(['', 'bolt', 'blast', 'barrage', 'storm']);
+        // Nothing authored: the blank option is selected, so a save keeps the power's attack type empty.
+        void expect(select?.value).toBe('');
     },
 };
 

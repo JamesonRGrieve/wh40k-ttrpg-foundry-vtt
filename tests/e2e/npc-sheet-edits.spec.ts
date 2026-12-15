@@ -174,6 +174,10 @@ async function sweepSheet(page: Page, uuid: string, tag: string, actorSheet: boo
                         if (next < min) continue;
                         value = String(next);
                         control.value = value;
+                    } else if (control instanceof HTMLInputElement && control.type === 'color') {
+                        // A colour input holds only a #rrggbb value (the blood colour, #790).
+                        value = control.value === '#123456' ? '#654321' : '#123456';
+                        control.value = value;
                     } else {
                         value = `${args.tag} ${n}`;
                         control.value = value;

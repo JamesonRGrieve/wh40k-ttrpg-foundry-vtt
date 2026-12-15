@@ -16,6 +16,14 @@ export const PSYCHIC_ATTACK_TYPES = ['bolt', 'blast', 'barrage', 'storm'] as con
 
 export type PsychicAttackType = (typeof PSYCHIC_ATTACK_TYPES)[number];
 
+/** Each attack type's label, as the item sheets show it (the schema sheet's choice keys). */
+export const PSYCHIC_ATTACK_LABELS: Readonly<Record<PsychicAttackType, string>> = {
+    bolt: 'WH40K.ItemFields.Common.FIELDS.attackType.choices.Bolt',
+    blast: 'WH40K.ItemFields.Common.FIELDS.attackType.choices.Blast',
+    barrage: 'WH40K.ItemFields.Common.FIELDS.attackType.choices.Barrage',
+    storm: 'WH40K.ItemFields.Common.FIELDS.attackType.choices.Storm',
+};
+
 /**
  * A Barrage's or Storm's hits, held to the psyker's effective psy rating for the
  * power. Always at least the one hit a successful test scores.

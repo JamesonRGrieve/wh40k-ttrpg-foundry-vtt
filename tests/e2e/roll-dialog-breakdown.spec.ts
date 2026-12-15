@@ -102,7 +102,12 @@ async function readBreakdown(page: Page, dialogId: string): Promise<Breakdown> {
                 hoverable: row.dataset['wh40kTooltip'] === 'modifier' && (row.dataset['wh40kTooltipData'] ?? '') !== '',
             };
         });
-        return { base: Number(/(\d+)\s*$/.exec(baseText)?.[1] ?? Number.NaN), rows };
+        // The passive bonuses inside the base, each its own span after the actor's own value (#781): "+5 (Steady Hands)".
+        const passive = Array.from(root?.querySelectorAll('[data-wh40k-hook="target-passive"]') ?? [], (span) =>
+            Number(/^([+-]?\d+)/.exec(span.textContent.trim())?.[1] ?? Number.NaN),
+        );
+        const own = Number(/(\d+)\s*$/.exec(baseText)?.[1] ?? Number.NaN);
+        return { base: passive.reduce((total, value) => total + value, own), rows };
     }, dialogId);
     return { ...read, target };
 }

@@ -1,5 +1,6 @@
 import { WH40K as WH40K_BASE } from '../config.ts';
 import { PSYCHIC_SUBTYPE_LABELS } from '../data/item/psychic-subtype.ts';
+import { PSYCHIC_ATTACK_LABELS } from './psychic-attack.ts';
 
 type OriginPathStep = {
     key: string;
@@ -68,7 +69,8 @@ WH40K['items'] = {
 
 WH40K['combat'] = {
     las_fire_modes: ['Standard', 'Overcharge', 'Overload'],
-    psychic_attacks: ['Psychic Bolt', 'Psychic Blast', 'Psychic Barrage', 'Psychic Storm'],
+    // A power's stored attack type (#813) → its label.
+    psychic_attacks: PSYCHIC_ATTACK_LABELS,
     damage_types: ['Energy', 'Impact', 'Rending', 'Explosive'],
     action_speeds: ['N/A', 'Free Action', 'Half Action', 'Full Action', '2 Full Actions', '3 Full Actions', 'Special'],
     psychic_subtypes: PSYCHIC_SUBTYPE_LABELS,
