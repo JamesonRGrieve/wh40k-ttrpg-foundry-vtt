@@ -140,6 +140,7 @@ import { buildWeaponQualityPayloadIndex } from './rules/weapon-quality-payloads.
 import type { FatigueChange } from './rules/world-time-undo.ts';
 import { DHTourMain } from './tours/main-tour.ts';
 import { isConvertibleCharacterActorType } from './utils/actor-system-converter.ts';
+import { isFlaggedMessage } from './utils/chat-message-guard.ts';
 import { hooksOn, onWorldSettingChange } from './utils/hooks-on.ts';
 import { inferActiveGameLine } from './utils/item-variant-utils.ts';
 import { backfillOriginPathUuids } from './utils/origin-path-uuid-backfill.ts';
@@ -171,16 +172,6 @@ interface LootTokenHUDLike {
     object?: {
         document?: { actor?: WH40KBaseActor | null };
     };
-}
-
-/**
- * True when a `renderChatMessageHTML` payload is a chat message document whose flags
- * can be read. The hook hands handlers whatever Foundry or another module passes, and
- * a throw inside one aborts every later handler for that message.
- */
-function isFlaggedMessage(message: ChatMessage): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- boundary: the renderChatMessageHTML hook payload is whatever Foundry or another module passes, not necessarily a ChatMessage
-    return typeof message?.getFlag === 'function';
 }
 
 /** Minimal TokenDocument shape needed by the loot-move veto (preUpdateToken). */
