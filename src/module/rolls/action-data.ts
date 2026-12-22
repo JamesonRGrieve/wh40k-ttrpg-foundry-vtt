@@ -1479,7 +1479,7 @@ export class ActionData {
         if (!this.hasDamage || this.damageData === undefined) return 'action has no damage data';
         // `isTargetOnly` is set on a "post target, await physical roll" submit;
         // there is no resolved success/DoS to roll damage from.
-        if ((this.rollData as { isTargetOnly?: boolean }).isTargetOnly === true) return 'target-only post (awaiting a physical roll)';
+        if (this.rollData.isTargetOnly === true) return 'target-only post (awaiting a physical roll)';
         // `isThrown` is optional on the base RollData (only WeaponRollData sets
         // it); a thrown weapon always rolls damage (scatter on a miss) so it
         // counts as a "hit" for auto-damage purposes.

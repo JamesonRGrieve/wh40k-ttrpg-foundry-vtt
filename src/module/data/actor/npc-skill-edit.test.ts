@@ -17,7 +17,7 @@ interface SkillUpdate {
 
 /** A DH2 NPC with the given stored skills, and the spy its writes go to. */
 function npc(trainedSkills: StoredSkills): { data: Npc; written: () => StoredSkills | undefined } {
-    const update = vi.fn((_changes: SkillUpdate) => Promise.resolve());
+    const update = vi.fn(async (_changes: SkillUpdate) => Promise.resolve());
     const Dh2Npc = class extends NPCData {
         static gameSystem = 'dh2';
     };
@@ -74,7 +74,13 @@ describe('NPCData skill edits (#815)', () => {
 
     it('changes only the clicked specialisation', async () => {
         const { data, written } = npc({
-            commonLore: { advance: 0, entries: [{ name: 'Imperium', advance: 1 }, { name: 'Tech', advance: 4, bonus: 3 }] },
+            commonLore: {
+                advance: 0,
+                entries: [
+                    { name: 'Imperium', advance: 1 },
+                    { name: 'Tech', advance: 4, bonus: 3 },
+                ],
+            },
         });
         await data.clickSkillRank('commonLore', 2, 1);
         const entries = written()?.['commonLore']?.entries;

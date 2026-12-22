@@ -713,7 +713,7 @@ const NPC_SPECIALIST_SKILLS_FLOWS = [
 recordDimension('npc-specialist-skills.flow', covered['npc-specialist-skills.flow'], NPC_SPECIALIST_SKILLS_FLOWS);
 
 // Building an NPC's skills, talents and traits by hand (#815), tests/e2e/npc-skill-edits.spec.ts.
-// Keep in sync with NPC_SKILL_EDITS_FLOWS there.
+// Keep in sync with FlowName there.
 const NPC_SKILL_EDITS_FLOWS = [
     'play-mode-ranks-are-labels',
     'rank-click-sets-skill',

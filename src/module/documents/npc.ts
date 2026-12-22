@@ -175,17 +175,17 @@ export class WH40KNPC extends WH40KBaseActor {
     /* -------------------------------------------- */
 
     hasTalent(talent: string): boolean {
-        return this.items.filter((i) => i.type === 'talent').find((t) => t.name === talent) !== undefined;
+        return this.items.filter((i) => i.type === 'talent').find((item) => item.name === talent) !== undefined;
     }
 
     hasTalentFuzzyWords(words: string[]): boolean {
         return (
             this.items
                 .filter((i) => i.type === 'talent')
-                .find((t) => {
+                .find((item) => {
                     for (const word of words) {
-                        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- t.name may be null per noUncheckedIndexedAccess; ?? guard is intentional
-                        if (!(t.name ?? '').includes(word)) return false;
+                        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- item.name may be null per noUncheckedIndexedAccess; ?? guard is intentional
+                        if (!(item.name ?? '').includes(word)) return false;
                     }
                     return true;
                 }) !== undefined
@@ -609,12 +609,12 @@ export class WH40KNPC extends WH40KBaseActor {
 
         if (talents.length > 0) {
             block += `--- Talents ---\n`;
-            block += `${talents.map((t) => t.name).join(', ')}\n\n`;
+            block += `${talents.map((item) => item.name).join(', ')}\n\n`;
         }
 
         if (traits.length > 0) {
             block += `--- Traits ---\n`;
-            block += `${traits.map((t) => t.name).join(', ')}\n\n`;
+            block += `${traits.map((item) => item.name).join(', ')}\n\n`;
         }
 
         // Special Abilities

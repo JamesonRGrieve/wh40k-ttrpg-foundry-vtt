@@ -111,9 +111,7 @@ describe("a hidden roll's results, kept on the GMs' clients (#785)", () => {
     const FAILED = result(false, 1, 70);
 
     it('fills the results a client holds into the card it draws', () => {
-        const stored = partyRollPublicView(
-            recordPartyRollResult(createPartyRoll('p1', AWARENESS, 'challenging', true, PARTY), 'Actor.gus', PASSED),
-        );
+        const stored = partyRollPublicView(recordPartyRollResult(createPartyRoll('p1', AWARENESS, 'challenging', true, PARTY), 'Actor.gus', PASSED));
         const shown = revealPartyRoll(stored, [{ id: 'p1', results: { 'Actor.gus': PASSED } }]);
         expect(partyRollRow(shown, 'Actor.gus')?.result).toEqual(PASSED);
         expect(partyRollRow(shown, 'Actor.ibnad')?.result).toBeNull();
@@ -143,6 +141,8 @@ describe("a hidden roll's results, kept on the GMs' clients (#785)", () => {
         const secrets = [{ id: 'p1', results: { 'Actor.gus': PASSED } }];
         expect(parsePartyRollSecrets(JSON.parse(JSON.stringify(secrets)))).toEqual(secrets);
         expect(parsePartyRollSecrets({})).toEqual([]);
-        expect(parsePartyRollSecrets([null, { id: 1, results: {} }, { id: 'p2', results: { 'Actor.gus': { roll: 'x' } } }])).toEqual([{ id: 'p2', results: {} }]);
+        expect(parsePartyRollSecrets([null, { id: 1, results: {} }, { id: 'p2', results: { 'Actor.gus': { roll: 'x' } } }])).toEqual([
+            { id: 'p2', results: {} },
+        ]);
     });
 });

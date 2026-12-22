@@ -613,7 +613,11 @@ declare global {
         notifications: WH40KNotifications;
         sidebar: FoundrySidebar;
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry global `ui.chat` scrollBottom options + postOne varargs
-        chat: { scrollBottom: (options?: Record<string, unknown>) => void; postOne?: (...args: unknown[]) => void; updateMessage: (message: ChatMessage) => Promise<void> };
+        chat: {
+            scrollBottom: (options?: Record<string, unknown>) => void;
+            postOne?: (...args: unknown[]) => void;
+            updateMessage: (message: ChatMessage) => Promise<void>;
+        };
         combat: { render: (force?: boolean) => void };
         compendium: { render: (force?: boolean) => void };
         controls: FoundryControls;

@@ -190,10 +190,17 @@ describe('a hidden roll is rolled by the GM and told to nobody else (#785)', () 
         return { held: () => held };
     }
 
+    /** The roll a card holds. */
+    function rollOn(card: ReturnType<typeof fakeMessage>): PartyRollState {
+        const stored = readPartyRoll(card.flags[PARTY_ROLL_FLAG]);
+        if (stored === null) throw new Error('the card lost its roll');
+        return stored;
+    }
+
     /** What the client does with a message that arrives on the socket. */
     function receiver(): (message: SystemSocketMessage) => void {
         registerPartyRollSocket();
-        const handler = vi.mocked(onSystemSocket).mock.calls[0]?.[0];
+        const handler = vi.mocked(onSystemSocket).mock.calls.at(0)?.[0];
         if (handler === undefined) throw new Error('no socket handler registered');
         return handler;
     }
@@ -231,13 +238,12 @@ describe('a hidden roll is rolled by the GM and told to nobody else (#785)', () 
         stubGame(true, [card], { id: 'gm1', isSelf: true });
         await submitHiddenPartyTest('p1', 'Actor.gus', TEST);
         expect(secrets.held()).toEqual([{ id: 'p1', results: { 'Actor.gus': PASS } }]);
-        const stored = readPartyRoll(card.flags[PARTY_ROLL_FLAG]);
-        expect(stored?.rows.find((row) => row.actorUuid === 'Actor.gus')).toMatchObject({ rolled: true, result: null });
+        const stored = rollOn(card);
+        expect(stored.rows.find((row) => row.actorUuid === 'Actor.gus')).toMatchObject({ rolled: true, result: null });
         expect(card.contents).toEqual(['showResults=false']);
         // The other connected GM, and nobody else.
         expect(emitSystemSocketTo).toHaveBeenCalledExactlyOnceWith(['gm2'], { type: 'partyRollSecrets', secrets: secrets.held() });
         expect(emitSystemSocket).not.toHaveBeenCalled();
-        if (stored === null) throw new Error('the card lost its roll');
         expect(await renderPartyRollForGM(stored)).toBe('showResults=true');
     });
 
@@ -250,7 +256,7 @@ describe('a hidden roll is rolled by the GM and told to nobody else (#785)', () 
         expect(secrets.held()).toEqual([{ id: 'p1', results: { 'Actor.gus': PASS } }]);
     });
 
-    it("a GM who connects asks the other GMs, and an answering GM replies to that GM alone", () => {
+    it('a GM who connects asks the other GMs, and an answering GM replies to that GM alone', () => {
         const held = [{ id: 'p1', results: { 'Actor.gus': PASS } }];
         stubSecrets(held);
         stubGame(true, []);
@@ -266,7 +272,10 @@ describe('a hidden roll is rolled by the GM and told to nobody else (#785)', () 
         const secrets = stubSecrets();
         stubGame(false, []);
         const receive = receiver();
-        const sent: SystemSocketMessage & { secrets: PartyRollSecret[] } = { type: 'partyRollSecrets', secrets: [{ id: 'p1', results: { 'Actor.gus': PASS } }] };
+        const sent: SystemSocketMessage & { secrets: PartyRollSecret[] } = {
+            type: 'partyRollSecrets',
+            secrets: [{ id: 'p1', results: { 'Actor.gus': PASS } }],
+        };
         receive(sent);
         expect(secrets.held()).toEqual([]);
         expect(emitSystemSocketTo).not.toHaveBeenCalled();
@@ -277,7 +286,10 @@ describe('a hidden roll is rolled by the GM and told to nobody else (#785)', () 
         const card = fakeMessage(createPartyRoll('p1', AWARENESS, 'challenging', true, PARTY), false);
         stubGame(true, [card]);
         const receive = receiver();
-        const sent: SystemSocketMessage & { secrets: PartyRollSecret[] } = { type: 'partyRollSecrets', secrets: [{ id: 'p1', results: { 'Actor.gus': PASS } }] };
+        const sent: SystemSocketMessage & { secrets: PartyRollSecret[] } = {
+            type: 'partyRollSecrets',
+            secrets: [{ id: 'p1', results: { 'Actor.gus': PASS } }],
+        };
         receive(sent);
         await vi.waitFor(() => {
             expect(ui.chat.updateMessage).toHaveBeenCalledWith(card);

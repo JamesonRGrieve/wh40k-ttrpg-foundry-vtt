@@ -346,19 +346,14 @@ export function registerPartyRollSocket(): void {
     onSystemSocket((message) => {
         if (!game.user.isGM || !isPartyRollMessage(message)) return;
         const active = game.users.activeGM?.isSelf === true;
-        switch (message.type) {
-            case PARTY_ROLL_RESULT:
-                if (active) void applyPartyRollResult(message.id, message.actorUuid, message.result);
-                break;
-            case PARTY_ROLL_HIDDEN:
-                if (active) void rollHiddenRow(message.id, message.actorUuid, message.test);
-                break;
-            case PARTY_ROLL_SECRETS:
-                void receiveSecrets(message.secrets);
-                break;
-            case PARTY_ROLL_SECRETS_WANTED:
-                sendSecrets([message.userId], WH40KSettings.getPartyRollSecrets());
-                break;
+        if (message.type === PARTY_ROLL_RESULT) {
+            if (active) void applyPartyRollResult(message.id, message.actorUuid, message.result);
+        } else if (message.type === PARTY_ROLL_HIDDEN) {
+            if (active) void rollHiddenRow(message.id, message.actorUuid, message.test);
+        } else if (message.type === PARTY_ROLL_SECRETS) {
+            void receiveSecrets(message.secrets);
+        } else {
+            sendSecrets([message.userId], WH40KSettings.getPartyRollSecrets());
         }
     });
     if (!game.user.isGM) return;

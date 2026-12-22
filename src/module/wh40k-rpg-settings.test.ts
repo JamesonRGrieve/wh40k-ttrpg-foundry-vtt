@@ -460,6 +460,15 @@ describe('WH40KSettings.registerSettings — structural-shape guard (#299)', () 
             {
               "choices": undefined,
               "config": false,
+              "default": ""[]"",
+              "key": "party-roll-secrets",
+              "requiresReload": undefined,
+              "scope": "client",
+              "type": "String",
+            },
+            {
+              "choices": undefined,
+              "config": false,
               "default": "0",
               "key": "world-time-inception",
               "requiresReload": undefined,

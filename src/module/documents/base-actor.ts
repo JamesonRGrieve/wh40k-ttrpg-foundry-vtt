@@ -1834,7 +1834,7 @@ export class WH40KBaseActor extends Actor {
     get specialistSkillOptions(): SpecialistSkillOption[] {
         return Object.entries(this.system.skills)
             .filter(([, skill]) => Array.isArray(skill.entries))
-            .map(([key, skill]) => ({ key, label: skill.label ?? key, characteristic: skill.charShort ?? skill.characteristic ?? '' }))
+            .map(([key, skill]) => ({ key, label: skill.label ?? key, characteristic: skill.characteristic }))
             .sort((a, b) => a.label.localeCompare(b.label));
     }
 

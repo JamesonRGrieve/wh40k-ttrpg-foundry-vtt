@@ -79,15 +79,15 @@ export class PartyRollRowActionData extends SimpleSkillData {
     /** Fill the row on the party card; no card of its own. */
     override async sendSimpleTestToChat(): Promise<void> {
         // Posting only the target rolls nothing, so there is no result to fill the row with.
-        if (this.rollData['isTargetOnly'] === true) {
+        if (this.rollData.isTargetOnly === true) {
             ui.notifications.warn(t('WH40K.PartyRoll.EnterRoll'));
             return;
         }
         if (this.hidden) {
-            const test = this.hiddenTest();
+            const request = this.hiddenTest();
             // The dialog plays a passed Dodge's or Parry's cue next, for every client.
             this.rollData.success = false;
-            await submitHiddenPartyTest(this.partyId, this.actorUuid, test);
+            await submitHiddenPartyTest(this.partyId, this.actorUuid, request);
             return;
         }
         await submitPartyRollResult(this.partyId, this.actorUuid, this.partyRollResult());

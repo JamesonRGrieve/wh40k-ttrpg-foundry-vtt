@@ -91,11 +91,16 @@ async function rowStates(client: Page, messageId: string): Promise<Record<string
 /** Each row's state on a card as the client's chat log shows it: a GM's client draws a hidden roll's results in. */
 async function shownStates(client: Page, messageId: string): Promise<Record<string, string>> {
     await showChatMessage(client, messageId);
-    return client.locator(cardControl(messageId, '[data-party-roll-row]')).evaluateAll((rows) =>
-        Object.fromEntries(
-            rows.map((row) => [row.querySelector('.tw-font-bold')?.textContent.trim() ?? '', row instanceof HTMLElement ? row.dataset['partyRollState'] ?? '' : '']),
-        ),
-    );
+    return client
+        .locator(cardControl(messageId, '[data-party-roll-row]'))
+        .evaluateAll((rows) =>
+            Object.fromEntries(
+                rows.map((row) => [
+                    row.querySelector('.tw-font-bold')?.textContent.trim() ?? '',
+                    row instanceof HTMLElement ? row.dataset['partyRollState'] ?? '' : '',
+                ]),
+            ),
+        );
 }
 
 /** Record every socket message this client receives from now on. */

@@ -13,23 +13,21 @@ import { scaledMs } from './lib/timing';
  *
  * Every step clicks the control a GM clicks and reads the stored source.
  *
- * Each flow records under `npc-skill-edits.flow`. Keys MUST match
- * NPC_SKILL_EDITS_FLOWS in scripts/e2e-coverage.mjs.
+ * Each flow records under `npc-skill-edits.flow`. Keep `FlowName`
+ * in sync with NPC_SKILL_EDITS_FLOWS in scripts/e2e-coverage.mjs.
  */
 
-const NPC_SKILL_EDITS_FLOWS = [
-    'play-mode-ranks-are-labels',
-    'rank-click-sets-skill',
-    'rank-click-again-lowers-skill',
-    'rank-click-sets-specialisation',
-    'dialog-adds-specialisation',
-    'drop-zones-show-in-edit-mode',
-    'talent-deletes',
-    'trait-name-shows-whole',
-    'skill-name-opens-without-error',
-    'edits-survive-reload',
-] as const;
-type FlowName = (typeof NPC_SKILL_EDITS_FLOWS)[number];
+type FlowName =
+    | 'play-mode-ranks-are-labels'
+    | 'rank-click-sets-skill'
+    | 'rank-click-again-lowers-skill'
+    | 'rank-click-sets-specialisation'
+    | 'dialog-adds-specialisation'
+    | 'drop-zones-show-in-edit-mode'
+    | 'talent-deletes'
+    | 'trait-name-shows-whole'
+    | 'skill-name-opens-without-error'
+    | 'edits-survive-reload';
 
 const NPC_NAME = 'e2e-815-npc-skill-edits';
 const TALENT_NAME = 'e2e Talent';
@@ -58,7 +56,9 @@ async function openNpc(page: Page): Promise<{ id: string; sheetId: string }> {
             const actor = await g.Actor.create({
                 name: args.name,
                 type: 'dh2-npc',
-                system: { trainedSkills: { commonLore: { name: 'Common Lore', advance: 0, entries: [{ name: 'Imperium', specialization: 'Imperium', advance: 1 }] } } },
+                system: {
+                    trainedSkills: { commonLore: { name: 'Common Lore', advance: 0, entries: [{ name: 'Imperium', specialization: 'Imperium', advance: 1 }] } },
+                },
                 items: [
                     { name: args.talent, type: 'talent' },
                     { name: args.trait, type: 'trait' },
@@ -117,16 +117,16 @@ test.describe.serial("a GM builds an NPC's skills, talents and traits on its she
             await expect(box('dodge', 3)).toBeVisible(wait);
 
             await box('dodge', 3).click();
-            await expect.poll(() => storedRank(page, id, 'dodge'), wait).toBe(3);
+            await expect.poll(async () => storedRank(page, id, 'dodge'), wait).toBe(3);
             await expect(box('dodge', 3)).toHaveAttribute('aria-pressed', 'true', wait);
             pass('rank-click-sets-skill');
 
             await box('dodge', 3).click();
-            await expect.poll(() => storedRank(page, id, 'dodge'), wait).toBe(2);
+            await expect.poll(async () => storedRank(page, id, 'dodge'), wait).toBe(2);
             pass('rank-click-again-lowers-skill');
 
             await box('commonLore', 4, '0').click();
-            await expect.poll(() => storedRank(page, id, 'commonLore', 'Imperium'), wait).toBe(4);
+            await expect.poll(async () => storedRank(page, id, 'commonLore', 'Imperium'), wait).toBe(4);
             pass('rank-click-sets-specialisation');
 
             await sheet.locator('[data-action="openAddSpecialistDialog"][data-skill="commonLore"]').click();
@@ -135,8 +135,8 @@ test.describe.serial("a GM builds an NPC's skills, talents and traits on its she
             await dialog.locator('#custom-specialization').fill('Tech');
             await snap(page, 'npc-skill-edits-dialog');
             await dialog.locator('[data-action="add"]').click();
-            await expect.poll(() => storedRank(page, id, 'commonLore', 'Tech'), wait).toBe(1);
-            await expect.poll(() => storedRank(page, id, 'commonLore', 'Imperium'), wait).toBe(4);
+            await expect.poll(async () => storedRank(page, id, 'commonLore', 'Tech'), wait).toBe(1);
+            await expect.poll(async () => storedRank(page, id, 'commonLore', 'Imperium'), wait).toBe(4);
             pass('dialog-adds-specialisation');
 
             await expect(sheet.locator('[data-action="itemCreate"][data-type="trait"]').first()).toBeAttached(wait);

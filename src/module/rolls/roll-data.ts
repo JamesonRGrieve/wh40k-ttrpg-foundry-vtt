@@ -403,6 +403,8 @@ export class RollData {
     power?: WH40KItem;
 
     isThrown?: boolean;
+    /** Set when the dialog posts only the target, for a physical die: there is no result to read. */
+    isTargetOnly?: boolean;
 
     // Set by WeaponRollData / PsychicRollData; read by ActionData.performActionAndSendToChat
     template?: string;

@@ -31,7 +31,13 @@ import { buildCharacteristicFields } from '../shared/characteristics.ts';
 import { fatigueModelForLine } from '../shared/fatigue-model.ts';
 import { clampSize, coerceIntFields } from '../shared/field-coercion.ts';
 import { type LiftingCapacity, liftingCapacity } from '../shared/movement-math.ts';
-import { resolveSkillCharacteristic, skillLabel, specialistSkillsForSystem, standardSkillsForSystem, type StandardSkillEntry } from '../shared/skill-definitions.ts';
+import {
+    resolveSkillCharacteristic,
+    skillLabel,
+    specialistSkillsForSystem,
+    standardSkillsForSystem,
+    type StandardSkillEntry,
+} from '../shared/skill-definitions.ts';
 import { computeSkillTarget } from '../shared/skill-math.ts';
 import { characteristicField, fatigueField, initiativeField, movementField, sizeField, woundsField } from '../shared/stat-fields.ts';
 import HordeTemplate, { type HordeData } from './mixins/horde-template.ts';
@@ -1264,6 +1270,7 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
 
     /** Merge `row` into the stored skill `skillKey`. */
     async #updateSkillRow(skillKey: string, row: Partial<NPCV2TrainedSkill>): Promise<void> {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access -- boundary: this.parent is any-typed Foundry document
         await this.parent.update({ system: { trainedSkills: { [skillKey]: row } } });
     }
 
