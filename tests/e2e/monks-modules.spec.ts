@@ -127,7 +127,7 @@ const acolyte = {
     name: 'Ilse Varn',
     type: 'dh2-character',
     img: 'icons/svg/mystery-man.svg',
-    prototypeToken: { actorLink: true, disposition: 1 },
+    prototypeToken: { actorLink: true },
     system: {
         gameSystem: 'dh2',
         throneGelt: 120,
@@ -225,7 +225,7 @@ test.describe("Monk's modules (Tier B, DH2)", () => {
             before = await messageIds(page);
             await openAssignXp(page, 150);
             const xpWindow = page.locator('#assignexperience');
-            await expect(xpWindow).toContainText('Ilse Varn');
+            await expect(xpWindow.locator('.actor-list'), 'a new character is on the party side').toContainText('Ilse Varn');
             expect(await snapWindow(page, 'monks-tokenbar-assign-xp', 'assignexperience')).not.toBeNull();
             await xpWindow.locator('[data-action="assignXP"]').click();
             const award = await awaitCard(page, before, 'assignxp');
@@ -233,7 +233,8 @@ test.describe("Monk's modules (Tier B, DH2)", () => {
             await expect.poll(async () => totalExperience(page, pc.id)).toBe(xpBefore + 150);
         } finally {
             await viewScene(page, stage.previousSceneId);
-            await deleteDocuments(page, { scenes: [stage.sceneId], actors: [pc.id, npc.id] });
+            // The module's card reads its actors when the log is drawn, so the cards go first.
+            await deleteDocuments(page, { messages: await messageIds(page), scenes: [stage.sceneId], actors: [pc.id, npc.id] });
             await restoreSettings(page, settings);
         }
     });

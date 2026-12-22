@@ -136,7 +136,7 @@ test.describe.serial("a GM builds an NPC's skills, talents and traits on its she
             const dialog = page.locator('.wh40k-rpg.specialist-skill');
             await dialog.locator('#skill-select').selectOption('commonLore', wait);
             await dialog.locator('#custom-specialization').fill('Tech');
-            await snap(page, 'npc-skill-edits-dialog');
+            await snap(page, 'npc-skill-edits-dialog', { selector: '.wh40k-rpg.specialist-skill' });
             await dialog.locator('[data-action="add"]').click();
             await expect.poll(async () => storedRank(page, id, 'commonLore', 'Tech'), wait).toBe(1);
             await expect.poll(async () => storedRank(page, id, 'commonLore', 'Imperium'), wait).toBe(4);

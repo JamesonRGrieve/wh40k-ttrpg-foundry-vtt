@@ -12,6 +12,7 @@ import {
     vehicleTraitTestComponents,
 } from '../rules/vehicle-trait-tests.ts';
 import { firstSystemId } from '../utils/chat-system-id.ts';
+import { newTokenDisposition } from '../utils/token-disposition.ts';
 import { hasAuthoredFootprint, prototypeTokenFootprintUpdate } from '../utils/token-footprint.ts';
 import { WH40KBaseActor } from './base-actor.ts';
 import { documentActions } from './document-actions.ts';
@@ -65,7 +66,7 @@ export class WH40KVehicle extends WH40KBaseActor {
             'prototypeToken.bar1': { attribute: 'integrity' },
             'prototypeToken.displayName': CONST.TOKEN_DISPLAY_MODES.OWNER_HOVER,
             'prototypeToken.displayBars': CONST.TOKEN_DISPLAY_MODES.OWNER_HOVER,
-            'prototypeToken.disposition': CONST.TOKEN_DISPOSITIONS.NEUTRAL,
+            'prototypeToken.disposition': newTokenDisposition(data, CONST.TOKEN_DISPOSITIONS.NEUTRAL),
             'prototypeToken.name': dataWithName?.name,
             // Footprint from the shared size ladder — an Enormous vehicle drops
             // 2x2, not as a 1x1 glyph (#500). Authored dimensions win.

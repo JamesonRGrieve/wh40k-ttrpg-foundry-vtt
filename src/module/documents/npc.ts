@@ -11,6 +11,7 @@ import { DISPOSITION_ROLL_KEY, type DispositionState } from '../rules/dispositio
 import type { EvasionSkill } from '../rules/evasion.ts';
 import { printedSpecialisationTest } from '../rules/specialist-skill-test.ts';
 import { testedSkillBaseLabel, testedSkillLabel } from '../rules/tested-skill-label.ts';
+import { newTokenDisposition } from '../utils/token-disposition.ts';
 import { hasAuthoredFootprint, prototypeTokenFootprintUpdate } from '../utils/token-footprint.ts';
 import { type SpecialistSkillOption, WH40KBaseActor } from './base-actor.ts';
 
@@ -125,7 +126,7 @@ export class WH40KNPC extends WH40KBaseActor {
             'prototypeToken.bar1': { attribute: 'wounds' },
             'prototypeToken.displayName': CONST.TOKEN_DISPLAY_MODES.OWNER_HOVER,
             'prototypeToken.displayBars': CONST.TOKEN_DISPLAY_MODES.OWNER_HOVER,
-            'prototypeToken.disposition': CONST.TOKEN_DISPOSITIONS.HOSTILE,
+            'prototypeToken.disposition': newTokenDisposition(data, CONST.TOKEN_DISPOSITIONS.HOSTILE),
             'prototypeToken.name': createData['name'],
             // Footprint from the shared size ladder, so a compendium-imported
             // Hulking NPC arrives 2x2 without its sheet ever being opened (#501).

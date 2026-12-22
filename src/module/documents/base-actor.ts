@@ -59,6 +59,7 @@ import { firstSystemId } from '../utils/chat-system-id.ts';
 import { materializeOwnedItemSources } from '../utils/item-variant-utils.ts';
 import { canonicalClipMax, fullMagazineFor, loadableFromSource } from '../utils/magazine-load.ts';
 import { handleTalentRemoval, processTalentGrants } from '../utils/talent-grants.ts';
+import { FRIENDLY, newTokenDisposition } from '../utils/token-disposition.ts';
 import { uuidNameCache } from '../utils/uuid-name-cache.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
 import { isActorWritable } from './actor-liveness.ts';
@@ -1055,7 +1056,7 @@ export class WH40KBaseActor extends Actor {
             'prototypeToken.bar2': { attribute: 'fate' },
             'prototypeToken.displayName': CONST.TOKEN_DISPLAY_MODES.OWNER_HOVER,
             'prototypeToken.displayBars': CONST.TOKEN_DISPLAY_MODES.OWNER_HOVER,
-            'prototypeToken.disposition': CONST.TOKEN_DISPOSITIONS.NEUTRAL,
+            'prototypeToken.disposition': newTokenDisposition(data, CONST.TOKEN_DISPOSITIONS.NEUTRAL),
             'prototypeToken.name': createData['name'],
         };
 
@@ -1098,6 +1099,8 @@ export class WH40KBaseActor extends Actor {
         if (typeof createType === 'string' && isCharacterActorType(createType)) {
             initData['prototypeToken.sight.enabled'] = true;
             initData['prototypeToken.actorLink'] = true;
+            // The party's side: engagement and assistance read a neutral token as a bystander.
+            initData['prototypeToken.disposition'] = newTokenDisposition(data, FRIENDLY);
 
             // Set default favorite skills for new characters
             if (this.getFlag('wh40k-rpg', 'favoriteSkills') === undefined || this.getFlag('wh40k-rpg', 'favoriteSkills') === null) {

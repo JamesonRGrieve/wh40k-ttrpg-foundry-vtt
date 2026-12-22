@@ -24,6 +24,7 @@ import {
 import { criticalRollLabelKey, crippledStatChanges, isShipDestroyed } from '../rules/ship-crippled.ts';
 import { firstSystemId } from '../utils/chat-system-id.ts';
 import { RollTableUtils } from '../utils/roll-table-utils.ts';
+import { newTokenDisposition } from '../utils/token-disposition.ts';
 import { WH40KBaseActor } from './base-actor.ts';
 import type { WH40KItem } from './item.ts';
 
@@ -117,7 +118,7 @@ export class WH40KVoidcraft extends WH40KBaseActor {
             'prototypeToken.bar2': { attribute: 'crew.morale' },
             'prototypeToken.displayName': CONST.TOKEN_DISPLAY_MODES.OWNER_HOVER,
             'prototypeToken.displayBars': CONST.TOKEN_DISPLAY_MODES.OWNER_HOVER,
-            'prototypeToken.disposition': CONST.TOKEN_DISPOSITIONS.NEUTRAL,
+            'prototypeToken.disposition': newTokenDisposition(data, CONST.TOKEN_DISPOSITIONS.NEUTRAL),
             'prototypeToken.name': dataWithName?.name,
         };
         this.updateSource(initData);
