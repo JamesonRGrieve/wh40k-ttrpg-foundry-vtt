@@ -630,6 +630,7 @@ declare global {
         class DocumentSheetConfig {
             static registerSheet(documentClass: any, scope: string, sheetClass: any, options?: Record<string, any>): void;
             static unregisterSheet(documentClass: any, scope: string, sheetClass: any): void;
+            static getSheetThemeForDocument(document: object): string;
         }
     }
 

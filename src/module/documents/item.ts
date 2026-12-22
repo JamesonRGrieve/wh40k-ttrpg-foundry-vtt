@@ -173,17 +173,13 @@ export class WH40KItem extends WH40KItemContainer {
      * Address an unlocked compendium item's edit to its line's stored copy, once Foundry
      * has validated it and cut it down to the fields that changed (see {@link toStoredLineUpdate}).
      */
-    static override async _preUpdateOperation(
-        documents: never,
-        operation: never,
-        user: User.Internal.Implementation,
-    ): Promise<boolean | void> {
+    static override async _preUpdateOperation(documents: never, operation: never, user: User.Stored): Promise<boolean | void> {
         if ((await super._preUpdateOperation(documents, operation, user)) === false) return false;
         const { pack, updates }: { pack?: string | null; updates: Array<{ system?: object | null }> } = operation;
         const items: WH40KItem[] = documents;
         if (typeof pack !== 'string') return undefined;
         items.forEach((item, index) => {
-            const update = updates[index];
+            const update = updates.at(index);
             if (update?.system === undefined || update.system === null) return;
             // eslint-disable-next-line no-restricted-syntax -- boundary: a Foundry update payload's system is an untyped source bag
             update.system = toStoredLineUpdate(item, update.system as Record<string, unknown>, inferActiveGameLine());
