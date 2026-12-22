@@ -211,3 +211,85 @@ test('a token-only token adopts the compendium items its delta lacks, and stays 
         await (globalThis as unknown as ProbeGlobal).game.scenes.get(sceneId)?.delete();
     }, placed);
 });
+
+interface EmptyPlaced {
+    sceneId: string;
+    tokenIds: string[];
+    itemIds: string[];
+}
+
+/** The item ids each placed token's delta owns, as the server sent them to this client. */
+async function ownedByToken(page: Page, { sceneId, tokenIds }: EmptyPlaced): Promise<string[][]> {
+    return Promise.all(
+        tokenIds.map(async (tokenId) => {
+            const state = await deltaState(page, { sceneId, tokenId, omittedId: '' });
+            return [...(state?.owned ?? [])].sort();
+        }),
+    );
+}
+
+test('token-only tokens stored with no delta, or an empty one, keep the items they adopt (#779)', async ({ page }) => {
+    await joinOrSkip(page, 'no Gamemaster user available in this test world');
+    const uuid = `Compendium.wh40k-rpg.${packHoldingId({ line: 'dh2', category: 'actors' }, CRAWLER_ID)}.Actor.${CRAWLER_ID}`;
+
+    // Several tokens of one creature on one scene, as a map export places them: half
+    // store no delta at all, half an empty one.
+    const placed = await page.evaluate(async (actorUuid: string): Promise<EmptyPlaced> => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
+        const g = globalThis as unknown as ProbeGlobal;
+        const actor = await g.fromUuid(actorUuid);
+        if (actor === null) throw new Error(`no compendium actor ${actorUuid}`);
+        const scene = await g.Scene.create({ name: 'Token-only Empty Delta Probe', width: 1200, height: 800 });
+        const tokenIds: string[] = [];
+        for (const [index, delta] of [null, null, {}, {}].entries()) {
+            // eslint-disable-next-line no-await-in-loop -- sequential: one token at a time keeps their order
+            const data = await actor.getTokenDocument(
+                { x: 100 + index * 200, y: 300, actorLink: false, flags: { 'wh40k-rpg': { compendiumActor: actorUuid } } },
+                { parent: scene },
+            );
+            // eslint-disable-next-line no-await-in-loop -- sequential: see above
+            const token = await g.TokenDocument.implementation.create({ ...data.toObject(), delta }, { parent: scene });
+            if (token === undefined) throw new Error('token placement failed');
+            tokenIds.push(token.id);
+        }
+        await scene.view();
+        return { sceneId: scene.id, tokenIds, itemIds: actor.toObject().items.map((item) => item._id) };
+    }, uuid);
+    const all = [...placed.itemIds].sort();
+    const everyToken = placed.tokenIds.map(() => all);
+    expect(await ownedByToken(page, placed), 'the placed deltas own nothing').toEqual(placed.tokenIds.map(() => []));
+
+    // The first load adopts every item; the second proves the server stored them.
+    await reloadReady(page);
+    await expect.poll(async () => ownedByToken(page, placed), { message: 'every token adopts its items', timeout: scaledMs(60_000) }).toEqual(everyToken);
+    await reloadReady(page);
+    expect(await ownedByToken(page, placed), 'the server stored the adopted items').toEqual(everyToken);
+
+    // Each token's copy can be edited, and the edit reaches the server.
+    const edits = await page.evaluate(async ({ sceneId, tokenIds, itemIds }: EmptyPlaced): Promise<string[]> => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
+        const scene = (globalThis as unknown as ProbeGlobal).game.scenes.get(sceneId);
+        const results: string[] = [];
+        for (const [index, tokenId] of tokenIds.entries()) {
+            try {
+                // eslint-disable-next-line no-await-in-loop -- sequential: one token's edit at a time
+                await scene?.tokens.get(tokenId)?.actor?.updateEmbeddedDocuments('Item', [{ _id: itemIds[0], name: `Edited Probe ${index}` }]);
+                results.push('ok');
+            } catch (error) {
+                results.push(`rejected: ${String(error)}`);
+            }
+        }
+        return results;
+    }, placed);
+    expect(edits, 'every token can be edited').toEqual(placed.tokenIds.map(() => 'ok'));
+    await reloadReady(page);
+    const names = await Promise.all(
+        placed.tokenIds.map(async (tokenId) => (await deltaState(page, { sceneId: placed.sceneId, tokenId, omittedId: '' }))?.names[placed.itemIds[0] ?? '']),
+    );
+    expect(names, 'every edit reached the server').toEqual(placed.tokenIds.map((_, index) => `Edited Probe ${index}`));
+
+    await page.evaluate(async (sceneId: string) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
+        await (globalThis as unknown as ProbeGlobal).game.scenes.get(sceneId)?.delete();
+    }, placed.sceneId);
+});
