@@ -21,7 +21,7 @@ const COMBAT_DETAILS_ID = 'monks-combat-details';
 const LITTLE_DETAILS_ID = 'monks-little-details';
 
 /** The wounds an actor stores. */
-export interface WoundsLike {
+interface WoundsLike {
     readonly value?: number | undefined;
     readonly critical?: number | undefined;
 }
@@ -67,7 +67,7 @@ export interface SplatToken {
 }
 
 /** What Bloodsplats draws a splat with. */
-export interface SplatBlood {
+interface SplatBlood {
     type?: string;
     color?: string;
     size?: number;
@@ -93,7 +93,7 @@ export function adaptBloodsplats(api: BloodsplatsApi): void {
 }
 
 /** A token as `Token#toggleEffect` sees it. */
-export interface EffectToken {
+interface EffectToken {
     readonly actor: { toggleStatusEffect: (id: string) => Promise<object | boolean | undefined> } | null;
 }
 

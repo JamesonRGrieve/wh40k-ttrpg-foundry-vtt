@@ -229,6 +229,9 @@ export const TalentNames: Story = {
     play: async ({ canvasElement }) => {
         const names = within(canvasElement).getAllByTestId('talent-name');
         await expect(names).toHaveLength(2);
+        await expect(canvasElement.querySelectorAll('[data-action="itemDelete"]')).toHaveLength(2);
+        // No layout engine in the Vitest plays: positions are checked where the story is laid out.
+        if (names.every((el) => el.clientWidth === 0)) return;
         // Where the text itself starts, measured from its button's left edge.
         const offsets = names.map((el) => {
             const range = document.createRange();
@@ -237,6 +240,5 @@ export const TalentNames: Story = {
         });
         await expect(Math.max(...offsets)).toBeLessThan(6);
         await expect(names.map((el) => el.scrollWidth > el.clientWidth)).toEqual([false, true]);
-        await expect(canvasElement.querySelectorAll('[data-action="itemDelete"]')).toHaveLength(2);
     },
 };

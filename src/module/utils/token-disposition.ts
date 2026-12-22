@@ -3,7 +3,7 @@ const HOSTILE = -1;
 export const FRIENDLY = 1;
 
 /** The part of an actor's creation data that names its token's side. */
-export interface TokenSideData {
+interface TokenSideData {
     readonly prototypeToken?: { readonly disposition?: number | undefined } | undefined;
 }
 

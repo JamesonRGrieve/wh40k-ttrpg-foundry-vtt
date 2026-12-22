@@ -8,13 +8,13 @@ function signed(value: number): string {
 }
 
 /** "45 (base) +10 (Aim) = 55": the target with every part named. */
-export function requestedTargetFormula(test: RequestedTest): string {
+function requestedTargetFormula(test: RequestedTest): string {
     const parts = test.parts.map((part) => ` ${signed(part.value)} (${part.label})`).join('');
     return t('WH40K.RequestedTest.Target', { base: test.base, parts, target: test.target });
 }
 
 /** How the result was reached, in the line's own count. */
-export function requestedResultFormula(test: RequestedTest, die: number): string {
+function requestedResultFormula(test: RequestedTest, die: number): string {
     return degreesResultFormula(
         {
             method: test.degreesMethod,

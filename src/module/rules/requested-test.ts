@@ -12,7 +12,7 @@ import { type DegreesMethod, getDegreeForMode, isD100Success } from '../rolls/ro
 export const REQUESTED_TEST_OPTION = 'wh40kTest';
 
 /** One modifier of the target, named. */
-export interface RequestedTestPart {
+interface RequestedTestPart {
     readonly label: string;
     readonly value: number;
 }

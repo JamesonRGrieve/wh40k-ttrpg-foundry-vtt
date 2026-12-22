@@ -1,5 +1,5 @@
 /** A stand-in for `game.i18n` that shows what was asked for. */
-export interface EchoI18n {
+interface EchoI18n {
     lang: string;
     localize: (key: string) => string;
     format: (key: string, data: Record<string, string>) => string;

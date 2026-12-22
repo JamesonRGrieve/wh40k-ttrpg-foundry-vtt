@@ -22,7 +22,7 @@ import { contestScore, isDieResult, passesRequestedTest, requestedTestOf, type R
 import { hooksOn } from '../utils/hooks-on.ts';
 import { inferActiveGameLine } from '../utils/item-variant-utils.ts';
 
-export const TOKENBAR_ID = 'monks-tokenbar';
+const TOKENBAR_ID = 'monks-tokenbar';
 /** The option groups. Enhanced Journal's encounter tests name the first two, so the ids are its. */
 const CHARACTERISTIC_GROUP = 'ability';
 const SKILL_GROUP = 'skill';
@@ -36,7 +36,7 @@ export interface RequestGroup {
 }
 
 /** A test as a request names it. */
-export interface TokenBarRequest {
+interface TokenBarRequest {
     readonly type: string;
     readonly key: string;
 }
@@ -93,7 +93,7 @@ interface RequestModifier {
 }
 
 /** What the module passes its handler for one roll. */
-export interface TokenBarRoll {
+interface TokenBarRoll {
     readonly id: string;
     readonly actor: RequestedActor;
     readonly request: TokenBarRequest;
@@ -113,7 +113,7 @@ interface TokenBarError {
 export interface TokenBarHandler {
     _requestoptions: RequestGroup[];
 }
-export type TokenBarHandlerClass = new () => TokenBarHandler;
+type TokenBarHandlerClass = new () => TokenBarHandler;
 
 /* -------------------------------------------- */
 /*  Naming tests                                 */
@@ -159,7 +159,7 @@ export function specialistGroup(actors: Iterable<RequestedActor>): RequestGroup 
 }
 
 /** What a request asks of one actor: the test, and the specialisation it names. */
-export interface ResolvedRequest extends OpposingTest {
+interface ResolvedRequest extends OpposingTest {
     readonly specialisation: string;
 }
 
@@ -300,7 +300,7 @@ export function tokenBarHandler(Base: TokenBarHandlerClass, candidates: () => It
 /* -------------------------------------------- */
 
 /** A request about to be posted. */
-export interface PendingRequest {
+interface PendingRequest {
     dc?: string | number | undefined;
     readonly requests: readonly TokenBarRequest[];
 }
@@ -335,7 +335,7 @@ export function rankContestedRolls(message: TokenBarMessage, update: TokenBarMes
 }
 
 /** A finished contest, as the module reports it. */
-export interface ContestResult {
+interface ContestResult {
     readonly tokenresults: Array<{ roll?: RollLike | null; passed?: boolean }>;
 }
 
