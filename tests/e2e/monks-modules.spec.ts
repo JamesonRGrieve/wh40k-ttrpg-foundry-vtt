@@ -15,9 +15,12 @@ import {
     submitRoll,
     viewScene,
 } from './combat-resolution-flow';
+import { canvasClip } from './lib/canvas-capture';
+import { showChatMessage } from './lib/chat-capture';
 import { joinOrSkip } from './lib/join';
 import { snap } from './lib/screenshot';
 import { expect, test } from './lib/test';
+import { scaledMs } from './lib/timing';
 
 /**
  * Tier B: this system with the real Monk's modules (ironmonk108) switched on.
@@ -95,11 +98,36 @@ async function requestRoll(page: Page, options: object): Promise<void> {
     }, options);
 }
 
+async function totalExperience(page: Page, actorId: string): Promise<number> {
+    return page.evaluate((id) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
+        const g = globalThis as unknown as { game: { actors: { get: (i: string) => { system: { experience: { total: number } } } } } };
+        return g.game.actors.get(id).system.experience.total;
+    }, actorId);
+}
+
+/** Open the module's Assign XP window for the scene's tokens. The world has no player, so characters without one share too. */
+async function openAssignXp(page: Page, xp: number): Promise<void> {
+    await page.evaluate(async (amount) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` / `canvas` globals have no browser-side types
+        const g = globalThis as unknown as {
+            canvas: { tokens: { placeables: object[] } };
+            game: {
+                settings: { set: (module: string, key: string, value: boolean) => Promise<boolean> };
+                MonksTokenBar: { assignXP: (tokens: object[], options: object) => Promise<object | undefined> };
+            };
+        };
+        await g.game.settings.set('monks-tokenbar', 'npc-xp-sharing', true);
+        await g.game.MonksTokenBar.assignXP([...g.canvas.tokens.placeables], { xp: amount, dividexp: 'no-split' });
+    }, xp);
+    await page.waitForSelector('#assignexperience');
+}
+
 const acolyte = {
     name: 'Ilse Varn',
     type: 'dh2-character',
     img: 'icons/svg/mystery-man.svg',
-    prototypeToken: { actorLink: true },
+    prototypeToken: { actorLink: true, disposition: 1 },
     system: {
         gameSystem: 'dh2',
         throneGelt: 120,
@@ -116,6 +144,7 @@ const sentry = {
 };
 
 test.describe("Monk's modules (Tier B, DH2)", () => {
+    test.setTimeout(scaledMs(240_000));
     test('TokenBar requests, contests and experience follow the rules here', async ({ page }) => {
         await joinWithModules(page);
         const settings = await setWorldSettings(page, { 'allow-manual-roll': true });
@@ -156,7 +185,10 @@ test.describe("Monk's modules (Tier B, DH2)", () => {
             before = await messageIds(page);
             await requestRoll(page, { request: [{ type: 'skill', key: 'awareness' }], dc: 10 });
             const card = await awaitCard(page, before, 'monks-tokenbar');
-            await page.locator(`#sidebar .chat-log .message[data-message-id="${card.id}"] .item[data-item-id] .item-roll`).first().click();
+            await page
+                .locator(`${await showChatMessage(page, card.id)} .item[data-item-id] .item-roll`)
+                .first()
+                .click();
             const dialog = await awaitRollDialog(page);
             await expect(page.locator(`#${dialog}`)).toContainText('Request modifier');
             expect(await snapWindow(page, 'monks-tokenbar-roll-dialog', dialog)).not.toBeNull();
@@ -180,9 +212,25 @@ test.describe("Monk's modules (Tier B, DH2)", () => {
             const contest = await awaitCard(page, before, 'contested');
             await expect.poll(async () => (await outcomes(page, contest.id)).every(({ total }) => total !== null)).toBe(true);
             const sides = await outcomes(page, contest.id);
-            const best = Math.max(...sides.map(({ total }) => total ?? 0));
-            for (const side of sides) expect(side.passed === true, `${side.name} wins only with the best rank`).toBe(best > 0 && side.total === best);
+            const [low = 0, high = 0] = sides.map(({ total }) => total ?? 0).sort((a, b) => a - b);
+            // The card compares the ranks; a tie, two failures included, has no winner.
+            const expected = (total: number | null): string => (low === high ? 'tied' : total === high ? 'won' : 'failed');
+            await expect
+                .poll(async () => (await outcomes(page, contest.id)).map(({ passed }) => passed))
+                .toEqual(sides.map(({ total }) => expected(total)));
             expect(await snapCard(page, 'monks-tokenbar-contested', contest.id)).not.toBeNull();
+
+            /* ---- Assign XP adds to the character's total ---- */
+            const xpBefore = await totalExperience(page, pc.id);
+            before = await messageIds(page);
+            await openAssignXp(page, 150);
+            const xpWindow = page.locator('#assignexperience');
+            await expect(xpWindow).toContainText('Ilse Varn');
+            expect(await snapWindow(page, 'monks-tokenbar-assign-xp', 'assignexperience')).not.toBeNull();
+            await xpWindow.locator('[data-action="assignXP"]').click();
+            const award = await awaitCard(page, before, 'assignxp');
+            await page.locator(`${await showChatMessage(page, award.id)} .assign-all`).click();
+            await expect.poll(async () => totalExperience(page, pc.id)).toBe(xpBefore + 150);
         } finally {
             await viewScene(page, stage.previousSceneId);
             await deleteDocuments(page, { scenes: [stage.sceneId], actors: [pc.id, npc.id] });
@@ -266,7 +314,13 @@ test.describe("Monk's modules (Tier B, DH2)", () => {
             expect(result).toMatchObject({ hurt: 5, healed: 7, critical: 13, npcSplat: true, pcSplat: false, currencies: ['throneGelt'] });
             expect(result.statuses).toContain('stunned');
             expect(new Set(result.statuses).size, 'no status is listed twice').toBe(result.statuses.length);
-            expect(await snap(page, 'monks-bloodsplats-canvas', { selector: '#board' })).not.toBeNull();
+            const tokens = [
+                { x: 350, y: 350 },
+                { x: 650, y: 350 },
+            ];
+            const clip = await canvasClip(page, tokens, 150);
+            if (clip === null) throw new Error('the canvas is not drawn');
+            expect(await snap(page, 'monks-bloodsplats-canvas', { clip, closeWindows: true })).not.toBeNull();
 
             const sheetId = await page.evaluate(async (id) => {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
