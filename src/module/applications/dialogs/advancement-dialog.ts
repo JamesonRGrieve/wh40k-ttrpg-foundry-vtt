@@ -388,7 +388,7 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
     static PARTS = {
         dialog: {
             template: 'systems/wh40k-rpg/templates/dialogs/advancement-dialog.hbs',
-            scrollable: ['[data-wh40k-hook="adv__content"]'],
+            scrollable: ['[data-wh40k-hook="adv__content"]', '[data-wh40k-hook="adv__alternatives-list"]'],
         },
     };
 

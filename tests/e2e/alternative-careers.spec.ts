@@ -128,6 +128,19 @@ async function addAlternative(page: Page): Promise<boolean> {
             ranks: [{ rank: 6, branch: '', title: 'Templar', minXp: 6000, advances: [advance('Psyniscience')] }],
             costs: {},
         });
+        // Two dozen more, closed to these characters: the list outgrows the window it used to push the advances out of.
+        for (let index = 1; index <= 24; index++) {
+            guardsman.ALTERNATIVES.push({
+                key: `e2e-filler-${index}`,
+                name: `E2E Alternate Rank ${index}`,
+                fromRank: 8,
+                span: 'rank',
+                requirements: [],
+                requirementsText: 'Guardsman, rank 8',
+                ranks: [{ rank: 8, branch: '', title: `Filler ${index}`, minXp: 10_000, advances: [advance('Psyniscience')] }],
+                costs: {},
+            });
+        }
         return true;
     }, ALTERNATIVE);
 }
@@ -234,6 +247,11 @@ test.describe.serial('DH1 alternative careers (Tier B)', () => {
             const tainted = await dh1Character(page, 'e2e-alt-tainted', 6000, [GUARDSMAN], { corruption: 12 });
             actors.push(tainted);
             let appId = await openAdvancement(page, tainted);
+            // However many are offered, the list scrolls in its own box and the advances stay in the window.
+            const windowBox = await page.locator(`#${appId}`).boundingBox();
+            const contentBox = await page.locator(`#${appId} [data-wh40k-hook="adv__content"]`).boundingBox();
+            expect(contentBox?.height ?? 0).toBeGreaterThan(150);
+            expect((contentBox?.y ?? 0) + (contentBox?.height ?? 0)).toBeLessThanOrEqual((windowBox?.y ?? 0) + (windowBox?.height ?? 0) + 1);
             const row = page.locator(`#${appId} [data-alternative-row="${ALTERNATIVE}"]`);
             const listedForHost = (await row.count()) === 1;
             const reason = listedForHost ? await row.innerText() : '';

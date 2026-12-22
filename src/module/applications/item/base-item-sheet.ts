@@ -172,14 +172,14 @@ export default class BaseItemSheet<TItem extends WH40KItemDocument = WH40KItemDo
     /* -------------------------------------------- */
 
     /**
-     * Whether the sheet is in edit mode.
-     * Compendium items are always in view mode.
+     * Whether an actor-owned item's sheet is switched to edit mode.
      * @private
      */
     #editMode = false;
 
     /**
-     * Whether this item is from a compendium (read-only).
+     * Whether this item is a compendium's own copy. Foundry makes the sheet of a locked pack's
+     * item read-only (`isEditable`); a GM who unlocks the pack edits its items like world ones.
      */
     get isCompendiumItem(): boolean {
         return this.item.pack !== null;
@@ -213,7 +213,6 @@ export default class BaseItemSheet<TItem extends WH40KItemDocument = WH40KItemDo
      * Whether the sheet should show edit controls.
      */
     get canEdit(): boolean {
-        if (this.isCompendiumItem) return false;
         return this.isEditable && this.#ownedEditAllowed;
     }
 
@@ -221,10 +220,8 @@ export default class BaseItemSheet<TItem extends WH40KItemDocument = WH40KItemDo
      * Whether the sheet is currently in edit mode.
      */
     get inEditMode(): boolean {
-        // Compendium items are never in edit mode
-        if (this.isCompendiumItem) return false;
         // For actor-owned items, use toggle state
-        // For world items, always allow editing if editable
+        // World and compendium items are in edit mode whenever they are editable
         if (!this.isOwnedByActor) return this.isEditable;
         return this.#editMode && this.isEditable && this.#ownedEditAllowed;
     }

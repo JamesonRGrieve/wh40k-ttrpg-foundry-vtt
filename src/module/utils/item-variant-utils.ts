@@ -484,6 +484,84 @@ export function lineVariantSourceOf(document: object): ItemSystemSource | undefi
     return PRISTINE_LINE_SOURCES.get(document);
 }
 
+/** Is `value` a plain data object to walk, rather than an array or one of Foundry's update operators (a value written whole)? */
+// eslint-disable-next-line no-restricted-syntax -- boundary: type guard over untyped item system data
+function isDataBranch(value: unknown): value is ItemSystemSource {
+    return isPlainObject(value) && Object.getPrototypeOf(value) === Object.prototype;
+}
+
+/** `change` laid over `base`: objects merge, anything else replaces, passed through `leaf`. */
+// eslint-disable-next-line no-restricted-syntax -- boundary: both sides are untyped item system data
+function overlay(base: unknown, change: unknown, leaf: (value: unknown) => unknown = (value) => value): unknown {
+    if (!isDataBranch(change)) return leaf(change);
+    const merged: ItemSystemSource = isDataBranch(base) ? { ...base } : {};
+    for (const [key, value] of Object.entries(change)) merged[key] = overlay(merged[key], value, leaf);
+    return merged;
+}
+
+/** The value one of Foundry's update operators writes; any other value as it is. */
+// eslint-disable-next-line no-restricted-syntax -- boundary: an update payload's values are untyped
+function writtenValue(value: unknown): unknown {
+    if (!isPlainObject(value) || isDataBranch(value)) return value;
+    // eslint-disable-next-line no-restricted-syntax -- boundary: V14 foundry.data.operators (operators.mjs), absent from fvtt-types v13's foundry.data
+    const { operators } = foundry.data as unknown as { operators: { DataFieldOperator: { get: (operator: unknown) => unknown } } };
+    return operators.DataFieldOperator.get(value);
+}
+
+/**
+ * One changed value, addressed into the stored record's variant containers.
+ * @param stored  The value as stored, which may be a container.
+ * @param shown   The same value as the sheet showed it, resolved for `line`.
+ * @param change  The edit, against `shown`.
+ */
+// eslint-disable-next-line no-restricted-syntax -- boundary: stored, shown and changed values are untyped item system data
+function storedChange(key: string, stored: unknown, shown: unknown, change: unknown, line: SupportedLineKey): unknown {
+    if (isLineVariantContainer(stored) && !isSharedLineObject(key, stored)) {
+        const branch = stored[line];
+        // A line with no copy of its own showed another line's. It gets a whole copy: a partial
+        // one would hide every field the edit did not touch.
+        if (branch === undefined || branch === null) return { [line]: overlay(shown, change) };
+        return { [line]: storedChange(key, branch, shown, change, line) };
+    }
+    if (isBookVariantContainer(stored)) {
+        const books = stored.__books;
+        const canonical = stored.__canonical;
+        const shownBook = [canonical, ...Object.keys(books)].find((book) => book !== undefined && books[book] !== undefined && books[book] !== null);
+        if (shownBook === undefined) return change;
+        return { __books: { [shownBook]: storedChange(key, books[shownBook], shown, change, line) } };
+    }
+    if (!isDataBranch(change) || !isPlainObject(stored)) return change;
+    const shownFields = isPlainObject(shown) ? shown : {};
+    return Object.fromEntries(Object.entries(change).map(([field, value]) => [field, storedChange(field, stored[field], shownFields[field], value, line)]));
+}
+
+/**
+ * A `system` update to a document stored with per-line containers, addressed to the
+ * line's own copies. A compendium item is stored unflattened, but its sheet shows, and
+ * its update names, the flattened fields: sent as they are, `description.value` would
+ * land beside `description.rt`, and the next load would read the mixture as a plain
+ * object and drop every other field of the description. The update is returned
+ * unchanged for a document stored without containers.
+ */
+export function toStoredLineUpdate(document: LineVariantDocument, change: ItemSystemSource, line: SupportedLineKey): ItemSystemSource {
+    const pristine = PRISTINE_LINE_SOURCES.get(document);
+    if (pristine === undefined) return change;
+    const shown = document._source?.system ?? {};
+    return Object.fromEntries(Object.entries(change).map(([key, value]) => [key, storedChange(key, pristine[key], shown[key], value, line)]));
+}
+
+/**
+ * The reverse, for the change the server sends back: record it on the document's
+ * unflattened payload, and return it resolved for `line`, as the document holds it.
+ */
+export function fromStoredLineUpdate(document: LineVariantDocument, change: ItemSystemSource, line: SupportedLineKey): ItemSystemSource {
+    const pristine = PRISTINE_LINE_SOURCES.get(document);
+    if (pristine === undefined) return change;
+    PRISTINE_LINE_SOURCES.set(document, overlay(pristine, deepClone(change), writtenValue) as ItemSystemSource);
+    OWNER_LINE_SYSTEMS.delete(document);
+    return materializeItemVariants(change, line);
+}
+
 /**
  * The production cleaner: the item type's system DataModel, which migrates
  * (now a no-op flatten, since no containers remain) and cleans the payload

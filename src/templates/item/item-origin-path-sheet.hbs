@@ -477,7 +477,7 @@
     {{!-- ═══════════════════════════════════════════════════════════════════
          PERSISTENCE FOOTNOTE
     ═══════════════════════════════════════════════════════════════════ --}}
-    {{#if inEditMode}}
+    {{#if (and inEditMode (not isCompendiumItem))}}
     <footer class="tw-flex tw-shrink-0 tw-items-start tw-gap-2 tw-px-3 tw-py-2 tw-text-xs tw-italic tw-opacity-80 tw-border-t tw-border-[var(--wh40k-border-color)]">
       <i class="fas fa-circle-info tw-mt-0.5"></i>
       <span>{{localize "WH40K.OriginPath.PersistenceFootnote"}}</span>

@@ -29,11 +29,15 @@ import { firstSystemId } from '../utils/chat-system-id.ts';
 import { capitalize } from '../utils/format.ts';
 import { isValidImagePath } from '../utils/image-path.ts';
 import {
+    fromStoredLineUpdate,
     hasLineVariantContainers,
+    inferActiveGameLine,
+    isPlainObject,
     materializeItemVariants,
     ownerGameLine,
     rememberLineVariantSource,
     resolveOwnedLineContent,
+    toStoredLineUpdate,
 } from '../utils/item-variant-utils.ts';
 import { canonicalClipMax, withFullMagazine } from '../utils/magazine-load.ts';
 import { WH40KSettings } from '../wh40k-rpg-settings.ts';
@@ -166,6 +170,26 @@ export class WH40KItem extends WH40KItemContainer {
     }
 
     /**
+     * Address an unlocked compendium item's edit to its line's stored copy, once Foundry
+     * has validated it and cut it down to the fields that changed (see {@link toStoredLineUpdate}).
+     */
+    static override async _preUpdateOperation(
+        documents: WH40KItem[],
+        operation: { pack?: string | null; updates: Array<{ system?: object }> },
+        user: foundry.documents.User.Implementation,
+    ): Promise<boolean | void> {
+        if ((await super._preUpdateOperation(documents as never, operation as never, user)) === false) return false;
+        if (typeof operation.pack !== 'string') return undefined;
+        documents.forEach((item, index) => {
+            const update = operation.updates[index];
+            if (update?.system === undefined) return;
+            // eslint-disable-next-line no-restricted-syntax -- boundary: a Foundry update payload's system is an untyped source bag
+            update.system = toStoredLineUpdate(item, update.system as Record<string, unknown>, inferActiveGameLine());
+        });
+        return undefined;
+    }
+
+    /**
      * Override to clean/validate img field before validation runs.
      * Foundry V13 has strict img validation - ensure valid file extension.
      * @param {object} source - The candidate data object to clean
@@ -191,6 +215,12 @@ export class WH40KItem extends WH40KItemContainer {
         // them to the world line; an owned copy needs its OWNER's line instead
         // (see `resolveOwnedLineContent`). Partial update diffs are not a source.
         if (options.partial !== true) rememberLineVariantSource(_state.model, source['system']);
+        // A saved change comes back from the server as it is stored: a compendium item's names
+        // its line's copy, which the flattened document has no field for. `model: false` marks
+        // that one pass; the later ones clean the change this pass returns.
+        else if (options.model === false && options.migrate === false && _state.model instanceof WH40KItem && isPlainObject(source['system'])) {
+            source['system'] = fromStoredLineUpdate(_state.model, source['system'], inferActiveGameLine());
+        }
 
         // An invalid img in a partial update is dropped, keeping the stored image. An update
         // diff carries no `type`, so the type default below would be the generic placeholder:

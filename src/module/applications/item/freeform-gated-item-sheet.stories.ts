@@ -36,6 +36,7 @@ interface GatedArgs {
     canEdit: boolean;
     inEditMode: boolean;
     editable: boolean;
+    isCompendiumItem?: boolean;
     dh: { characteristics: Record<string, { label: string; short: string }> };
 }
 
@@ -82,6 +83,15 @@ export const EditMode: Story = {
         await expect(canvasElement.querySelector('[data-action="toggleEditMode"]')).not.toBeNull();
         await expect(canvasElement.querySelectorAll('.wh40k-story-editor').length).toBeGreaterThanOrEqual(2);
         await expect(canvasElement.textContent).toContain('edits here only affect this world item');
+    },
+};
+
+/** The compendium's own copy, unlocked: the same editors, without the footnote that sends the GM to the compendium. */
+export const CompendiumEditMode: Story = {
+    args: { ...baseArgs(true, true), isCompendiumItem: true },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelectorAll('.wh40k-story-editor').length).toBeGreaterThanOrEqual(2);
+        await expect(canvasElement.textContent).not.toContain('edits here only affect this world item');
     },
 };
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     canonicalSystemForLine,
+    fromStoredLineUpdate,
     inferActiveGameLine,
     isLineVariantContainer,
     isXpLineMap,
@@ -17,6 +18,7 @@ import {
     resolveOwnedLineContent,
     sameSourceValue,
     systemForLine,
+    toStoredLineUpdate,
 } from './item-variant-utils.ts';
 
 describe('resolveLineVariant', () => {
@@ -389,5 +391,69 @@ describe('isLineVariantContainer / normalizeGameLineKey', () => {
         expect(normalizeGameLineKey('dh2')).toBe('dh2');
         expect(normalizeGameLineKey('im')).toBe('im');
         expect(normalizeGameLineKey('nope')).toBeNull();
+    });
+});
+
+describe('edits to an unlocked compendium item', () => {
+    /** A document as Foundry holds a compendium item: its unflattened payload remembered, its source flattened for `line`. */
+    function packItem(stored: Record<string, object | string | number | null>, line: 'rt' | 'dh2') {
+        const document = { type: 'talent', _source: { system: materializeItemVariants(structuredClone(stored), line) } };
+        rememberLineVariantSource(document, stored);
+        return document;
+    }
+
+    const stored = {
+        description: { rt: { value: 'RT text', summary: 'RT summary' }, dh2: { value: 'DH2 text', summary: 'DH2 summary' } },
+        source: { rt: { provenance: 'raw', page: '5' } },
+        tier: 1,
+        cost: { rt: { profitFactor: 1 }, dh2: { influence: 2 } },
+    };
+
+    it("sends a field to its own line's copy, not beside the copies", () => {
+        const item = packItem(stored, 'rt');
+        expect(toStoredLineUpdate(item, { description: { value: 'New' }, source: { page: '9' } }, 'rt')).toEqual({
+            description: { rt: { value: 'New' } },
+            source: { rt: { page: '9' } },
+        });
+    });
+
+    it('gives a line with no copy of its own a whole one, so the unedited fields stay', () => {
+        const item = packItem(stored, 'dh2');
+        expect(toStoredLineUpdate(item, { source: { page: '9' } }, 'dh2')).toEqual({ source: { dh2: { provenance: 'raw', page: '9' } } });
+    });
+
+    it('leaves a plain field, an array and a per-line currency record as they are', () => {
+        const item = packItem(stored, 'rt');
+        const change = { tier: 2, ranks: [{ rank: 1 }], cost: { rt: { profitFactor: 3 } } };
+        expect(toStoredLineUpdate(item, change, 'rt')).toEqual(change);
+    });
+
+    it('sends a scalar line value and a book variant to the copy that was shown', () => {
+        const item = packItem({ damage: { rt: '1d10', dh2: '1d5' }, range: { rt: { __canonical: 'b', __books: { a: 10, b: 20 } } } }, 'rt');
+        expect(toStoredLineUpdate(item, { damage: '2d10', range: 30 }, 'rt')).toEqual({ damage: { rt: '2d10' }, range: { rt: { __books: { b: 30 } } } });
+    });
+
+    it('leaves an update alone for a document stored without per-line copies', () => {
+        const item = { type: 'talent', _source: { system: { description: { value: 'Old' } } } };
+        const change = { description: { value: 'New' } };
+        expect(toStoredLineUpdate(item, change, 'rt')).toBe(change);
+        expect(fromStoredLineUpdate(item, change, 'rt')).toBe(change);
+    });
+
+    it("reads the saved change back for the document, and keeps the other line's copy", () => {
+        const item = packItem(stored, 'rt');
+        const saved = toStoredLineUpdate(item, { description: { value: 'New' } }, 'rt');
+        expect(fromStoredLineUpdate(item, structuredClone(saved), 'rt')).toEqual({ description: { value: 'New' } });
+        expect(lineVariantSourceOf(item)?.['description']).toEqual({
+            rt: { value: 'New', summary: 'RT summary' },
+            dh2: { value: 'DH2 text', summary: 'DH2 summary' },
+        });
+        expect(canonicalSystemForLine(item, 'dh2')?.['description']).toEqual({ value: 'DH2 text', summary: 'DH2 summary' });
+    });
+
+    it('a second edit after the first adds to the copy the first one made', () => {
+        const item = packItem(stored, 'dh2');
+        fromStoredLineUpdate(item, toStoredLineUpdate(item, { source: { page: '9' } }, 'dh2'), 'dh2');
+        expect(toStoredLineUpdate(item, { source: { provenance: 'homebrew' } }, 'dh2')).toEqual({ source: { dh2: { provenance: 'homebrew' } } });
     });
 });

@@ -217,6 +217,44 @@ export const AlternativeCareers: Story = {
     },
 };
 
+/** A career that offers dozens of alternate ranks: the list scrolls in its own box, and the tabs and advances stay in the window. */
+export const ManyAlternativeCareers: Story = {
+    args: {
+        _gameSystemId: 'rt',
+        originCareerName: 'Explorator',
+        alternatives: Array.from({ length: 30 }, (_, index) => ({
+            key: `alternate-${index + 1}`,
+            name: `Alternate Rank ${index + 1}`,
+            fromRank: 1 + (index % 8),
+            wholeCareer: false,
+            requirementsText: 'Any career, with the approval of the GM',
+            unmet: index % 3 === 0 ? [] : [`Opens at rank ${1 + (index % 8)}`],
+            canTake: index % 3 === 0,
+        })),
+    },
+    render: (args) => {
+        const sheet = renderSheet(templateSrc, { ...args });
+        // The dialog's own window body, at its default size.
+        sheet.style.cssText = 'width: 700px; height: 610px; overflow: hidden;';
+        return sheet;
+    },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelectorAll('[data-alternative-row]')).toHaveLength(30);
+        const list = canvasElement.querySelector<HTMLElement>('[data-wh40k-hook="adv__alternatives-list"]');
+        const content = canvasElement.querySelector<HTMLElement>('[data-wh40k-hook="adv__content"]');
+        const windowBody = canvasElement.querySelector<HTMLElement>('.wh40k-rpg');
+        if (list === null || content === null || windowBody === null) throw new Error('the dialog did not render');
+        // No layout engine in the Vitest plays: sizes are checked where the story is laid out.
+        if (list.getBoundingClientRect().height === 0) return;
+        await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+        await expect(content.clientHeight).toBeGreaterThan(200);
+        await expect(content.getBoundingClientRect().bottom).toBeLessThanOrEqual(windowBody.getBoundingClientRect().bottom + 1);
+        list.scrollTop = list.scrollHeight;
+        const last = canvasElement.querySelector('[data-alternative-row="alternate-30"]');
+        await expect(last?.getBoundingClientRect().bottom).toBeLessThanOrEqual(list.getBoundingClientRect().bottom + 1);
+    },
+};
+
 /** Once an Alternative Career is taken, the dialog names it and the rank it took over from, and offers no others. */
 export const AlternativeCareerTaken: Story = {
     args: {
