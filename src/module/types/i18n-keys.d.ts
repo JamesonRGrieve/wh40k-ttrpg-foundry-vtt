@@ -7150,6 +7150,7 @@ export type I18nKey =
     | 'WH40K.Reload.ReloadedWith'
     | 'WH40K.Reload.RequiresAction'
     | 'WH40K.Reload.Title'
+    | 'WH40K.RequestedTest.AverageRoll'
     | 'WH40K.RequestedTest.CannotRoll'
     | 'WH40K.RequestedTest.EnterRoll'
     | 'WH40K.RequestedTest.Modifier'

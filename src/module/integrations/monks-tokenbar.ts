@@ -387,12 +387,39 @@ interface SavingThrowScript {
     readonly SavingThrow: SavingThrowApi;
 }
 
+interface EditStatsScript {
+    readonly EditStats: { readonly prototype: StatEditor };
+}
+
+/** The Edit Stats window: the paths it suggests while the GM types one. */
+export interface StatEditor {
+    attributes?: string[];
+}
+
+/**
+ * The window takes its suggestions from the first actor of type "character", a type no
+ * line here has, and is left without any. Give it a player character's instead.
+ */
+export function suggestStats(editor: StatEditor, trackedPaths: () => string[]): void {
+    if (editor.attributes === undefined) Object.defineProperty(editor, 'attributes', { configurable: true, get: trackedPaths });
+}
+
+/** The number and bar paths of the first player character in the world. */
+function characterStatPaths(): string[] {
+    const character = game.actors.find((actor) => isCharacterActorType(actor.type));
+    if (character === undefined) return [];
+    const { bar, value } = CONFIG.Token.documentClass.getTrackedAttributes(character.system);
+    return [...value, ...bar].map((path) => path.join('.'));
+}
+
 /** The module's words for a d20 system, in this system's terms. */
 function renameTerms(): void {
     const terms = {
         'MonksTokenBar.AbilityCheck': t('WH40K.RequestedTest.Test'),
         'MonksTokenBar.Check': t('WH40K.RequestedTest.Test'),
         'MonksTokenBar.SavingDC': t('WH40K.RequestedTest.Modifier'),
+        // The mean of the dice on the card, which is no difficulty here.
+        'MonksTokenBar.GroupDC': t('WH40K.RequestedTest.AverageRoll'),
     };
     for (const [key, value] of Object.entries(terms)) foundry.utils.setProperty(game.i18n.translations, key, value);
 }
@@ -418,4 +445,6 @@ export async function registerMonksTokenBar(): Promise<void> {
     MonksTokenBar.system = new Handler();
     const { SavingThrow } = (await import(`${root}/apps/savingthrow.js`)) as SavingThrowScript;
     keepPlayersOutOfNpcRolls(SavingThrow);
+    const { EditStats } = (await import(`${root}/apps/editstats.js`)) as EditStatsScript;
+    suggestStats(EditStats.prototype, characterStatPaths);
 }

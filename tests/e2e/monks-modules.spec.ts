@@ -115,7 +115,7 @@ const sentry = {
     system: { gameSystem: 'dh2', wounds: { max: 8, value: 8 }, characteristics: { perception: { base: 40 }, strength: { base: 5 } } },
 };
 
-test.describe.serial("Monk's modules (Tier B, DH2)", () => {
+test.describe("Monk's modules (Tier B, DH2)", () => {
     test('TokenBar requests, contests and experience follow the rules here', async ({ page }) => {
         await joinWithModules(page);
         const settings = await setWorldSettings(page, { 'allow-manual-roll': true });
@@ -156,7 +156,7 @@ test.describe.serial("Monk's modules (Tier B, DH2)", () => {
             before = await messageIds(page);
             await requestRoll(page, { request: [{ type: 'skill', key: 'awareness' }], dc: 10 });
             const card = await awaitCard(page, before, 'monks-tokenbar');
-            await page.locator(`#sidebar .chat-log .message[data-message-id="${card.id}"] .item[data-item-id] .rollable`).first().click();
+            await page.locator(`#sidebar .chat-log .message[data-message-id="${card.id}"] .item[data-item-id] .item-roll`).first().click();
             const dialog = await awaitRollDialog(page);
             await expect(page.locator(`#${dialog}`)).toContainText('Request modifier');
             expect(await snapWindow(page, 'monks-tokenbar-roll-dialog', dialog)).not.toBeNull();

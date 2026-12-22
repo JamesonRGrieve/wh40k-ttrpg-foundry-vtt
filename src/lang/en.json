@@ -1423,6 +1423,7 @@
         "RequestedTest": {
             "Test": "Test",
             "Modifier": "Request modifier",
+            "AverageRoll": "Average roll",
             "Source": "GM's request",
             "Target": "Target: {base} (base){parts} = {target}",
             "CannotRoll": "This character has no such test.",

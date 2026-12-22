@@ -29,6 +29,9 @@ type FlowName =
     | 'skill-name-opens-without-error'
     | 'edits-survive-reload';
 
+/** The rank boxes' keys on a DH2 sheet, by rank: Known, Trained, Experienced, Veteran. */
+const RANK_KEYS = ['trained', 'plus10', 'plus20', 'plus30'];
+
 const NPC_NAME = 'e2e-815-npc-skill-edits';
 const TALENT_NAME = 'e2e Talent';
 const TRAIT_NAME = 'e2e Unnatural Characteristic of the Toughness';
@@ -107,7 +110,7 @@ test.describe.serial("a GM builds an NPC's skills, talents and traits on its she
         try {
             const sheet = page.locator(`[id="${sheetId}"]`);
             const box = (skill: string, level: number, index = ''): ReturnType<Page['locator']> =>
-                sheet.locator(`[data-action="setSkillLevel"][data-skill="${skill}"][data-index="${index}"][data-level="${level}"]`);
+                sheet.locator(`[data-action="setSkillLevel"][data-skill="${skill}"][data-index="${index}"][data-level="${RANK_KEYS[level - 1] ?? ''}"]`);
             await expect(sheet.getByTestId('skill-name').first()).toBeVisible(wait);
 
             await expect(sheet.locator('[data-action="setSkillLevel"]')).toHaveCount(0);

@@ -12,6 +12,8 @@ import {
     type SavingThrowApi,
     settleStalemate,
     specialistGroup,
+    type StatEditor,
+    suggestStats,
     type TokenBarHandler,
     tokenBarHandler,
 } from './monks-tokenbar.ts';
@@ -188,6 +190,16 @@ describe("Monk's TokenBar: rolling and experience", () => {
         const handler = new Handler() as TokenBarHandler & { assignXP: (award: { id: string; xp: string }) => Promise<void> };
         await handler.assignXP({ id: 'a', xp: '150' });
         expect(actor.update).toHaveBeenCalledExactlyOnceWith({ 'system.experience.total': 2450 });
+    });
+
+    it("suggests a character's stats in the stat editor, read when the window opens", () => {
+        class Editor implements StatEditor {
+            declare attributes?: string[];
+        }
+        const paths: string[] = [];
+        suggestStats(Editor.prototype, () => paths);
+        paths.push('wounds.value');
+        expect(new Editor().attributes).toEqual(['wounds.value']);
     });
 
     it('rolls only NPCs from Roll NPCs', async () => {
