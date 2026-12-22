@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '../constants.ts';
 import {
-    adoptCompendiumTokenDocuments,
     type CompendiumDropInput,
     cachedCompendiumActor,
     compendiumActorUuidOf,
     ensureCompendiumTokenActor,
     preloadCompendiumTokenActors,
     shouldPlaceTokenOnly,
+    storeNullDeltas,
     unownedBaseIds,
 } from './compendium-token-actors.ts';
 
@@ -136,57 +136,47 @@ describe('unownedBaseIds', () => {
     });
 });
 
-describe('adoptCompendiumTokenDocuments', () => {
-    afterEach(() => {
-        vi.unstubAllGlobals();
-    });
-
-    interface Entry {
-        _id: string;
-        _tombstone?: boolean;
-    }
-    interface AdoptToken {
+describe('storeNullDeltas', () => {
+    interface StoredToken {
         id: string;
         actorLink: boolean;
-        getFlag: (scope: string, key: string) => string | undefined;
-        isLazyDelta: boolean;
+        actor: { type: string } | null;
+        getFlag: () => string | undefined;
         reset: () => void;
-        delta: { _source: { items: Entry[]; effects: Entry[] } };
+        _source: { delta: object | null };
     }
 
-    /** A document collection as the compendium actor exposes it. */
-    const collection = (ids: string[]): Map<string, { toObject: () => Entry }> => new Map(ids.map((id) => [id, { toObject: () => ({ _id: id }) }]));
-
-    const token = (id: string, uuid: string | undefined, items: Entry[]): AdoptToken => ({
+    const token = (id: string, delta: object | null, changes: Partial<StoredToken> = {}): StoredToken => ({
         id,
         actorLink: false,
-        getFlag: () => uuid,
-        isLazyDelta: true,
+        actor: { type: 'dh2-npc' },
+        getFlag: () => base.uuid,
         reset: () => undefined,
-        delta: { _source: { items, effects: [] } },
+        _source: { delta },
+        ...changes,
     });
 
-    it("writes each token's missing documents through one token update per scene", async () => {
-        const uuid = 'Compendium.wh40k-rpg.pack.Actor.adoptAdopt000005';
-        const actor = { documentName: 'Actor', items: collection(['knife', 'garb']), effects: collection(['aura']) };
-        vi.stubGlobal('fromUuid', vi.fn().mockResolvedValue(actor));
+    it('stores a delta, without documents, on the flagged tokens that have none', async () => {
         const update = vi.fn().mockResolvedValue([]);
-        const tokens = [token('empty', uuid, []), token('partial', uuid, [{ _id: 'knife' }, { _id: 'garb', _tombstone: true }]), token('plain', undefined, [])];
-
-        await expect(adoptCompendiumTokenDocuments([{ tokens, updateEmbeddedDocuments: update }])).resolves.toBe(4);
-
+        const tokens = [
+            token('none1', null),
+            token('empty', {}),
+            token('none2', null),
+            token('linked', null, { actorLink: true }),
+            token('plain', null, { getFlag: () => undefined }),
+            token('noActor', null, { actor: null }),
+        ];
+        await storeNullDeltas({ tokens, updateEmbeddedDocuments: update });
         expect(update).toHaveBeenCalledTimes(1);
         expect(update).toHaveBeenCalledWith('Token', [
-            { _id: 'empty', delta: { items: [{ _id: 'knife' }, { _id: 'garb' }], effects: [{ _id: 'aura' }] } },
-            { _id: 'partial', delta: { items: [], effects: [{ _id: 'aura' }] } },
+            { _id: 'none1', delta: { type: 'dh2-npc' } },
+            { _id: 'none2', delta: { type: 'dh2-npc' } },
         ]);
     });
 
-    it('writes nothing when every delta owns its documents', async () => {
-        const uuid = 'Compendium.wh40k-rpg.pack.Actor.ownedOwned000006';
-        vi.stubGlobal('fromUuid', vi.fn().mockResolvedValue({ documentName: 'Actor', items: collection(['knife']), effects: collection([]) }));
+    it('writes nothing when every flagged token stores a delta', async () => {
         const update = vi.fn().mockResolvedValue([]);
-        await expect(adoptCompendiumTokenDocuments([{ tokens: [token('full', uuid, [{ _id: 'knife' }])], updateEmbeddedDocuments: update }])).resolves.toBe(0);
+        await storeNullDeltas({ tokens: [token('empty', {})], updateEmbeddedDocuments: update });
         expect(update).not.toHaveBeenCalled();
     });
 });

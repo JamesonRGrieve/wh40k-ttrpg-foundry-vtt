@@ -188,60 +188,77 @@ export function unownedBaseIds(baseIds: Iterable<string>, deltaEntries: readonly
     return [...baseIds].filter((id) => !owned.has(id));
 }
 
-/** A placed token, as far as the adoption reads it. */
-interface AdoptableToken extends CompendiumBackedToken {
+/** A placed token, as far as storing its delta reads it. */
+interface UnstoredToken extends CompendiumBackedToken {
     id: string | null;
-    delta: { _source: { items: readonly DeltaSourceEntry[]; effects: readonly DeltaSourceEntry[] } } | null;
+    actor: { type: string } | null;
+    _source: { delta?: object | null | undefined };
 }
 
-/** The documents one token's delta adopts. */
-interface DeltaAdoption {
-    _id: string;
-    delta: { items: object[]; effects: object[] };
-}
-
-/** A scene, as far as the adoption touches it. */
-interface AdoptingScene {
-    tokens: Iterable<AdoptableToken>;
-    updateEmbeddedDocuments: (type: 'Token', updates: DeltaAdoption[]) => Promise<object[]>;
+/** A scene whose tokens can be given a stored delta. */
+interface DeltaStoringScene<T extends UnstoredToken> {
+    tokens: Iterable<T>;
+    updateEmbeddedDocuments: (type: 'Token', updates: Array<{ _id: string; delta: { type: string } }>) => Promise<object[]>;
 }
 
 /**
- * Every item and effect of a token-only token's compendium actor that its delta does
- * not own yet, under the same id, so every later edit lands on a document the delta
- * manages (#779). A token placed before its compendium actor gained a document (a pack
- * rebuild), or stored with no delta at all (a map export), shows that document through
- * the base, and the server could not edit it. Null when there is nothing to adopt.
+ * Give every flagged token of a scene that is stored with a null delta (a map export
+ * places them so) a stored one, holding only the actor type, as a canvas drop does.
+ *
+ * Foundry's server accepts an embedded create on such a token but never saves the
+ * delta it belongs to: the documents are gone from the next load, and creating them
+ * again is refused as "already exists". Only an update of the token itself links the
+ * delta to it. That update cannot carry the documents: the server looks each one up in
+ * the base actor, which it does not have for a compendium actor, and throws (#779).
  */
-function missingBaseDocuments(token: AdoptableToken): DeltaAdoption | null {
+export async function storeNullDeltas<T extends UnstoredToken>(scene: DeltaStoringScene<T>): Promise<void> {
+    const updates = [...scene.tokens].flatMap((token) => {
+        const { id, actor, _source } = token;
+        if (compendiumActorUuidOf(token) === null || token.actorLink || id === null || actor === null || _source.delta != null) return [];
+        return [{ _id: id, delta: { type: actor.type } }];
+    });
+    if (updates.length > 0) await scene.updateEmbeddedDocuments('Token', updates);
+}
+
+/**
+ * Copy into a token-only token's delta every item and effect of its compendium
+ * actor the delta does not own yet, under the same id, so every later edit lands
+ * on a document the delta manages (#779). A token placed before its compendium
+ * actor gained a document (a pack rebuild) shows that document through the base,
+ * and the server could not edit it. Returns how many documents were adopted.
+ */
+async function adoptBaseDocuments(token: TokenDocument.Implementation): Promise<number> {
     const uuid = compendiumActorUuidOf(token);
-    const { id, delta } = token;
-    if (uuid === null || token.actorLink || id === null || delta === null) return null;
+    const { actor, delta } = token;
+    if (uuid === null || token.actorLink || delta === null || actor === null) return 0;
     const base = cachedCompendiumActor(uuid);
-    if (base === null) return null;
-    const items = unownedBaseIds(base.items.keys(), delta._source.items).flatMap((itemId) => base.items.get(itemId)?.toObject() ?? []);
-    const effects = unownedBaseIds(base.effects.keys(), delta._source.effects).flatMap((effectId) => base.effects.get(effectId)?.toObject() ?? []);
-    return items.length + effects.length === 0 ? null : { _id: id, delta: { items, effects } };
+    if (base === null) return 0;
+    const items = unownedBaseIds(base.items.keys(), delta._source.items).flatMap((id) => {
+        const doc = base.items.get(id);
+        return doc === undefined ? [] : [doc.toObject()];
+    });
+    const effects = unownedBaseIds(base.effects.keys(), delta._source.effects).flatMap((id) => {
+        const doc = base.effects.get(id);
+        return doc === undefined ? [] : [doc.toObject()];
+    });
+    // Items, then effects: both writes go to the same token. Each call builds its
+    // own options, because Foundry writes into the options it is given (#773).
+    if (items.length > 0) await actor.createEmbeddedDocuments('Item', items, { keepId: true });
+    if (effects.length > 0) await actor.createEmbeddedDocuments('ActiveEffect', effects, { keepId: true });
+    return items.length + effects.length;
 }
 
 /**
  * Load every flagged token's compendium actor and adopt the documents its delta
  * does not own (#779). Run by the active GM only, once the world is ready.
- *
- * The write goes through the TOKEN, not through the synthetic actor's embedded
- * documents: for a token stored with a null delta, Foundry's server accepts an
- * embedded create but never saves the delta it belongs to, so the documents are gone
- * from the next load, and creating them again is refused as "already exists". A token
- * update saves the token, its delta and the delta's documents together; it adds to
- * the documents the delta holds and removes none.
  */
-export async function adoptCompendiumTokenDocuments(scenes: Iterable<AdoptingScene>): Promise<number> {
-    const adoptIn = async (scene: AdoptingScene): Promise<number> => {
+export async function adoptCompendiumTokenDocuments(scenes: Iterable<DeltaStoringScene<TokenDocument.Implementation>>): Promise<number> {
+    const adoptIn = async (scene: DeltaStoringScene<TokenDocument.Implementation>): Promise<number> => {
         const tokens = [...scene.tokens].filter((token) => compendiumActorUuidOf(token) !== null);
         await Promise.all(tokens.map(ensureCompendiumTokenActor));
-        const updates = tokens.map(missingBaseDocuments).filter((update) => update !== null);
-        if (updates.length > 0) await scene.updateEmbeddedDocuments('Token', updates);
-        return updates.reduce((sum, { delta }) => sum + delta.items.length + delta.effects.length, 0);
+        await storeNullDeltas(scene);
+        const counts = await Promise.all(tokens.map(adoptBaseDocuments));
+        return counts.reduce((sum, count) => sum + count, 0);
     };
     const counts = await Promise.all([...scenes].map(adoptIn));
     return counts.reduce((sum, count) => sum + count, 0);
