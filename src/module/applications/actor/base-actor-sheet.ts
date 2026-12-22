@@ -1100,6 +1100,7 @@ export default class BaseActorSheet extends BaseActorSheetBase {
         // Training indicators for template iteration
         const config = this._getSkillTrainingConfig();
         data['trainingIndicators'] = config.map((rank) => ({
+            key: rank.key,
             label: rank.label,
             tooltip: rank.tooltip,
             active: (data.trainingLevel ?? 0) >= rank.level,
@@ -2646,6 +2647,18 @@ export default class BaseActorSheet extends BaseActorSheetBase {
     }
 
     /**
+     * The name a skill's compendium entry is looked up by, or `null` for a skill the
+     * actor does not list.
+     * @protected
+     */
+    _skillInfoLabel(skillKey: string): string | null {
+        const skill = this.actor.system.skills[skillKey];
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- noUncheckedIndexedAccess: skills record index may return undefined at runtime for unknown skill keys
+        if (skill === undefined) return null;
+        return skill.label ?? skillKey;
+    }
+
+    /**
      * View skill information from compendium.
      * Opens the skill item sheet from the skills compendium in read-only mode.
      * @this {BaseActorSheet}
@@ -2664,9 +2677,8 @@ export default class BaseActorSheet extends BaseActorSheetBase {
             return;
         }
 
-        const skill = this.actor.system.skills[skillKey];
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- noUncheckedIndexedAccess: skills record index may return undefined at runtime for unknown skill keys
-        if (skill === undefined) {
+        const label = this._skillInfoLabel(skillKey);
+        if (label === null) {
             console.warn(`WH40K | viewSkillInfo: Skill ${skillKey} not found`);
             return;
         }
@@ -2679,7 +2691,7 @@ export default class BaseActorSheet extends BaseActorSheetBase {
         }
 
         // Search for the skill by label
-        const searchLabel = (skill.label ?? skillKey).toLowerCase().replace(/[^a-z0-9]/g, '');
+        const searchLabel = label.toLowerCase().replace(/[^a-z0-9]/g, '');
         const index = await pack.getIndex();
         const entry = index.find((i: { name?: string }) => {
             const indexName = (i.name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -2687,7 +2699,7 @@ export default class BaseActorSheet extends BaseActorSheetBase {
         });
 
         if (entry === undefined) {
-            ui.notifications.info(game.i18n.format('WH40K.Notify.Skill.NoCompendiumEntry', { skill: skill.label ?? skillKey }));
+            ui.notifications.info(game.i18n.format('WH40K.Notify.Skill.NoCompendiumEntry', { skill: label }));
             return;
         }
 

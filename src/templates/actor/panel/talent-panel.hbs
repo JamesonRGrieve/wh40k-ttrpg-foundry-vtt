@@ -45,8 +45,9 @@
                     </button>
                     {{!-- Direct removal is the freeform bypass of the sanctioned path
                          (advancement / compendium import): shown only in edit mode AND
-                         when the "Freeform Characters" setting is on (#571). --}}
-                    {{#if (and @root.inEditMode (isFreeformCharacters))}}
+                         when the "Freeform Characters" setting is on (#571). An NPC has no
+                         such path: the GM edits its stat block (#815). --}}
+                    {{#if (and @root.inEditMode (or @root.isNPC (isFreeformCharacters)))}}
                     <button type="button" class="tw-bg-transparent tw-border-none tw-cursor-pointer tw-px-[5px] tw-py-[2px] tw-rounded-[3px] tw-text-[0.7rem]" data-action="itemDelete" data-item-id="{{talent.id}}" title="{{localize 'WH40K.Common.Delete'}}">
                         <i class="{{concat 'fas fa-trash'}}"></i>
                     </button>
@@ -60,8 +61,8 @@
         {{!-- Drop-to-add zone is only shown when the world's freeform-creation
              setting is enabled (#396). By default talents must go through the
              advancement/XP flow; the dropzone invites mis-clicks when it appears
-             unconditionally. --}}
-        {{#if (isFreeformCreation)}}
+             unconditionally. An NPC buys nothing, so edit mode shows it (#815). --}}
+        {{#if (or (isFreeformCreation) (and @root.inEditMode @root.isNPC))}}
         {{> systems/wh40k-rpg/templates/actor/partial/dropzone.hbs type="talent" iconClass="fa-star" hasItems=talentsCount labelKey="WH40K.DropZone.DropTalentToAdd" compactLabelKey="WH40K.DropZone.DropToAdd" clickToCreate=false}}
         {{/if}}
 {{/systems/wh40k-rpg/templates/actor/partial/panel.hbs}}

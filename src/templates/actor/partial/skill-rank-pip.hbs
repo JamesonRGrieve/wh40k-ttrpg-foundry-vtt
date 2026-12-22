@@ -1,0 +1,21 @@
+{{!--
+    One rank box of a skill or specialisation row (Kn / Tr / Ex / Ve, or the line's own
+    ladder). On an NPC in edit mode it is a button that sets the rank, since the GM
+    writes a stat block by hand (#815). A character's ranks come from its origin and
+    its advances, so its boxes only show them.
+
+    Hash params:
+        ind         — { key, label, tooltip, active } from `_augmentSkillData`
+        skill       — the skill's key
+        index       — a specialisation's stored position; blank for the skill's own row
+        pipClass    — size classes for the panel's boxes
+        activeClass — colours of a box at or below the rank
+        idleClass   — colours of a box above it
+--}}
+{{~#if (and @root.inEditMode @root.isNPC)~}}
+<button type="button" class="tw-shrink-0 tw-min-h-0 tw-h-auto tw-m-0 tw-border tw-border-solid tw-rounded-[3px] tw-font-semibold tw-text-center tw-cursor-pointer hover:tw-opacity-100 hover:tw-border-gold {{pipClass}} {{#if ind.active}}active tw-text-[color:var(--color-text-primary)] tw-opacity-100 tw-font-bold {{activeClass}}{{else}}{{idleClass}}{{/if}}"
+        data-action="setSkillLevel" data-skill="{{skill}}" data-index="{{index}}" data-level="{{ind.key}}"
+        aria-pressed="{{#if ind.active}}true{{else}}false{{/if}}" title="{{localize 'WH40K.Skills.SetRankHint' rank=ind.tooltip}}">{{ind.label}}</button>
+{{~else~}}
+<span class="tw-shrink-0 tw-border tw-border-solid tw-rounded-[3px] tw-font-semibold tw-text-center {{pipClass}} {{#if ind.active}}active tw-text-[color:var(--color-text-primary)] tw-opacity-100 tw-font-bold {{activeClass}}{{else}}{{idleClass}}{{/if}}" title="{{ind.tooltip}}">{{ind.label}}</span>
+{{~/if~}}

@@ -76,8 +76,11 @@ describe('skill characteristic: one resolution (#725)', () => {
         expect(NPC_DATA).not.toMatch(/(?:\?\?|\|\|) 'perception'/u);
     });
 
-    it("the NPC sheet writes a skill row with the model's resolution", () => {
-        expect(NPC_SHEET.match(/this\.npcActor\.system\.skillRowCharacteristic\(skillKey\)/gu)).toHaveLength(2);
+    it("a rank edit writes a skill row with the model's resolution", () => {
+        // The sheet hands the click to the model, which writes the row (#815).
+        expect(NPC_SHEET).toContain('this.npcActor.system.clickSkillRank(');
+        expect(NPC_SHEET).not.toContain('trainedSkills: {');
+        expect(NPC_DATA).toContain('characteristic: this.skillRowCharacteristic(skillKey), bonus: stored?.bonus ?? 0');
         expect(NPC_SHEET).not.toContain('resolveSkillChar');
         expect(NPC_SHEET).not.toContain('charMap');
         expect(NPC_SHEET).not.toMatch(/(?:\?\?|\|\|) '(?:perception|intelligence)'/u);

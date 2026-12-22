@@ -42,7 +42,7 @@
     </div>
     <div class="tw-flex tw-gap-0.5 tw-p-0.5 tw-bg-[var(--color-bg-secondary)] tw-rounded-md tw-border tw-border-solid tw-border-[var(--color-border-tertiary)] tw-shrink-0">
         {{#each entry.[1].trainingIndicators as |ind|}}
-        <span class="tw-shrink-0 tw-border tw-border-solid tw-rounded-[3px] tw-text-[0.6rem] tw-leading-[1.1rem] tw-font-semibold tw-px-0 tw-py-0 tw-w-[18px] tw-text-center {{#if ind.active}}active tw-bg-[rgb(from_var(--wh40k-accent-skills)_r_g_b_/_0.25)] tw-border-accent-skills tw-text-[color:var(--color-text-primary)] tw-opacity-100 tw-font-bold{{else}}tw-bg-transparent tw-border-[var(--color-border-secondary)] tw-text-[color:var(--wh40k-text-muted)]{{/if}}" title="{{ind.tooltip}}">{{ind.label}}</span>
+        {{> systems/wh40k-rpg/templates/actor/partial/skill-rank-pip.hbs ind=ind skill=../entry.[0] pipClass="tw-w-[18px] tw-text-[0.6rem] tw-leading-[1.1rem] tw-px-0 tw-py-0" activeClass="tw-bg-[rgb(from_var(--wh40k-accent-skills)_r_g_b_/_0.25)] tw-border-accent-skills" idleClass="tw-bg-transparent tw-border-[var(--color-border-secondary)] tw-text-[color:var(--wh40k-text-muted)]"}}
         {{/each}}
     </div>
     <div class="tw-shrink-0 tw-min-w-8 tw-h-[22px] tw-px-1 tw-py-0 tw-inline-flex tw-items-center tw-justify-center tw-border {{themeClassFor 'border'}} tw-rounded-md tw-bg-[var(--color-bg-option)] tw-shadow-[inset_0_1px_2px_rgba(255,255,255,0.1),0_2px_6px_rgba(0,0,0,0.15)]" title="{{entry.[1].breakdown}}">

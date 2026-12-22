@@ -102,6 +102,14 @@ interface SourcedModifierComponent {
 type CharacteristicLike = Record<string, unknown> & WH40KCharacteristic;
 type SkillLike = Record<string, unknown> & WH40KSkill;
 /* eslint-enable no-restricted-syntax */
+/** A specialist skill offered by the add-specialisation dialog. */
+export interface SpecialistSkillOption {
+    key: string;
+    label: string;
+    /** Short code of the characteristic it rolls on. */
+    characteristic: string;
+}
+
 type ItemModifierCarrier = WH40KItem & {
     system: WH40KItem['system'] & {
         modifiers?: {
@@ -1820,6 +1828,14 @@ export class WH40KBaseActor extends Actor {
             }
         }
         return { total: 0 };
+    }
+
+    /** The specialist skills a specialisation can be added to, by label. */
+    get specialistSkillOptions(): SpecialistSkillOption[] {
+        return Object.entries(this.system.skills)
+            .filter(([, skill]) => Array.isArray(skill.entries))
+            .map(([key, skill]) => ({ key, label: skill.label ?? key, characteristic: skill.charShort ?? skill.characteristic ?? '' }))
+            .sort((a, b) => a.label.localeCompare(b.label));
     }
 
     async addSpecialitySkill(skill: string, speciality: string): Promise<void> {

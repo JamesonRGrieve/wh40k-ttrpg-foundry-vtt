@@ -146,9 +146,18 @@ export interface StandardSkillEntry {
  * (Common Lore, Trade, …) carry per-specialisation entries and are listed separately.
  */
 export function standardSkillsForSystem(systemId: string): StandardSkillEntry[] {
+    return catalogSkills(systemId, false);
+}
+
+/** The specialist skills of `systemId` (Common Lore, Trade, …), in catalog order. */
+export function specialistSkillsForSystem(systemId: string): StandardSkillEntry[] {
+    return catalogSkills(systemId, true);
+}
+
+function catalogSkills(systemId: string, specialist: boolean): StandardSkillEntry[] {
     const keys = skillKeysForSystem(systemId);
     return Object.entries(SKILL_DEFINITIONS)
-        .filter(([key, d]) => keys.has(key) && !d.hasEntries)
+        .filter(([key, d]) => keys.has(key) && d.hasEntries === specialist)
         .map(([key, d]) => ({ key, label: d.label, char: d.char, advanced: d.advanced }));
 }
 

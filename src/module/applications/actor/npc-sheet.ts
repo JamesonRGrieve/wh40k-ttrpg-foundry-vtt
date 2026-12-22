@@ -24,6 +24,7 @@ import InventoryGeneratorDialog from '../dialogs/inventory-generator-dialog.ts';
 import ReinforcementCallDialog from '../dialogs/reinforcement-call-dialog.ts';
 import { callerRequirementView, requiredSkillLabel } from '../dialogs/reinforcement-call-view.ts';
 import type { SchemaSheetLayout } from '../item/schema-sheet-layout.ts';
+import { prepareCreateSpecialistSkillPrompt } from '../prompts/specialist-skill-dialog.ts';
 import CombatPresetDialog from '../npc/combat-preset-dialog.ts';
 import DifficultyCalculatorDialog from '../npc/difficulty-calculator-dialog.ts';
 import StatBlockExporter from '../npc/stat-block-exporter.ts';
@@ -35,19 +36,6 @@ import type { SystemPanels } from './character/sheet-support.ts';
 import CharacterSheet from './character-sheet.ts';
 import { npcArmourAtLocation } from './npc-armour-display.ts';
 import { npcDispositionView } from './npc-disposition-view.ts';
-
-/** Local trained-skill shape used by skill mutation handlers (loose superset of the schema). */
-interface NPCV2TrainedSkillData {
-    name?: string;
-    characteristic?: string;
-    /** Authored rank 0–4, the source of truth (#503); flags below are derived mirrors. */
-    advance?: number;
-    trained?: boolean;
-    plus10?: boolean;
-    plus20?: boolean;
-    plus30?: boolean;
-    bonus?: number;
-}
 
 /** One group of the specialist panel (#725): a skill's heading and its specialisation rows. */
 interface NpcSpecialistGroupView {
@@ -74,37 +62,9 @@ const npcNatureOptions = (): Record<string, string> => ({
     xenos: game.i18n.localize('WH40K.NPCType.Xenos'),
 });
 
-/** Ranks in the DH2 ladder above untrained: Known, +10, +20, +30 (#503). */
-const MAX_SKILL_RANK = 4;
-
 /** What the faction fields need to render (#796): the world's journal lookups and whether this user may edit. */
 function factionFieldContext(editable: boolean): FactionFieldContext {
     return { lookup: worldFactionLookup((ref) => EventTracker.resolveJournalLink(ref)), brokenLabel: brokenFactionLabel(), editable };
-}
-
-/**
- * Build a trained-skill entry at the requested rank, preserving name and bonus
- * from the prior state.
- *
- * `characteristic` is the one the DataModel resolves for the row
- * (`NPCData.skillRowCharacteristic`, #725), so the stored value is the one the
- * row already shows and rolls on.
- *
- * Writes `advance` — the authored source of truth (#503) — alongside the derived
- * cumulative flags, so a skill the GM cycles on the sheet lands in exactly the shape
- * the packs author. The flags are cumulative: +20 sets both `plus10` and `plus20`.
- */
-function buildSkillEntry(skillKey: string, rank: number, prior: NPCV2TrainedSkillData | undefined, characteristic: string): NPCV2TrainedSkillData {
-    return {
-        name: prior?.name !== undefined && prior.name !== '' ? prior.name : skillKey,
-        characteristic,
-        advance: rank,
-        trained: rank >= 1,
-        plus10: rank >= 2,
-        plus20: rank >= 3,
-        plus30: rank >= 4,
-        bonus: prior?.bonus ?? 0,
-    };
 }
 
 /* eslint-disable no-restricted-syntax -- boundary: render-context types interop with Foundry's untyped Handlebars context */
@@ -297,7 +257,7 @@ export default class NPCSheet extends CharacterSheet {
             removeTrainedSkill: NPCSheet.#removeTrainedSkill,
             toggleFavoriteSkill: NPCSheet.#toggleFavoriteSkill,
             setSkillLevel: NPCSheet.#setSkillLevel,
-            cycleSkillLevel: NPCSheet.#cycleSkillLevel,
+            openAddSpecialistDialog: NPCSheet.#openAddSpecialistDialog,
             // Ability actions
             pinAbility: NPCSheet.#pinAbility,
             unpinAbility: NPCSheet.#unpinAbility,
@@ -1089,80 +1049,36 @@ export default class NPCSheet extends CharacterSheet {
     /* -------------------------------------------- */
 
     /**
-     * Handle setting skill training level.
+     * Set a skill, or one of its specialisations (`data-index`), to the rank of the
+     * clicked rank box (`data-level`); the current rank's box lowers it by one (#815).
      * @param {PointerEvent} event - The triggering event.
      * @param {HTMLElement} target - The target element.
      */
     static async #setSkillLevel(this: NPCSheet, event: Event, target: HTMLElement): Promise<void> {
         event.preventDefault();
-        const skillKey = target.dataset['skill'];
-        const level = target.dataset['level'];
-        if (skillKey === undefined || skillKey === '' || level === undefined || level === '') return;
+        const skillKey = target.dataset['skill'] ?? '';
+        const clicked = this._getSkillTrainingConfig().find((rank) => rank.key === target.dataset['level'])?.level;
+        if (skillKey === '' || clicked === undefined) return;
 
-        if (level === 'untrained') {
-            await this.actor.update({ [`system.trainedSkills.-=${skillKey}`]: null });
-            return;
-        }
-
-        const currentSkills: Record<string, NPCV2TrainedSkillData> = foundry.utils.deepClone(this.npcActor.system.trainedSkills);
-        const prior = currentSkills[skillKey];
-
-        currentSkills[skillKey] = NPCSheet.#resolveSkillLevelToggle(skillKey, level, prior, this.npcActor.system.skillRowCharacteristic(skillKey));
-        await this.actor.update({ 'system.trainedSkills': currentSkills });
-    }
-
-    /** Rank each level button represents (#503). */
-    static readonly #SKILL_LEVEL_RANKS: Readonly<Partial<Record<string, number>>> = { trained: 1, plus10: 2, plus20: 3, plus30: 4 };
-
-    /**
-     * Compute the next skill-entry state when the user clicks a level button.
-     *
-     * Clicking the level the skill is already at drops it one rank (the toggle-off
-     * gesture); clicking any other level sets it there outright.
-     */
-    static #resolveSkillLevelToggle(skillKey: string, level: string, prior: NPCV2TrainedSkillData | undefined, characteristic: string): NPCV2TrainedSkillData {
-        const target = NPCSheet.#SKILL_LEVEL_RANKS[level];
-        if (target === undefined) return prior ?? { name: skillKey };
-
-        // Cumulative flags: rank is how many of trained/plus10/plus20/plus30 are set,
-        // unless the entry already carries an authored `advance`.
-        const priorRank =
-            prior === undefined
-                ? 0
-                : typeof prior.advance === 'number' && prior.advance > 0
-                ? prior.advance
-                : (prior.trained === true ? 1 : 0) + (prior.plus10 === true ? 1 : 0) + (prior.plus20 === true ? 1 : 0) + (prior.plus30 === true ? 1 : 0);
-
-        return buildSkillEntry(skillKey, priorRank === target ? target - 1 : target, prior, characteristic);
+        // The skill's own row in the specialist panel has no stored position.
+        const position = target.dataset['index'] ?? '';
+        await this.npcActor.system.clickSkillRank(skillKey, clicked, position === '' ? null : Number(position));
     }
 
     /* -------------------------------------------- */
 
     /**
-     * Handle cycling skill training level (proficiency cycle).
-     * Click cycles: Untrained → Trained → +10 → +20 → Untrained
-     * @param {PointerEvent} event - The triggering event.
-     * @param {HTMLElement} target - The target element.
+     * Add a specialisation to the stat block (#815). A character buys one with XP
+     * through its Advancement dialog; an NPC's is the GM's to write.
      */
-    static async #cycleSkillLevel(this: NPCSheet, event: Event, target: HTMLElement): Promise<void> {
+    static #openAddSpecialistDialog(this: NPCSheet, event: Event, target: HTMLElement): void {
         event.preventDefault();
-        const skillKey = target.dataset['skill'];
-        if (skillKey === undefined || skillKey === '') return;
+        prepareCreateSpecialistSkillPrompt({ actor: this.npcActor, skillName: target.dataset['skill'] ?? '' });
+    }
 
-        const currentSkills: Record<string, NPCV2TrainedSkillData> = foundry.utils.deepClone(this.npcActor.system.trainedSkills);
-
-        // Untrained → Known → +10 → +20 → +30 → Untrained. The rank comes from the
-        // DataModel so the sheet never re-derives the ladder (#503); the cycle now
-        // reaches Veteran (+30), which DH2 stat blocks genuinely print.
-        const rank = this.npcActor.system.skillDisplay(skillKey).rank;
-        const next = rank + 1;
-
-        if (next > MAX_SKILL_RANK) {
-            await this.actor.update({ [`system.trainedSkills.-=${skillKey}`]: null });
-            return;
-        }
-        currentSkills[skillKey] = buildSkillEntry(skillKey, next, currentSkills[skillKey], this.npcActor.system.skillRowCharacteristic(skillKey));
-        await this.actor.update({ 'system.trainedSkills': currentSkills });
+    /** An NPC lists only the skills it has, so a skill's name comes from the catalog. */
+    override _skillInfoLabel(skillKey: string): string {
+        return this.npcActor.system.skillLabel(skillKey);
     }
 
     /* -------------------------------------------- */

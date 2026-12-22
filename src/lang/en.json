@@ -1519,7 +1519,7 @@
             "AddFirstSpecializationHint": "Use the add button above to create your first specialisation",
             "AddToFavorites": "Add to favourites",
             "ViewDetails": "View {skill} skill details",
-            "CycleHint": "{tooltip} — Click to cycle (Shift+click to reverse)",
+            "SetRankHint": "Set to {rank}, or lower by one if already there",
             "SelectSkillTypeRequired": "Please select a skill type.",
             "SelectSpecializationRequired": "Please enter or select a specialisation name.",
             "RollTest": "Roll {skill} test",

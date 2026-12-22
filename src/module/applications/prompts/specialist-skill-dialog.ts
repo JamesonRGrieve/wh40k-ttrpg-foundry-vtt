@@ -120,25 +120,11 @@ export default class SpecialistSkillDialog extends ApplicationV2Mixin(applicatio
 
         const context = await super._prepareContext(options);
 
-        // Get specialist skills from actor
-        // eslint-disable-next-line no-restricted-syntax -- boundary: base actor's skills field varies by system and may be absent
-        const skills = (this.actorDoc.system as { skills?: Record<string, unknown> }).skills ?? {};
-        const specialistSkills = Object.entries(skills)
-            .filter(([_key, data]) => (data as { entries?: object }).entries !== undefined)
-            .map(([key, data]) => ({
-                key,
-                label: (data as { label?: string }).label ?? key,
-                characteristic:
-                    (data as { charShort?: string; characteristic?: string }).charShort ??
-                    (data as { charShort?: string; characteristic?: string }).characteristic,
-            }))
-            .sort((a, b) => a.label.localeCompare(b.label));
+        const specialistSkills = this.actorDoc.specialistSkillOptions;
 
         // Get specializations for pre-selected skill
         const selectedKey = this.preSelectedSkillKey;
-        // eslint-disable-next-line no-restricted-syntax -- boundary: skills is Record<string, unknown>; narrowed to labeled skill shape for pre-selected lookup
-        const selectedSkill = selectedKey.length > 0 ? (skills as Record<string, { label?: string }>)[selectedKey] : null;
-        const selectedLabel = selectedSkill?.label ?? '';
+        const selectedLabel = this.#skillLabel(selectedKey);
         const specializations = this._specializationMap.get(selectedLabel.toLowerCase()) ?? [];
 
         return {
@@ -166,19 +152,14 @@ export default class SpecialistSkillDialog extends ApplicationV2Mixin(applicatio
                 this._updateSpecializationDropdown(skillSelect.value);
             });
         }
-
-        // Button listeners for V1-style templates
-        this.element.querySelector("[data-action='add']")?.addEventListener('click', (e: Event) => {
-            e.preventDefault();
-            void this._addSpecialization();
-        });
-        this.element.querySelector("[data-action='cancel']")?.addEventListener('click', (e: Event) => {
-            e.preventDefault();
-            void this.close();
-        });
     }
 
     /* -------------------------------------------- */
+
+    /** The label of one of the actor's specialist skills, blank when none is picked. */
+    #skillLabel(skillKey: string): string {
+        return this.actorDoc.specialistSkillOptions.find((skill) => skill.key === skillKey)?.label ?? '';
+    }
 
     /**
      * Update the specialization dropdown when the skill selection changes.
@@ -190,14 +171,11 @@ export default class SpecialistSkillDialog extends ApplicationV2Mixin(applicatio
         const specGroup = this.element.querySelector<HTMLElement>('#specialization-group');
         if (!specSelect || !specGroup) return;
 
-        // eslint-disable-next-line no-restricted-syntax -- boundary: base actor's skills field varies by system and may be absent
-        const skills = (this.actorDoc.system as { skills?: Record<string, { label?: string }> }).skills ?? {};
-        const skill = skills[skillKey];
-        const label = skill?.label ?? ''; // eslint-disable-line @typescript-eslint/no-unnecessary-condition -- skills is Record<string, V>; indexing returns V not V|undefined without noUncheckedIndexedAccess
+        const label = this.#skillLabel(skillKey);
         const specializations = this._specializationMap.get(label.toLowerCase()) ?? [];
 
         // Clear and repopulate
-        specSelect.innerHTML = '<option value="">-- Select a specialization --</option>';
+        specSelect.innerHTML = `<option value="">${game.i18n.localize('WH40K.Prompt.AddSpecialist.SelectSpecialisation')}</option>`;
         for (const spec of specializations) {
             const option = document.createElement('option');
             option.value = spec;

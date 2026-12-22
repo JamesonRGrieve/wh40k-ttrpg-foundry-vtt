@@ -702,6 +702,22 @@ const NPC_SPECIALIST_SKILLS_FLOWS = [
 ];
 recordDimension('npc-specialist-skills.flow', covered['npc-specialist-skills.flow'], NPC_SPECIALIST_SKILLS_FLOWS);
 
+// Building an NPC's skills, talents and traits by hand (#815), tests/e2e/npc-skill-edits.spec.ts.
+// Keep in sync with NPC_SKILL_EDITS_FLOWS there.
+const NPC_SKILL_EDITS_FLOWS = [
+    'play-mode-ranks-are-labels',
+    'rank-click-sets-skill',
+    'rank-click-again-lowers-skill',
+    'rank-click-sets-specialisation',
+    'dialog-adds-specialisation',
+    'drop-zones-show-in-edit-mode',
+    'talent-deletes',
+    'trait-name-shows-whole',
+    'skill-name-opens-without-error',
+    'edits-survive-reload',
+];
+recordDimension('npc-skill-edits.flow', covered['npc-skill-edits.flow'], NPC_SKILL_EDITS_FLOWS);
+
 // The portrait's token art switch (circular bust or whole art), tests/e2e/portrait-token-art-toggle.spec.ts.
 // Keep in sync with PORTRAIT_TOKEN_ART_FLOWS there.
 const PORTRAIT_TOKEN_ART_FLOWS = ['switch-starts-on-bust', 'switch-writes-full', 'token-draws-whole-art', 'switch-restores-bust'];

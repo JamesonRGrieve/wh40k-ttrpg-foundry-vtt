@@ -21,6 +21,8 @@ initializeStoryHandlebars();
 
 /** One training pip of a specialisation row, as `_augmentSkillData` attaches it. */
 interface TrainingPip {
+    /** The rank the box stands for, 1–4. */
+    key: number;
     label: string;
     tooltip: string;
     active: boolean;
@@ -50,6 +52,7 @@ interface StatsHeadingsCtx {
     talents: never[];
     talentsCount: number;
     inEditMode: boolean;
+    isNPC?: boolean;
 }
 
 function renderPanels(ctx: StatsHeadingsCtx): HTMLElement {
@@ -83,7 +86,7 @@ const RANK_LABELS = ['T', '+10', '+20', '+30'] as const;
 
 /** The four rank pips, lit up to `rank`. */
 function pips(rank: number): TrainingPip[] {
-    return RANK_LABELS.map((label, index) => ({ label, tooltip: label, active: rank > index }));
+    return RANK_LABELS.map((label, index) => ({ key: index + 1, label, tooltip: label, active: rank > index }));
 }
 
 function specialistRow(skillKey: string, entryIndex: string, name: string, rank: number, current: number): SpecialistRow {
@@ -160,5 +163,31 @@ export const NpcSpecialisationRows: Story = {
         // The fourth rank lights all four pips; the first lights one.
         await expect(row('commonLore', '1').querySelectorAll('span.active')).toHaveLength(4);
         await expect(row('commonLore', '0').querySelectorAll('span.active')).toHaveLength(1);
+    },
+};
+
+/** In edit mode an NPC's rank boxes are buttons that name the row and the rank they set (#815). */
+export const NpcSpecialisationEdit: Story = {
+    name: "An NPC's specialisation ranks are buttons in edit mode (#815)",
+    args: { ...NpcSpecialisationRows.args, inEditMode: true, isNPC: true },
+    render: (args) => renderPanels(args),
+    play: async ({ canvasElement }) => {
+        const boxes = [...canvasElement.querySelectorAll<HTMLElement>('[data-skill="commonLore"][data-index="1"] [data-action="setSkillLevel"]')];
+        await expect(boxes.map((box) => [box.tagName, box.dataset['skill'], box.dataset['index'], box.dataset['level']])).toEqual(
+            ['1', '2', '3', '4'].map((level) => ['BUTTON', 'commonLore', '1', level]),
+        );
+        const first = [...canvasElement.querySelectorAll<HTMLElement>('[data-skill="commonLore"][data-index="0"] [data-action="setSkillLevel"]')];
+        await expect(first.map((box) => box.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false']);
+    },
+};
+
+/** A character's ranks come from advancement, so edit mode leaves its boxes as labels. */
+export const CharacterSpecialisationEdit: Story = {
+    name: "A character's specialisation ranks stay read-only in edit mode (#815)",
+    args: { ...NpcSpecialisationRows.args, inEditMode: true, isNPC: false },
+    render: (args) => renderPanels(args),
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelectorAll('[data-action="setSkillLevel"]')).toHaveLength(0);
+        await expect(canvasElement.querySelectorAll('span.active')).toHaveLength(7);
     },
 };

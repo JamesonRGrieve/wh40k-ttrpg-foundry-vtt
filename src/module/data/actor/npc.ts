@@ -31,7 +31,7 @@ import { buildCharacteristicFields } from '../shared/characteristics.ts';
 import { fatigueModelForLine } from '../shared/fatigue-model.ts';
 import { clampSize, coerceIntFields } from '../shared/field-coercion.ts';
 import { type LiftingCapacity, liftingCapacity } from '../shared/movement-math.ts';
-import { resolveSkillCharacteristic, skillLabel, standardSkillsForSystem, type StandardSkillEntry } from '../shared/skill-definitions.ts';
+import { resolveSkillCharacteristic, skillLabel, specialistSkillsForSystem, standardSkillsForSystem, type StandardSkillEntry } from '../shared/skill-definitions.ts';
 import { computeSkillTarget } from '../shared/skill-math.ts';
 import { characteristicField, fatigueField, initiativeField, movementField, sizeField, woundsField } from '../shared/stat-fields.ts';
 import HordeTemplate, { type HordeData } from './mixins/horde-template.ts';
@@ -50,6 +50,7 @@ import {
     migrateWeapons,
     toInt,
 } from './npc-import-migration.ts';
+import { hasSpecialisation, rankAfterClick, withSkillRank } from './npc-skill-edit.ts';
 import { mapOriginStepNames, type OriginItemLike } from './origin-step-names.ts';
 
 const { NumberField, SchemaField, StringField, BooleanField, ArrayField, ObjectField, HTMLField } = foundry.data.fields;
@@ -906,6 +907,11 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
         return NPCData.standardSkillsFor((this.constructor as { gameSystem?: string }).gameSystem);
     }
 
+    /** This line's specialist skills (Common Lore, Trade, …): what the sheet's add-specialisation dialog offers. */
+    get specialistSkills(): StandardSkillEntry[] {
+        return specialistSkillsForSystem((this.constructor as { gameSystem?: string }).gameSystem ?? DEFAULT_SKILL_CATALOG_SYSTEM);
+    }
+
     /** A skill key's display label from the skill catalog (specialist skills included), or the key itself when unknown. */
     skillLabel(skillKey: string): string {
         return skillLabel(skillKey);
@@ -1215,6 +1221,50 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
         delete skills[name];
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access -- boundary: this.parent is any-typed Foundry document
         return this.parent.update({ 'system.trainedSkills': skills });
+    }
+
+    /**
+     * Apply a click on rank box `clicked` of a skill, or of the specialisation at
+     * `entryIndex` in its stored `entries` (#815): the row goes to that rank, or one
+     * lower when it is already there. The skill's own row keeps the characteristic it
+     * already rolls on (#725).
+     */
+    async clickSkillRank(skillKey: string, clicked: number, entryIndex: number | null = null): Promise<void> {
+        const stored = this.trainedSkills[skillKey];
+        if (entryIndex !== null) {
+            const entries = stored?.entries ?? [];
+            const target = entries.at(entryIndex);
+            if (target === undefined) return;
+            const edited = withSkillRank(target, rankAfterClick(target, clicked));
+            await this.#updateSkillRow(skillKey, { entries: entries.map((entry, index) => (index === entryIndex ? edited : entry)) });
+            return;
+        }
+        await this.#updateSkillRow(
+            skillKey,
+            withSkillRank(
+                { ...stored, name: stored?.name ?? skillLabel(skillKey), characteristic: this.skillRowCharacteristic(skillKey), bonus: stored?.bonus ?? 0 },
+                rankAfterClick(stored, clicked),
+            ),
+        );
+    }
+
+    /**
+     * Add a specialisation at the first rank (#815): a skill written onto a stat
+     * block is one the NPC has. False when the NPC already has it.
+     */
+    async addSpecialisation(skillKey: string, specialisation: string): Promise<boolean> {
+        const stored = this.trainedSkills[skillKey];
+        const entries = stored?.entries ?? [];
+        if (hasSpecialisation(entries, specialisation)) return false;
+        const entry = withSkillRank({ name: specialisation, specialization: specialisation, bonus: 0 }, 1);
+        const row = stored ?? withSkillRank({ name: skillLabel(skillKey), characteristic: this.skillRowCharacteristic(skillKey), bonus: 0 }, 0);
+        await this.#updateSkillRow(skillKey, { ...row, entries: [...entries, entry] });
+        return true;
+    }
+
+    /** Merge `row` into the stored skill `skillKey`. */
+    async #updateSkillRow(skillKey: string, row: Partial<NPCV2TrainedSkill>): Promise<void> {
+        await this.parent.update({ system: { trainedSkills: { [skillKey]: row } } });
     }
 
     /**

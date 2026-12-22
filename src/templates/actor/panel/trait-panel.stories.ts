@@ -61,3 +61,35 @@ export const PlayerView: Story = {
         await expect(canvasElement.textContent).toContain('Enter Body');
     },
 };
+
+const LONG_NAMES = ['Unnatural Characteristic (Toughness)', 'Machine', 'Auto-Stabilised'];
+
+/** Every trait's whole name shows at any sheet width, with its level stepper beside or below it (#815). */
+export const WholeNamesWhenNarrow: Story = {
+    render: () => {
+        const traits = LONG_NAMES.map((name, index) => ({
+            id: `trait-${index}`,
+            name,
+            categoryIcon: 'fa-paw',
+            system: { level: 3 },
+            hasLevel: true,
+            hosting: null,
+        }));
+        const host = document.createElement('div');
+        for (const width of [240, 360, 720]) {
+            const wrapper = document.createElement('div');
+            wrapper.classList.add('wh40k-rpg');
+            wrapper.dataset['wh40kSystem'] = 'dh2';
+            wrapper.style.width = `${width}px`;
+            wrapper.appendChild(renderSheet(panelSrc, { traits, groupedByCategory: [{ category: 'creature', categoryLabel: 'Creature', traits }] }));
+            host.append(wrapper);
+        }
+        return host;
+    },
+    play: async ({ canvasElement }) => {
+        const names = [...canvasElement.querySelectorAll<HTMLElement>('[data-testid="trait-name"]')];
+        await expect(names).toHaveLength(LONG_NAMES.length * 3);
+        const cut = names.filter((name) => name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1);
+        await expect(cut.map((name) => name.textContent.trim())).toEqual([]);
+    },
+};

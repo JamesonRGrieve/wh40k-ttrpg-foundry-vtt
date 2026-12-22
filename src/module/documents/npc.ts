@@ -1,6 +1,7 @@
 import { isAuthoredOnCreate, type NpcArmourPatch, resolveArmourEdit } from '../data/actor/npc-armour-edit.ts';
 import type NPCData from '../data/actor/npc.ts';
 import { characteristicFromAbbrev, characteristicLabel } from '../helpers/characteristic-labels.ts';
+import { t } from '../i18n/t.ts';
 import type { SkillRollOptions } from '../rolls/action-data.ts';
 import { EvasionActionData } from '../rolls/evasion-action-data.ts';
 import type { EvasionPromptContext } from '../rolls/evasion-flow.ts';
@@ -11,7 +12,7 @@ import type { EvasionSkill } from '../rules/evasion.ts';
 import { printedSpecialisationTest } from '../rules/specialist-skill-test.ts';
 import { testedSkillBaseLabel, testedSkillLabel } from '../rules/tested-skill-label.ts';
 import { hasAuthoredFootprint, prototypeTokenFootprintUpdate } from '../utils/token-footprint.ts';
-import { WH40KBaseActor } from './base-actor.ts';
+import { type SpecialistSkillOption, WH40KBaseActor } from './base-actor.ts';
 
 /** The armour slice of an NPC create payload or update delta. */
 interface NpcArmourChange {
@@ -42,6 +43,18 @@ export class WH40KNPC extends WH40KBaseActor {
     /** The characteristic the NPC's trained skill row rolls against (#725), else the catalog's. */
     override skillCharacteristicKey(skillKey: string): string {
         return this.system.skillRowCharacteristic(skillKey);
+    }
+
+    /** An NPC stores only the skills it has, so the line's catalog says which are specialist (#815). */
+    override get specialistSkillOptions(): SpecialistSkillOption[] {
+        return this.system.specialistSkills
+            .map(({ key, label, char }) => ({ key, label, characteristic: char }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+    }
+
+    /** Write the specialisation onto the stat block (#815): an NPC's skills live under `trainedSkills`. */
+    override async addSpecialitySkill(skill: string, speciality: string): Promise<void> {
+        if (!(await this.system.addSpecialisation(skill, speciality))) ui.notifications.warn(t('WH40K.Notify.Actor.SpecialityExists'));
     }
 
     /**
