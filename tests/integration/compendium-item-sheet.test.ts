@@ -3,7 +3,7 @@
  * refused to add or remove a career's rows. An item sheet follows Foundry's own
  * `isEditable`, which is false while the pack is locked, and adds no compendium block.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bootFoundryOnce, type FoundryRuntime } from './lib/boot';
 import { requireOrSkip } from './lib/has-foundry';
 
@@ -20,8 +20,10 @@ interface EditGates {
 /** A sheet class's edit gates, read on a sheet of a compendium item whose Foundry `isEditable` is `editable`. */
 async function gatesFor(load: () => Promise<{ default: object }>, type: string, editable: boolean): Promise<EditGates> {
     const { default: Sheet } = (await load()) as { default: new (options: object) => EditGates };
-    const { Item } = runtime.CONFIG as { Item: { documentClass: new (data: object, context: object) => object } };
-    const document = new Item.documentClass({ _id: 'packItem00000001', name: 'Pack item', type }, { pack: 'world.pack' });
+    const { Item: itemConfig } = runtime.CONFIG as { Item: { documentClass: new (data: object, context: object) => object } };
+    // The lookup reads `CONFIG.Item.sheetClasses`, which Foundry fills only once the game is set up; this tier never is.
+    vi.spyOn(foundry.applications.apps.DocumentSheetConfig, 'getSheetThemeForDocument').mockReturnValue('');
+    const document = new itemConfig.documentClass({ _id: 'packItem00000001', name: 'Pack item', type }, { pack: 'world.pack' });
     const sheet = new Sheet({ document });
     Object.defineProperty(sheet, 'isEditable', { value: editable });
     return { canEdit: sheet.canEdit, inEditMode: sheet.inEditMode };

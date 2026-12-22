@@ -139,7 +139,10 @@ test.describe.serial('editing an unlocked compendium (Tier B)', () => {
             const appId = await openAdvancement(page, priest);
             const offered = await listed(page, appId, 'skills');
             await snap(page, 'unlocked-compendium-advance-offered', { selector: `#${appId}`, closeWindows: true, keepWindow: appId });
-            expect(offered.some((name) => name.startsWith(ADDED)), offered.join(', ')).toBe(true);
+            expect(
+                offered.some((name) => name.startsWith(ADDED)),
+                offered.join(', '),
+            ).toBe(true);
             recordCoverage('unlocked-compendium.flow', 'reaches-advancement');
         } finally {
             await closeAllWindows(page);
@@ -160,7 +163,7 @@ test.describe.serial('editing an unlocked compendium (Tier B)', () => {
             const id = 'e2ePerLineItem01';
             const send = async (action: string, operation: object): Promise<{ result: Array<{ system: object }> }> =>
                 g.foundry.helpers.SocketInterface.dispatch('modifyDocument', { type: 'Item', action, operation: { ...operation, pack: pack.collection } });
-            const copy = (page_: string): object => ({ provenance: 'raw', book: `Book ${page_}`, page: page_ });
+            const copy = (number: string): object => ({ provenance: 'raw', book: `Book ${number}`, page: number });
             try {
                 // Sent past the client, which would flatten it: a pack's own documents are stored like this.
                 await send('create', { data: [{ _id: id, name: 'E2E per-line', type: 'talent', system: { source: { dh2: copy('5'), rt: copy('7') } } }] });

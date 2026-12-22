@@ -174,15 +174,17 @@ export class WH40KItem extends WH40KItemContainer {
      * has validated it and cut it down to the fields that changed (see {@link toStoredLineUpdate}).
      */
     static override async _preUpdateOperation(
-        documents: WH40KItem[],
-        operation: { pack?: string | null; updates: Array<{ system?: object }> },
-        user: foundry.documents.User.Implementation,
+        documents: never,
+        operation: never,
+        user: User.Internal.Implementation,
     ): Promise<boolean | void> {
-        if ((await super._preUpdateOperation(documents as never, operation as never, user)) === false) return false;
-        if (typeof operation.pack !== 'string') return undefined;
-        documents.forEach((item, index) => {
-            const update = operation.updates[index];
-            if (update?.system === undefined) return;
+        if ((await super._preUpdateOperation(documents, operation, user)) === false) return false;
+        const { pack, updates }: { pack?: string | null; updates: Array<{ system?: object | null }> } = operation;
+        const items: WH40KItem[] = documents;
+        if (typeof pack !== 'string') return undefined;
+        items.forEach((item, index) => {
+            const update = updates[index];
+            if (update?.system === undefined || update.system === null) return;
             // eslint-disable-next-line no-restricted-syntax -- boundary: a Foundry update payload's system is an untyped source bag
             update.system = toStoredLineUpdate(item, update.system as Record<string, unknown>, inferActiveGameLine());
         });

@@ -6,6 +6,7 @@ import {
     isLineVariantContainer,
     isXpLineMap,
     lineVariantPaths,
+    type LineVariantDocument,
     lineVariantSourceOf,
     materializeItemVariants,
     materializeOwnedItemSources,
@@ -396,9 +397,9 @@ describe('isLineVariantContainer / normalizeGameLineKey', () => {
 
 describe('edits to an unlocked compendium item', () => {
     /** A document as Foundry holds a compendium item: its unflattened payload remembered, its source flattened for `line`. */
-    function packItem(stored: Record<string, object | string | number | null>, line: 'rt' | 'dh2') {
-        const document = { type: 'talent', _source: { system: materializeItemVariants(structuredClone(stored), line) } };
-        rememberLineVariantSource(document, stored);
+    function packItem(payload: Record<string, object | string | number | null>, line: 'rt' | 'dh2'): LineVariantDocument {
+        const document = { type: 'talent', _source: { system: materializeItemVariants(structuredClone(payload), line) } };
+        rememberLineVariantSource(document, payload);
         return document;
     }
 

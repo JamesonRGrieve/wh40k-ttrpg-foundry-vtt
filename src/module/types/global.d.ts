@@ -18,6 +18,8 @@ import type ItemDataModel from '../data/abstract/item-data-model.ts';
 import type * as dice from '../dice/_module.ts';
 import type { WH40KBaseActor } from '../documents/base-actor.ts';
 import type { WH40KItem } from '../documents/item.ts';
+import type { BloodsplatsApi } from '../integrations/monks-combat.ts';
+import type { EnhancedJournalApi } from '../integrations/monks-enhanced-journal.ts';
 import type { EventTracker } from '../managers/event-tracker.ts';
 import type { ModifierSourcesShape } from '../rolls/passive-modifiers.ts';
 import type { BodyPlan } from '../rules/body-plan.ts';
@@ -612,9 +614,10 @@ declare global {
     interface UI {
         notifications: WH40KNotifications;
         sidebar: FoundrySidebar;
-        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry global `ui.chat` scrollBottom options + postOne varargs
         chat: {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry global `ui.chat.scrollBottom` open options bag
             scrollBottom: (options?: Record<string, unknown>) => void;
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry global `ui.chat.postOne` varargs
             postOne?: (...args: unknown[]) => void;
             updateMessage: (message: ChatMessage) => Promise<void>;
         };
@@ -665,9 +668,9 @@ declare global {
         /** Monk's Combat Details, when installed: marks a combatant defeated from its hit points. */
         MonksCombatDetails?: { AutoDefeated?: (hp: number | undefined, actor: object, token: object | null) => Promise<void> };
         /** Monk's Bloodsplats, when installed. */
-        MonksBloodsplats?: import('../integrations/monks-combat.ts').BloodsplatsApi;
+        MonksBloodsplats?: BloodsplatsApi;
         /** Monk's Enhanced Journal, when installed. */
-        MonksEnhancedJournal?: import('../integrations/monks-enhanced-journal.ts').EnhancedJournalApi;
+        MonksEnhancedJournal?: EnhancedJournalApi;
     }
     interface CONFIG {
         // Only `wh40k` (lowercase) is assigned at runtime by `hooks-manager.ts`.
