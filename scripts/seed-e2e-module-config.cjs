@@ -31,12 +31,16 @@ const { ClassicLevel } = require(path.join(REPO_ROOT, '.foundry-release', 'node_
 // binaries are actually present in the cache, so a partial cache never enables a
 // missing module (which would make Foundry disable the dependents at boot).
 const WANTED = ['lib-wrapper', 'socketlib', 'item-piles'];
+// Monk's modules (scripts/install-e2e-monks.sh) change the canvas, sheets and chat of
+// every spec, so they are enabled only for a run that asks for them.
+const isMonks = (id) => id.startsWith('monks-') || ['always-hp', 'breaktime', 'multiple-document-selection'].includes(id);
 const SETTING_ID = 'e2eModuleCfgSeed'; // 16-char stable id
 const SETTING_KEY = 'core.moduleConfiguration';
 
 function installedModules() {
     const cacheDir = path.join(REPO_ROOT, '.foundry-test-modules');
-    return WANTED.filter((id) => fs.existsSync(path.join(cacheDir, id, 'module.json')));
+    const extra = process.env.E2E_MONKS === '1' && fs.existsSync(cacheDir) ? fs.readdirSync(cacheDir).filter(isMonks) : [];
+    return [...WANTED, ...extra].filter((id) => fs.existsSync(path.join(cacheDir, id, 'module.json')));
 }
 
 async function main() {

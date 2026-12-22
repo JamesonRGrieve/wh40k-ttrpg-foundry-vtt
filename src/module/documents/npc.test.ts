@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { importModelOrSkip } from '../testing/model-import.ts';
 
 describe('WH40KNPC', () => {
@@ -55,6 +55,22 @@ describe('WH40KNPC', () => {
         Object.defineProperty(fakeNPC, 'system', { value: { horde: { enabled: true }, isHorde: true }, writable: true });
         expect(fakeNPC.isHordeMode).toBe(true);
         expect(fakeNPC.isHordeType).toBe(true);
+    });
+
+    it('takes a numeric second argument as a multiplier: direct wounds, healing when negative (Monk\'s Active Tiles)', async () => {
+        const mod = await importModelOrSkip(import('./npc.ts'));
+        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
+        if (mod === undefined) return;
+        const npc = Object.create(mod.WH40KNPC.prototype) as InstanceType<typeof mod.WH40KNPC>;
+        const update = vi.fn().mockResolvedValue(npc);
+        Object.defineProperty(npc, 'system', { value: { wounds: { max: 8, value: 5, critical: 1 } }, writable: true });
+        Object.defineProperty(npc, 'update', { value: update });
+        await npc.applyDamage(3, 1);
+        expect(update).toHaveBeenLastCalledWith({ 'system.wounds.value': 2, 'system.wounds.critical': 1 });
+        await npc.applyDamage(4, 2);
+        expect(update).toHaveBeenLastCalledWith({ 'system.wounds.value': 0, 'system.wounds.critical': 4 });
+        await npc.applyDamage(-9, 1);
+        expect(update).toHaveBeenLastCalledWith({ 'system.wounds.value': 8 });
     });
 
     // TODO: as Foundry test infrastructure expands, add assertions for:

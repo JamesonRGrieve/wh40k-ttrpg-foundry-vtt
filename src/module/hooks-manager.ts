@@ -107,6 +107,7 @@ import {
     preloadCompendiumTokenActors,
     shouldPlaceTokenOnly,
 } from './rules/compendium-token-actors.ts';
+import { registerMonksModules } from './integrations/monks-modules.ts';
 import { captureCoreDeadStatus, loadConditionCatalog, registerConditionStatusEffects } from './rules/condition-registry.ts';
 import { WH40K } from './rules/config.ts';
 import { convertDeadActorToPile, lootPileToken } from './rules/death-loot.ts';
@@ -286,6 +287,10 @@ export class HooksManager {
         // Every client caches the compendium actors behind such tokens — at world
         // setup for existing tokens, and as new ones are created.
         hooksOn('dropCanvasData', (_canvas: object, data: ActorCanvasDrop, event: DragEvent) => HooksManager.onDropCanvasData(data, event));
+        // Monk's modules publish themselves at `init` and set their system handlers up at `setup`.
+        hooksOn('setup', () => {
+            void registerMonksModules();
+        });
         hooksOn('setup', () => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: a Promise rejection reason is untyped; it is logged, never propagated
             preloadCompendiumTokenActors(game.scenes).catch((err: unknown) => {
@@ -1270,7 +1275,7 @@ export class HooksManager {
         CONFIG.Token.rulerClass = TokenRulerWH40K;
 
         // Register custom Roll classes for serialization/deserialization
-        CONFIG.Dice.rolls.push(dice.BasicRollWH40K, dice.D100Roll);
+        CONFIG.Dice.rolls.push(dice.BasicRollWH40K, dice.D100Roll, dice.RequestedTestRoll);
         // The `ke` (keep extreme) die modifier Emphasis tests roll with.
         registerKeepExtremeModifier();
 

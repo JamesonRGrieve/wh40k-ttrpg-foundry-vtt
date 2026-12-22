@@ -3153,6 +3153,15 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
     #rolling = false;
 
     /**
+     * Roll at once with the values the dialog would open on, without showing it: every
+     * situational and condition modifier it preselects still applies.
+     */
+    async rollUnprompted(): Promise<void> {
+        await this._prepareContext({});
+        await this._systemRoll();
+    }
+
+    /**
      * Roll once, even on a double click. A weapon, psychic or force-field roll closes
      * the dialog as soon as it is committed (validated, any charge move made), so the
      * player is not left looking at an open dialog while the dice and the card resolve.
@@ -3443,10 +3452,14 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
 /* -------------------------------------------- */
 
 /**
- * Open a unified roll dialog.
+ * Open a unified roll dialog, or roll its defaults when the action skips the prompt.
  * @param {ActionData} actionData  Any ActionData subclass.
  */
 export function prepareUnifiedRoll(actionData: ActionData): void {
     const prompt = new UnifiedRollDialog(actionData);
+    if (actionData.skipPrompt !== null) {
+        void prompt.rollUnprompted().finally(actionData.skipPrompt);
+        return;
+    }
     void prompt.render({ force: true });
 }

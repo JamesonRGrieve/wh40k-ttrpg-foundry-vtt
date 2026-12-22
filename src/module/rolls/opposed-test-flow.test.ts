@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { echoI18n } from '../testing/i18n-stub.ts';
 import {
     closeOpposedPrompt,
     findOpposedOutcome,
@@ -13,18 +14,6 @@ import {
     resolvedOpposedCard,
     tieBreakBonus,
 } from './opposed-test-flow.ts';
-
-/** Echo localiser: a format renders `key{param=value,…}` so the test can see what was asked for. */
-function echoI18n(): { lang: string; localize: (key: string) => string; format: (key: string, data: Record<string, string>) => string } {
-    return {
-        lang: 'en',
-        localize: (key: string) => key,
-        format: (key: string, data: Record<string, string>) =>
-            `${key}{${Object.entries(data)
-                .map(([k, v]) => `${k}=${v}`)
-                .join(',')}}`,
-    };
-}
 
 const PROMPT: OpposedPromptContext = {
     opposedId: 'roll-1',

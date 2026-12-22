@@ -440,7 +440,10 @@ export function conditionStatusEffects(line: SupportedLineKey): StatusEffectEntr
 }
 
 /** The array surface of `CONFIG.statusEffects` the registration writes through. */
-type StatusEffectTarget = { length: number; push: (...rows: StatusEffectEntry[]) => number };
+type StatusEffectTarget = Iterable<StatusEffectEntry> & { length: number; push: (...rows: StatusEffectEntry[]) => number };
+
+/** The ids this system last put in each registry, so any other row is known to be a module's. */
+const registeredIds = new WeakMap<StatusEffectTarget, ReadonlySet<string>>();
 
 /**
  * Replace the contents of `CONFIG.statusEffects` in place. V14 makes it a Proxy
@@ -448,12 +451,20 @@ type StatusEffectTarget = { length: number; push: (...rows: StatusEffectEntry[])
  * `Actor#toggleStatusEffect` and `ActiveEffect.fromStatusEffect`) in step with the
  * array — REASSIGNING it with a plain array silently breaks that lookup, so it is
  * truncated and refilled instead.
+ *
+ * The first call drops Foundry's own defaults. A later one keeps every row a module
+ * added since, except one whose id is a condition of ours.
  * @param {StatusEffectTarget} target  `CONFIG.statusEffects`.
  * @param {SupportedLineKey} line  The world's game line.
  */
 export function registerConditionStatusEffects(target: StatusEffectTarget, line: SupportedLineKey): void {
+    const rows = conditionStatusEffects(line);
+    const ids = new Set(rows.map((row) => row.id));
+    const previous = registeredIds.get(target);
+    const others = previous === undefined ? [] : [...target].filter((row) => !previous.has(row.id) && !ids.has(row.id));
+    registeredIds.set(target, ids);
     target.length = 0;
-    target.push(...conditionStatusEffects(line));
+    target.push(...rows, ...others);
 }
 
 /* -------------------------------------------- */

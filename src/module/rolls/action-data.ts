@@ -199,6 +199,11 @@ export class ActionData {
     chatFlags: ChatCardFlags = {};
     /** A difficulty key (`WH40K.difficulties`) the roll dialog opens on, in place of its default; null for the default (#785). */
     presetDifficulty: string | null = null;
+    /**
+     * Set when the test is to be rolled at once with the roll dialog's defaults, without
+     * showing it. Called when that attempt is over, whether or not anything was rolled.
+     */
+    skipPrompt: (() => void) | null = null;
     /** A burst's damage, rendered onto its own attack card instead of a separate damage card; '' until rolled. */
     embeddedDamage = '';
     /** Apply all hits has been used on this attack's damage. */

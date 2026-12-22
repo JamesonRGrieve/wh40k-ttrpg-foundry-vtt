@@ -662,6 +662,12 @@ declare global {
     // Augment ReadyGame to include wh40k
     interface ReadyGame {
         wh40k: WH40KGameSystem;
+        /** Monk's Combat Details, when installed: marks a combatant defeated from its hit points. */
+        MonksCombatDetails?: { AutoDefeated?: (hp: number | undefined, actor: object, token: object | null) => Promise<void> };
+        /** Monk's Bloodsplats, when installed. */
+        MonksBloodsplats?: import('../integrations/monks-combat.ts').BloodsplatsApi;
+        /** Monk's Enhanced Journal, when installed. */
+        MonksEnhancedJournal?: import('../integrations/monks-enhanced-journal.ts').EnhancedJournalApi;
     }
     interface CONFIG {
         // Only `wh40k` (lowercase) is assigned at runtime by `hooks-manager.ts`.

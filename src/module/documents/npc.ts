@@ -375,7 +375,9 @@ export class WH40KNPC extends WH40KBaseActor {
      * @returns {Promise<Actor>}
      */
     // eslint-disable-next-line no-restricted-syntax -- boundary: options is an untyped caller-supplied map; Record<string, unknown> is the correct boundary type
-    async applyDamage(amount: number, location = 'body', options: Record<string, unknown> = {}): Promise<unknown> {
+    async applyDamage(amount: number, location: string | number = 'body', options: Record<string, unknown> = {}): Promise<unknown> {
+        // Modules written for any system pass a multiplier second, and a negative amount to heal.
+        if (typeof location === 'number') return this.#changeWounds(Math.trunc(amount * location));
         const { ignoreArmour = false, ignoreToughness = false } = options;
 
         // Mark actor as hit this round (for Good armour bonus tracking)
@@ -410,6 +412,19 @@ export class WH40KNPC extends WH40KBaseActor {
             'system.wounds.value': newWounds,
             'system.wounds.critical': critical,
         });
+    }
+
+    /**
+     * Take wounds with no armour or Toughness, or heal them when negative.
+     * @param amount  The wounds lost.
+     */
+    // eslint-disable-next-line no-restricted-syntax -- boundary: Document#update resolves to an opaque value; unknown matches this class's other wound methods
+    async #changeWounds(amount: number): Promise<unknown> {
+        if (this.isHordeMode) return amount < 0 ? this.restoreMagnitude(-amount) : this.applyMagnitudeDamage(amount);
+        if (amount < 0) return this.healWounds(-amount);
+        const { value, critical } = this.system.wounds;
+        const excess = Math.max(0, amount - value);
+        return this.update({ 'system.wounds.value': Math.max(0, value - amount), 'system.wounds.critical': critical + excess });
     }
 
     /**

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { echoI18n } from '../testing/i18n-stub.ts';
 import {
     closeEvasionPrompt,
     defenderWeaponsCanParry,
@@ -15,17 +16,6 @@ import {
     readEvasionPrompt,
     resolvedAttackEvasion,
 } from './evasion-flow.ts';
-
-/** Echo localiser: a format renders `key{param=value,…}` so the test can see what was asked for. */
-function echoI18n(): { localize: (key: string) => string; format: (key: string, data: Record<string, string>) => string } {
-    return {
-        localize: (key: string) => key,
-        format: (key: string, data: Record<string, string>) =>
-            `${key}{${Object.entries(data)
-                .map(([k, v]) => `${k}=${v}`)
-                .join(',')}}`,
-    };
-}
 
 const PROMPT: EvasionPromptContext = {
     attackId: 'atk-1',

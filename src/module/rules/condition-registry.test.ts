@@ -176,6 +176,15 @@ describe('status-effect rows', () => {
         expect(target.map((r) => r.id)).toContain('stunned');
     });
 
+    it('keeps the statuses modules added since the first registration, and its own over a same-named one', () => {
+        const target = [{ id: 'stale', name: 'Stale', img: '' }];
+        registerConditionStatusEffects(target, 'dh2');
+        target.push({ id: 'module-status', name: 'From a module', img: '' }, { id: 'stunned', name: 'Not ours', img: '' });
+        registerConditionStatusEffects(target, 'dh2');
+        expect(target.filter((r) => r.id === 'module-status')).toHaveLength(1);
+        expect(target.filter((r) => r.id === 'stunned').map((r) => r.name)).not.toContain('Not ours');
+    });
+
     it('picker rows carry the nature the document declares', () => {
         expect(conditionPickerRows('rt').find((r) => r.id === 'concealed')).toEqual({
             id: 'concealed',

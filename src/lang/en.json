@@ -1420,6 +1420,18 @@
             "NoGM": "No GM is connected to record the roll.",
             "EnterRoll": "Roll, or enter your dice, to fill your row."
         },
+        "RequestedTest": {
+            "Test": "Test",
+            "Modifier": "Request modifier",
+            "Source": "GM's request",
+            "Target": "Target: {base} (base){parts} = {target}",
+            "CannotRoll": "This character has no such test.",
+            "NotRolled": "Nothing was rolled.",
+            "EnterRoll": "Roll, or enter your dice, to answer the request."
+        },
+        "MonksModules": {
+            "ActorSound": "Actor Sound"
+        },
         "Addiction": {
             "Escalated": "{actor} fails to resist the substance — Addiction worsens to {tier}."
         },
