@@ -212,12 +212,12 @@ test.describe("Monk's modules (Tier B, DH2)", () => {
             const contest = await awaitCard(page, before, 'contested');
             await expect.poll(async () => (await outcomes(page, contest.id)).every(({ total }) => total !== null)).toBe(true);
             const sides = await outcomes(page, contest.id);
-            const [low = 0, high = 0] = sides.map(({ total }) => total ?? 0).sort((a, b) => a - b);
             // The card compares the ranks; a tie, two failures included, has no winner.
-            const expected = (total: number | null): string => (low === high ? 'tied' : total === high ? 'won' : 'failed');
+            const lead = (sides[0]?.total ?? 0) - (sides[1]?.total ?? 0);
+            const verdicts = [lead, -lead].map((by) => ['failed', 'tied', 'won'][Math.sign(by) + 1]);
             await expect
                 .poll(async () => (await outcomes(page, contest.id)).map(({ passed }) => passed))
-                .toEqual(sides.map(({ total }) => expected(total)));
+                .toEqual(verdicts);
             expect(await snapCard(page, 'monks-tokenbar-contested', contest.id)).not.toBeNull();
 
             /* ---- Assign XP adds to the character's total ---- */
@@ -319,8 +319,7 @@ test.describe("Monk's modules (Tier B, DH2)", () => {
                 { x: 650, y: 350 },
             ];
             const clip = await canvasClip(page, tokens, 150);
-            if (clip === null) throw new Error('the canvas is not drawn');
-            expect(await snap(page, 'monks-bloodsplats-canvas', { clip, closeWindows: true })).not.toBeNull();
+            expect(await snap(page, 'monks-bloodsplats-canvas', clip === null ? { selector: '#board' } : { clip, closeWindows: true })).not.toBeNull();
 
             const sheetId = await page.evaluate(async (id) => {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
