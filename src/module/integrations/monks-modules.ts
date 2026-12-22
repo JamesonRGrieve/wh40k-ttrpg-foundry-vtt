@@ -7,7 +7,12 @@ import { registerMonksTokenBar } from './monks-tokenbar.ts';
 
 /** One module's failure is logged and leaves the others, and the system, working. */
 export async function registerMonksModules(): Promise<void> {
-    const parts = { combat: registerMonksCombat, 'enhanced journal': registerMonksEnhancedJournal, sounds: registerMonksSounds, tokenbar: registerMonksTokenBar };
+    const parts = {
+        'combat': registerMonksCombat,
+        'enhanced journal': registerMonksEnhancedJournal,
+        'sounds': registerMonksSounds,
+        'tokenbar': registerMonksTokenBar,
+    };
     await Promise.all(
         Object.entries(parts).map(async ([name, register]) => {
             try {

@@ -30,10 +30,10 @@ describe("Monk's Sound Enhancements: the Actor Sound button", () => {
         const showDialog = vi.fn();
         addSoundButton(npc, 'npc', showDialog);
         addSoundButton(npc, 'npc', showDialog);
-        const buttons = npc.window.header.querySelectorAll<HTMLButtonElement>('.mse-actor-sound');
-        expect(buttons).toHaveLength(1);
-        expect(buttons[0]?.nextElementSibling).toBe(npc.window.close);
-        buttons[0]?.click();
+        expect(npc.window.header.querySelectorAll('.mse-actor-sound')).toHaveLength(1);
+        const button = npc.window.header.querySelector<HTMLButtonElement>('.mse-actor-sound');
+        expect(button?.nextElementSibling).toBe(npc.window.close);
+        button?.click();
         expect(showDialog.mock.contexts[0]).toBe(npc);
         expect(showDialog.mock.calls[0]?.[0]).toBe('actor');
     });

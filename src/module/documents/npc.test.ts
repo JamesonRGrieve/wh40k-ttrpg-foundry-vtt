@@ -57,7 +57,7 @@ describe('WH40KNPC', () => {
         expect(fakeNPC.isHordeType).toBe(true);
     });
 
-    it('takes a numeric second argument as a multiplier: direct wounds, healing when negative (Monk\'s Active Tiles)', async () => {
+    it("takes a numeric second argument as a multiplier: direct wounds, healing when negative (Monk's Active Tiles)", async () => {
         const mod = await importModelOrSkip(import('./npc.ts'));
         // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
         if (mod === undefined) return;

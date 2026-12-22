@@ -15,10 +15,10 @@ import { SKILL_DEFINITIONS } from '../data/shared/skill-definitions.ts';
 import RequestedTestRoll from '../dice/requested-test-roll.ts';
 import { isCharacterActorType, isNpcActorType } from '../documents/actor-types.ts';
 import { t } from '../i18n/t.ts';
-import { decodeOpposingTest, type OpposingTest } from '../rules/opposed-test.ts';
-import { contestScore, isDieResult, passesRequestedTest, requestedTestOf, type RollLike } from '../rules/requested-test.ts';
 import { opposingTestLabel, opposingTestOptions } from '../rolls/opposed-test-flow.ts';
 import { RequestedTestActionData, type RequestedTestResult } from '../rolls/requested-test-action-data.ts';
+import { decodeOpposingTest, type OpposingTest } from '../rules/opposed-test.ts';
+import { contestScore, isDieResult, passesRequestedTest, requestedTestOf, type RollLike } from '../rules/requested-test.ts';
 import { hooksOn } from '../utils/hooks-on.ts';
 import { inferActiveGameLine } from '../utils/item-variant-utils.ts';
 
@@ -52,16 +52,18 @@ interface StoredSkill {
     readonly entries?: readonly SpecialisationEntry[] | undefined;
 }
 
+type StoredSkills = Readonly<Record<string, StoredSkill | undefined>>;
+
 /** The actor surface a request needs. */
 export interface RequestedActor {
     readonly type: string;
     readonly name: string;
     readonly system: {
-        readonly characteristics?: Readonly<Record<string, { readonly total: number }>> | undefined;
+        readonly characteristics?: Readonly<Record<string, { readonly total: number } | undefined>> | undefined;
         /** A character's skills. */
-        readonly skills?: Readonly<Record<string, StoredSkill>> | undefined;
+        readonly skills?: StoredSkills | undefined;
         /** An NPC's skills. */
-        readonly trainedSkills?: Readonly<Record<string, StoredSkill>> | undefined;
+        readonly trainedSkills?: StoredSkills | undefined;
         readonly getSkillTarget?: ((skill: string) => number) | undefined;
         readonly experience?: { readonly total: number } | undefined;
     };
@@ -132,8 +134,9 @@ export function requestGroups(): RequestGroup[] {
 }
 
 /** An actor's skills, whichever sheet stores them. */
-function skillsOf(actor: RequestedActor): Readonly<Record<string, StoredSkill>> {
-    return actor.system.skills ?? actor.system.trainedSkills ?? {};
+function skillsOf(actor: RequestedActor): StoredSkills {
+    const { skills, trainedSkills } = actor.system;
+    return skills ?? trainedSkills ?? {};
 }
 
 /** Every specialisation these actors have: "Common Lore (Imperium)". */
@@ -141,7 +144,7 @@ export function specialistGroup(actors: Iterable<RequestedActor>): RequestGroup 
     const groups: Record<string, string> = {};
     for (const actor of actors) {
         for (const [key, skill] of Object.entries(skillsOf(actor))) {
-            for (const { name } of Array.isArray(skill.entries) ? skill.entries : []) {
+            for (const { name } of Array.isArray(skill?.entries) ? skill.entries : []) {
                 if (name === undefined || name === '') continue;
                 groups[`${key}.${name}`.toLowerCase()] = t('WH40K.PartyRoll.Specialised', {
                     skill: opposingTestLabel({ kind: 'skill', key }),
@@ -164,8 +167,9 @@ export interface ResolvedRequest extends OpposingTest {
 export function resolveRequest(actor: RequestedActor, request: TokenBarRequest): ResolvedRequest | null {
     const wanted = request.key.toLowerCase();
     if (request.type === CHARACTERISTIC_GROUP) {
-        const key = Object.keys(actor.system.characteristics ?? {}).find((candidate) => candidate.toLowerCase() === wanted);
-        return key === undefined || actor.rollCharacteristicTest === undefined ? null : { kind: 'characteristic', key, specialisation: '' };
+        const { characteristics = {} } = actor.system;
+        const tested = Object.keys(characteristics).find((candidate) => candidate.toLowerCase() === wanted);
+        return tested === undefined || actor.rollCharacteristicTest === undefined ? null : { kind: 'characteristic', key: tested, specialisation: '' };
     }
     if ((request.type !== SKILL_GROUP && request.type !== SPECIALIST_GROUP) || actor.rollSkill === undefined) return null;
     const split = request.type === SPECIALIST_GROUP ? wanted.indexOf('.') : -1;
@@ -215,10 +219,7 @@ export function tokenBarHandler(Base: TokenBarHandlerClass, candidates: () => It
         constructor() {
             super();
             this._requestoptions = [...requestGroups(), ...this._requestoptions];
-        }
-
-        get _supportedSystem(): boolean {
-            return true;
+            Object.defineProperty(this, '_supportedSystem', { value: true });
         }
 
         /** The line's tests, and the specialisations of the characters in play. */
@@ -328,8 +329,8 @@ export function rankContestedRolls(message: TokenBarMessage, update: TokenBarMes
     if (message.flags?.[TOKENBAR_ID]?.what !== 'contestedroll') return;
     for (const [key, side] of Object.entries(update.flags?.[TOKENBAR_ID] ?? {})) {
         if (!key.startsWith('token') || typeof side !== 'object' || side?.roll == null) continue;
-        const test = requestedTestOf(side.roll);
-        if (test !== null && isDieResult(side.roll.total)) side.roll.total = contestScore(test, side.roll.total);
+        const requested = requestedTestOf(side.roll);
+        if (requested !== null && isDieResult(side.roll.total)) side.roll.total = contestScore(requested, side.roll.total);
     }
 }
 
@@ -340,7 +341,7 @@ export interface ContestResult {
 
 /** Two failures are a stalemate, but the module calls the first side the winner. Nobody won. */
 export function settleStalemate(result: ContestResult): void {
-    const [first] = result.tokenresults;
+    const first = result.tokenresults.at(0);
     if (first === undefined || requestedTestOf(first.roll) === null) return;
     if (result.tokenresults.every(({ roll }) => roll?.total === first.roll?.total)) for (const side of result.tokenresults) side.passed = false;
 }
@@ -399,9 +400,9 @@ function renameTerms(): void {
 /** The characters in play: every player's, and the selected tokens'. */
 function charactersInPlay(): RequestedActor[] {
     const owned = game.actors.filter((actor) => actor.hasPlayerOwner && isCharacterActorType(actor.type));
-    const selected = canvas.ready ? canvas.tokens.controlled.flatMap((token) => token.actor ?? []) : [];
+    const selected = canvas.tokens?.controlled.flatMap((token) => token.actor ?? []) ?? [];
     // eslint-disable-next-line no-restricted-syntax -- boundary: a Foundry Actor's `system` is a per-type union; RequestedActor names the parts read, each optional
-    return [...new Set([...owned, ...selected])] as unknown as RequestedActor[];
+    return [...new Set([...owned, ...selected])];
 }
 
 /** Install the handler. The module sets its own at `setup`, so call this there: the load resolves after it. */

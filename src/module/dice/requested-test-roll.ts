@@ -35,7 +35,9 @@ export default class RequestedTestRoll extends Roll {
     /** The same evaluated roll, carrying its test. */
     static forTest(roll: Roll, test: RequestedTest): RequestedTestRoll {
         const json = roll.toJSON();
-        return RequestedTestRoll.fromData({ ...json, class: RequestedTestRoll.name, options: { ...json.options, [REQUESTED_TEST_OPTION]: test } });
+        // Foundry builds the class the data names, so the plain roll's name is replaced.
+        const data = { ...json, class: RequestedTestRoll.name, options: { ...json.options, [REQUESTED_TEST_OPTION]: test } };
+        return RequestedTestRoll.fromData(data);
     }
 
     /** The dice, then the target and result formulas. */

@@ -8,6 +8,7 @@
 import { isCharacterActorType, isNpcActorType } from '../documents/actor-types.ts';
 import { t } from '../i18n/t.ts';
 import { hooksOn } from '../utils/hooks-on.ts';
+import { moduleSetting } from '../utils/module-setting.ts';
 
 const SOUNDS_ID = 'monks-sound-enhancements';
 /** The class the module gives its button, which it and we look for so a sheet has only one. */
@@ -50,6 +51,6 @@ export async function registerMonksSounds(): Promise<void> {
     const url = foundry.utils.getRoute(`modules/${SOUNDS_ID}/apps/actor-sounds.js`);
     const { ActorSounds } = (await import(url)) as { ActorSounds: { showDialog: ShowDialog } };
     hooksOn('renderActorSheetV2', (sheet: SoundSheet) => {
-        addSoundButton(sheet, String(game.settings.get(SOUNDS_ID, 'actor-sounds')), ActorSounds.showDialog);
+        addSoundButton(sheet, moduleSetting(SOUNDS_ID, 'actor-sounds'), ActorSounds.showDialog);
     });
 }

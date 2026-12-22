@@ -214,7 +214,14 @@ test.describe.serial("Monk's modules (Tier B, DH2)", () => {
                     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals have no browser-side types
                     const g = globalThis as unknown as {
                         CONFIG: { statusEffects: Array<{ id: string }> };
-                        Combat: { create: (data: object) => Promise<{ id: string; combatants: { contents: Array<{ actorId: string; defeated: boolean }> }; delete: () => Promise<object>; createEmbeddedDocuments: (t: string, d: object[]) => Promise<object[]> }> };
+                        Combat: {
+                            create: (data: object) => Promise<{
+                                id: string;
+                                combatants: { contents: Array<{ actorId: string; defeated: boolean }> };
+                                delete: () => Promise<object>;
+                                createEmbeddedDocuments: (t: string, d: object[]) => Promise<object[]>;
+                            }>;
+                        };
                         canvas: { tokens: { placeables: TokenLike[] } };
                         game: {
                             actors: { get: (id: string) => ActorLike };
@@ -240,7 +247,8 @@ test.describe.serial("Monk's modules (Tier B, DH2)", () => {
                     );
                     await npcActor.toggleStatusEffect('dead', { active: true });
                     await g.game.actors.get(pcId).toggleStatusEffect('dead', { active: true });
-                    const splat = (id: string): boolean => g.canvas.tokens.placeables.filter((t) => t.actor.id === id).some((t) => g.game.MonksBloodsplats.isDefeated(t));
+                    const splat = (id: string): boolean =>
+                        g.canvas.tokens.placeables.filter((t) => t.actor.id === id).some((t) => g.game.MonksBloodsplats.isDefeated(t));
                     const outcome = {
                         hurt,
                         healed,
@@ -262,7 +270,9 @@ test.describe.serial("Monk's modules (Tier B, DH2)", () => {
 
             const sheetId = await page.evaluate(async (id) => {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
-                const g = globalThis as unknown as { game: { actors: { get: (i: string) => { sheet: { id: string; render: (force: boolean) => Promise<object> } } } } };
+                const g = globalThis as unknown as {
+                    game: { actors: { get: (i: string) => { sheet: { id: string; render: (force: boolean) => Promise<object> } } } };
+                };
                 const { sheet } = g.game.actors.get(id);
                 await sheet.render(true);
                 return sheet.id;

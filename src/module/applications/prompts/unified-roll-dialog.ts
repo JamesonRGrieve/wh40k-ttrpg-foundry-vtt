@@ -3291,7 +3291,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             await this._advanceExtendedTest();
         } else {
             // No roll entered - post target info only
-            this.rollData['isTargetOnly'] = true;
+            this.rollData.isTargetOnly = true;
         }
 
         await this.#postSimpleAction();
@@ -3373,7 +3373,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         } else {
             // Target-only post
             await (this.rollData['finalize'] as () => Promise<void>)();
-            this.rollData['isTargetOnly'] = true;
+            this.rollData.isTargetOnly = true;
             this.rollData.render = '';
             this.rollData.template = this.actionData.template;
             await sendActionDataToChat(this.actionData);
@@ -3387,7 +3387,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             await this.actionData.performActionAndSendToChat();
         } else {
             await (this.rollData['finalize'] as () => Promise<void>)();
-            this.rollData['isTargetOnly'] = true;
+            this.rollData.isTargetOnly = true;
             this.rollData.render = '';
             this.rollData.template = this.actionData.template;
             await sendActionDataToChat(this.actionData);
@@ -3407,7 +3407,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             rd['isManualRoll'] = true;
         } else {
             // Target-only - no roll, no finalize
-            rd['isTargetOnly'] = true;
+            rd.isTargetOnly = true;
         }
 
         await this.actionData.performActionAndSendToChat();

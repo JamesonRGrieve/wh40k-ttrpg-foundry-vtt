@@ -14,6 +14,7 @@
 
 import { isCharacterActorType } from '../documents/actor-types.ts';
 import { hooksOn } from '../utils/hooks-on.ts';
+import { moduleSetting } from '../utils/module-setting.ts';
 import { isWorldWriter } from '../utils/world-writer.ts';
 
 const COMBAT_DETAILS_ID = 'monks-combat-details';
@@ -55,7 +56,7 @@ export function judgeDefeated(actor: WoundedActor, delta: WoundsDelta): void {
     if (wounds === undefined || (changed?.value === undefined && changed?.critical === undefined) || !isWorldWriter()) return;
     const details = game.MonksCombatDetails;
     if (details?.AutoDefeated === undefined) return;
-    const hitPoints = combatDetailsHitPoints(wounds, String(game.settings.get(COMBAT_DETAILS_ID, 'auto-defeated')));
+    const hitPoints = combatDetailsHitPoints(wounds, moduleSetting(COMBAT_DETAILS_ID, 'auto-defeated'));
     void details.AutoDefeated(hitPoints, actor, actor.token);
 }
 
@@ -103,7 +104,8 @@ export interface EffectTokenPrototype {
 
 /** Give tokens back the status toggle Little Details' Clear All calls, unless something else has. */
 export function restoreToggleEffect(prototype: EffectTokenPrototype): void {
-    prototype.toggleEffect ??= async function toggleEffect(effect) {
+    if (prototype.toggleEffect !== undefined) return;
+    prototype.toggleEffect = async function toggleEffect(effect) {
         const id = typeof effect === 'string' ? effect : effect.id;
         if (id === undefined || this.actor === null) return false;
         await this.actor.toggleStatusEffect(id);
@@ -120,5 +122,7 @@ function isActive(id: string): boolean {
 export function registerMonksCombat(): void {
     if (isActive(COMBAT_DETAILS_ID)) hooksOn('updateActor', judgeDefeated);
     if (game.MonksBloodsplats !== undefined) adaptBloodsplats(game.MonksBloodsplats);
-    if (isActive(LITTLE_DETAILS_ID)) restoreToggleEffect(CONFIG.Token.objectClass.prototype);
+    // The typings still list the method Foundry removed, so the prototype is taken untyped.
+    const tokenPrototype: object = CONFIG.Token.objectClass.prototype;
+    if (isActive(LITTLE_DETAILS_ID)) restoreToggleEffect(tokenPrototype);
 }

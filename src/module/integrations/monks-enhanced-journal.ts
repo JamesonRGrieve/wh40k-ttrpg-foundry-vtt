@@ -13,7 +13,7 @@ import { requestGroups } from './monks-tokenbar.ts';
 
 const JOURNAL_ID = 'monks-enhanced-journal';
 /** The path of a character's purse under `system`, which is how the module addresses a currency. */
-const GELT = (WH40K.currencies['throne']?.walletPath ?? 'system.throneGelt').replace(/^system\./, '');
+const GELT = (Object.values(WH40K.currencies).find(({ primary }) => primary === true)?.walletPath ?? 'system.throneGelt').replace(/^system\./, '');
 
 /** The unit `system.price` names, which the module reads as a currency id. */
 const PRICE_UNIT = /\bthrone$/;

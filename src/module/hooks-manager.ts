@@ -77,6 +77,7 @@ import { registerDocumentActionHandlers } from './documents/document-actions.ts'
 import { WH40KItem } from './documents/item.ts';
 import { registerArmouryRequisitionGate } from './integrations/armoury-requisition.ts';
 import { type FlaggableActor, isItemPilesPile, registerItemPilesValuation } from './integrations/item-piles.ts';
+import { registerMonksModules } from './integrations/monks-modules.ts';
 import { syncSceneSuns } from './integrations/zephyr-cartography.ts';
 import {
     createCharacteristicMacro,
@@ -107,7 +108,6 @@ import {
     preloadCompendiumTokenActors,
     shouldPlaceTokenOnly,
 } from './rules/compendium-token-actors.ts';
-import { registerMonksModules } from './integrations/monks-modules.ts';
 import { captureCoreDeadStatus, loadConditionCatalog, registerConditionStatusEffects } from './rules/condition-registry.ts';
 import { WH40K } from './rules/config.ts';
 import { convertDeadActorToPile, lootPileToken } from './rules/death-loot.ts';

@@ -58,7 +58,9 @@ export function passesRequestedTest(test: RequestedTest, die: number): boolean {
 
 /** Degrees of success or failure, the base degree included. */
 export function requestedTestDegrees(test: RequestedTest, die: number): number {
-    const further = passesRequestedTest(test, die) ? getDegreeForMode(test.degreesMethod, test.target, die) : getDegreeForMode(test.degreesMethod, die, test.target);
+    const further = passesRequestedTest(test, die)
+        ? getDegreeForMode(test.degreesMethod, test.target, die)
+        : getDegreeForMode(test.degreesMethod, die, test.target);
     return Math.max(1, 1 + further);
 }
 

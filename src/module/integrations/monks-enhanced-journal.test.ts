@@ -1,13 +1,20 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { echoI18n } from '../testing/i18n-stub.ts';
-import type { EnhancedJournalApi, JournalHelpers } from './monks-enhanced-journal.ts';
+import { adaptEnhancedJournal, type EnhancedJournalApi, type JournalHelpers, priceItemData, systemLists } from './monks-enhanced-journal.ts';
 
-let journal: typeof import('./monks-enhanced-journal.ts');
-
-beforeAll(async () => {
+vi.hoisted(() => {
+    // The roll class extends Foundry's Roll when its file loads.
     vi.stubGlobal('Roll', class {});
-    journal = await import('./monks-enhanced-journal.ts');
 });
+// The real action data loads the roll dialogs, which need Foundry's application classes.
+vi.mock('../rolls/requested-test-action-data.ts', () => ({
+    RequestedTestActionData: class {
+        skipPrompt: (() => void) | null;
+        constructor(immediate: boolean, onResult: (result: null) => void) {
+            this.skipPrompt = immediate ? () => onResult(null) : null;
+        }
+    },
+}));
 
 beforeEach(() => {
     vi.stubGlobal('game', { i18n: echoI18n(), settings: { get: () => 'dh2' } });
@@ -20,13 +27,13 @@ afterEach(() => {
 describe("Monk's Enhanced Journal", () => {
     it("gives its shops throne gelt, kept where a character's purse is", () => {
         const api: EnhancedJournalApi = { currencyname: 'currency', defaultCurrencies: [] };
-        journal.adaptEnhancedJournal(api, {});
+        adaptEnhancedJournal(api, {});
         expect(api.currencyname).toBe('');
         expect(api.defaultCurrencies.map(({ id, convert }) => ({ id, convert }))).toEqual([{ id: 'throneGelt', convert: 0 }]);
     });
 
     it("lists the line's characteristics and skills for its encounter tests, and no saving throws", () => {
-        const lists = journal.systemLists();
+        const lists = systemLists();
         expect(Object.keys(lists.abilities)).toContain('strength');
         expect(Object.keys(lists.skills)).toContain('awareness');
         expect(lists.savingThrows).toEqual({});
@@ -35,7 +42,7 @@ describe("Monk's Enhanced Journal", () => {
 
     it('names the unit of a price as its currency', () => {
         const helpers: JournalHelpers = { getSystemPrice: () => '50 throne' };
-        journal.priceItemData(helpers, (data) => data);
+        priceItemData(helpers, (data) => data);
         expect(helpers.getSystemPrice('any', 'price')).toBe('50 throneGelt');
     });
 
@@ -43,7 +50,7 @@ describe("Monk's Enhanced Journal", () => {
         const getSystemPrice = vi.fn((item: object | string) => (typeof item === 'string' ? item : JSON.stringify(item)));
         const helpers: JournalHelpers = { getSystemPrice };
         const itemFrom = vi.fn(() => ({ type: 'gear', system: { price: { value: 50 } } }));
-        journal.priceItemData(helpers, itemFrom);
+        priceItemData(helpers, itemFrom);
         expect(helpers.getSystemPrice({ type: 'gear', system: {} }, 'price')).toContain('50');
         helpers.getSystemPrice({ type: 'gear', system: { price: null } }, 'price');
         helpers.getSystemPrice('5 throneGelt', 'price');

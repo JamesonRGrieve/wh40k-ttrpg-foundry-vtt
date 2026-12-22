@@ -440,10 +440,10 @@ export function conditionStatusEffects(line: SupportedLineKey): StatusEffectEntr
 }
 
 /** The array surface of `CONFIG.statusEffects` the registration writes through. */
-type StatusEffectTarget = Iterable<StatusEffectEntry> & { length: number; push: (...rows: StatusEffectEntry[]) => number };
+type StatusEffectTarget<Row extends { id: string }> = Iterable<Row> & { length: number; push: (...rows: Array<Row | StatusEffectEntry>) => number };
 
 /** The ids this system last put in each registry, so any other row is known to be a module's. */
-const registeredIds = new WeakMap<StatusEffectTarget, ReadonlySet<string>>();
+const registeredIds = new WeakMap<object, ReadonlySet<string>>();
 
 /**
  * Replace the contents of `CONFIG.statusEffects` in place. V14 makes it a Proxy
@@ -457,7 +457,7 @@ const registeredIds = new WeakMap<StatusEffectTarget, ReadonlySet<string>>();
  * @param {StatusEffectTarget} target  `CONFIG.statusEffects`.
  * @param {SupportedLineKey} line  The world's game line.
  */
-export function registerConditionStatusEffects(target: StatusEffectTarget, line: SupportedLineKey): void {
+export function registerConditionStatusEffects<Row extends { id: string }>(target: StatusEffectTarget<Row>, line: SupportedLineKey): void {
     const rows = conditionStatusEffects(line);
     const ids = new Set(rows.map((row) => row.id));
     const previous = registeredIds.get(target);
