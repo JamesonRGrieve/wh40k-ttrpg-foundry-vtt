@@ -141,6 +141,7 @@ test('a token-only token adopts the compendium items its delta lacks, and stays 
     await expect
         .poll(async () => (await deltaState(page, placed))?.owned ?? [], { message: 'the delta adopts the item it lacked', timeout: scaledMs(60_000) })
         .toContain(placed.omittedId);
+    expect((await deltaState(page, placed))?.owned, 'the delta keeps the items it held').toEqual(expect.arrayContaining(before?.owned ?? ['no delta']));
 
     // Editing the adopted item now succeeds and persists across a reload (#779).
     const edit = await page.evaluate(async ({ sceneId, tokenId, omittedId }: Placed): Promise<string> => {

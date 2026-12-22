@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SYSTEM_ID } from '../constants.ts';
 import {
+    adoptCompendiumTokenDocuments,
     type CompendiumDropInput,
     cachedCompendiumActor,
     compendiumActorUuidOf,
@@ -132,5 +133,60 @@ describe('unownedBaseIds', () => {
     it('lists nothing when the delta owns every base document', () => {
         expect(unownedBaseIds(['aaaaaaaaaaaaaaa1'], [{ _id: 'aaaaaaaaaaaaaaa1' }])).toEqual([]);
         expect(unownedBaseIds([], [])).toEqual([]);
+    });
+});
+
+describe('adoptCompendiumTokenDocuments', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    interface Entry {
+        _id: string;
+        _tombstone?: boolean;
+    }
+    interface AdoptToken {
+        id: string;
+        actorLink: boolean;
+        getFlag: (scope: string, key: string) => string | undefined;
+        isLazyDelta: boolean;
+        reset: () => void;
+        delta: { _source: { items: Entry[]; effects: Entry[] } };
+    }
+
+    /** A document collection as the compendium actor exposes it. */
+    const collection = (ids: string[]): Map<string, { toObject: () => Entry }> => new Map(ids.map((id) => [id, { toObject: () => ({ _id: id }) }]));
+
+    const token = (id: string, uuid: string | undefined, items: Entry[]): AdoptToken => ({
+        id,
+        actorLink: false,
+        getFlag: () => uuid,
+        isLazyDelta: true,
+        reset: () => undefined,
+        delta: { _source: { items, effects: [] } },
+    });
+
+    it("writes each token's missing documents through one token update per scene", async () => {
+        const uuid = 'Compendium.wh40k-rpg.pack.Actor.adoptAdopt000005';
+        const actor = { documentName: 'Actor', items: collection(['knife', 'garb']), effects: collection(['aura']) };
+        vi.stubGlobal('fromUuid', vi.fn().mockResolvedValue(actor));
+        const update = vi.fn().mockResolvedValue([]);
+        const tokens = [token('empty', uuid, []), token('partial', uuid, [{ _id: 'knife' }, { _id: 'garb', _tombstone: true }]), token('plain', undefined, [])];
+
+        await expect(adoptCompendiumTokenDocuments([{ tokens, updateEmbeddedDocuments: update }])).resolves.toBe(4);
+
+        expect(update).toHaveBeenCalledTimes(1);
+        expect(update).toHaveBeenCalledWith('Token', [
+            { _id: 'empty', delta: { items: [{ _id: 'knife' }, { _id: 'garb' }], effects: [{ _id: 'aura' }] } },
+            { _id: 'partial', delta: { items: [], effects: [{ _id: 'aura' }] } },
+        ]);
+    });
+
+    it('writes nothing when every delta owns its documents', async () => {
+        const uuid = 'Compendium.wh40k-rpg.pack.Actor.ownedOwned000006';
+        vi.stubGlobal('fromUuid', vi.fn().mockResolvedValue({ documentName: 'Actor', items: collection(['knife']), effects: collection([]) }));
+        const update = vi.fn().mockResolvedValue([]);
+        await expect(adoptCompendiumTokenDocuments([{ tokens: [token('full', uuid, [{ _id: 'knife' }])], updateEmbeddedDocuments: update }])).resolves.toBe(0);
+        expect(update).not.toHaveBeenCalled();
     });
 });
