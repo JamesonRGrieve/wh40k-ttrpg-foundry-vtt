@@ -257,8 +257,8 @@ export async function adoptCompendiumTokenDocuments(scenes: Iterable<DeltaStorin
         const tokens = [...scene.tokens].filter((token) => compendiumActorUuidOf(token) !== null);
         await Promise.all(tokens.map(ensureCompendiumTokenActor));
         await storeNullDeltas(scene);
-        const counts = await Promise.all(tokens.map(adoptBaseDocuments));
-        return counts.reduce((sum, count) => sum + count, 0);
+        const adopted = await Promise.all(tokens.map(adoptBaseDocuments));
+        return adopted.reduce((sum, count) => sum + count, 0);
     };
     const counts = await Promise.all([...scenes].map(adoptIn));
     return counts.reduce((sum, count) => sum + count, 0);
