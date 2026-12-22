@@ -250,6 +250,7 @@ test.describe.serial('DH1 alternative careers (Tier B)', () => {
             // However many are offered, the list scrolls in its own box and the advances stay in the window.
             const windowBox = await page.locator(`#${appId}`).boundingBox();
             const contentBox = await page.locator(`#${appId} [data-wh40k-hook="adv__content"]`).boundingBox();
+            await snap(page, 'dh1-alternative-careers-long-list', { selector: `#${appId}` });
             expect(contentBox?.height ?? 0).toBeGreaterThan(150);
             expect((contentBox?.y ?? 0) + (contentBox?.height ?? 0)).toBeLessThanOrEqual((windowBox?.y ?? 0) + (windowBox?.height ?? 0) + 1);
             const row = page.locator(`#${appId} [data-alternative-row="${ALTERNATIVE}"]`);

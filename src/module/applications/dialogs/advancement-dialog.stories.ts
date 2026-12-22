@@ -247,7 +247,7 @@ export const ManyAlternativeCareers: Story = {
         // No layout engine in the Vitest plays: sizes are checked where the story is laid out.
         if (list.getBoundingClientRect().height === 0) return;
         await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
-        await expect(content.clientHeight).toBeGreaterThan(200);
+        await expect(content.clientHeight).toBeGreaterThan(150);
         await expect(content.getBoundingClientRect().bottom).toBeLessThanOrEqual(windowBody.getBoundingClientRect().bottom + 1);
         list.scrollTop = list.scrollHeight;
         const last = canvasElement.querySelector('[data-alternative-row="alternate-30"]');

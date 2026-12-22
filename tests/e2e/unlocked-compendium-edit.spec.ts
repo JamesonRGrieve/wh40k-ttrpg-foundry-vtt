@@ -138,6 +138,7 @@ test.describe.serial('editing an unlocked compendium (Tier B)', () => {
             actors.push(priest);
             const appId = await openAdvancement(page, priest);
             const offered = await listed(page, appId, 'skills');
+            await page.locator(`#${appId}`).getByText(ADDED).first().scrollIntoViewIfNeeded(STEP);
             await snap(page, 'unlocked-compendium-advance-offered', { selector: `#${appId}`, closeWindows: true, keepWindow: appId });
             expect(
                 offered.some((name) => name.startsWith(ADDED)),
@@ -166,7 +167,7 @@ test.describe.serial('editing an unlocked compendium (Tier B)', () => {
             const copy = (number: string): object => ({ provenance: 'raw', book: `Book ${number}`, page: number });
             try {
                 // Sent past the client, which would flatten it: a pack's own documents are stored like this.
-                await send('create', { data: [{ _id: id, name: 'E2E per-line', type: 'talent', system: { source: { dh2: copy('5'), rt: copy('7') } } }] });
+                await send('create', { keepId: true, data: [{ _id: id, name: 'E2E per-line', type: 'talent', system: { source: { dh2: copy('5'), rt: copy('7') } } }] });
                 const read = async (): Promise<object> => ({ ...(await pack.getDocument(id)).system.source });
                 const shown = (await pack.getDocument(id)).system.source.page;
                 await (await pack.getDocument(id)).update({ 'system.source.page': '99' });

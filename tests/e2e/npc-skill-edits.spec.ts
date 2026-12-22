@@ -43,7 +43,7 @@ interface StoredRow {
 interface NpcLike {
     id: string;
     _source: { system: { trainedSkills: Record<string, StoredRow | undefined> } };
-    items: { size: number };
+    items: { map: (read: (item: { name: string }) => string) => string[] };
     sheet: { id: string; render: (options: { force: boolean }) => Promise<void> };
 }
 interface FoundryPage {
@@ -89,11 +89,11 @@ async function storedRank(page: Page, id: string, skill: string, specialisation:
     );
 }
 
-async function ownedItems(page: Page, id: string): Promise<number> {
+async function ownedItems(page: Page, id: string): Promise<string[]> {
     return page.evaluate((actorId) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
         const g = globalThis as unknown as FoundryPage;
-        return g.game.actors.get(actorId)?.items.size ?? -1;
+        return g.game.actors.get(actorId)?.items.map((item) => item.name) ?? [];
     }, id);
 }
 
@@ -158,13 +158,9 @@ test.describe.serial("a GM builds an NPC's skills, talents and traits on its she
             // The row's buttons show and take clicks only while the pointer is on the row.
             await talent.first().hover();
             await sheet.locator(`[data-action="itemDelete"][data-item-id="${talentId ?? ''}"]`).click();
-            const confirm = page.locator('dialog [data-action="yes"], .dialog [data-action="yes"], .application [data-action="yes"]');
-            await expect
-                .poll(async () => {
-                    if ((await confirm.count()) > 0) await confirm.first().click();
-                    return ownedItems(page, id);
-                }, wait)
-                .toBe(1);
+            await page.locator('.confirmation-dialog').last().locator('[data-action="confirm"]').click(wait);
+            await expect.poll(async () => ownedItems(page, id), wait).not.toContain(TALENT_NAME);
+            expect(await ownedItems(page, id)).toContain(TRAIT_NAME);
             pass('talent-deletes');
 
             const skillName = sheet.locator('[data-action="viewSkillInfo"][data-skill="dodge"]').first();
