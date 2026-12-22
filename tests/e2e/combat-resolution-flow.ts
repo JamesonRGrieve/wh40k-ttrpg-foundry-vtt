@@ -471,13 +471,19 @@ export async function createPlayer(page: Page, name: string): Promise<string> {
 }
 
 /** Delete documents by id from their world collections (best-effort; for teardown). */
-export async function deleteDocuments(page: Page, docs: { actors?: string[]; scenes?: string[]; combats?: string[]; users?: string[]; messages?: string[] }): Promise<void> {
+export async function deleteDocuments(
+    page: Page,
+    docs: { actors?: string[]; scenes?: string[]; combats?: string[]; users?: string[]; messages?: string[] },
+): Promise<void> {
     await page.evaluate(async (ids) => {
         interface Deletable {
             delete: () => Promise<object>;
         }
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
-        const g = globalThis as unknown as Record<'game', Record<'actors' | 'scenes' | 'combats' | 'users' | 'messages', { get: (id: string) => Deletable | undefined }>>;
+        const g = globalThis as unknown as Record<
+            'game',
+            Record<'actors' | 'scenes' | 'combats' | 'users' | 'messages', { get: (id: string) => Deletable | undefined }>
+        >;
         for (const id of ids.messages ?? []) await g.game.messages.get(id)?.delete();
         for (const id of ids.combats ?? []) await g.game.combats.get(id)?.delete();
         for (const id of ids.scenes ?? []) await g.game.scenes.get(id)?.delete();

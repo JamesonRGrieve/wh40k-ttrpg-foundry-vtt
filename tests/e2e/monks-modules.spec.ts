@@ -215,9 +215,7 @@ test.describe("Monk's modules (Tier B, DH2)", () => {
             // The card compares the ranks; a tie, two failures included, has no winner.
             const lead = (sides[0]?.total ?? 0) - (sides[1]?.total ?? 0);
             const verdicts = [lead, -lead].map((by) => ['failed', 'tied', 'won'][Math.sign(by) + 1]);
-            await expect
-                .poll(async () => (await outcomes(page, contest.id)).map(({ passed }) => passed))
-                .toEqual(verdicts);
+            await expect.poll(async () => (await outcomes(page, contest.id)).map(({ passed }) => passed)).toEqual(verdicts);
             expect(await snapCard(page, 'monks-tokenbar-contested', contest.id)).not.toBeNull();
 
             /* ---- Assign XP adds to the character's total ---- */
