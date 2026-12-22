@@ -55,6 +55,7 @@ function character(overrides: Partial<RequestedActor> = {}): RequestedActor {
 }
 
 beforeEach(() => {
+    vi.stubGlobal('CONFIG', { wh40k: { characteristics: {} } });
     vi.stubGlobal('game', {
         i18n: echoI18n(),
         system: { id: 'wh40k-rpg' },

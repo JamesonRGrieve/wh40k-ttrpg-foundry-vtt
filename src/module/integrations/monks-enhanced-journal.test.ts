@@ -17,6 +17,7 @@ vi.mock('../rolls/requested-test-action-data.ts', () => ({
 }));
 
 beforeEach(() => {
+    vi.stubGlobal('CONFIG', { wh40k: { characteristics: {} } });
     vi.stubGlobal('game', { i18n: echoI18n(), settings: { get: () => 'dh2' } });
 });
 
