@@ -5,7 +5,7 @@
  * This module holds the content-agnostic state and its pure transitions: the rows,
  * recording a row's result, the summary line, and what a hidden roll shows the
  * players. Foundry-free so it is directly unit-testable; the chat side lives in
- * `actions/party-roll-actions.ts`.
+ * `rolls/party-roll-flow.ts`.
  */
 
 import type { OpposingTest } from './opposed-test.ts';
@@ -49,7 +49,7 @@ export interface PartyRollState {
     readonly test: PartyRollTest;
     /** The difficulty key (`WH40K.difficulties`), preset on each roller's dialog. */
     readonly difficulty: string;
-    /** Whether the players see only that a row was rolled; the GM's copy carries the results. */
+    /** Whether the players see only that a row was rolled; the results stay on the GMs' clients. */
     readonly hidden: boolean;
     readonly rows: readonly PartyRollRow[];
 }
@@ -124,6 +124,30 @@ export function recordPartyRollResult(state: PartyRollState, actorUuid: string, 
 export function partyRollPublicView(state: PartyRollState): PartyRollState {
     if (!state.hidden) return state;
     return { ...state, rows: state.rows.map((row) => ({ ...row, result: null })) };
+}
+
+/** A hidden roll's results by character, kept on the GMs' clients and never in the world's data. */
+export interface PartyRollSecret {
+    readonly id: string;
+    readonly results: Readonly<Record<string, PartyRollResult>>;
+}
+
+/** How many hidden rolls a GM's client remembers; the oldest go first. */
+export const PARTY_ROLL_SECRETS_KEPT = 50;
+
+/** Add `incoming` to the remembered results. A result already held is kept: each character rolls once. */
+export function mergePartyRollSecrets(held: readonly PartyRollSecret[], incoming: readonly PartyRollSecret[]): PartyRollSecret[] {
+    const byId = new Map(held.map((secret) => [secret.id, secret]));
+    for (const secret of incoming) byId.set(secret.id, { id: secret.id, results: { ...secret.results, ...byId.get(secret.id)?.results } });
+    return [...byId.values()].slice(-PARTY_ROLL_SECRETS_KEPT);
+}
+
+/** The roll with the results this client holds filled in: what a GM sees on a hidden roll's card. */
+export function revealPartyRoll(state: PartyRollState, secrets: readonly PartyRollSecret[]): PartyRollState {
+    const held = secrets.find((secret) => secret.id === state.id);
+    if (held === undefined) return state;
+    const results = new Map(Object.entries(held.results));
+    return { ...state, rows: state.rows.map((row) => ({ ...row, result: results.get(row.actorUuid) ?? row.result })) };
 }
 
 /** The collapsed summary line: how many have rolled, how many passed, and the best success. */
@@ -208,4 +232,23 @@ export function readPartyRoll(flag: unknown): PartyRollState | null {
         test: { kind, key, specialisation: typeof specialisation === 'string' ? specialisation : '' },
         rows: rows.map(readRow).filter((row): row is PartyRollRow => row !== null),
     };
+}
+
+/** The hidden results stored on this client; an entry that does not read is dropped. */
+// eslint-disable-next-line no-restricted-syntax -- boundary: JSON.parse of a stored client setting
+export function parsePartyRollSecrets(value: unknown): PartyRollSecret[] {
+    if (!Array.isArray(value)) return [];
+    const secrets: PartyRollSecret[] = [];
+    for (const entry of value) {
+        if (!isRecord(entry)) continue;
+        const { id, results } = entry;
+        if (typeof id !== 'string' || !isRecord(results)) continue;
+        const read: Record<string, PartyRollResult> = {};
+        for (const [actorUuid, raw] of Object.entries(results)) {
+            const result = readPartyRollResult(raw);
+            if (result !== null) read[actorUuid] = result;
+        }
+        secrets.push({ id, results: read });
+    }
+    return secrets;
 }

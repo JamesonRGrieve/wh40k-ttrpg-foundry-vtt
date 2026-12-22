@@ -3,10 +3,11 @@
  * character's owners and the GM, opening the character's own roll dialog.
  */
 
+import { makeRichTooltipsFocusable } from '../applications/components/tooltip-activation.ts';
 import { t } from '../i18n/t.ts';
 import { messageSystemFlag } from '../rolls/evasion-flow.ts';
 import { PartyRollRowActionData } from '../rolls/party-roll-action-data.ts';
-import { PARTY_ROLL_FLAG, partyRollTestLabel } from '../rolls/party-roll-flow.ts';
+import { PARTY_ROLL_FLAG, PARTY_ROLL_LEDGER_FLAG, partyRollTestLabel, renderPartyRollForGM } from '../rolls/party-roll-flow.ts';
 import { partyRollRow, type PartyRollState, readPartyRoll } from '../rules/party-roll.ts';
 import type { WH40KBaseActorDocument } from '../types/global.d.ts';
 import { onClickOnce } from './click-once.ts';
@@ -53,7 +54,7 @@ async function rollPartyRow(state: PartyRollState, actorUuid: string): Promise<v
         ui.notifications.warn(t('WH40K.PartyRoll.NotYours', { name: row.name }));
         return;
     }
-    const instance = new PartyRollRowActionData(state.id, actorUuid, state.difficulty);
+    const instance = new PartyRollRowActionData(state.id, actorUuid, state.difficulty, state.hidden);
     const partyTest = state.test;
     const label = t('WH40K.PartyRoll.RowTitle', { test: partyRollTestLabel(partyTest) });
     if (partyTest.kind === 'characteristic') {
@@ -74,7 +75,8 @@ async function mayRollRow(actorUuid: string): Promise<boolean> {
 
 /**
  * Wire a rendered party roll card (#785): keep each unrolled row's Roll button only
- * for the users who may roll it, and hand a click to {@link rollPartyRow}.
+ * for the users who may roll it, and hand a click to {@link rollPartyRow}. On a GM's
+ * client a hidden roll's card is redrawn with the results that client holds.
  * @param html     The rendered message.
  * @param message  The message, read for its party roll flag.
  */
@@ -82,6 +84,12 @@ export async function wirePartyRollCard(html: HTMLElement, message: object): Pro
     // Read from `flags`, not `getFlag`: the render hook may hand over a payload that is not a ChatMessage.
     const state = readPartyRoll(messageSystemFlag(message, PARTY_ROLL_FLAG));
     if (state === null) return;
+    if (state.hidden && game.user.isGM && messageSystemFlag(message, PARTY_ROLL_LEDGER_FLAG) !== true) {
+        const card = document.createElement('template');
+        card.innerHTML = (await renderPartyRollForGM(state)).trim();
+        html.querySelector('[data-wh40k-hook="party-roll-card"]')?.replaceWith(card.content);
+        makeRichTooltipsFocusable(html);
+    }
     const rows = await Promise.all(
         [...html.querySelectorAll<HTMLButtonElement>('.roll-control__party-roll')].map(async (button) => {
             const actorUuid = button.dataset['actorUuid'] ?? '';

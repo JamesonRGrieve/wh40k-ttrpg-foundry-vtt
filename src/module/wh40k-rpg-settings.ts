@@ -4,6 +4,7 @@ import { type CombatPreset, isCombatPresetList } from './rules/combat-presets.ts
 import type { FatigueMode } from './rules/fatigue.ts';
 import { type ImperialDate, parseImperialDate } from './rules/imperial-date.ts';
 import { type InquestState, parseInquests } from './rules/inquest.ts';
+import { parsePartyRollSecrets, type PartyRollSecret } from './rules/party-roll.ts';
 import { type CelestialBodies, parseCelestialBodies } from './rules/scene-lighting.ts';
 import type { TokenImageGenConfig, TokenImageGenMode } from './rules/token-image-gen.ts';
 import { type LastAdvance, parseLastAdvance } from './rules/world-time-undo.ts';
@@ -475,6 +476,18 @@ const SETTINGS_TABLE = {
         parse: parseInquests,
         empty: [] as InquestState[],
         onChange: rerenderSubtletyDependentSheets,
+    }),
+    // The results of hidden party rolls (#785). Client-scoped on purpose: world
+    // data reaches every player's client, so a secret result may not be stored there.
+    partyRollSecrets: jsonSetting({
+        key: 'party-roll-secrets',
+        name: 'WH40K.SETTINGS.PartyRollSecrets.Name',
+        hint: 'WH40K.SETTINGS.PartyRollSecrets.Hint',
+        scope: 'client',
+        config: false,
+        default: '[]',
+        parse: parsePartyRollSecrets,
+        empty: [] as PartyRollSecret[],
     }),
     // Campaign-inception world-time stamp (#487): the game.time.worldTime
     // value treated as "Day 0" for the day-since-inception counter.
@@ -1038,6 +1051,16 @@ export class WH40KSettings {
     /** Store (or, with null, drop) the last world-time advance (#703). World-scoped, so every GM's widget offers the same undo. */
     static async setLastWorldTimeAdvance(record: LastAdvance | null): Promise<void> {
         await writeSetting(T.worldTimeLastAdvance, record === null ? '' : JSON.stringify(record));
+    }
+
+    /** The hidden party-roll results this client holds (#785). Safe before registration (returns []). */
+    static getPartyRollSecrets(): PartyRollSecret[] {
+        return readJsonSetting(T.partyRollSecrets);
+    }
+
+    /** Store the hidden party-roll results on this client only (#785). */
+    static async setPartyRollSecrets(secrets: readonly PartyRollSecret[]): Promise<void> {
+        await writeSetting(T.partyRollSecrets, JSON.stringify(secrets));
     }
 
     /** The warband's Inquests (#90): a world-scoped list stored as JSON and

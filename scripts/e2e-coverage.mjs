@@ -544,7 +544,17 @@ recordDimension('evasion.two-client.flow', covered['evasion.two-client.flow'], E
 const OPPOSED_TEST_FLOWS = ['player-initiates', 'gm-prompted', 'gm-changes-test', 'player-card-resolved', 'gm-initiates', 'player-answers'];
 recordDimension('opposed-test.flow', covered['opposed-test.flow'], OPPOSED_TEST_FLOWS);
 // tests/e2e/party-roll-two-client.spec.ts — PARTY_ROLL_FLOWS (#785: two players and the GM fill one party roll card, open and hidden).
-const PARTY_ROLL_FLOWS = ['gm-requests', 'player-rolls-own-row', 'second-player-rolls', 'gm-rolls-npc-row', 'filled-in-place', 'hidden-public-card', 'hidden-gm-copy'];
+const PARTY_ROLL_FLOWS = [
+    'gm-requests',
+    'player-rolls-own-row',
+    'second-player-rolls',
+    'gm-rolls-npc-row',
+    'filled-in-place',
+    'hidden-public-card',
+    'hidden-gm-view',
+    'hidden-nothing-sent',
+    'hidden-survives-reload',
+];
 recordDimension('party-roll.flow', covered['party-roll.flow'], PARTY_ROLL_FLOWS);
 // tests/e2e/reload-ammunition.spec.ts — RELOAD_FLOWS (#786: tracked ammunition fits its own weapon type; a bearer without any is told so).
 const RELOAD_AMMUNITION_FLOWS = ['wrong-type-refused', 'lean-wrong-type-refused', 'own-type-reloads', 'none-carried'];

@@ -12,7 +12,7 @@ export interface SystemSocketMessage {
 
 interface SocketLike {
     on: (name: string, handler: (payload: SystemSocketMessage) => void) => void;
-    emit: (name: string, payload: SystemSocketMessage) => void;
+    emit: (name: string, payload: SystemSocketMessage, options?: { recipients: readonly string[] }) => void;
 }
 
 function getSocket(): SocketLike {
@@ -28,4 +28,9 @@ export function onSystemSocket(handler: (payload: SystemSocketMessage) => void):
 /** Send a message to every other connected client on the system socket. */
 export function emitSystemSocket(payload: SystemSocketMessage): void {
     getSocket().emit(SYSTEM_SOCKET, payload);
+}
+
+/** Send a message to the given users only: the server delivers it to no other client. */
+export function emitSystemSocketTo(recipients: readonly string[], payload: SystemSocketMessage): void {
+    getSocket().emit(SYSTEM_SOCKET, payload, { recipients });
 }

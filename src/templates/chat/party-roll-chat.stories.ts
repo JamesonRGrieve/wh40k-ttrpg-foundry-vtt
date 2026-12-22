@@ -51,15 +51,15 @@ function rolledParty(hidden: boolean): PartyRollState {
 }
 
 /** The card's context, as `partyRollCardContext` builds it. */
-function cardContext(state: PartyRollState, ledger: boolean): object {
-    const view = ledger ? state : partyRollPublicView(state);
+function cardContext(state: PartyRollState, gmView: boolean): object {
+    const view = gmView ? state : partyRollPublicView(state);
     return {
         party: view,
         testLabel: 'Awareness',
         difficultyLabel: 'Challenging (+0)',
         summary: partyRollSummary(view),
-        showResults: ledger || !state.hidden,
-        ledger,
+        showResults: gmView || !state.hidden,
+        gmView,
         rows: view.rows.map((row) => ({
             ...row,
             tooltip:
@@ -119,13 +119,13 @@ export const HiddenPublicCard: Story = {
     },
 };
 
-/** The GM's copy of a hidden roll: every result, marked as the GM's copy. */
-export const HiddenGMCopy: Story = {
+/** A hidden roll as a GM's client draws it: every result, with a note that only GMs see them. */
+export const HiddenGMView: Story = {
     render: () => renderSheet(cardSrc, cardContext(rolledParty(true), true)),
     play: async ({ canvasElement }) => {
         const view = within(canvasElement);
-        await expect(canvasElement.querySelector('[data-party-roll-ledger="true"]')).toBeTruthy();
-        await expect(view.getByText('GM copy: the results the players cannot see')).toBeTruthy();
+        await expect(canvasElement.querySelector('[data-party-roll-gm="true"]')).toBeTruthy();
+        await expect(view.getByText('Only GMs see the results')).toBeTruthy();
         await expect(rowState(canvasElement)).toEqual(['passed', 'passed', 'failed', 'waiting']);
     },
 };

@@ -1403,7 +1403,7 @@
             "Title": "Party roll: {test}",
             "Specialised": "{skill} ({specialisation})",
             "HiddenNote": "Results hidden from the players",
-            "LedgerNote": "GM copy: the results the players cannot see",
+            "GMNote": "Only GMs see the results",
             "SummaryPassed": "{passed}/{rolled} passed ({total} called)",
             "SummaryBest": "; best: {name}, {dos} DoS",
             "SummaryRolled": "{rolled}/{total} rolled",
@@ -1417,7 +1417,8 @@
             "AlreadyRolled": "{name} has already rolled.",
             "NoActor": "{name} can no longer be found.",
             "NotYours": "Only {name}'s owner or the GM may roll for them.",
-            "NoGM": "No GM is connected to record the roll."
+            "NoGM": "No GM is connected to record the roll.",
+            "EnterRoll": "Roll, or enter your dice, to fill your row."
         },
         "Addiction": {
             "Escalated": "{actor} fails to resist the substance — Addiction worsens to {tier}."
@@ -1941,6 +1942,10 @@
             "WarbandSubtlety": {
                 "Name": "Warband Subtlety Pool",
                 "Hint": "The single warband-wide Subtlety value (DH2) shared by every acolyte. Edited from any acolyte's Subtlety stepper rather than this menu; changing it updates the shared pool and re-renders all open character sheets."
+            },
+            "PartyRollSecrets": {
+                "Name": "Hidden party roll results",
+                "Hint": "The results of hidden party rolls, kept in this browser only."
             },
             "WarbandInquests": {
                 "Name": "Warband Inquests",

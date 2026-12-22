@@ -34,9 +34,11 @@ import { expect, test } from './lib/test';
  *   2. Each player sees a Roll button on their own row only, rolls it through their
  *      own roll dialog, and the row fills in place on every client. No other card posts.
  *   3. The GM rolls the Sentry's row; the summary names the passes and the best result.
- *   4. A hidden roll at Hard: the roll dialog opens on Hard; the players' card shows that
- *      a row was rolled but no result, and the players never receive the GM's copy,
- *      which shows every result.
+ *   4. A hidden roll at Hard: the roll dialog opens on Hard. Player one uses the digital
+ *      roll and player two enters dice; both cards show only that a row was rolled. The
+ *      players' clients are watched throughout: no socket message, chat message or
+ *      stored setting of theirs holds a result. The GM's card shows both results, and
+ *      still does after the GM reloads.
  *
  * Each step records a `party-roll.flow` coverage key; keep PARTY_ROLL_FLOWS in sync
  * with the denominator in scripts/e2e-coverage.mjs.
@@ -49,7 +51,9 @@ const PARTY_ROLL_FLOWS = [
     'gm-rolls-npc-row',
     'filled-in-place',
     'hidden-public-card',
-    'hidden-gm-copy',
+    'hidden-gm-view',
+    'hidden-nothing-sent',
+    'hidden-survives-reload',
 ] as const;
 
 const PLAYER_ONE = 'E2E Party Player One';
@@ -81,6 +85,42 @@ async function rowStates(client: Page, messageId: string): Promise<Record<string
             states[row.querySelector('.tw-font-bold')?.textContent.trim() ?? ''] = row.dataset['partyRollState'] ?? '';
         }
         return states;
+    }, messageId);
+}
+
+/** Each row's state on a card as the client's chat log shows it: a GM's client draws a hidden roll's results in. */
+async function shownStates(client: Page, messageId: string): Promise<Record<string, string>> {
+    await showChatMessage(client, messageId);
+    return client.locator(cardControl(messageId, '[data-party-roll-row]')).evaluateAll((rows) =>
+        Object.fromEntries(
+            rows.map((row) => [row.querySelector('.tw-font-bold')?.textContent.trim() ?? '', row instanceof HTMLElement ? row.dataset['partyRollState'] ?? '' : '']),
+        ),
+    );
+}
+
+/** Record every socket message this client receives from now on. */
+async function recordSocket(client: Page): Promise<void> {
+    await client.evaluate(() => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game.socket` has no browser-side types
+        const g = globalThis as unknown as { game: { socket: { onAny: (listener: (...args: object[]) => void) => void } }; partyRollTraffic: string[] };
+        g.partyRollTraffic = [];
+        g.game.socket.onAny((...args) => g.partyRollTraffic.push(JSON.stringify(args)));
+    });
+}
+
+/** What a client holds of a hidden roll: the traffic it received, its copy of the card, and its own stored results. */
+async function heldByClient(client: Page, messageId: string): Promise<{ traffic: string[]; card: string; stored: string }> {
+    return client.evaluate((id) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
+        const g = globalThis as unknown as {
+            game: { messages: { get: (i: string) => object | undefined }; settings: { get: (scope: string, key: string) => string } };
+            partyRollTraffic: string[];
+        };
+        return {
+            traffic: g.partyRollTraffic,
+            card: JSON.stringify(g.game.messages.get(id) ?? {}),
+            stored: g.game.settings.get('wh40k-rpg', 'party-roll-secrets'),
+        };
     }, messageId);
 }
 
@@ -213,45 +253,61 @@ test.describe.serial('GM party roll across clients (Tier B, DH2)', () => {
             expect(await snapWindow(page, 'party-roll-request-hidden', hiddenDialog)).not.toBeNull();
             const gmBeforeHidden = await messageIds(page);
             const oneBeforeHidden = await messageIds(one);
+            await recordSocket(one);
+            await recordSocket(two);
             await page.locator(`${DIALOG} [data-action="post"]`).click();
-            const hiddenCard = await awaitCard(page, gmBeforeHidden, 'data-party-roll-ledger="false"');
-            const ledger = await awaitCard(page, gmBeforeHidden, 'data-party-roll-ledger="true"');
+            const hiddenCard = await awaitCard(page, gmBeforeHidden, 'data-party-roll=');
+            expect((await awaitCard(one, oneBeforeHidden, 'data-party-roll=')).id).toBe(hiddenCard.id);
 
-            const onePublic = await awaitCard(one, oneBeforeHidden, 'data-party-roll-ledger="false"');
-            expect(onePublic.id).toBe(hiddenCard.id);
-            await showChatMessage(one, hiddenCard.id);
             await clickInCard(one, hiddenCard.id, `.roll-control__party-roll[data-actor-uuid$="${ilse.id}"]`);
             const hardDialog = await awaitRollDialog(one);
             await expect(one.locator(`#${hardDialog} .urd-difficulty-picker`), 'the roll dialog opens on the GM’s difficulty').toContainText('Hard');
-            await enterRoll(one, hardDialog, 4);
-            await submitRoll(one, hardDialog);
+            await one.locator(`#${hardDialog} [data-action="systemRoll"]`).click();
+            await one.waitForSelector(`#${hardDialog}`, { state: 'detached' });
+            await rollRow(two, hiddenCard.id, dorn.id, 96);
 
-            await expect
-                .poll(async () => (await rowStates(one, hiddenCard.id))['Ilse Varn'], { message: "player one's card shows the row rolled" })
-                .toBe('rolled');
-            const publicHtml = await one.evaluate((id) => {
-                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
-                const g = globalThis as unknown as { game: { messages: { get: (i: string) => { content: string } | undefined } } };
-                return g.game.messages.get(id)?.content ?? '';
-            }, hiddenCard.id);
-            expect(publicHtml, 'no result on the players’ card').not.toMatch(/DoS|DoF| vs /u);
-            // Foundry delivers a whisper to every client and hides it from non-recipients, so
-            // the check is what the player is shown, not what their client holds.
-            const ledgerVisibleToOne = await one.evaluate((id) => {
-                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
-                const g = globalThis as unknown as { game: { messages: { get: (i: string) => { visible: boolean } | undefined } } };
-                return g.game.messages.get(id)?.visible ?? false;
-            }, ledger.id);
-            expect(ledgerVisibleToOne, 'the GM copy is not visible to a player').toBe(false);
-            await expect(one.locator(`[data-message-id="${ledger.id}"]`), 'the GM copy is never rendered for a player').toHaveCount(0);
+            const rolled = { 'Ilse Varn': 'rolled', 'Dorn Hask': 'rolled' };
+            await expect.poll(async () => rowStates(one, hiddenCard.id), { message: "player one's card shows both rows rolled" }).toEqual(rolled);
+            await expect.poll(async () => rowStates(two, hiddenCard.id), { message: "player two's card shows both rows rolled" }).toEqual(rolled);
+            expect(await shownStates(one, hiddenCard.id), 'the card drawn for a player adds nothing').toEqual(rolled);
             expect(await snapCard(one, 'party-roll-hidden-public', hiddenCard.id)).not.toBeNull();
             recordCoverage('party-roll.flow', 'hidden-public-card');
 
-            await expect.poll(async () => (await rowStates(page, ledger.id))['Ilse Varn'], { message: 'the GM copy shows the result' }).toBe('passed');
-            expect(await rowStates(page, ledger.id)).toEqual({ 'Ilse Varn': 'passed', 'Dorn Hask': 'waiting' });
-            expect(await snapCard(page, 'party-roll-hidden-gm-copy', ledger.id)).not.toBeNull();
-            recordCoverage('party-roll.flow', 'hidden-gm-copy');
-            expect(PARTY_ROLL_FLOWS).toHaveLength(7);
+            await expect.poll(async () => (await shownStates(page, hiddenCard.id))['Dorn Hask'], { message: "the GM sees Dorn's failure" }).toBe('failed');
+            const gmStates = await shownStates(page, hiddenCard.id);
+            expect(gmStates['Ilse Varn'], "the GM sees Ilse's result").toMatch(/^(?:passed|failed)$/u);
+            await expect(page.locator(cardControl(hiddenCard.id, '[data-party-roll-hidden]'))).toHaveText('Only GMs see the results');
+            await expect(page.locator(cardControl(hiddenCard.id, `[data-party-roll-row$="${ilse.id}"]`)), 'with the die and the target').toContainText(
+                /\d+ vs \d+/u,
+            );
+            expect(await messageIds(page), 'one card, and no whispered copy').toEqual([...gmBeforeHidden, hiddenCard.id]);
+            expect(await snapCard(page, 'party-roll-hidden-gm-view', hiddenCard.id)).not.toBeNull();
+            recordCoverage('party-roll.flow', 'hidden-gm-view');
+
+            /* ---- The players' clients never held a result ---- */
+            for (const client of [one, two]) {
+                const held = await heldByClient(client, hiddenCard.id);
+                expect(
+                    held.traffic.some((message) => message.includes(hiddenCard.id)),
+                    "the recorder saw the card's updates",
+                ).toBe(true);
+                for (const message of [...held.traffic, held.card]) {
+                    expect(message).not.toContain('partyRollSecrets');
+                    expect(message).not.toContain('partyRollHidden');
+                    expect(message).not.toMatch(/"(?:dos|dof)\\*"/u);
+                }
+                expect(held.stored).toBe('[]');
+            }
+            recordCoverage('party-roll.flow', 'hidden-nothing-sent');
+
+            /* ---- The GM's results outlast a reload ---- */
+            await page.reload();
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
+            await page.waitForFunction(() => (globalThis as unknown as { game?: { ready?: boolean } }).game?.ready === true, null, { timeout: 120_000 });
+            await prepareStage(page);
+            await expect.poll(async () => shownStates(page, hiddenCard.id), { message: 'the results are still there' }).toEqual(gmStates);
+            recordCoverage('party-roll.flow', 'hidden-survives-reload');
+            expect(PARTY_ROLL_FLOWS).toHaveLength(9);
         } finally {
             await restoreSettings(page, settings);
             await viewScene(page, stage.previousSceneId);

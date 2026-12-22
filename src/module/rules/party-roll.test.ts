@@ -3,6 +3,9 @@ import {
     createPartyRoll,
     defaultPartyRollParticipants,
     type PartyRollCandidate,
+    mergePartyRollSecrets,
+    PARTY_ROLL_SECRETS_KEPT,
+    parsePartyRollSecrets,
     partyRollPublicView,
     type PartyRollResult,
     partyRollRow,
@@ -10,6 +13,7 @@ import {
     readPartyRoll,
     readPartyRollResult,
     recordPartyRollResult,
+    revealPartyRoll,
 } from './party-roll.ts';
 
 const AWARENESS = { kind: 'skill', key: 'awareness', specialisation: '' } as const;
@@ -99,5 +103,46 @@ describe('who a party roll calls on by default (#785)', () => {
         expect(defaultPartyRollParticipants(pcs)).toEqual(['a']);
         expect(defaultPartyRollParticipants([candidate('b', { playerCharacter: true }), candidate('c', {})])).toEqual(['b']);
         expect(defaultPartyRollParticipants([])).toEqual([]);
+    });
+});
+
+describe("a hidden roll's results, kept on the GMs' clients (#785)", () => {
+    const PASSED = result(true, 2, 20);
+    const FAILED = result(false, 1, 70);
+
+    it('fills the results a client holds into the card it draws', () => {
+        const stored = partyRollPublicView(
+            recordPartyRollResult(createPartyRoll('p1', AWARENESS, 'challenging', true, PARTY), 'Actor.gus', PASSED),
+        );
+        const shown = revealPartyRoll(stored, [{ id: 'p1', results: { 'Actor.gus': PASSED } }]);
+        expect(partyRollRow(shown, 'Actor.gus')?.result).toEqual(PASSED);
+        expect(partyRollRow(shown, 'Actor.ibnad')?.result).toBeNull();
+        expect(revealPartyRoll(stored, [{ id: 'other', results: { 'Actor.gus': PASSED } }])).toBe(stored);
+    });
+
+    it('merges what another GM sends without replacing a result already held', () => {
+        const held = [{ id: 'p1', results: { 'Actor.gus': PASSED } }];
+        const merged = mergePartyRollSecrets(held, [
+            { id: 'p1', results: { 'Actor.gus': FAILED, 'Actor.ibnad': FAILED } },
+            { id: 'p2', results: { 'Actor.gus': FAILED } },
+        ]);
+        expect(merged).toEqual([
+            { id: 'p1', results: { 'Actor.gus': PASSED, 'Actor.ibnad': FAILED } },
+            { id: 'p2', results: { 'Actor.gus': FAILED } },
+        ]);
+    });
+
+    it('forgets the oldest rolls past the limit', () => {
+        const many = Array.from({ length: PARTY_ROLL_SECRETS_KEPT + 2 }, (_unused, index) => ({ id: `p${index}`, results: {} }));
+        const kept = mergePartyRollSecrets([], many);
+        expect(kept).toHaveLength(PARTY_ROLL_SECRETS_KEPT);
+        expect(kept[0]?.id).toBe('p2');
+    });
+
+    it('reads the stored results back and drops what does not read', () => {
+        const secrets = [{ id: 'p1', results: { 'Actor.gus': PASSED } }];
+        expect(parsePartyRollSecrets(JSON.parse(JSON.stringify(secrets)))).toEqual(secrets);
+        expect(parsePartyRollSecrets({})).toEqual([]);
+        expect(parsePartyRollSecrets([null, { id: 1, results: {} }, { id: 'p2', results: { 'Actor.gus': { roll: 'x' } } }])).toEqual([{ id: 'p2', results: {} }]);
     });
 });

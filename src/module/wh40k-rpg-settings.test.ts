@@ -720,6 +720,36 @@ describe('WH40KSettings — warband Inquests (#90)', () => {
     });
 });
 
+describe('WH40KSettings — hidden party roll results (#785)', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('are kept on the client, never in the world', () => {
+        const registered = new Map<string, { scope: string }>();
+        vi.stubGlobal('game', { settings: { register: (_ns: string, key: string, data: { scope: string }) => registered.set(key, data) } });
+        WH40KSettings.registerSettings();
+        expect(registered.get(WH40KSettings.SETTINGS.partyRollSecrets)?.scope).toBe('client');
+    });
+
+    it('round-trip, and read as none when unavailable or unparseable', async () => {
+        expect(WH40KSettings.getPartyRollSecrets()).toEqual([]);
+        let stored = '{not json';
+        vi.stubGlobal('game', {
+            settings: {
+                get: () => stored,
+                set: (_ns: string, _key: string, value: string) => {
+                    stored = value;
+                },
+            },
+        });
+        expect(WH40KSettings.getPartyRollSecrets()).toEqual([]);
+        const secrets = [{ id: 'p1', results: { 'Actor.gus': { roll: 21, target: 45, success: true, dos: 3, dof: 0, base: 35, components: [] } } }];
+        await WH40KSettings.setPartyRollSecrets(secrets);
+        expect(WH40KSettings.getPartyRollSecrets()).toEqual(secrets);
+    });
+});
+
 describe('WH40KSettings — campaign-inception world-time stamp (#487)', () => {
     afterEach(() => {
         vi.unstubAllGlobals();

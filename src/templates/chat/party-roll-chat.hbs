@@ -5,8 +5,8 @@
     Each unrolled row has a Roll button; `wirePartyRollCard` keeps it only for that
     character's owners and the GM. A rolled row shows the target, the roll and the
     degrees, and hovering it lists the tested value and every modifier with its source.
-    The public card of a hidden roll shows only that a row has rolled (showResults
-    false); the GM's copy (ledger) shows every result.
+    A hidden roll's stored card shows only that a row has rolled (showResults false);
+    a GM's client draws it again with every result (gmView).
 
     Context: partyRollCardContext (rolls/party-roll-flow.ts).
 --}}
@@ -14,14 +14,14 @@
      data-wh40k-surface="dark"
      data-wh40k-hook="party-roll-card"
      data-party-roll="{{party.id}}"
-     data-party-roll-ledger="{{#if ledger}}true{{else}}false{{/if}}">
+     data-party-roll-gm="{{#if gmView}}true{{else}}false{{/if}}">
     <div class="tw-flex tw-items-center tw-gap-2 tw-mb-1">
         <i class="fas fa-people-group tw-text-[1.1rem] tw-text-slate-300" aria-hidden="true"></i>
         <div class="tw-font-display tw-uppercase tw-tracking-[0.12em] tw-text-[0.95rem] tw-text-[color:var(--wh40k-text-bright)]">{{localize "WH40K.PartyRoll.Title" test=testLabel}}</div>
     </div>
     <div class="tw-flex tw-flex-wrap tw-gap-x-2 tw-text-[0.78rem] tw-text-[color:var(--wh40k-text-muted)]">
         <span>{{difficultyLabel}}</span>
-        {{#if party.hidden}}<span data-party-roll-hidden>{{#if ledger}}{{localize "WH40K.PartyRoll.LedgerNote"}}{{else}}{{localize "WH40K.PartyRoll.HiddenNote"}}{{/if}}</span>{{/if}}
+        {{#if party.hidden}}<span data-party-roll-hidden>{{#if gmView}}{{localize "WH40K.PartyRoll.GMNote"}}{{else}}{{localize "WH40K.PartyRoll.HiddenNote"}}{{/if}}</span>{{/if}}
     </div>
 
     <details class="tw-mt-2" open>
