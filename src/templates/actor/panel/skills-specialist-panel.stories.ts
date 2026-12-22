@@ -47,9 +47,20 @@ interface SpecialistGroup {
     entries: SpecialistRow[];
 }
 
+/** One talent row, in the shape the sheet's talent feed emits. */
+interface TalentRow {
+    id: string;
+    name: string;
+    fullName: string;
+    img: string;
+    tooltipText: string;
+    isFavorite: boolean;
+    system: { tier: number; category: string; stackable: boolean; rank: number };
+}
+
 interface StatsHeadingsCtx {
     skillLists: { specialist: Array<[string, SpecialistGroup]> };
-    talents: never[];
+    talents: TalentRow[];
     talentsCount: number;
     inEditMode: boolean;
     isNPC?: boolean;
@@ -189,5 +200,43 @@ export const CharacterSpecialisationEdit: Story = {
     play: async ({ canvasElement }) => {
         await expect(canvasElement.querySelectorAll('[data-action="setSkillLevel"]')).toHaveLength(0);
         await expect(canvasElement.querySelectorAll('span.active')).toHaveLength(7);
+    },
+};
+
+function talentRow(id: string, name: string, tier: number): TalentRow {
+    return {
+        id,
+        name,
+        fullName: name,
+        img: 'icons/svg/book.svg',
+        tooltipText: name,
+        isFavorite: false,
+        system: { tier, category: 'general', stackable: false, rank: 1 },
+    };
+}
+
+/** Talent names start beside their icon, and a long one is cut before the tier badge (#815). */
+export const TalentNames: Story = {
+    name: 'Talent names line up on the left (#815)',
+    args: {
+        skillLists: { specialist: [] },
+        talents: [talentRow('talent-a', 'Short Talent', 1), talentRow('talent-b', 'A talent with a name far too long to fit on one line of the panel', 2)],
+        talentsCount: 2,
+        inEditMode: true,
+        isNPC: true,
+    },
+    render: (args) => renderPanels(args),
+    play: async ({ canvasElement }) => {
+        const names = within(canvasElement).getAllByTestId('talent-name');
+        await expect(names).toHaveLength(2);
+        // Where the text itself starts, measured from its button's left edge.
+        const offsets = names.map((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return Math.abs(range.getBoundingClientRect().left - el.getBoundingClientRect().left);
+        });
+        await expect(Math.max(...offsets)).toBeLessThan(6);
+        await expect(names.map((el) => el.scrollWidth > el.clientWidth)).toEqual([false, true]);
+        await expect(canvasElement.querySelectorAll('[data-action="itemDelete"]')).toHaveLength(2);
     },
 };

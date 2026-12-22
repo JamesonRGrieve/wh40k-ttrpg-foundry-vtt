@@ -21,7 +21,7 @@
             <div class="{{concat 'wh40k-tp_row'}} tw-group tw-relative tw-flex tw-items-center tw-rounded-md tw-min-h-[28px] tw-select-none tw-gap-[6px] tw-px-[6px] tw-py-[3px] tw-transition-colors" data-tooltip="{{talent.tooltipText}}">
                 <img class="tw-shrink-0 tw-w-[22px] tw-h-[22px] tw-object-cover tw-rounded-[3px] tw-border tw-border-[var(--wh40k-border-color-light)]" src="{{talent.img}}" alt="{{talent.name}}" />
 
-                <button type="button" class="tw-flex-1 tw-min-w-0 tw-text-left tw-cursor-pointer tw-truncate tw-font-semibold tw-bg-transparent tw-border-none tw-p-0 tw-m-0 tw-text-[0.78rem]" data-action="itemEdit" data-item-id="{{talent.id}}">
+                <button type="button" class="tw-block tw-flex-1 tw-min-w-0 tw-h-auto tw-min-h-0 tw-leading-tight tw-text-left tw-cursor-pointer tw-truncate tw-font-semibold tw-bg-transparent tw-border-none tw-p-0 tw-m-0 tw-text-[0.78rem]" data-testid="talent-name" data-action="itemEdit" data-item-id="{{talent.id}}">
                     {{talent.fullName}}
                     {{#if talent.flags.wh40k-rpg.autoGranted}}
                     <i class="{{concat 'fas fa-gift'}}" style="margin-left:4px;font-size:0.6rem;color:var(--wh40k-color-gold);cursor:help" title="{{localize 'WH40K.Talent.GrantedBy' source=talent.flags.wh40k-rpg.grantedBy}}"></i>

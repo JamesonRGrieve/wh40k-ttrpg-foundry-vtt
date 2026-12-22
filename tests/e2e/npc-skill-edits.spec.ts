@@ -155,6 +155,8 @@ test.describe.serial("a GM builds an NPC's skills, talents and traits on its she
 
             const talent = sheet.locator('[data-action="itemEdit"]').filter({ hasText: TALENT_NAME });
             const talentId = await talent.first().getAttribute('data-item-id');
+            // The row's buttons show and take clicks only while the pointer is on the row.
+            await talent.first().hover();
             await sheet.locator(`[data-action="itemDelete"][data-item-id="${talentId ?? ''}"]`).click();
             const confirm = page.locator('dialog [data-action="yes"], .dialog [data-action="yes"], .application [data-action="yes"]');
             await expect
