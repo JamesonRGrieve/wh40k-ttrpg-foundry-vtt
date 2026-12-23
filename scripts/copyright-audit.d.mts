@@ -33,3 +33,6 @@ export function isScanned(path: string): boolean;
 
 /** Whether a corpus file is a finished book page, reviewed or not. */
 export function isBookPage(name: string): boolean;
+
+/** Why a verbatim check over `pages` book pages proves nothing, or null when it read some. */
+export function corpusProblem(corpus: string, pages: number): string | null;

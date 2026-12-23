@@ -7,7 +7,7 @@
  * content at run time.
  */
 import { describe, expect, it } from 'vitest';
-import { GENERIC_RULES, contentRules, findViolations, isBookPage, isScanned } from '../scripts/copyright-audit.mjs';
+import { GENERIC_RULES, contentRules, corpusProblem, findViolations, isBookPage, isScanned } from '../scripts/copyright-audit.mjs';
 
 function rulesHit(text: string, repoDocs?: ReadonlySet<string>): string[] {
     return findViolations(text, GENERIC_RULES, repoDocs).map((hit) => hit.rule);
@@ -99,5 +99,10 @@ describe('copyright gate — book pages', () => {
     it('leaves out unsettled and raw transcriptions', () => {
         expect(isBookPage('p0001.UNSURE.md')).toBe(false);
         expect(isBookPage('p0001.olmocr-2.md')).toBe(false);
+    });
+
+    it('fails when the named books hold no page to compare, rather than passing', () => {
+        expect(corpusProblem('/books', 0)).toContain('/books');
+        expect(corpusProblem('/books', 12)).toBeNull();
     });
 });

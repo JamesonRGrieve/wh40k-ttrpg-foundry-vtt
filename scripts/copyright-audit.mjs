@@ -144,23 +144,34 @@ function* corpusPages(dir) {
     }
 }
 
-/** `path:line: verbatim-book-text: …` for every copied run in the scanned files. */
+/**
+ * What a verbatim check over `pages` book pages proves: null when it read some,
+ * else why it proves nothing. A named corpus with no finished page is a failure,
+ * never a pass.
+ */
+export function corpusProblem(corpus, pages) {
+    return pages > 0 ? null : `WH40K_BOOK_CORPUS names ${corpus}, which holds no finished book page: nothing was compared`;
+}
+
+/** The book pages read, and `path:line: verbatim-book-text: …` for every copied run in the scanned files. */
 function verbatimViolations(root, files, corpus) {
     const owned = new Set();
     for (const path of files) {
         for (const shingle of shingles(readFileSync(resolve(root, path), 'utf8'))) owned.add(shingle);
     }
     const shared = new Set();
-    for (const page of corpusPages(corpus)) {
+    let pages = 0;
+    for (const page of existsSync(corpus) ? corpusPages(corpus) : []) {
+        pages += 1;
         for (const shingle of shingles(readFileSync(page, 'utf8'))) if (owned.has(shingle)) shared.add(shingle);
     }
-    const out = [];
+    const found = [];
     for (const path of files) {
         for (const run of verbatimRuns(readFileSync(resolve(root, path), 'utf8'), (shingle) => shared.has(shingle))) {
-            if (!VERBATIM_ALLOWED.has(run.phrase)) out.push(`${path}:${run.line}: verbatim-book-text: ${run.words} words: ${run.excerpt}`);
+            if (!VERBATIM_ALLOWED.has(run.phrase)) found.push(`${path}:${run.line}: verbatim-book-text: ${run.words} words: ${run.excerpt}`);
         }
     }
-    return out;
+    return { pages, found };
 }
 
 function main() {
@@ -180,12 +191,16 @@ function main() {
     }
 
     const corpus = process.env['WH40K_BOOK_CORPUS'];
-    if (corpus !== undefined && corpus !== '' && existsSync(corpus)) {
+    if (corpus !== undefined && corpus !== '') {
         // The gate spells its own allowed runs, so it is not scanned for them.
         const scanned = tracked.filter(
             (path) => isScanned(path) && path !== 'scripts/copyright-audit.mjs' && existsSync(resolve(root, path)) && statSync(resolve(root, path)).isFile(),
         );
-        violations.push(...verbatimViolations(root, scanned, corpus));
+        const { pages, found } = verbatimViolations(root, scanned, corpus);
+        const problem = corpusProblem(corpus, pages);
+        if (problem !== null) violations.push(problem);
+        violations.push(...found);
+        console.log(`[copyright-audit] compared ${scanned.length} files with ${pages} book pages`);
     } else {
         console.log('[copyright-audit] WH40K_BOOK_CORPUS unset: verbatim book text not checked');
     }
