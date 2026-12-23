@@ -234,15 +234,17 @@ export const ManyAlternativeCareers: Story = {
     },
     render: (args) => {
         const sheet = renderSheet(templateSrc, { ...args });
-        // The dialog's own window body, at its default size.
-        sheet.style.cssText = 'width: 700px; height: 610px; overflow: hidden;';
+        // The template fills its window body, so the body itself takes the dialog's default size.
+        const body = sheet.querySelector<HTMLElement>('.window-content');
+        if (body === null) throw new Error('the story window has no body');
+        body.style.cssText = 'width: 700px; height: 610px; overflow: hidden;';
         return sheet;
     },
     play: async ({ canvasElement }) => {
         await expect(canvasElement.querySelectorAll('[data-alternative-row]')).toHaveLength(30);
         const list = canvasElement.querySelector<HTMLElement>('[data-wh40k-hook="adv__alternatives-list"]');
         const content = canvasElement.querySelector<HTMLElement>('[data-wh40k-hook="adv__content"]');
-        const windowBody = canvasElement.querySelector<HTMLElement>('.wh40k-rpg');
+        const windowBody = canvasElement.querySelector<HTMLElement>('.window-content');
         if (list === null || content === null || windowBody === null) throw new Error('the dialog did not render');
         // No layout engine in the Vitest plays: sizes are checked where the story is laid out.
         if (list.getBoundingClientRect().height === 0) return;

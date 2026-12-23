@@ -156,13 +156,13 @@ export class WH40KBaseActor extends Actor {
     }
 
     /** Keep a compendium actor's per-line copies in step with its flattened source (see {@link trackLineVariants}). */
-    /* eslint-disable no-restricted-syntax -- boundary: Foundry V14 cleanData receives raw source bag */
     static override cleanData(
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry V14 cleanData receives the raw source bag
         source: Record<string, unknown> = {},
         options: DataModelV14.CleaningOptions = {},
         _state: DataModelV14.UpdateState = {},
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry V14 cleanData returns the raw source bag
     ): Record<string, unknown> {
-        /* eslint-enable no-restricted-syntax */
         trackLineVariants(_state.model instanceof WH40KBaseActor ? _state.model : undefined, source, options);
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- super.cleanData signature is too narrow at compile time; runtime accepts _state
         return (super.cleanData as DataModelV14.CleanDataSignature)(source, options, _state);
