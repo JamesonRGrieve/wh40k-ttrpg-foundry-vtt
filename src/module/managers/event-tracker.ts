@@ -345,9 +345,9 @@ export class EventTracker {
      * The graph payload from the GM-only JournalEntry, or undefined.
      *
      * The document is found by FLAG, never by name, so the GM may rename or
-     * refile it without breaking the load. A player client never receives the
-     * document at all (`ownership.default = NONE`), so this simply returns
-     * undefined there — which is the point of the GM-secret ruling on #33.
+     * refile it without breaking the load. `ownership.default = NONE` only
+     * hides the document in the interface: Foundry sends every JournalEntry to
+     * every client, so a player's client holds this payload too.
      */
     static findGraphPayload(): EventDataFile | undefined {
         const journal = game.journal;
@@ -369,10 +369,10 @@ export class EventTracker {
      * The graph used to be fetched from `systems/wh40k-rpg/events.json` (#33).
      * Anything under `systems/` is served to every authenticated client, so that
      * transport leaked every unfired event and every GM disposition note to
-     * players. The operator's ruling is that the graph is GM-SECRET, and the one
-     * Foundry primitive that actually withholds data is document ownership — so
-     * it now lives in a JournalEntry with `ownership.default = NONE`, written
-     * into the world by `deploy.sh`.
+     * players. It now lives in a JournalEntry with `ownership.default = NONE`,
+     * written into the world by `deploy.sh`. That keeps it out of the player's
+     * interface, but it is not secret: a player who reads the client's data in
+     * the browser console can still find it.
      */
     // eslint-disable-next-line @typescript-eslint/require-await -- the reader is synchronous now; the async signature is the call-site contract (ready hook + e2e probes)
     static async loadGraph(): Promise<void> {
@@ -381,7 +381,7 @@ export class EventTracker {
             const adventures = EventTracker.findAdventureGraphs();
             if (data === undefined && adventures.length === 0) {
                 console.warn(
-                    'EventTracker: no GM-only event-graph document found — run deploy.sh --restart to write it (players never see this document, so this is expected on a player client)',
+                    'EventTracker: no GM-only event-graph document found — run deploy.sh --restart to write it',
                 );
                 return;
             }

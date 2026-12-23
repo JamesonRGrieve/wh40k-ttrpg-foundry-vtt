@@ -1510,8 +1510,8 @@ export class HooksManager {
         await indexed;
         // #33: the campaign event graph now lives in a GM-only JournalEntry in the
         // world (it used to be fetched from `systems/wh40k-rpg/events.json`, which
-        // Foundry serves to every authenticated client). On a player client the
-        // document is simply absent, which is the intended outcome.
+        // Foundry serves to every authenticated client). Its ownership hides it from
+        // players in the interface; their clients still receive the document.
         await EventTracker.loadGraph();
         // #592: imported Adventures carry their own event graphs; reload when one is imported.
         EventTracker.watchAdventureImports();

@@ -1,14 +1,13 @@
 /**
- * Guard test (#33): the event graph comes from a GM-ONLY document, never a
- * publicly-served file.
+ * Guard test (#33): the event graph comes from a document hidden from players,
+ * never a publicly-served file.
  *
  * The bug this locks down: the graph was fetched from
  * `systems/wh40k-rpg/events.json`. Foundry serves everything under `systems/`
  * to every authenticated client, so a player could fetch the whole graph —
- * every unfired event, every GM disposition note. The operator ruled the graph
- * GM-SECRET, and the only Foundry primitive that actually withholds data is
- * document ownership, so it lives in a JournalEntry with
- * `ownership.default = NONE`.
+ * every unfired event, every GM disposition note. It lives in a JournalEntry with
+ * `ownership.default = NONE`, which hides it in the interface; Foundry still sends
+ * the document to every client.
  */
 
 import { readFileSync } from 'node:fs';
