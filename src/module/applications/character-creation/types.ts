@@ -47,7 +47,8 @@ export interface EquipmentEntry {
  * because legacy flag payloads may be missing newer fields.
  */
 export interface BuilderFlagState {
-    equipmentSelections?: Record<string, EquipmentEntry> | null;
+    /** The equipment picks, a list. Releases to 0.4.0 stored a map keyed by UUID; `storedEquipment` reads both. */
+    equipmentSelections?: object | null;
     charRolls?: number[] | null;
     charAssignments?: Record<string, number | null> | null;
     charAdvancedMode?: boolean | null;

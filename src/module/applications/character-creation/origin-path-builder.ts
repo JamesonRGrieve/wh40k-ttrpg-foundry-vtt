@@ -73,6 +73,7 @@ import {
     filterOriginsByProvenance,
     GENERATION_CHARACTERISTICS,
     CHARACTERISTIC_ROLL_FORMULA,
+    storedEquipment,
     type OriginPathSystemData,
     type NormalizedOriginWithMeta,
     type StepLayout,
@@ -444,19 +445,21 @@ export default class OriginPathBuilder extends HandlebarsApplicationMixin(Applic
     static FLAG_SCOPE = 'wh40k-rpg' as const;
     static BUILDER_STATE_FLAG = 'originPathBuilderState' as const;
 
+    /** The builder state the last commit stored on the actor, if any. */
+    _storedBuilderState(): BuilderFlagState | undefined {
+        return this.actor.getFlag(OriginPathBuilder.FLAG_SCOPE, OriginPathBuilder.BUILDER_STATE_FLAG) as BuilderFlagState | undefined;
+    }
+
     /**
      * Restore in-memory builder state from actor flags so equipment picks and
      * characteristic rolls survive across builder re-opens.
      * @private
      */
     _restoreBuilderFlagState(): void {
-        const state = this.actor.getFlag(OriginPathBuilder.FLAG_SCOPE, OriginPathBuilder.BUILDER_STATE_FLAG) as BuilderFlagState | undefined;
+        const state = this._storedBuilderState();
         if (!state) return;
 
-        const equipment = state.equipmentSelections ?? {};
-        for (const [uuid, entry] of Object.entries(equipment)) {
-            this.equipmentSelections.set(uuid, entry);
-        }
+        for (const entry of storedEquipment(state.equipmentSelections)) this.equipmentSelections.set(entry.uuid, entry);
 
         if (Array.isArray(state.charRolls)) this._charRolls = state.charRolls;
         if (state.charAssignments !== undefined && state.charAssignments !== null) this._charAssignments = { ...state.charAssignments };
@@ -476,12 +479,9 @@ export default class OriginPathBuilder extends HandlebarsApplicationMixin(Applic
      * @private
      */
     async _persistBuilderFlagState(): Promise<void> {
-        const equipmentSelections: Record<string, EquipmentEntry> = {};
-        for (const [uuid, entry] of this.equipmentSelections) {
-            equipmentSelections[uuid] = entry;
-        }
         const payload: BuilderFlagState = {
-            equipmentSelections,
+            // A list: Foundry reads the dots of a UUID key as nesting.
+            equipmentSelections: Array.from(this.equipmentSelections.values()),
             charRolls: this._charRolls,
             charAssignments: this._charAssignments,
             charAdvancedMode: this._charAdvancedMode,

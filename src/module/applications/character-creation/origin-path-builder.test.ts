@@ -225,7 +225,7 @@ afterAll(() => {
 });
 
 const { default: OriginPathBuilder } = await import('./origin-path-builder.ts');
-const { originProvenanceFlags, filterOriginsByProvenance } = await import('./origin-path/builder-support.ts');
+const { originProvenanceFlags, filterOriginsByProvenance, storedEquipment } = await import('./origin-path/builder-support.ts');
 const CommitPath = await import('./origin-path/commit.ts');
 
 const proto = OriginPathBuilder.prototype;
@@ -2253,5 +2253,63 @@ describe('OriginPathBuilder starting Influence is generated like a characteristi
             expect(proto._influenceFormula.call(host)).toBe(String(start));
         }
         expect(FakeRoll.made).toEqual([]);
+    });
+});
+
+describe('equipment picks in the stored builder state', () => {
+    const LAMP = { uuid: 'Compendium.wh40k-rpg.dh2-core-items-gear.Item.lamp', name: 'Lamp', type: 'gear' };
+    const ROPE = { uuid: 'Compendium.wh40k-rpg.dh2-core-items-gear.Item.rope', name: 'Rope', type: 'gear' };
+
+    it('are stored as a list, which Foundry keeps as it is', async () => {
+        const setFlag = vi.fn(async (_scope: string, _key: string, _state: object) => Promise.resolve());
+        const host = {
+            actor: { setFlag },
+            equipmentSelections: new Map([
+                [LAMP.uuid, LAMP],
+                [ROPE.uuid, ROPE],
+            ]),
+        };
+        await proto._persistBuilderFlagState.call(asOriginPathBuilder(host));
+        expect(setFlag.mock.calls[0]?.[2]).toMatchObject({ equipmentSelections: [LAMP, ROPE] });
+    });
+
+    it('are read back from the list, and from the nested map earlier releases stored', () => {
+        expect(storedEquipment([LAMP, ROPE])).toEqual([LAMP, ROPE]);
+        const nested = { Compendium: { 'wh40k-rpg': { 'dh2-core-items-gear': { Item: { lamp: LAMP, rope: ROPE } } } } };
+        expect(storedEquipment(nested)).toEqual([LAMP, ROPE]);
+        expect(storedEquipment({})).toEqual([]);
+        expect(storedEquipment(undefined)).toEqual([]);
+    });
+
+    it('fill a new builder by their own UUIDs', () => {
+        const host = {
+            _storedBuilderState: () => ({ equipmentSelections: { Compendium: { 'wh40k-rpg': { gear: { Item: { lamp: LAMP } } } } } }),
+            equipmentSelections: new Map<string, object>(),
+        };
+        proto._restoreBuilderFlagState.call(asOriginPathBuilder(host));
+        expect([...host.equipmentSelections.keys()]).toEqual([LAMP.uuid]);
+    });
+
+    it('grant nothing twice when the path is applied again, and a new pick is still granted', async () => {
+        const created = vi.fn(async (_type: string, _items: Array<{ name: string }>) => Promise.resolve([]));
+        vi.stubGlobal('fromUuid', async (uuid: string) => Promise.resolve({ toObject: () => ({ name: uuid === LAMP.uuid ? 'Lamp' : 'Rope', type: 'gear' }) }));
+        try {
+            const host = (stored: object[]): object => ({
+                actor: { items: [{ name: 'Lamp' }], createEmbeddedDocuments: created },
+                equipmentSelections: new Map([
+                    [LAMP.uuid, LAMP],
+                    [ROPE.uuid, ROPE],
+                ]),
+                _storedBuilderState: () => ({ equipmentSelections: stored }),
+                _getAvailableWeaponsForAmmo: () => [],
+            });
+            await CommitPath.applyEquipmentSelections.call(asOriginPathBuilder(host([LAMP])));
+            expect(created.mock.calls[0]?.[1].map((item) => item.name)).toEqual(['Rope']);
+            // A lamp the starting kit also gives is not the picked one: a first pick is always granted.
+            await CommitPath.applyEquipmentSelections.call(asOriginPathBuilder(host([])));
+            expect(created.mock.calls[1]?.[1].map((item) => item.name)).toEqual(['Lamp', 'Rope']);
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 });

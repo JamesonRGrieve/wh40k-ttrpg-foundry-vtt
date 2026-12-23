@@ -47,6 +47,7 @@ import type { CoreFlags, ItemDataLike } from '../types.ts';
 import {
     collectContentItemPlans,
     GENERATION_CHARACTERISTICS,
+    storedEquipment,
     type AmmoIndexRow,
     type ContentItemPlan,
     type OriginPathSystemData,
@@ -350,10 +351,13 @@ async function resetCurrencyResources(this: OriginPathBuilder): Promise<void> {
 /**
  * Create embedded items on the actor for the Equip Acolyte selections.
  * Per the DH2 rules, each acquired weapon comes with two clips of standard ammunition.
- * @private
+ * A pick an earlier commit already granted is skipped while the actor still holds it, so
+ * applying again adds nothing twice.
  */
-async function applyEquipmentSelections(this: OriginPathBuilder): Promise<void> {
+export async function applyEquipmentSelections(this: OriginPathBuilder): Promise<void> {
     const availableWeapons = this._getAvailableWeaponsForAmmo();
+    const granted = new Set(storedEquipment(this._storedBuilderState()?.equipmentSelections).map((entry) => entry.uuid));
+    const held = new Set(this.actor.items.map((item) => item.name.toLowerCase().trim()));
     const creations: ItemDataLike[] = [];
     for (const entry of this.equipmentSelections.values()) {
         const equipEntry = entry;
@@ -362,6 +366,7 @@ async function applyEquipmentSelections(this: OriginPathBuilder): Promise<void> 
         const source = await fromUuid(uuid);
         if (!source) continue;
         const itemData = cloneGrantedItemData(source, { sourceId: uuid });
+        if (granted.has(uuid) && held.has((itemData.name ?? '').toLowerCase().trim())) continue;
 
         if (equipEntry.type === 'ammunition') {
             // Size user-picked ammo to one clip of the primary ranged weapon that supports it.

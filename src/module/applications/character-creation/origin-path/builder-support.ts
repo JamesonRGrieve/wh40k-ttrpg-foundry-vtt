@@ -13,7 +13,7 @@ import type { OriginChartLayout } from '../../../utils/origin-chart-layout.ts';
 import { iterateResolvedChoices } from '../../../utils/origin-choices.ts';
 import type { AmmoWeaponTypes } from '../equipment-grants.ts';
 import type { NormalizedOrigin } from '../normalized-origin.ts';
-import type { ActiveModifier, CharacterGenerationSlice } from '../types.ts';
+import type { ActiveModifier, CharacterGenerationSlice, EquipmentEntry } from '../types.ts';
 
 /**
  * Union view covering all shapes this builder reads from system data:
@@ -417,3 +417,20 @@ export const GENERATION_CHARACTERISTICS = [
 
 /** The dice rolled on top of the characteristic base in both dice-driven modes; see `OriginPathBuilder.CHARACTERISTIC_ROLL_FORMULA`. */
 export const CHARACTERISTIC_ROLL_FORMULA = '2d10';
+
+/** Whether a stored value is an equipment pick itself, rather than a list or map holding picks. */
+function isEquipmentEntry(value: object): value is EquipmentEntry {
+    return 'uuid' in value && typeof value.uuid === 'string';
+}
+
+/**
+ * The equipment picks in the builder state an actor stores. They are a list; releases to
+ * 0.4.0 stored a map keyed by compendium UUID, which Foundry nested at every dot of the
+ * key, so the picks are found at whatever depth they sit.
+ */
+export function storedEquipment(stored: object | null | undefined): EquipmentEntry[] {
+    if (stored === null || stored === undefined) return [];
+    if (isEquipmentEntry(stored)) return [stored];
+    const held: Array<object | string | number | boolean | null> = Object.values(stored);
+    return held.flatMap((value) => (typeof value === 'object' && value !== null ? storedEquipment(value) : []));
+}
