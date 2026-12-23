@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as CriticalEscalation from '../rolls/critical-escalation.ts';
 import { escalationCard } from '../rolls/critical-escalation.ts';
 import { postCriticalEscalation } from './critical-escalation-actions.ts';
 
-vi.mock('../rolls/critical-escalation.ts', async (original) => ({ ...(await original<typeof import('../rolls/critical-escalation.ts')>()), escalationCard: vi.fn() }));
+vi.mock('../rolls/critical-escalation.ts', async (original) => ({
+    ...(await original<typeof CriticalEscalation>()),
+    escalationCard: vi.fn(),
+}));
 
 /** Stands in for Foundry's Actor class, so `instanceof Actor` holds. */
 class ActorStub {
@@ -55,7 +59,8 @@ describe('postCriticalEscalation (#791)', () => {
             name: 'Warp Beast',
             gameSystem: 'dh2',
         });
-        expect(create).toHaveBeenCalledWith({ user: 'gm1', content: expect.stringContaining('#5'), whisper: ['all-GM'] });
+        expect(create.mock.calls[0]?.[0]).toMatchObject({ user: 'gm1', whisper: ['all-GM'] });
+        expect(create.mock.calls[0]?.[0].content).toContain('#5');
         expect(el.disabled, 'one press per severity').toBe(true);
     });
 

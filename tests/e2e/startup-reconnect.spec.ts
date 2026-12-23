@@ -38,7 +38,7 @@ test.describe.serial('A dropped connection during startup (Tier B)', () => {
                             // Core reports the drop as an error, which is the point of this test.
                             g.ui.notifications.error = (): void => undefined;
                             g.game.socket.io.engine.close();
-                            return new Promise<void>(() => undefined);
+                            return Promise.race<void>([]);
                         };
                     });
                 }, 1);
@@ -55,7 +55,11 @@ test.describe.serial('A dropped connection during startup (Tier B)', () => {
         );
         await page.reload();
         // One load for the reload above, and one the client makes itself.
-        await page.waitForFunction(({ key, want }) => Number(sessionStorage.getItem(key)) >= want, { key: LOADS, want: before + 2 }, { timeout: scaledMs(90_000) });
+        await page.waitForFunction(
+            ({ key, want }) => Number(sessionStorage.getItem(key)) >= want,
+            { key: LOADS, want: before + 2 },
+            { timeout: scaledMs(90_000) },
+        );
         const widget = page.locator('#wh40k-world-time-widget');
         await expect(widget, 'startup finished after the client reloaded').toBeVisible({ timeout: scaledMs(90_000) });
         await snap(page, 'startup-after-dropped-connection', { selector: '#wh40k-world-time-widget' });

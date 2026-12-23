@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildLangStub } from '../testing/lang-stub.ts';
 import { installApplicationV2Stub } from '../testing/app-v2-stub.ts';
+import { buildLangStub } from '../testing/lang-stub.ts';
 import { OPPOSED_OUTCOME_FLAG, type OpposedPromptContext, readOpposedOutcome } from './opposed-test-flow.ts';
 
 installApplicationV2Stub();
@@ -18,6 +18,7 @@ const PROMPT: OpposedPromptContext = {
 
 beforeEach(() => {
     vi.stubGlobal('game', { i18n: buildLangStub() });
+    vi.stubGlobal('CONFIG', { wh40k: { characteristics: { willpower: { label: 'WH40K.Characteristic.Willpower' } } } });
     vi.spyOn(SimpleSkillData.prototype, 'descriptionText').mockImplementation(async () => Promise.resolve());
 });
 

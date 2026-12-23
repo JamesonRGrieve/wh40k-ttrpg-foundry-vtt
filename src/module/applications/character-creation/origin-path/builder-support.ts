@@ -431,6 +431,5 @@ function isEquipmentEntry(value: object): value is EquipmentEntry {
 export function storedEquipment(stored: object | null | undefined): EquipmentEntry[] {
     if (stored === null || stored === undefined) return [];
     if (isEquipmentEntry(stored)) return [stored];
-    const held: Array<object | string | number | boolean | null> = Object.values(stored);
-    return held.flatMap((value) => (typeof value === 'object' && value !== null ? storedEquipment(value) : []));
+    return Object.values(stored as Record<string, object | string | number | boolean | null>).flatMap((value) => (typeof value === 'object' && value !== null ? storedEquipment(value) : []));
 }

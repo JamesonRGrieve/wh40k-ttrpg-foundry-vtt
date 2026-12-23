@@ -15,9 +15,9 @@ const AIM = { label: 'Aim', value: 10, source: 'Half Aim' };
 function row(hidden: boolean): InstanceType<typeof PartyRollRowActionData> {
     const data = new PartyRollRowActionData('party1', 'Actor.gus', 'challenging', hidden);
     data.rollData.baseTarget = 35;
-    data.rollData.modifiedTarget = 45;
+    data.rollData.modifierTotal = 10;
     vi.spyOn(data.rollData, 'buildModifierSources').mockImplementation(() => undefined);
-    data.rollData.modifierSources = [AIM];
+    data.rollData.modifierSources = [{ key: 'aim', ...AIM }];
     return data;
 }
 
@@ -52,7 +52,11 @@ describe('PartyRollRowActionData (#785)', () => {
         await data.calculateSuccessOrFailure();
         expect(scored).not.toHaveBeenCalled();
         await data.sendSimpleTestToChat();
-        expect(submitHiddenPartyTest).toHaveBeenCalledWith('party1', 'Actor.gus', expect.objectContaining({ target: 45, base: 35, entered: null, autoFail: false }));
+        expect(submitHiddenPartyTest).toHaveBeenCalledWith(
+            'party1',
+            'Actor.gus',
+            expect.objectContaining({ target: 45, base: 35, entered: null, autoFail: false }),
+        );
         expect(submitPartyRollResult).not.toHaveBeenCalled();
         expect(data.rollData.success, 'no cue plays for a hidden pass').toBe(false);
     });

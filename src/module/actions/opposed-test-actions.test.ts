@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActionData } from '../rolls/action-data.ts';
 import { OPPOSED_OUTCOME_FLAG, OPPOSED_PROMPT_FLAG, type OpposedOutcome, type OpposedPromptContext } from '../rolls/opposed-test-flow.ts';
+import type * as RollHelpers from '../rolls/roll-helpers.ts';
 import { rerenderActionDataInChat } from '../rolls/roll-helpers.ts';
 import { onOpposedTestMessage, wireOpposedPrompt } from './opposed-test-actions.ts';
 
@@ -9,7 +10,10 @@ vi.mock('../rolls/opposed-response-action-data.ts', () => ({
         constructor(readonly prompt: object, readonly test: object) {}
     },
 }));
-vi.mock('../rolls/roll-helpers.ts', async (original) => ({ ...(await original<typeof import('../rolls/roll-helpers.ts')>()), rerenderActionDataInChat: vi.fn() }));
+vi.mock('../rolls/roll-helpers.ts', async (original) => ({
+    ...(await original<typeof RollHelpers>()),
+    rerenderActionDataInChat: vi.fn(),
+}));
 
 const PROMPT: OpposedPromptContext = {
     opposedId: 'contest1',
@@ -82,11 +86,19 @@ async function clickRoll(root: HTMLElement): Promise<void> {
     await settle();
 }
 
+/** The GM chooses another opposing test in the prompt's picker. */
+function pick(root: HTMLElement, value: string): void {
+    const picker = root.querySelector('select');
+    if (picker === null) throw new Error('the prompt has no picker');
+    picker.value = value;
+}
+
 beforeEach(() => {
     guard = new ActorStub();
     isGM = true;
     log = [];
     vi.stubGlobal('Actor', ActorStub);
+    vi.stubGlobal('CONFIG', { wh40k: { characteristics: { willpower: { label: 'WH40K.Characteristic.Willpower' } } } });
     vi.stubGlobal('CSS', { escape: (value: string) => value });
     vi.stubGlobal('fromUuid', async (uuid: string) => Promise.resolve(uuid === 'Actor.guard' ? guard : null));
     vi.stubGlobal('ui', { notifications: { warn, info } });
@@ -120,8 +132,7 @@ describe('wireOpposedPrompt (#787)', () => {
     it('lets the GM pick another opposing test', async () => {
         const root = promptCard();
         wireOpposedPrompt(root, message({ [OPPOSED_PROMPT_FLAG]: PROMPT }));
-        const picker = root.querySelector('select');
-        if (picker !== null) picker.value = 'characteristic:willpower';
+        pick(root, 'characteristic:willpower');
         await clickRoll(root);
         expect(guard.rollCharacteristicTest.mock.calls[0]?.[0]).toBe('willpower');
         expect(guard.rollSkill).not.toHaveBeenCalled();
@@ -146,9 +157,9 @@ describe('wireOpposedPrompt (#787)', () => {
         expect(guard.rollSkill).not.toHaveBeenCalled();
         expect(warn).toHaveBeenCalledWith('WH40K.OpposedTest.AlreadyAnswered');
 
-        const closed = promptCard();
-        wireOpposedPrompt(closed, message({ [OPPOSED_PROMPT_FLAG]: PROMPT }));
-        expect(closed.querySelector('button')?.disabled).toBe(true);
+        const answered = promptCard();
+        wireOpposedPrompt(answered, message({ [OPPOSED_PROMPT_FLAG]: PROMPT }));
+        expect(answered.querySelector('button')?.disabled).toBe(true);
     });
 
     it('leaves a message without a prompt alone', async () => {

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as PartyRollFlow from '../rolls/party-roll-flow.ts';
 import { PARTY_ROLL_FLAG, PARTY_ROLL_LEDGER_FLAG, renderPartyRollForGM } from '../rolls/party-roll-flow.ts';
 import { createPartyRoll, type PartyRollState, type PartyRollTest, recordPartyRollResult } from '../rules/party-roll.ts';
 import { wirePartyRollCard } from './party-roll-actions.ts';
@@ -9,7 +10,7 @@ vi.mock('../rolls/party-roll-action-data.ts', () => ({
     },
 }));
 vi.mock('../rolls/party-roll-flow.ts', async (original) => ({
-    ...(await original<typeof import('../rolls/party-roll-flow.ts')>()),
+    ...(await original<typeof PartyRollFlow>()),
     renderPartyRollForGM: vi.fn(),
 }));
 
@@ -74,6 +75,7 @@ beforeEach(() => {
         ['Actor.gus', gus],
     ]);
     vi.stubGlobal('Actor', ActorStub);
+    vi.stubGlobal('CONFIG', { wh40k: { characteristics: { willpower: { label: 'WH40K.Characteristic.Willpower' } } } });
     vi.stubGlobal('fromUuid', async (uuid: string) => Promise.resolve(byUuid.get(uuid) ?? null));
     vi.stubGlobal('ui', { notifications: { warn } });
     vi.stubGlobal('game', {
@@ -100,9 +102,11 @@ describe('wirePartyRollCard (#785)', () => {
         const root = card();
         await wirePartyRollCard(root, messageFor(createPartyRoll('p1', LORE, 'hard', true, PARTY)));
         await click(root, 'Actor.gus');
-        const call = gus.rollSkill.mock.calls[0];
-        expect(call?.[0]).toBe('commonLore');
-        expect(call?.[2]).toMatchObject({ specialisation: 'Imperium', instance: { partyId: 'p1', actorUuid: 'Actor.gus', difficulty: 'hard', hidden: true } });
+        expect(gus.rollSkill.mock.calls[0]?.[0]).toBe('commonLore');
+        expect(gus.rollSkill.mock.calls[0]?.[2]).toMatchObject({
+            specialisation: 'Imperium',
+            instance: { partyId: 'p1', actorUuid: 'Actor.gus', difficulty: 'hard', hidden: true },
+        });
     });
 
     it('rolls a characteristic for any row on the GM’s client', async () => {

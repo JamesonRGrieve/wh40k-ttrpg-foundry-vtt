@@ -18,7 +18,7 @@ describe('reloadOnReconnectDuring', () => {
         const link = connection();
         const reload = vi.fn();
         // A startup step whose reply was lost with the connection never settles.
-        void reloadOnReconnectDuring(new Promise<void>(() => undefined), link, reload);
+        void reloadOnReconnectDuring(Promise.race<void>([]), link, reload);
         link.reconnect();
         expect(reload).toHaveBeenCalledTimes(1);
     });

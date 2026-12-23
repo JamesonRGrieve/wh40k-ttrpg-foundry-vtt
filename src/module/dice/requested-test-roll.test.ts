@@ -82,7 +82,7 @@ describe('RequestedTestRoll', () => {
         expect(await roll.getTooltip()).toBe('<div class="dice-tooltip"><ol class="dice-rolls"></ol></div>');
     });
 
-    it("reads the die rather than the total, which a contest replaces with its score", () => {
+    it('reads the die rather than the total, which a contest replaces with its score', () => {
         const roll = RequestedTestRoll.forTest(plainRoll(23), TEST);
         Object.assign(roll, { total: 404_077 });
         expect(roll.dieResult).toBe(23);

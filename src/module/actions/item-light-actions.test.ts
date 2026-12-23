@@ -63,8 +63,14 @@ describe('cycleItemLight (#784)', () => {
     it('steps a lamp through off, each profile, and off again', async () => {
         const steps: Array<[Partial<LampState>, Partial<LampState>]> = [
             [{ activated: false }, { activated: true, lightProfile: 0 }],
-            [{ activated: true, lightProfile: 0 }, { activated: true, lightProfile: 1 }],
-            [{ activated: true, lightProfile: 1 }, { activated: false, lightProfile: 0 }],
+            [
+                { activated: true, lightProfile: 0 },
+                { activated: true, lightProfile: 1 },
+            ],
+            [
+                { activated: true, lightProfile: 1 },
+                { activated: false, lightProfile: 0 },
+            ],
         ];
         await Promise.all(
             steps.map(async ([before, after]) => {
@@ -92,10 +98,10 @@ describe('registerItemLightSync (#784)', () => {
     it("lights the bearer's token from the lit profile, and darkens it when the lamp goes out", () => {
         const item = lamp({ activated: true, lightProfile: 1 });
         handlers.get('updateItem')?.(item, LIT);
-        expect(item.actor.token.update).toHaveBeenLastCalledWith({ light: expect.objectContaining({ dim: 20, bright: 10, angle: 60 }) });
+        expect(item.actor.token.update.mock.lastCall?.[0]).toMatchObject({ light: { dim: 20, bright: 10, angle: 60 } });
         item.system.state.activated = false;
         handlers.get('updateItem')?.(item, { system: { state: { activated: false } } });
-        expect(item.actor.token.update).toHaveBeenLastCalledWith({ light: expect.objectContaining({ dim: 0, bright: 0 }) });
+        expect(item.actor.token.update.mock.lastCall?.[0]).toMatchObject({ light: { dim: 0, bright: 0 } });
     });
 
     it('re-lights when a lit lamp is gained or lost', () => {
