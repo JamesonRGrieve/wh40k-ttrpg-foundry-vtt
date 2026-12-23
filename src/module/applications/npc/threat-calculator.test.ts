@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveSkillCharacteristic, SKILL_DEFINITIONS } from '../../data/shared/skill-definitions.ts';
+import { buildLangStub } from '../../testing/lang-stub.ts';
 import ThreatCalculator from './threat-calculator.ts';
 
 /**
@@ -43,6 +44,7 @@ describe('ThreatCalculator.generateSkills (#725)', () => {
 
 describe('ThreatCalculator.generateNPCData', () => {
     beforeEach(() => {
+        vi.stubGlobal('game', { i18n: buildLangStub() });
         vi.stubGlobal('CONFIG', { wh40k: { characteristics: { agility: { label: 'Agility', abbreviation: 'Ag' } } } });
     });
 
