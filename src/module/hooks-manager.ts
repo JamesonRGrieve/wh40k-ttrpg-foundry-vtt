@@ -146,6 +146,7 @@ import { hooksOn, onWorldSettingChange } from './utils/hooks-on.ts';
 import { inferActiveGameLine } from './utils/item-variant-utils.ts';
 import { backfillOriginPathUuids } from './utils/origin-path-uuid-backfill.ts';
 import { RollTableUtils } from './utils/roll-table-utils.ts';
+import { reloadOnReconnectDuring } from './utils/startup-connection.ts';
 import { uuidNameCache } from './utils/uuid-name-cache.ts';
 import { isWorldWriter } from './utils/world-writer.ts';
 import { checkAndMigrateWorld } from './wh40k-rpg-migrations.ts';
@@ -191,7 +192,9 @@ export class HooksManager {
             registerArmouryRequisitionGate();
         });
         hooksOn('ready', () => {
-            void HooksManager.ready();
+            void reloadOnReconnectDuring(HooksManager.ready(), game.socket.io, () => {
+                foundry.utils.debouncedReload();
+            });
         });
         // #456: the GM advancing the in-universe clock changes every world-time
         // effect's remaining duration — re-render open actor sheets so the effects
