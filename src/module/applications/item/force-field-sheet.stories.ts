@@ -23,7 +23,7 @@ function makeCtx(overrides: Record<string, unknown> = {}): Record<string, unknow
         img: 'icons/magic/light/orb-globe-gold.webp',
         system: {
             protectionRating: 50,
-            overloadChance: 5,
+            effectiveOverloadRange: { min: 1, max: 5 },
             state: { activated: true, overloaded: false },
             statusLabel: 'Active',
             craftsmanship: 'good',
@@ -64,7 +64,7 @@ export const Overloaded: Story = {
             makeCtx({
                 system: {
                     protectionRating: 50,
-                    overloadChance: 5,
+                    effectiveOverloadRange: { min: 1, max: 5 },
                     state: { activated: false, overloaded: true },
                     statusLabel: 'Overloaded',
                     craftsmanship: 'good',
@@ -89,6 +89,14 @@ export const RendersStatusBadge: Story = {
     play: async ({ canvasElement }) => {
         const queries = within(canvasElement);
         await expect(queries.getByText('Active')).toBeTruthy();
+    },
+};
+
+/** The header names the band a protection roll overloads on, as the roll reads it. */
+export const ShowsOverloadBand: Story = {
+    render: () => renderSheet(templateSrc, makeCtx()),
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).getByText('1–5')).toBeTruthy();
     },
 };
 

@@ -110,29 +110,6 @@ export default class LocationData extends ItemDataModel.mixin(DescriptionTemplat
     }
 
     /* -------------------------------------------- */
-    /*  Data Migration                              */
-    /* -------------------------------------------- */
-
-    /**
-     * Migrate legacy location data.
-     *
-     * The original location content carried a `gameSystems` array (e.g.
-     * `["dh2"]`) which is no longer part of the schema — coverage is derived
-     * from variant containers and pack membership (see docs/pack-authoring.md
-     * "Homologation Model"). Drop it so strict V14 validation does not choke.
-     *
-     * @param {object} source  The raw source data.
-     * @protected
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: _migrateData receives raw Foundry document data before schema validation
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-        if ('gameSystems' in source) {
-            delete source['gameSystems'];
-        }
-    }
-
-    /* -------------------------------------------- */
     /*  Properties                                  */
     /* -------------------------------------------- */
 

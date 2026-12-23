@@ -92,11 +92,11 @@
             {{!-- Ship Component Stats --}}
             {{#if isShipComponent}}
                 <div class="tw-grid tw-grid-cols-2 tw-gap-1.5 tw-p-2.5 tw-my-2 tw-bg-[var(--wh40k-panel-bg-translucent)] tw-rounded-md tw-border tw-border-[var(--wh40k-border-color-light)]">
-                    {{> systems/wh40k-rpg/templates/chat/partial/item-detail-row.hbs label="Type" value=item.system.componentType compact=true}}
-                    {{> systems/wh40k-rpg/templates/chat/partial/item-detail-row.hbs label="Hull" value=item.system.hullType compact=true}}
-                    {{> systems/wh40k-rpg/templates/chat/partial/item-detail-row.hbs label="Power" value=item.system.powerUsage compact=true}}
-                    {{> systems/wh40k-rpg/templates/chat/partial/item-detail-row.hbs label="Space" value=item.system.spaceUsage compact=true}}
-                    {{> systems/wh40k-rpg/templates/chat/partial/item-detail-row.hbs label="SP Cost" value=item.system.spCost compact=true}}
+                    {{> systems/wh40k-rpg/templates/chat/partial/item-detail-row.hbs label=(localize "WH40K.Common.Type") value=item.system.componentTypeLabel compact=true}}
+                    {{> systems/wh40k-rpg/templates/chat/partial/item-detail-row.hbs label=(localize "WH40K.Vehicle.LocomotionType.Hull") value=item.system.hullTypeLabel compact=true}}
+                    {{> systems/wh40k-rpg/templates/chat/partial/item-detail-row.hbs label=(localize "WH40K.ShipComponent.Power") value=item.system.powerLabel compact=true}}
+                    {{> systems/wh40k-rpg/templates/chat/partial/item-detail-row.hbs label=(localize "WH40K.ShipComponent.Space") value=item.system.space compact=true}}
+                    {{> systems/wh40k-rpg/templates/chat/partial/item-detail-row.hbs label=(localize "WH40K.ItemSheet.Ship.ShipPoints") value=item.system.shipPoints compact=true}}
                 </div>
             {{/if}}
 

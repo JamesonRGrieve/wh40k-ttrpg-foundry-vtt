@@ -13,5 +13,4 @@ describe('ForceFieldData', () => {
     // TODO: as Foundry test infrastructure expands, add assertions for:
     //   - schema includes physical + equippable templates
     //   - protection rating + overload threshold field defaults
-    //   - migrateData normalises legacy force-field payloads
 });

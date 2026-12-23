@@ -33,25 +33,6 @@ export default class ForceFieldData extends ItemDataModel.mixin(DescriptionTempl
     // Properties from PhysicalItemTemplate
     declare craftsmanship: string;
 
-    /* -------------------------------------------- */
-    /*  Data Migration                              */
-    /* -------------------------------------------- */
-
-    /**
-     * Migrate force field data.
-     * @param {object} source  The source data
-     * @protected
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry migration source data
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-        // Migrate old overloadThreshold field to overloadMin/overloadMax
-        if (source['overloadThreshold'] !== undefined && source['overloadMin'] === undefined) {
-            source['overloadMin'] = 1;
-            source['overloadMax'] = source['overloadThreshold'];
-        }
-    }
-
     /** @inheritdoc */
     static override defineSchema(): Record<string, foundry.data.fields.DataField.Any> {
         const fields = foundry.data.fields;

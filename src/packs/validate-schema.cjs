@@ -264,7 +264,6 @@ const MODIFIER_SUBFIELDS = new Set([
     // Data-driven hook channels (Direction #7).
     'dynamicModifiers',
     'grantedEffects',
-    'grantedQualities', // legacy alias folded forward by ModifiersTemplate._migrateData
     'craftsmanshipGated',
     // Ship / vehicle-scale modifier channels.
     'speed',

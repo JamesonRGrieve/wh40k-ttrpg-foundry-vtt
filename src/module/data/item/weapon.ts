@@ -75,7 +75,6 @@ import DamageTemplate, { type DamageProfileData } from '../shared/damage-templat
 import DescriptionTemplate from '../shared/description-template.ts';
 import EquippableTemplate, { type EquippableState } from '../shared/equippable-template.ts';
 import { grenadeRiderField } from '../shared/grenade-rider-field.ts';
-import { renameKeys } from '../shared/migrate-rename.ts';
 import PhysicalItemTemplate from '../shared/physical-item-template.ts';
 import SubtletyAdjusterTemplate from '../shared/subtlety-adjuster-template.ts';
 import type { SubtletyAdjusterKind } from '../shared/subtlety-adjuster.ts';
@@ -723,12 +722,9 @@ export default class WeaponData extends ItemDataModel.mixin(
     static override _migrateData(source: Record<string, unknown>): void {
         super._migrateData(source);
         WeaponData.#migrateSpecial(source);
-        WeaponData.#migrateClass(source);
         WeaponData.#coerceEnums(source);
         WeaponData.#migrateMagazine(source);
         migrateLegacyAttackSounds(source);
-        // Legacy field rename (overwrite if source present): proficiency→requiredTraining.
-        renameKeys(source, { proficiency: 'requiredTraining' }, { guard: 'overwrite' });
     }
 
     /**
@@ -780,8 +776,7 @@ export default class WeaponData extends ItemDataModel.mixin(
      * Coerce an invalid/legacy `class` or `type` to the schema default so a
      * corrupt value (e.g. an imported `"low-tech"` type) doesn't fail strict
      * validation and drop the whole item from its owning actor. Runs after
-     * `#migrateClass` (which remaps tech-type values) and after super (which
-     * flattens any per-line variant container to a scalar).
+     * super (which flattens any per-line variant container to a scalar).
      * @param {object} source  The source data
      */
     // eslint-disable-next-line no-restricted-syntax -- boundary: mirrors _migrateData source signature for internal migration helpers
@@ -840,20 +835,6 @@ export default class WeaponData extends ItemDataModel.mixin(
             source['special'] = Array.from(special as Iterable<string>);
         } else {
             source['special'] = [];
-        }
-    }
-
-    /**
-     * Migrate old class values (chain, power, shock, force) to type field.
-     * @param {object} source  The source data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: mirrors _migrateData source signature for internal migration helpers
-    static #migrateClass(source: Record<string, unknown>): void {
-        const techTypeValues = ['chain', 'power', 'shock', 'force'];
-        const cls = source['class'];
-        if (typeof cls === 'string' && techTypeValues.includes(cls)) {
-            source['type'] = cls;
-            source['class'] = 'melee';
         }
     }
 

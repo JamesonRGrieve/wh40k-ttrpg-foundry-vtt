@@ -22,6 +22,5 @@ describe('LocationData', () => {
 
     // TODO: as Foundry test infrastructure expands, add assertions for:
     //   - schema includes the description + source per-line variant template
-    //   - _migrateData drops the legacy `gameSystems` array
     //   - locationTypeLabel / locationTypeIcon fall back safely
 });

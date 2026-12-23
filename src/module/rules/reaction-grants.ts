@@ -15,7 +15,7 @@ import { collectDynamicComponents, type DynamicModifierContext, type DynamicModi
 const REACTION_GRANT_TARGET = 'additionalReactions';
 
 /** An owned item as the grant reads it: its hooks, and whether gear is equipped. */
-export type GrantingItem = DynamicModifierItemLike & { readonly system: { readonly equipped?: boolean | undefined } };
+export type GrantingItem = DynamicModifierItemLike & { readonly system: { readonly state?: { readonly equipped?: boolean | undefined } | undefined } };
 
 /**
  * Sum the Reactions the bearer's items grant, in the situation the bearer is in
@@ -24,7 +24,7 @@ export type GrantingItem = DynamicModifierItemLike & { readonly system: { readon
 export function collectReactionGrants(items: Iterable<GrantingItem>, ctx: DynamicModifierContext, situation: DynamicModifierSituation = {}): ReactionGrants {
     let any = 0;
     let evasion = 0;
-    const granting = [...items].filter((item) => item.system.equipped !== false);
+    const granting = [...items].filter((item) => item.system.state?.equipped !== false);
     for (const component of collectDynamicComponents(granting, ctx, situation)) {
         if (component.target !== REACTION_GRANT_TARGET || component.mode !== 'add') continue;
         const count = Math.max(0, Math.floor(component.value));

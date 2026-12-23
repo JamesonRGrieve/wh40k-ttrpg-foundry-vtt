@@ -58,7 +58,7 @@
             </div>
             <div class="tw-flex tw-flex-col">
               <span class="tw-text-xs tw-uppercase tw-tracking-wide tw-opacity-70">{{localize "WH40K.ItemSheet.ForceField.Overload"}}</span>
-              <span class="tw-font-semibold">{{system.overloadThreshold}}+</span>
+              <span class="tw-font-semibold">{{system.effectiveOverloadRange.min}}–{{system.effectiveOverloadRange.max}}</span>
             </div>
           </div>
 
@@ -130,17 +130,6 @@
                 <input type="number" name="system.protectionRating" value="{{source.protectionRating}}"
                        data-dtype="Number" min="0" max="100" class="tw-flex-1 tw-px-2 tw-py-1 tw-rounded-sm tw-text-sm" />
                 <span class="tw-text-sm tw-opacity-70">%</span>
-              </div>
-            </div>
-            <div class="tw-flex tw-flex-col tw-gap-1 tw-flex-1">
-              <label class="tw-text-sm tw-font-medium">
-                {{localize "WH40K.ItemSheet.ForceField.OverloadThreshold"}}
-                <small class="tw-font-normal tw-opacity-70 tw-block">{{localize "WH40K.ItemSheet.ForceField.OverloadThresholdHint"}}</small>
-              </label>
-              <div class="tw-flex tw-items-center tw-gap-1">
-                <input type="number" name="system.overloadThreshold" value="{{source.overloadThreshold}}"
-                       data-dtype="Number" min="0" max="100" class="tw-flex-1 tw-px-2 tw-py-1 tw-rounded-sm tw-text-sm" />
-                <span class="tw-text-sm tw-opacity-70">+</span>
               </div>
             </div>
           </div>

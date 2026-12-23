@@ -4923,8 +4923,6 @@ export type I18nKey =
     | 'WH40K.ItemSheet.ForceField.OverloadDuration'
     | 'WH40K.ItemSheet.ForceField.OverloadDurationHint'
     | 'WH40K.ItemSheet.ForceField.OverloadDurationPlaceholder'
-    | 'WH40K.ItemSheet.ForceField.OverloadThreshold'
-    | 'WH40K.ItemSheet.ForceField.OverloadThresholdHint'
     | 'WH40K.ItemSheet.ForceField.OverloadedHint'
     | 'WH40K.ItemSheet.ForceField.ProtectionRatingHint'
     | 'WH40K.ItemSheet.ForceField.ProtectionSettings'

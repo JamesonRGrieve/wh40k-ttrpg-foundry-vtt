@@ -751,54 +751,6 @@ export default class ModifiersTemplate extends SystemDataModel {
     }
 
     /* -------------------------------------------- */
-    /*  Data Migration                              */
-    /* -------------------------------------------- */
-
-    /**
-     * Migrate modifiers data.
-     * @param {object} source  The source data
-     * @protected
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry DataModel._migrateData receives raw unknown source data before schema validation
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-        ModifiersTemplate.#normalizeModifiers(source);
-    }
-
-    /**
-     * Migrate the legacy keys inside `modifiers`. Absent channels are left to the schema's
-     * initial values: this also runs on an edit's changed fields, where a filled-in empty
-     * list would erase the stored one.
-     * @param {object} source  The source data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helper receives raw source from _migrateData
-    static #normalizeModifiers(source: Record<string, unknown>): void {
-        if (source['modifiers'] === null || source['modifiers'] === undefined) return;
-
-        // eslint-disable-next-line no-restricted-syntax -- boundary: modifiers is a raw object from source data before schema validation; cast to Record to read its legacy keys
-        const mods = source['modifiers'] as Record<string, unknown>;
-        ModifiersTemplate.#normalizeGrantedEffects(mods);
-    }
-
-    /**
-     * Normalize the conditional-grant channel (§D8).
-     *
-     * Folds the legacy quality-only `grantedQualities` array forward into the unified
-     * `grantedEffects` array, stamping the `kind: 'quality'` discriminator every legacy
-     * entry implied, so content and live-world items authored before the channel was
-     * generalized keep resolving.
-     * @param mods  The raw `modifiers` object from source data, pre-validation.
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helper receives raw source from _migrateData
-    static #normalizeGrantedEffects(mods: Record<string, unknown>): void {
-        const legacy = mods['grantedQualities'];
-        if (Array.isArray(legacy) && !('grantedEffects' in mods)) {
-            mods['grantedEffects'] = legacy.map((entry) => (typeof entry === 'object' && entry !== null ? { kind: 'quality', ...entry } : entry));
-        }
-        delete mods['grantedQualities'];
-    }
-
-    /* -------------------------------------------- */
     /*  Data Cleaning                               */
     /* -------------------------------------------- */
 

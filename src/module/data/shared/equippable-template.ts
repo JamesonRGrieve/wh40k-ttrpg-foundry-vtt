@@ -109,34 +109,6 @@ export default class EquippableTemplate extends SystemDataModel {
     }
 
     /* -------------------------------------------- */
-    /*  Data Migration                              */
-    /* -------------------------------------------- */
-
-    /**
-     * Migrate equippable item data.
-     * @param {object} source  The source data
-     * @protected
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry migration source data
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-        // Relocate legacy flat state fields into system.state, then coerce
-        // booleans. Idempotent: already-nested data passes through.
-        const stateKeys = ['equipped', 'inBackpack', 'inShipStorage', 'container', 'activated', 'overloaded'] as const;
-        const hadState = source['state'] !== null && typeof source['state'] === 'object';
-        // eslint-disable-next-line no-restricted-syntax -- boundary: state holds raw relocated values before schema validation
-        const state = (hadState ? source['state'] : {}) as Record<string, unknown>;
-        for (const key of stateKeys) {
-            if (source[key] !== undefined && state[key] === undefined) state[key] = source[key];
-            delete source[key];
-        }
-        for (const key of ['equipped', 'inBackpack', 'inShipStorage', 'activated', 'overloaded'] as const) {
-            if (state[key] !== undefined && typeof state[key] !== 'boolean') state[key] = Boolean(state[key]);
-        }
-        if (hadState || Object.keys(state).length > 0) source['state'] = state;
-    }
-
-    /* -------------------------------------------- */
     /*  Data Cleaning                               */
     /* -------------------------------------------- */
 

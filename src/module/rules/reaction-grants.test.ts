@@ -58,9 +58,9 @@ describe('collectReactionGrants (#776)', () => {
     });
 
     it('grants from gear only while it is equipped', () => {
-        const field = (equipped: boolean): DynamicModifierItemLike & { system: { equipped: boolean } } => ({
+        const field = (equipped: boolean): DynamicModifierItemLike & { system: { state: { equipped: boolean } } } => ({
             name: 'Clone Field',
-            system: { equipped, modifiers: { dynamicModifiers: [grant({ targetKey: 'evasion' })] } },
+            system: { state: { equipped }, modifiers: { dynamicModifiers: [grant({ targetKey: 'evasion' })] } },
         });
         expect(collectReactionGrants([field(false)], CTX)).toEqual({ any: 0, evasion: 0 });
         expect(collectReactionGrants([field(true)], CTX)).toEqual({ any: 0, evasion: 1 });

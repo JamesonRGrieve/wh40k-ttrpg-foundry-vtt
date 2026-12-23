@@ -185,32 +185,7 @@ export default class TalentData extends ItemDataModel.mixin(DescriptionTemplate,
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry migration source is untyped legacy data
     static override _migrateData(source: Record<string, unknown>): void {
         super._migrateData(source);
-        TalentData.#migratePrerequisites(source);
-        TalentData.#migrateAptitudes(source);
         TalentData.#migrateSpecialization(source);
-    }
-
-    /**
-     * Migrate flat prerequisites string to structured object.
-     * @param {object} source  The source data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry migration source is untyped legacy data
-    static #migratePrerequisites(source: Record<string, unknown>): void {
-        if (typeof source['prerequisites'] === 'string') source['prerequisites'] = toStructuredPrerequisites(source['prerequisites']);
-    }
-
-    /**
-     * Migrate flat aptitudes string to array.
-     * @param {object} source  The source data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry migration source is untyped legacy data
-    static #migrateAptitudes(source: Record<string, unknown>): void {
-        if (typeof source['aptitudes'] === 'string' && source['aptitudes']) {
-            source['aptitudes'] = source['aptitudes']
-                .split(',')
-                .map((a) => a.trim())
-                .filter(Boolean);
-        }
     }
 
     /**

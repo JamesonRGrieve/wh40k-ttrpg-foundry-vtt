@@ -7043,8 +7043,6 @@
                 "OverloadedHint": "Force field has overloaded and is temporarily disabled",
                 "ProtectionSettings": "Protection Settings",
                 "ProtectionRatingHint": "Roll equal to or under this to be protected",
-                "OverloadThreshold": "Overload Threshold",
-                "OverloadThresholdHint": "Roll this or higher on hit to overload",
                 "OverloadDuration": "Overload Duration",
                 "OverloadDurationHint": "— How long does the field stay disabled?",
                 "OverloadDurationPlaceholder": "1d5 rounds",

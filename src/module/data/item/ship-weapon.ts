@@ -1,7 +1,6 @@
 import ItemDataModel from '../abstract/item-data-model.ts';
 import { identifierField } from '../fields/identifier-field.ts';
 import DescriptionTemplate from '../shared/description-template.ts';
-import { renameKeys } from '../shared/migrate-rename.ts';
 import { normalizeToArray } from '../shared/normalize-to-array.ts';
 
 /** A Weapon Component's firing profile as the ship-weapon chat card shows it. */
@@ -98,12 +97,8 @@ export default class ShipWeaponData extends ItemDataModel.mixin(DescriptionTempl
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry DataModel._migrateData receives raw unknown source data before schema validation
     static override _migrateData(source: Record<string, unknown>): void {
         super._migrateData(source);
-        // Legacy field renames (rename iff target unset): powerUsage→power,
-        // spaceUsage→space, spCost→shipPoints, critRating→crit.
-        renameKeys(source, { powerUsage: 'power', spaceUsage: 'space', spCost: 'shipPoints', critRating: 'crit' });
         ShipWeaponData.#migrateType(source);
         ShipWeaponData.#migrateNumericFields(source);
-        ShipWeaponData.#migrateHullType(source);
     }
 
     // eslint-disable-next-line no-restricted-syntax -- boundary: migration helper receives raw source from _migrateData
@@ -142,19 +137,6 @@ export default class ShipWeaponData extends ItemDataModel.mixin(DescriptionTempl
                 const parsed = parseInt(fieldVal, 10);
                 source[field] = Number.isNaN(parsed) ? 0 : parsed;
             }
-        }
-    }
-
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helper receives raw source from _migrateData
-    static #migrateHullType(source: Record<string, unknown>): void {
-        if (typeof source['hullType'] === 'string') {
-            const types = source['hullType']
-                .toLowerCase()
-                .replace(/all ships?/i, 'all')
-                .split(/[,\s]+/)
-                .map((s) => s.trim().replace(/\s+/g, '-'))
-                .filter(Boolean);
-            source['hullType'] = types.length > 0 ? types : ['all'];
         }
     }
 
