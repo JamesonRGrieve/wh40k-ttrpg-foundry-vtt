@@ -84,7 +84,7 @@ function edgeFaults(model: SystemModel): string[] {
     });
 }
 
-type DocumentTypes = Record<'Item' | 'Actor', Record<string, { htmlFields?: string[] }>>;
+type DocumentTypes = Record<'Item' | 'Actor', Record<string, { htmlFields?: string[] } | undefined>>;
 
 /** Rich-text paths the manifest declares that are no rich-text field of the type's model. */
 function misdeclaredHtmlPaths(config: DocumentConfig, documentTypes: DocumentTypes[keyof DocumentTypes]): string[] {

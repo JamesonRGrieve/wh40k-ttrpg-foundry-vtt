@@ -401,8 +401,7 @@
             },
             "endeavour": {
                 "htmlFields": [
-                    "description.value",
-                    "reward.narrative"
+                    "description.value"
                 ]
             },
             "enemy": {
