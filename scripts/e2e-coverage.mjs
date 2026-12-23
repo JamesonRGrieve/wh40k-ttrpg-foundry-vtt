@@ -834,7 +834,7 @@ recordDimension('custom-career.flow', covered['custom-career.flow'], CUSTOM_CARE
 
 // A GM edits items in a compendium they unlocked, tests/e2e/unlocked-compendium-edit.spec.ts.
 // Keep in sync with the flows recorded there.
-const UNLOCKED_COMPENDIUM_FLOWS = ['locked-read-only', 'row-added', 'reaches-advancement', 'line-copy-saved'];
+const UNLOCKED_COMPENDIUM_FLOWS = ['locked-read-only', 'row-added', 'reaches-advancement', 'line-copy-saved', 'actor-line-copy-saved'];
 recordDimension('unlocked-compendium.flow', covered['unlocked-compendium.flow'], UNLOCKED_COMPENDIUM_FLOWS);
 
 // Every ringed token draws its ring on the bust's edge, tests/e2e/ring-subject-scale.spec.ts.

@@ -28,16 +28,17 @@ interface SystemModel {
 
 interface ProbeDocument {
     readonly _source: { system: FormObject };
-    updateSource: (changes: FormObject, options: { clean: true; dryRun: true; fallback: false }) => FormObject;
+    updateSource: (changes: FormObject, options: { clean: true; dryRun: true; fallback: false } | { clean: FormObject }) => FormObject;
 }
 
 interface DocumentClass {
     new (data: FormObject): ProbeDocument;
     cleanData: (
         source: FormObject,
-        options: { migrate: true; sanitize: true; partial: true },
+        options: { migrate: boolean; sanitize: boolean; partial: true; copy?: false; model?: false },
         state: { creation: false; model: ProbeDocument; source: ProbeDocument['_source'] },
     ) => FormObject;
+    _preUpdateOperation: (documents: ProbeDocument[], operation: { pack: string; updates: FormObject[] }, user: null) => Promise<boolean | void>;
 }
 
 interface DocumentConfig {
@@ -83,11 +84,7 @@ function edgeFaults(model: SystemModel): string[] {
 
 /** What the client sends for an edit: a migrating clean, then a dry run. */
 function clientUpdateDiff(documentClass: DocumentClass, doc: ProbeDocument, system: FormObject): FormObject {
-    const changes = documentClass.cleanData(
-        { system },
-        { migrate: true, sanitize: true, partial: true },
-        { creation: false, model: doc, source: doc._source },
-    );
+    const changes = documentClass.cleanData({ system }, { migrate: true, sanitize: true, partial: true }, { creation: false, model: doc, source: doc._source });
     return doc.updateSource(changes, { clean: true, dryRun: true, fallback: false });
 }
 
@@ -133,11 +130,38 @@ describe.skipIf(skipAll)('an edit changes only the fields it names (Tier A)', ()
         expect(clientUpdateDiff(actors.documentClass, character, { skills: { dodge: { bonus: 5 } } })).toEqual({ system: { skills: { dodge: { bonus: 5 } } } });
 
         const row = { name: 'Dodge', characteristic: 'agility', advance: 1 };
-        const npc = new actors.documentClass({ name: 'Probe', type: 'dh2-npc', system: { trainedSkills: { dodge: row }, disposition: { value: 40, scale: 'characteristic' } } });
+        const npc = new actors.documentClass({
+            name: 'Probe',
+            type: 'dh2-npc',
+            system: { trainedSkills: { dodge: row }, disposition: { value: 40, scale: 'characteristic' } },
+        });
         expect(clientUpdateDiff(actors.documentClass, npc, { trainedSkills: { dodge: { advance: 2 } } })).toEqual({
             system: { trainedSkills: { dodge: { advance: 2 } } },
         });
         expect(clientUpdateDiff(actors.documentClass, npc, { disposition: { value: 2 } })).toEqual({ system: { disposition: { value: 2 } } });
+    });
+
+    it.each([
+        { kind: 'item', config: items, type: 'talent' },
+        { kind: 'actor', config: actors, type: 'dh2-npc' },
+    ])("saves a compendium $kind's edit to its line's copy, and shows it whole", async ({ config, type }) => {
+        const { documentClass } = config;
+        const copy = (page: string): FormObject => ({ provenance: 'raw', book: `Book ${page}`, page });
+        const doc = new documentClass({ name: 'Probe', type, system: { source: { dh2: copy('5'), rt: copy('7') } } });
+        expect(doc._source.system['source']).toMatchObject({ book: 'Book 5', page: '5' });
+
+        const operation = { pack: 'probe.pack', updates: [clientUpdateDiff(documentClass, doc, { source: { page: '99' } })] };
+        await documentClass._preUpdateOperation([doc], operation, null);
+        expect(operation.updates).toEqual([{ system: { source: { dh2: { page: '99' } } } }]);
+
+        // The server's echo of the change, through the client's two cleaning passes.
+        const echo = documentClass.cleanData(
+            structuredClone(operation.updates[0] ?? {}),
+            { copy: false, migrate: false, model: false, partial: true, sanitize: false },
+            { creation: false, model: doc, source: doc._source },
+        );
+        doc.updateSource(echo, { clean: { copy: false, migrate: false, sanitize: false } });
+        expect(doc._source.system['source']).toMatchObject({ book: 'Book 5', page: '99' });
     });
 
     it('still completes a whole record that lacks the fields', () => {

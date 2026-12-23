@@ -109,8 +109,8 @@ export default class ActorDataModel extends SystemDataModel {
 
     /** @inheritdoc */
     // eslint-disable-next-line no-restricted-syntax -- boundary: _migrateData receives untyped Foundry source before schema validation
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
+    static override _migrateData(source: Record<string, unknown>, options?: DataModelV14.CleaningOptions): void {
+        super._migrateData(source, options);
         // The actor mirror of ItemDataModel's flatten step: a homologated canonical
         // carrying per-line variant containers (e.g. `characteristics: { dw: {...},
         // dh2: {...} }`) must resolve to the world's active line, or Foundry strips

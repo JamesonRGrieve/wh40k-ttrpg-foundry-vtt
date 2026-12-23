@@ -1,4 +1,4 @@
-import { type StructuredPrerequisites, toStructuredPrerequisites } from '../../rules/prerequisites.ts';
+import { migratePrerequisites, type StructuredPrerequisites } from '../../rules/prerequisites.ts';
 import { PSYCHIC_ATTACK_TYPES, type PsychicAttackType } from '../../rules/psychic-attack.ts';
 import { psychicPowerXpCost } from '../../rules/xp-costs.ts';
 import { formatSigned } from '../../utils/format.ts';
@@ -164,7 +164,7 @@ export default class PsychicPowerData extends ItemDataModel.mixin(DescriptionTem
         // an XP cost and loads as "not authored" (#642).
         if ('cost' in source) source['cost'] = psychicPowerXpCost(source['cost']);
         // Pack documents carried a flat prerequisites string before the field existed (#673).
-        if ('prerequisites' in source) source['prerequisites'] = toStructuredPrerequisites(source['prerequisites']);
+        if ('prerequisites' in source) source['prerequisites'] = migratePrerequisites(source['prerequisites']);
         // Packs author the subtypes as the printed line ("Attack, Concentration") or as a
         // list of any case; both load as the printed words.
         if ('subtype' in source) source['subtype'] = normalisePsychicSubtypes(source['subtype']);

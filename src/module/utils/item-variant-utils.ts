@@ -551,6 +551,42 @@ export function toStoredLineUpdate(document: LineVariantDocument, change: ItemSy
 }
 
 /**
+ * Address every edit in a compendium write to its line's stored copies, in place, once
+ * Foundry has validated it and cut it down to the fields that changed. World documents
+ * are stored flattened, so a write outside a compendium is left alone.
+ */
+export function addressCompendiumUpdates(
+    documents: readonly LineVariantDocument[],
+    operation: { pack?: string | null; updates: Array<{ system?: object | null }> },
+): void {
+    if (typeof operation.pack !== 'string') return;
+    documents.forEach((document, index) => {
+        const update = operation.updates.at(index);
+        if (update?.system === undefined || update.system === null) return;
+        update.system = toStoredLineUpdate(document, update.system as ItemSystemSource, inferActiveGameLine());
+    });
+}
+
+/**
+ * The per-line half of a document's `cleanData`, before its migration collapses the
+ * containers to the world line. A whole source being constructed (`_state.model` is the
+ * document) is remembered as it is stored. A saved change comes back from the server as it
+ * is stored too, naming its line's copy, which the flattened document has no field for:
+ * `model: false` marks that one pass, and the later ones clean the change it returns.
+ */
+export function trackLineVariants(
+    document: LineVariantDocument | undefined,
+    source: ItemSystemSource,
+    options: DataModelV14.CleaningOptions,
+): void {
+    const { system } = source;
+    if (options.partial !== true) rememberLineVariantSource(document, system);
+    else if (options.model === false && options.migrate === false && document !== undefined && isPlainObject(system)) {
+        source['system'] = fromStoredLineUpdate(document, system, inferActiveGameLine());
+    }
+}
+
+/**
  * The reverse, for the change the server sends back: record it on the document's
  * unflattened payload, and return it resolved for `line`, as the document holds it.
  */

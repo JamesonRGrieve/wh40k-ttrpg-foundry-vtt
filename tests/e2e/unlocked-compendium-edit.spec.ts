@@ -13,7 +13,7 @@ import { scaledMs } from './lib/timing';
  *
  * - A locked career's sheet has no Add button. Unlocked, a rank gains an advance, and
  *   the Advancement window offers it to a character of that career.
- * - An item stored with one copy of a field per game line saves an edit to the copy
+ * - An item or actor stored with one copy of a field per game line saves an edit to the copy
  *   the world shows: the copy's other fields and the other line's copy are kept.
  *
  * Each flow records under `unlocked-compendium.flow`. Keys MUST match
@@ -155,21 +155,25 @@ test.describe.serial('editing an unlocked compendium (Tier B)', () => {
         expect(await firstRankAdvances(page)).not.toContain(ADDED);
     });
 
-    test("an edit is saved to the world line's copy, and the other line's copy is kept", async ({ page }) => {
+    for (const [documentName, type] of [
+        ['Item', 'talent'],
+        ['Actor', 'dh2-npc'],
+    ] as const) {
+    test(`an ${documentName} edit is saved to the world line's copy, and the other line's copy is kept`, async ({ page }) => {
         await joinOrSkip(page);
-        const result = await page.evaluate(async () => {
+        const result = await page.evaluate(async (probe: { documentName: string; type: string }) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
             const g = globalThis as unknown as Globals;
-            const pack = await g.foundry.documents.collections.CompendiumCollection.createCompendium({ label: 'E2E per-line copies', type: 'Item' });
+            const pack = await g.foundry.documents.collections.CompendiumCollection.createCompendium({ label: `E2E per-line ${probe.documentName}`, type: probe.documentName });
             const id = 'e2ePerLineItem01';
             const send = async (action: string, operation: object): Promise<{ result: Array<{ system: object }> }> =>
-                g.foundry.helpers.SocketInterface.dispatch('modifyDocument', { type: 'Item', action, operation: { ...operation, pack: pack.collection } });
+                g.foundry.helpers.SocketInterface.dispatch('modifyDocument', { type: probe.documentName, action, operation: { ...operation, pack: pack.collection } });
             const copy = (number: string): object => ({ provenance: 'raw', book: `Book ${number}`, page: number });
             try {
                 // Sent past the client, which would flatten it: a pack's own documents are stored like this.
                 await send('create', {
                     keepId: true,
-                    data: [{ _id: id, name: 'E2E per-line', type: 'talent', system: { source: { dh2: copy('5'), rt: copy('7') } } }],
+                    data: [{ _id: id, name: 'E2E per-line', type: probe.type, system: { source: { dh2: copy('5'), rt: copy('7') } } }],
                 });
                 const read = async (): Promise<object> => ({ ...(await pack.getDocument(id)).system.source });
                 const shown = (await pack.getDocument(id)).system.source.page;
@@ -181,7 +185,7 @@ test.describe.serial('editing an unlocked compendium (Tier B)', () => {
             } finally {
                 await pack.deleteCompendium();
             }
-        });
+        }, { documentName, type });
         // The seed world's line is dh2.
         expect(result.shown).toBe('5');
         // Compared together, so a fault shows what each copy holds.
@@ -191,6 +195,7 @@ test.describe.serial('editing an unlocked compendium (Tier B)', () => {
             reloaded: edited,
             stored: { source: { dh2: edited, rt: { provenance: 'raw', book: 'Book 7', page: '7' } } },
         });
-        recordCoverage('unlocked-compendium.flow', 'line-copy-saved');
+        recordCoverage('unlocked-compendium.flow', documentName === 'Item' ? 'line-copy-saved' : 'actor-line-copy-saved');
     });
+    }
 });

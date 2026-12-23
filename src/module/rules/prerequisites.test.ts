@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CHARACTERISTICS } from '../data/shared/characteristics.ts';
 import {
+    migratePrerequisites,
     type PrerequisiteActorView,
     prerequisiteLabels,
     type StructuredPrerequisites,
@@ -82,6 +83,17 @@ describe('toStructuredPrerequisites (#673, #675)', () => {
         const raw = { alignment: 'nurgle', thresholds: { corruption: 30, infamy: 40, wealth: 9 }, talentsAny: ['Hatred'] };
         expect(toStructuredPrerequisites(raw)).toEqual({ ...NONE, alignment: 'nurgle', thresholds: { corruption: 30, infamy: 40 }, talentsAny: ['Hatred'] });
         expect(toStructuredPrerequisites({ alignment: 'chaos-undivided' }).alignment).toBe('');
+    });
+});
+
+describe('migratePrerequisites', () => {
+    it('keeps only the members an edit carries, structured', () => {
+        expect(migratePrerequisites({ text: 'Devoted' })).toEqual({ text: 'Devoted' });
+        expect(migratePrerequisites({ characteristics: { wp: 40 } })).toEqual({ characteristics: { willpower: 40 } });
+    });
+
+    it('structures a legacy flat string whole', () => {
+        expect(migratePrerequisites('Willpower 40')).toEqual({ ...NONE, text: 'Willpower 40' });
     });
 });
 

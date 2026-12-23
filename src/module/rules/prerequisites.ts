@@ -144,6 +144,18 @@ export function toStructuredPrerequisites(raw: unknown): StructuredPrerequisites
     };
 }
 
+/**
+ * A stored or edited prerequisites value for the schema to complete: structured like
+ * {@link toStructuredPrerequisites}, but an object keeps only the members it has. An edit
+ * to one member would otherwise empty the rest.
+ */
+// eslint-disable-next-line no-restricted-syntax -- boundary: raw is an unmigrated source value narrowed here
+export function migratePrerequisites(raw: unknown): Partial<StructuredPrerequisites> {
+    const structured = toStructuredPrerequisites(raw);
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return structured;
+    return Object.fromEntries(Object.entries(structured).filter(([key]) => key in raw));
+}
+
 /** What the prerequisite check reads from an actor. */
 export interface PrerequisiteActorView {
     /** Characteristic key → current total. */

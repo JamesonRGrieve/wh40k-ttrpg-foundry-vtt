@@ -106,7 +106,7 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
     /** Character-creation values this origin sets; null keeps the line's default (#727). */
     declare characterCreation: { characteristicBase: number | null; startingXP: number | null };
     declare prerequisites: Array<{ type: string; key: string; value?: number }>;
-    declare source: { book: string; page: string; custom: string };
+    declare source: { provenance: string; book: string; page: string; url: string; derivedFrom: string; errata: boolean };
     declare isAdvancedOrigin: boolean;
     declare replacesOrigins: string[];
     declare requirements: { text: string; previousSteps: string[]; excludedSteps: string[] };
@@ -276,13 +276,6 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
              * is what lets the live validator do the checking.
              */
             prerequisites: new fields.ArrayField(new fields.ObjectField({ required: true }), { required: false, initial: [] }),
-
-            // Source book information
-            source: new fields.SchemaField({
-                book: new fields.StringField({ required: false, blank: true }),
-                page: new fields.StringField({ required: false, blank: true }),
-                custom: new fields.StringField({ required: false, blank: true }),
-            }),
 
             // Flags for alternate origins
             isAdvancedOrigin: new fields.BooleanField({ required: true, initial: false }),

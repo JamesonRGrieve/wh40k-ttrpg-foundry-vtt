@@ -56,7 +56,7 @@ import { isRecharging, type RechargeMark } from '../rules/weapon-recharge.ts';
 import type { WH40KActorSystemData, WH40KCharacteristic, WH40KModifierEntry, WH40KSkill, WH40KStatBreakdown } from '../types/global.d.ts';
 import { findCharacteristic } from '../utils/characteristic-lookup.ts';
 import { firstSystemId } from '../utils/chat-system-id.ts';
-import { materializeOwnedItemSources } from '../utils/item-variant-utils.ts';
+import { addressCompendiumUpdates, materializeOwnedItemSources, trackLineVariants } from '../utils/item-variant-utils.ts';
 import { canonicalClipMax, fullMagazineFor, loadableFromSource } from '../utils/magazine-load.ts';
 import { handleTalentRemoval, processTalentGrants } from '../utils/talent-grants.ts';
 import { FRIENDLY, newTokenDisposition } from '../utils/token-disposition.ts';
@@ -143,6 +143,29 @@ export class WH40KBaseActor extends Actor {
         migrateLegacyDistinctionLists(source, () => buildSpecialAbilityLookup(typeof game === 'undefined' ? [] : specialAbilityIndexEntries(game.packs)));
         materializeOwnedItemSources(source);
         return super.migrateData(source);
+    }
+
+    /**
+     * Address an unlocked compendium actor's edit to its line's stored copy, as an item's is
+     * (see {@link addressCompendiumUpdates}): its description and source are stored per line.
+     */
+    static override async _preUpdateOperation(documents: never, operation: never, user: User.Stored): Promise<boolean | void> {
+        if ((await super._preUpdateOperation(documents, operation, user)) === false) return false;
+        addressCompendiumUpdates(documents, operation);
+        return undefined;
+    }
+
+    /** Keep a compendium actor's per-line copies in step with its flattened source (see {@link trackLineVariants}). */
+    /* eslint-disable no-restricted-syntax -- boundary: Foundry V14 cleanData receives raw source bag */
+    static override cleanData(
+        source: Record<string, unknown> = {},
+        options: DataModelV14.CleaningOptions = {},
+        _state: DataModelV14.UpdateState = {},
+    ): Record<string, unknown> {
+        /* eslint-enable no-restricted-syntax */
+        trackLineVariants(_state.model instanceof WH40KBaseActor ? _state.model : undefined, source, options);
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- super.cleanData signature is too narrow at compile time; runtime accepts _state
+        return (super.cleanData as DataModelV14.CleanDataSignature)(source, options, _state);
     }
 
     /**

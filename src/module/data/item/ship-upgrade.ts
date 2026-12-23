@@ -57,32 +57,6 @@ export default class ShipUpgradeData extends ItemDataModel.mixin(DescriptionTemp
     }
 
     /* -------------------------------------------- */
-    /*  Data Migration                              */
-    /* -------------------------------------------- */
-
-    /**
-     * Normalize ship upgrade data shape.
-     * @param {object} source  Candidate source data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry DataModel._migrateData receives raw unknown source data before schema validation
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-        ShipUpgradeData.#initializeDefaults(source);
-    }
-
-    /**
-     * Initialize missing fields with defaults.
-     * @param {object} source  The source data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helper receives raw source from _migrateData
-    static #initializeDefaults(source: Record<string, unknown>): void {
-        if (!('power' in source) || source['power'] === undefined) source['power'] = 0;
-        if (!('space' in source) || source['space'] === undefined) source['space'] = 0;
-        if (!('availability' in source) || source['availability'] === undefined) source['availability'] = 'common';
-        if (!('notes' in source) || source['notes'] === undefined) source['notes'] = '';
-    }
-
-    /* -------------------------------------------- */
     /*  Data Cleaning                               */
     /* -------------------------------------------- */
 
