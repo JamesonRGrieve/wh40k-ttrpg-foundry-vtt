@@ -1,0 +1,169 @@
+import type { Page } from '@playwright/test';
+import { joinOrSkip } from './lib/join';
+import { expect, test } from './lib/test';
+import { cleanupProbes, messageIds, openProbeSheet, showSheetTab, snapElement, snapMessage, waitForMessage } from './occult-sheet-flow';
+
+/**
+ * Tier B: three read-outs that named fields no item stores. The force field header
+ * shows the overload band the protection roll uses, and no input edits a threshold
+ * that is never saved. A ship component's chat card shows its hull, power, space and
+ * Ship Points. Gear grants its extra Reactions only while it is equipped.
+ */
+
+interface ProbeItem {
+    id: string;
+    name: string;
+    sheet: { id: string; render: (options: { force: boolean }) => Promise<object> };
+    sendToChat: () => Promise<object | null>;
+    update: (data: object) => Promise<object>;
+}
+interface ProbeActor {
+    id: string;
+    items: { contents: ProbeItem[] };
+    getTokenDocument: (data: object) => Promise<{ toObject: () => object }>;
+}
+interface EmbedParent {
+    id: string;
+    createEmbeddedDocuments: (type: string, data: object[]) => Promise<Array<{ id: string }>>;
+    delete: () => Promise<object>;
+}
+interface ProbeWindow {
+    game: {
+        actors: { get: (id: string) => ProbeActor | undefined };
+        combats: { get: (id: string) => EmbedParent | undefined };
+        scenes: { get: (id: string) => EmbedParent | undefined };
+    };
+    Scene: { create: (data: object) => Promise<EmbedParent> };
+    Combat: { create: (data: object) => Promise<EmbedParent & { startCombat: () => Promise<object> }> };
+}
+
+/** The Evasion Reactions the actor has left, as the Evasion flow gates on them. */
+async function evasionReactions(page: Page, actorId: string): Promise<number | null> {
+    return page.evaluate(async (id) => {
+        const flow = (await import(/* @vite-ignore */ '/systems/wh40k-rpg/module/rolls/evasion-flow.js')) as {
+            evasionGateFor: (actor: object) => { reactionRemaining: number | null };
+        };
+        // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+        const actor = (globalThis as unknown as ProbeWindow).game.actors.get(id);
+        if (actor === undefined) throw new Error(`actor ${id} missing`);
+        return flow.evasionGateFor(actor).reactionRemaining;
+    }, actorId);
+}
+
+test.describe.serial('item read-outs use the stored values', () => {
+    let before: string[] = [];
+
+    test.beforeEach(async ({ page }) => {
+        await joinOrSkip(page);
+        before = await messageIds(page);
+    });
+
+    test.afterEach(async ({ page }) => {
+        await cleanupProbes(page, before);
+    });
+
+    test('the force field sheet shows the overload band and has no unstored threshold', async ({ page }) => {
+        const { actorId } = await openProbeSheet(page, {
+            name: 'Field Bearer',
+            type: 'dh2-character',
+            system: { gameSystem: 'dh2' },
+            items: [{ name: 'Probe Field', type: 'forceField', system: { protectionRating: 30, overloadMin: 1, overloadMax: 15 } }],
+        });
+        const sheetId = await page.evaluate(async (id) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+            const field = (globalThis as unknown as ProbeWindow).game.actors.get(id)?.items.contents.find((i) => i.name === 'Probe Field');
+            if (field === undefined) throw new Error('probe field missing');
+            await field.sheet.render({ force: true });
+            return field.sheet.id;
+        }, actorId);
+        const sheet = page.locator(`#${sheetId}`);
+        await expect(sheet.getByText('1–15', { exact: true })).toBeVisible();
+        await expect(sheet.locator('[name="system.overloadThreshold"]')).toHaveCount(0);
+        await snapElement(page, 'force-field-sheet-overload-band', `#${sheetId}`, sheetId);
+    });
+
+    test('a ship component card shows its hull, power, space and Ship Points', async ({ page }) => {
+        const { actorId } = await openProbeSheet(
+            page,
+            {
+                name: 'Card Ship',
+                type: 'rt-voidcraft',
+                system: { gameSystem: 'rt' },
+                items: [
+                    {
+                        name: 'Probe Drive',
+                        type: 'shipComponent',
+                        system: { componentType: 'plasmaDrive', hullType: ['raider', 'frigate'], power: { used: 0, generated: 35 }, space: 8, shipPoints: 2 },
+                    },
+                ],
+            },
+            'components',
+        );
+        await page.evaluate(async (id) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+            const drive = (globalThis as unknown as ProbeWindow).game.actors.get(id)?.items.contents.find((i) => i.name === 'Probe Drive');
+            if (drive === undefined) throw new Error('probe component missing');
+            await drive.sendToChat();
+        }, actorId);
+        const message = await waitForMessage(page, before, 'Probe Drive');
+        const card = page.locator(`#sidebar .chat-log .message[data-message-id="${message.id}"]`);
+        for (const value of ['Raider, Frigate', '+35', '8', '2']) await expect(card.getByText(value, { exact: true }), value).toHaveCount(1);
+        await snapMessage(page, 'ship-component-card-stats', message.id);
+    });
+
+    test('gear grants its extra Reaction only while equipped', async ({ page }) => {
+        const { actorId, sheetId } = await openProbeSheet(page, {
+            name: 'Clone Bearer',
+            type: 'dh2-character',
+            system: { gameSystem: 'dh2' },
+            items: [
+                {
+                    name: 'Probe Projector',
+                    type: 'gear',
+                    system: {
+                        state: { equipped: false },
+                        modifiers: { dynamicModifiers: [{ target: 'additionalReactions', targetKey: 'evasion', value: 1 }] },
+                    },
+                },
+            ],
+        });
+        const ids = await page.evaluate(async (id) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+            const w = globalThis as unknown as ProbeWindow;
+            const actor = w.game.actors.get(id);
+            if (actor === undefined) throw new Error(`actor ${id} missing`);
+            const scene = await w.Scene.create({ name: 'Equipped Reaction Probe', width: 800, height: 800 });
+            const tokens = await scene.createEmbeddedDocuments('Token', [(await actor.getTokenDocument({ x: 200, y: 200, actorLink: true })).toObject()]);
+            const combat = await w.Combat.create({ scene: scene.id, active: true });
+            await combat.createEmbeddedDocuments(
+                'Combatant',
+                tokens.map((token) => ({ tokenId: token.id, sceneId: scene.id })),
+            );
+            await combat.startCombat();
+            return { sceneId: scene.id, combatId: combat.id };
+        }, actorId);
+        try {
+            const row = page.locator(`#${sheetId} [data-evasion-reactions]`);
+            await expect.poll(async () => evasionReactions(page, actorId), 'stowed: the one Reaction everyone has').toBe(1);
+            await showSheetTab(page, actorId, 'combat');
+            await expect(row).toHaveCount(0);
+
+            await page.evaluate(async (id) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+                const gear = (globalThis as unknown as ProbeWindow).game.actors.get(id)?.items.contents.find((i) => i.name === 'Probe Projector');
+                await gear?.update({ 'system.state.equipped': true });
+            }, actorId);
+            await expect.poll(async () => evasionReactions(page, actorId), 'equipped: one more for Evasion').toBe(2);
+            await showSheetTab(page, actorId, 'combat');
+            await expect(row).toContainText('2');
+            await snapElement(page, 'reaction-gear-equipped', `#${sheetId}`, sheetId);
+        } finally {
+            await page.evaluate(async ({ sceneId, combatId }) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+                const { game } = globalThis as unknown as ProbeWindow;
+                await game.combats.get(combatId)?.delete();
+                await game.scenes.get(sceneId)?.delete();
+            }, ids);
+        }
+    });
+});

@@ -6,7 +6,7 @@ import { parseImperialDate } from '../../rules/imperial-date.ts';
 import { originStepLabel } from '../../rules/origin-steps.ts';
 import { psyRatingTotalCost, psychicPowerCharge } from '../../rules/xp-costs.ts';
 import { WH40KSettings } from '../../wh40k-rpg-settings.ts';
-import { type AptitudeDerivation, type AptitudeGrantSource, collectGrantedAptitudes, deriveAptitudes, extractLegacyElectives } from '../item/origin-path.ts';
+import { type AptitudeDerivation, type AptitudeGrantSource, collectGrantedAptitudes, deriveAptitudes } from '../item/origin-path.ts';
 import { type BiographyData, biographyField } from '../shared/biography-field.ts';
 import { parseCharacteristicBonusTerm } from '../shared/characteristic-formula.ts';
 import { experienceBalance } from '../shared/experience-math.ts';
@@ -973,9 +973,7 @@ export default class CharacterData extends CreatureTemplate {
         // Per-item grants are deduped within the item, then concatenated so a
         // cross-origin duplicate ("double-up") survives to be counted. The only
         // non-derivable state is the player's elective pick for each double-up —
-        // persisted in `electiveAptitudes`. Legacy actors that hand-stored their
-        // full aptitude array have those electives recovered on first prepare
-        // (the stored value is still in `this.aptitudes` here, pre-overwrite).
+        // persisted in `electiveAptitudes`.
         // A sheet that already carries its origins' grants (#793, an imported build)
         // keeps its own aptitudes: its origins name the steps but grant nothing.
         const grantedAptitudes: string[] = [];
@@ -986,13 +984,7 @@ export default class CharacterData extends CreatureTemplate {
             grantedAptitudes.push(...collectGrantedAptitudes(grants, selectedChoices));
         }
 
-        // Establish the computed set first, then resolve the electives: prefer the
-        // persisted picks; fall back to recovering them from the legacy stored
-        // array when none are persisted yet (migration).
-        const computed = deriveAptitudes(grantedAptitudes, []).computed;
-        const persistedElectives = this.electiveAptitudes.filter((apt) => apt.trim() !== '');
-        const electives = persistedElectives.length > 0 ? persistedElectives : extractLegacyElectives(this.aptitudes, computed);
-
+        const electives = this.electiveAptitudes.filter((apt) => apt.trim() !== '');
         const derivation = deriveAptitudes(grantedAptitudes, electives);
         this.aptitudeValidation = derivation;
         this.aptitudes = derivation.aptitudes;

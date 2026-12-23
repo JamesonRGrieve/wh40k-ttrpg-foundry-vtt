@@ -173,32 +173,3 @@ export function deriveAptitudes(grantedAptitudes: readonly string[], electives: 
 
     return { computed, doubleUpCount, appliedElectives, invalidElectives, aptitudes, isValid };
 }
-
-/**
- * Migration helper: recover the player's elective double-up picks from a legacy
- * actor that stored its full aptitude array on `system.aptitudes`.
- *
- * An elective is a Characteristic aptitude the player chose to resolve a
- * double-up — by definition it is NOT one the origin path grants. So the legacy
- * electives are exactly the stored entries that (a) are Characteristic aptitudes
- * and (b) are not in the origin-derived `computed` set. Everything else in the
- * stored array was redundant with the computed set (or was a non-Characteristic
- * hand-write that the origin grant now reproduces) and is dropped, fulfilling
- * the "stop storing the full array" half of the migration. Deduplicated by
- * identity (#381).
- */
-export function extractLegacyElectives(storedAptitudes: readonly string[], computed: readonly string[]): string[] {
-    const computedKeys = new Set(computed.map(aptitudeIdentity));
-    const characteristicKeys = new Set(CHARACTERISTIC_APTITUDES.map(aptitudeIdentity));
-    const electives: string[] = [];
-    const seen = new Set<string>();
-    for (const raw of storedAptitudes) {
-        const name = raw.trim();
-        if (name === '') continue;
-        const key = aptitudeIdentity(name);
-        if (!characteristicKeys.has(key) || computedKeys.has(key) || seen.has(key)) continue;
-        seen.add(key);
-        electives.push(name);
-    }
-    return electives;
-}

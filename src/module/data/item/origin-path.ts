@@ -39,7 +39,7 @@ interface OriginChoiceOption {
  * re-exported here so the origin path stays the discoverable home for "how the
  * origin path's aptitudes are derived".
  */
-export { type AptitudeDerivation, type AptitudeGrantSource, collectGrantedAptitudes, deriveAptitudes, extractLegacyElectives } from './aptitude-derivation.ts';
+export { type AptitudeDerivation, type AptitudeGrantSource, collectGrantedAptitudes, deriveAptitudes } from './aptitude-derivation.ts';
 
 /**
  * A single prerequisite gating a career Rank-1 advance. `type` is one of
