@@ -70,9 +70,12 @@ test.describe.serial('OW Medals and Honours (Tier B, content#32)', () => {
             expect(addBox?.height ?? 0).toBeLessThan(32);
 
             // Add Award offers the compendium medals by name.
-            await panel.locator('button[data-action="owAddAward"]').click();
             const dialog = page.locator(DIALOG).last();
-            await expect(dialog).toBeVisible();
+            // A sheet still drawing its panels can replace the button under the click, so click until the picker is up.
+            await expect(async () => {
+                if (!(await dialog.isVisible())) await panel.locator('button[data-action="owAddAward"]').click();
+                await expect(dialog).toBeVisible({ timeout: 2_000 });
+            }).toPass();
             await expect(dialog.locator('button', { hasText: /^Winged Skull$/ })).toHaveCount(1);
             await expect(dialog.locator('button', { hasText: /^Hunters$/ })).toHaveCount(1);
             await snap(page, 'ow-medal-picker', { selector: DIALOG });

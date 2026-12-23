@@ -25,9 +25,9 @@ const ROOT = resolve(__dirname, '../src/packs-private');
 /**
  * The setup walks the private pack sources synchronously. Alone it takes well under a
  * second; inside the pre-commit hook, competing for disk with the ratchets and the other
- * workers, it has run past vitest's 10 s default.
+ * workers, it has run past a minute.
  */
-const PACK_SCAN_TIMEOUT_MS = 60_000;
+const PACK_SCAN_TIMEOUT_MS = 240_000;
 
 /** The expected pages, as the private content authors them. */
 interface PageChecks {
@@ -68,7 +68,10 @@ function sourceFiles(dir: string): string[] {
 function owMainBookPowers(): Array<{ file: string; name: string; page: string }> {
     const byBook = new Map<string, Array<{ file: string; name: string; page: string }>>();
     for (const path of sourceFiles(ROOT)) {
-        const doc = JSON.parse(readFileSync(path, 'utf8')) as PackDoc;
+        // Most pack documents are not powers: skip parsing them.
+        const text = readFileSync(path, 'utf8');
+        if (!text.includes('psychicPower')) continue;
+        const doc = JSON.parse(text) as PackDoc;
         const ow = doc.system?.source?.ow;
         if (doc.reference !== undefined || doc.type !== 'psychicPower' || ow?.provenance !== 'raw' || ow.book === undefined) continue;
         const powers = byBook.get(ow.book) ?? [];
