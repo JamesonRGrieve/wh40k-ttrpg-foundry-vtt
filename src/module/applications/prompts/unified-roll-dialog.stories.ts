@@ -1007,3 +1007,29 @@ function extendedToggleStory(on: boolean): Story {
 }
 export const ExtendedTestOff = extendedToggleStory(false);
 export const ExtendedTestOn = extendedToggleStory(true);
+
+/** A modifier's source is shown whole: a long name wraps inside its chip instead of being cut at 120px. */
+export const LongModifierName: Story = {
+    args: baseContext({
+        rollName: 'Medicae Test',
+        hasSituationalModifiers: true,
+        situationalModifiers: [
+            {
+                active: true,
+                toggleKey: 'medicae_long',
+                condition: 'On a cadaver',
+                icon: 'fas fa-book',
+                source: 'Student of the Forbidden Anatomies of the Hereteks and their Works',
+                value: 10,
+                valueLabel: '+10',
+            },
+        ],
+    }),
+    play: async ({ canvasElement }) => {
+        const name = canvasElement.querySelector<HTMLElement>('[data-toggle-key="medicae_long"] span');
+        if (name === null) throw new Error('the modifier chip is missing');
+        await expect(name.textContent).toBe('Student of the Forbidden Anatomies of the Hereteks and their Works');
+        await expect(name.scrollWidth, 'the name is cut off').toBeLessThanOrEqual(name.clientWidth);
+        await expect(name.scrollHeight, 'the name spills out').toBeLessThanOrEqual(name.clientHeight + 1);
+    },
+};
