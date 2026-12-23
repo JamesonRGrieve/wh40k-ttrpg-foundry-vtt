@@ -149,7 +149,7 @@ export class WH40KBaseActor extends Actor {
      * Address an unlocked compendium actor's edit to its line's stored copy, as an item's is
      * (see {@link addressCompendiumUpdates}): its description and source are stored per line.
      */
-    static override async _preUpdateOperation(documents: never, operation: never, user: User.Stored): Promise<boolean | void> {
+    static override async _preUpdateOperation(documents: never, operation: never, user: User.Stored): Promise<boolean | undefined> {
         if ((await super._preUpdateOperation(documents, operation, user)) === false) return false;
         addressCompendiumUpdates(documents, operation);
         return undefined;

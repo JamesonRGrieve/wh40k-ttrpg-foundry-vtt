@@ -169,7 +169,7 @@ export class WH40KItem extends WH40KItemContainer {
     /**
      * Address an unlocked compendium item's edit to its line's stored copy (see {@link addressCompendiumUpdates}).
      */
-    static override async _preUpdateOperation(documents: never, operation: never, user: User.Stored): Promise<boolean | void> {
+    static override async _preUpdateOperation(documents: never, operation: never, user: User.Stored): Promise<boolean | undefined> {
         if ((await super._preUpdateOperation(documents, operation, user)) === false) return false;
         addressCompendiumUpdates(documents, operation);
         return undefined;

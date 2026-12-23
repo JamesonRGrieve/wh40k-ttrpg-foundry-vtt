@@ -234,10 +234,11 @@ export const ManyAlternativeCareers: Story = {
     },
     render: (args) => {
         const sheet = renderSheet(templateSrc, { ...args });
-        // The template fills its window body, so the body itself takes the dialog's default size.
+        // The template fills its window body, so the body itself takes the dialog's default size. The
+        // window is a flex column with no height of its own, where a flexible body ignores a set height.
         const body = sheet.querySelector<HTMLElement>('.window-content');
         if (body === null) throw new Error('the story window has no body');
-        body.style.cssText = 'width: 700px; height: 610px; overflow: hidden;';
+        body.style.cssText = 'flex: none; width: 700px; height: 610px; overflow: hidden;';
         return sheet;
     },
     play: async ({ canvasElement }) => {
