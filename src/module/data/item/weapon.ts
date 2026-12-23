@@ -59,12 +59,7 @@ import {
     type ToHitTrigger,
 } from '../../rules/weapon-modification.ts';
 import type { RechargeMark } from '../../rules/weapon-recharge.ts';
-import {
-    inferActiveGameLine,
-    resolveLineVariant,
-    type SupportedLineKey,
-    tryResolveLineVariant,
-} from '../../utils/item-variant-utils.ts';
+import { inferActiveGameLine, resolveLineVariant, type SupportedLineKey, tryResolveLineVariant } from '../../utils/item-variant-utils.ts';
 import { buildQualityLabel, parseQualityLevel, withoutRatingPlaceholder } from '../../utils/quality-id.ts';
 import ItemDataModel from '../abstract/item-data-model.ts';
 import { identifierField } from '../fields/identifier-field.ts';

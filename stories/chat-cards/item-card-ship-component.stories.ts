@@ -38,9 +38,8 @@ export const ShowsComponentStats: Story = {
             },
         }),
     play: async ({ canvasElement }) => {
-        for (const value of ['Plasma Drive', 'Raider, Frigate', '+35', '8', '2']) {
-            const cells = Array.from(canvasElement.querySelectorAll('span')).filter((span) => span.textContent === value);
-            await expect(cells.length, value).toBe(1);
-        }
+        const values = ['Plasma Drive', 'Raider, Frigate', '+35', '8', '2'];
+        const spans = Array.from(canvasElement.querySelectorAll('span'), (span) => span.textContent);
+        await expect(values.map((value) => [value, spans.filter((text) => text === value).length])).toEqual(values.map((value) => [value, 1]));
     },
 };

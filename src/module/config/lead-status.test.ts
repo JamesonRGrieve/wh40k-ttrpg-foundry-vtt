@@ -5,14 +5,7 @@
  * flags and select options all derive from {@link LEAD_STATUSES}.
  */
 import { describe, expect, it } from 'vitest';
-import {
-    LEAD_STATUS_CHOICES,
-    LEAD_STATUSES,
-    isTerminalLeadStatus,
-    leadStatusIcon,
-    leadStatusLabelKey,
-    leadStatusSelectOptions,
-} from './lead-status.ts';
+import { LEAD_STATUS_CHOICES, LEAD_STATUSES, isTerminalLeadStatus, leadStatusIcon, leadStatusLabelKey, leadStatusSelectOptions } from './lead-status.ts';
 
 describe('lead-status registry', () => {
     it('is the unified four-state vocabulary in display order', () => {

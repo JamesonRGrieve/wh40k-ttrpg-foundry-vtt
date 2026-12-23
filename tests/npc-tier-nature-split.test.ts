@@ -27,9 +27,8 @@ describe('NPC schema split (#257 — source contract)', () => {
     });
 
     it('the creation tools write tier and nature themselves', () => {
-        for (const file of ['src/module/applications/npc/threat-calculator.ts', 'src/module/data/item/npc-template.ts', 'src/module/documents/npc.ts']) {
-            expect(readRepoFile(file), file).toContain('splitNpcType(');
-        }
+        const files = ['src/module/applications/npc/threat-calculator.ts', 'src/module/data/item/npc-template.ts', 'src/module/documents/npc.ts'];
+        expect(files.filter((file) => !readRepoFile(file).includes('splitNpcType('))).toEqual([]);
     });
 
     it('reads one combined type, and no role', () => {

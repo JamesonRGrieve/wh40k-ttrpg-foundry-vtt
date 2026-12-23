@@ -7,13 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-    type AptitudeGrantSource,
-    CHARACTERISTIC_APTITUDES,
-    aptitudeIdentity,
-    collectGrantedAptitudes,
-    deriveAptitudes,
-} from './aptitude-derivation.ts';
+import { type AptitudeGrantSource, CHARACTERISTIC_APTITUDES, aptitudeIdentity, collectGrantedAptitudes, deriveAptitudes } from './aptitude-derivation.ts';
 
 describe('aptitudeIdentity', () => {
     it('normalizes case and whitespace', () => {

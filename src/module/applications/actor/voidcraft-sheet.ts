@@ -21,7 +21,6 @@ import {
     CRIPPLED_SOURCE_TYPE,
     ESSENTIAL_SHIP_SLOTS,
     SHIP_MODIFIER_STAT_KEYS,
-    type ShipAppliedModifier,
     type ShipModifierStatKey,
     type ShipStatModifierSource,
     type VoidcraftBuildValidation,
@@ -346,10 +345,7 @@ export default class VoidcraftActorSheet extends BaseActorSheet {
      */
     // eslint-disable-next-line no-restricted-syntax -- boundary: render context is an untyped Record per ApplicationV2 contract
     _prepareBuildSummary(context: Record<string, unknown>, actor: WH40KVoidcraft): void {
-        const { appliedModifiers: applied, baseStatSnapshot: base } = actor.system as {
-            appliedModifiers: Record<ShipModifierStatKey, ShipAppliedModifier>;
-            baseStatSnapshot: Record<ShipModifierStatKey, number>;
-        };
+        const { appliedModifiers: applied, baseStatSnapshot: base } = actor.system;
 
         type Row = {
             statKey: ShipModifierStatKey;
@@ -728,7 +724,8 @@ export default class VoidcraftActorSheet extends BaseActorSheet {
 
     /** The build validation the DataModel worked out in `prepareDerivedData`. */
     computeBuildValidation(): VoidcraftBuildValidation {
-        return (this.actor.system as { buildValidation: VoidcraftBuildValidation }).buildValidation;
+        // eslint-disable-next-line no-restricted-syntax -- boundary: BaseActorSheet exposes Actor.Implementation; narrowed to WH40KVoidcraft for ship-specific access
+        return (this.actor as unknown as WH40KVoidcraft).system.buildValidation;
     }
 
     /* -------------------------------------------- */

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveSkillCharacteristic, SKILL_DEFINITIONS } from '../../data/shared/skill-definitions.ts';
 import ThreatCalculator from './threat-calculator.ts';
 
@@ -42,6 +42,14 @@ describe('ThreatCalculator.generateSkills (#725)', () => {
 });
 
 describe('ThreatCalculator.generateNPCData', () => {
+    beforeEach(() => {
+        vi.stubGlobal('CONFIG', { wh40k: { characteristics: { agility: { label: 'Agility', abbreviation: 'Ag' } } } });
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     it('writes the chosen type as the tier and nature an NPC stores', () => {
         expect(ThreatCalculator.generateNPCData({ type: 'elite' })).toMatchObject({ tier: 'elite', nature: 'none' });
         expect(ThreatCalculator.generateNPCData({ type: 'daemon' })).toMatchObject({ tier: 'troop', nature: 'daemon' });

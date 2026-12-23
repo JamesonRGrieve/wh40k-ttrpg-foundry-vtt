@@ -22,6 +22,7 @@ import {
     type ShipCombatState,
 } from '../rules/ship-crew-morale.ts';
 import { criticalRollLabelKey, crippledStatChanges, isShipDestroyed } from '../rules/ship-crippled.ts';
+import type { ShipAppliedModifier, ShipModifierStatKey, VoidcraftBuildValidation } from '../rules/voidcraft-build.ts';
 import { firstSystemId } from '../utils/chat-system-id.ts';
 import { RollTableUtils } from '../utils/roll-table-utils.ts';
 import { newTokenDisposition } from '../utils/token-disposition.ts';
@@ -61,6 +62,12 @@ type VoidcraftSystemData = WH40KBaseActor['system'] & {
     /** Derived ship Ballistic Skill (crew rating plus role bonuses, #196). */
     ballisticSkill: number;
     voidShieldsStatus: { active: number; exhausted: number };
+    /** Derived: the ship-point and essential-component check (#190). */
+    buildValidation: VoidcraftBuildValidation;
+    /** Derived: what the owned components, upgrades and roles add to each stat (#196). */
+    appliedModifiers: Record<ShipModifierStatKey, ShipAppliedModifier>;
+    /** Derived: each stat before those additions (#196). */
+    baseStatSnapshot: Record<ShipModifierStatKey, number>;
 };
 
 /** One persistent Critical Hit status recorded on a ship. */

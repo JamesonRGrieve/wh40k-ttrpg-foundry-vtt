@@ -16,7 +16,6 @@ import type { Args, HtmlRenderer, Meta, StoryContext, StoryObj } from '@storyboo
 import Hbs from 'handlebars';
 import { describe, expect, it } from 'vitest';
 import { walkFiles } from '../scripts/lib/walk.mjs';
-import { formatSourceLabel } from '../src/module/handlebars/source-label.ts';
 import { readRepoFile } from '../src/module/testing/repo-file.ts';
 import partialSrc from '../src/templates/item/partial/source-reference-field.hbs?raw';
 import { mockSourceReference } from '../stories/mocks';
