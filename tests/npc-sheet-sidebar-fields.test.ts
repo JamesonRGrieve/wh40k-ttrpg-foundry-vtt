@@ -30,10 +30,10 @@ describe('NPC sidebar header fields (#252)', () => {
         expect(SRC).not.toContain("label: 'Source'");
     });
 
-    it('renders the NPC-tab Source field through the sourceLabel helper', () => {
+    it('edits the NPC-tab source through the shared Source control', () => {
         // A structured `source` object bound raw printed `[object Object]`; the
         // helper collapses either shape to a display string.
-        expect(TAB_NPC).toContain('{{sourceLabel source.source}}');
+        expect(TAB_NPC).toContain('source-reference-field.hbs source=system.source editable=editable');
         expect(TAB_NPC).not.toContain('value="{{source.source}}"');
     });
 
