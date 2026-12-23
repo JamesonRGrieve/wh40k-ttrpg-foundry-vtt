@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { importModelOrSkip } from '../../testing/model-import.ts';
 
-/** A migrated (rich) characteristic entry, as produced by `migrateCharacteristics`. */
-interface MigratedChar {
-    base: number;
-    total: number;
-    bonus: number;
-    advancement?: boolean;
-}
-/** Authoring characteristics block: flat ints pre-migration, rich objects post-migration. */
-type VehicleCharsField = Record<string, number | MigratedChar>;
 /** One line's structured provenance entry, as authored on disk. */
 type ProvenanceEntry = { provenance: string; book: string; page?: string };
 /**
@@ -116,31 +107,6 @@ describe('VehicleData', () => {
  * profile (`characteristics === null`).
  */
 describe('ConventionalCraftData characteristics profile', () => {
-    it('_migrateData expands a flat-int characteristics block into the rich shape', async () => {
-        const mod = await importModelOrSkip(import('./vehicle.ts'));
-        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
-        if (mod === undefined) return;
-        // Defiler daemon-engine profile (OW): WS/BS 25, S 75, T — (0).
-        const source: { characteristics: VehicleCharsField } = {
-            characteristics: { ws: 25, bs: 25, s: 75, t: 0, ag: 35, int: 10, per: 40, wp: 40, fel: 1 },
-        };
-        mod.ConventionalCraftData._migrateData(source);
-        const chars = source.characteristics;
-        expect(chars['weaponSkill']).toMatchObject({ base: 25, total: 25 });
-        expect(chars['strength']).toMatchObject({ base: 75, total: 75 });
-        // Short keys are remapped to full names.
-        expect(chars['ws']).toBeUndefined();
-    });
-
-    it('_migrateData leaves an ordinary vehicle (no characteristics) untouched', async () => {
-        const mod = await importModelOrSkip(import('./vehicle.ts'));
-        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
-        if (mod === undefined) return;
-        const source: { armour: { front: { value: number } }; characteristics?: VehicleCharsField } = { armour: { front: { value: 24 } } };
-        expect(() => mod.ConventionalCraftData._migrateData(source)).not.toThrow();
-        expect(source.characteristics).toBeUndefined();
-    });
-
     it('_prepareCharacteristics derives total/bonus and applies the Unnatural multiplier', async () => {
         const mod = await importModelOrSkip(import('./vehicle.ts'));
         // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
@@ -273,20 +239,5 @@ describe('VehicleData hardpoints + characteristic source marker', () => {
         // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
         if (mod === undefined) return;
         expect(Object.keys(mod.default.defineSchema())).toContain('hardpoints');
-    });
-
-    it('_migrateData preserves a content-authored per-characteristic source marker', async () => {
-        const mod = await importModelOrSkip(import('./vehicle.ts'));
-        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
-        if (mod === undefined) return;
-        // Dreadnought profile: S fixed, T not-applicable, WS pilot-provided.
-        const source: { characteristics: Record<string, number | { base: number; source: string }> } = {
-            characteristics: { s: { base: 70, source: 'fixed' }, t: { base: 0, source: 'na' }, ws: { base: 0, source: 'pilot' } },
-        };
-        mod.ConventionalCraftData._migrateData(source);
-        const chars = source.characteristics;
-        expect(chars['strength']).toEqual({ base: 70, source: 'fixed' });
-        expect(chars['toughness']).toEqual({ base: 0, source: 'na' });
-        expect(chars['weaponSkill']).toEqual({ base: 0, source: 'pilot' });
     });
 });

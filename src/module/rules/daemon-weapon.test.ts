@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BINDING_STRENGTH_PROFILES, DAEMON_PERSONALITY_TRIGGERS, type BindingStrength, type DaemonPersonality } from './daemon-weapon';
+import { BINDING_STRENGTH_PROFILES, type BindingStrength } from './daemon-weapon';
 
 /**
  * Daemon weapon binding (#81 — DH2). Binding Strength tiers
  * govern attributes, Subtlety penalty while wielded, and the difficulty
- * of the Daemonic Mastery binding test. Personality triggers are
- * per-personality flavour hooks consumed when their trigger condition
- * is met.
+ * of the Daemonic Mastery binding test.
  */
 
 describe('BINDING_STRENGTH_PROFILES (#81)', () => {
@@ -44,19 +42,6 @@ describe('BINDING_STRENGTH_PROFILES (#81)', () => {
             const prev = penalties[i - 1] ?? 0;
             const cur = penalties[i] ?? 0;
             expect(cur).toBeLessThanOrEqual(prev);
-        }
-    });
-});
-
-describe('DAEMON_PERSONALITY_TRIGGERS (#81)', () => {
-    const personalities: DaemonPersonality[] = ['jealous', 'prideful', 'vindictive', 'overbearing'];
-
-    it('exposes a trigger + effect for every personality', () => {
-        for (const personality of personalities) {
-            const entry = DAEMON_PERSONALITY_TRIGGERS[personality];
-            expect(entry, `missing trigger for personality: ${personality}`).toBeDefined();
-            expect(entry.trigger.length).toBeGreaterThan(0);
-            expect(entry.effect.length).toBeGreaterThan(0);
         }
     });
 });

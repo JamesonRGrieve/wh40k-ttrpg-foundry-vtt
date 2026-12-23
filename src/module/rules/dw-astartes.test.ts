@@ -66,13 +66,8 @@ describe('IMPLANT_EFFECTS', () => {
         }
     });
 
-    it('each entry has a non-empty English description', () => {
-        for (const id of ASTARTES_IMPLANTS) {
-            const entry = IMPLANT_EFFECTS[id];
-            expect(entry.id).toBe(id);
-            expect(typeof entry.description).toBe('string');
-            expect(entry.description.length).toBeGreaterThan(0);
-        }
+    it('each entry carries its own id', () => {
+        for (const id of ASTARTES_IMPLANTS) expect(IMPLANT_EFFECTS[id].id).toBe(id);
     });
 
     it("classifies Larraman's Organ as auto-heal", () => {

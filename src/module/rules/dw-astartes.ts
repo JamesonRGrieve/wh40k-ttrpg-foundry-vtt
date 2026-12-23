@@ -20,10 +20,8 @@
  *     poison, enhanced senses, environmental adaptation, gene-seed,
  *     power-armour interface). Per Direction #7, specific stat-block
  *     deltas (durations, bonuses, thresholds) live in compendium
- *     content — not in this file. The `description` strings here
- *     are inline English fallbacks for code paths that need a label
- *     before the compendium has resolved; the UI layer resolves
- *     `WH40K.DW.Astartes.Implant.<Id>.Name` from the langpack.
+ *     content — not in this file. The UI layer resolves each name,
+ *     `WH40K.DW.Astartes.Implant.<Id>.Name`, from the langpack.
  *
  *   - The Black Carapace's interface property: Astartes power armour
  *     incurs the usual encumbrance / penalty rules for power armour
@@ -95,12 +93,10 @@ export type ImplantMechanicCategory =
 /**
  * A single implant's content-agnostic effect description. `mechanic`
  * tags the kind of effect the implant produces (so consumers can
- * dispatch on the category); `description` is the inline English
- * fallback used when the langpack key has not been resolved.
+ * dispatch on the category).
  */
 export interface ImplantMechanicalEffect {
     id: AstartesImplantId;
-    description: string;
     /**
      * Some implants (Ossmodula, Biscopea, Haemastamen) feed directly
      * into the baseline Unnatural Str/Toughness multipliers rather
@@ -134,104 +130,29 @@ export const ASTARTES_IMPLANTS: ReadonlyArray<AstartesImplantId> = [
 
 /**
  * Registry of Astartes implants → content-agnostic mechanical
- * classification. Descriptions are short English fallbacks; the
- * langpack carries the player-facing names at
+ * classification. The langpack carries the player-facing names at
  * `WH40K.DW.Astartes.Implant.<Id>.Name`.
  */
 export const IMPLANT_EFFECTS: Record<AstartesImplantId, ImplantMechanicalEffect> = {
-    'secondary-heart': {
-        id: 'secondary-heart',
-        description:
-            'A second heart that boosts circulation, letting the Astartes function at peak in low-oxygen environments and recover from exertion faster.',
-        mechanic: 'environmental',
-    },
-    'ossmodula': {
-        id: 'ossmodula',
-        description: 'Endocrine organ that fuses and thickens the skeleton, feeding into the Astartes Unnatural Strength baseline.',
-    },
-    'biscopea': {
-        id: 'biscopea',
-        description: 'Chest implant that stimulates muscle growth, feeding into the Astartes Unnatural Strength baseline.',
-    },
-    'haemastamen': {
-        id: 'haemastamen',
-        description: 'Blood-oxygenation organ that transforms the circulatory system, feeding into the Astartes Unnatural Toughness baseline.',
-    },
-    'larramans-organ': {
-        id: 'larramans-organ',
-        description: 'Liver-adjacent organ that produces Larraman cells, sealing wounds with near-instant scar tissue.',
-        mechanic: 'auto-heal',
-    },
-    'catalepsean-node': {
-        id: 'catalepsean-node',
-        description: 'Brain implant that lets the Astartes rest half their mind at a time, remaining alert through long vigils without sleep.',
-        mechanic: 'environmental',
-    },
-    'preomnor': {
-        id: 'preomnor',
-        description: 'Pre-stomach that neutralises poisons and indigestible matter before food reaches the true stomach.',
-        mechanic: 'immune-poison',
-    },
-    'omophagea': {
-        id: 'omophagea',
-        description: "Spinal implant that lets the Astartes 'learn by eating' — extracting memory from consumed flesh.",
-        mechanic: 'enhanced-taste',
-    },
-    'multi-lung': {
-        id: 'multi-lung',
-        description: 'Third lung that lets the Astartes breathe in tainted or low-oxygen atmospheres and survive briefly under water.',
-        mechanic: 'environmental',
-    },
-    'occulobe': {
-        id: 'occulobe',
-        description: 'Retinal implant granting low-light vision and fine control over pupil dilation.',
-        mechanic: 'enhanced-vision',
-    },
-    'lymans-ear': {
-        id: 'lymans-ear',
-        description: 'Replacement inner ear granting acute hearing and resistance to disorientation.',
-        mechanic: 'enhanced-hearing',
-    },
-    'sus-an-membrane': {
-        id: 'sus-an-membrane',
-        description: 'Brain membrane that triggers a healing suspended-animation state when the Astartes would otherwise die of trauma.',
-        mechanic: 'immune-suspended-animation',
-    },
-    'melanchromic-organ': {
-        id: 'melanchromic-organ',
-        description: 'Skin-pigment organ that darkens skin to shield against radiation and intense light.',
-        mechanic: 'environmental',
-    },
-    'oolitic-kidney': {
-        id: 'oolitic-kidney',
-        description: 'Auxiliary kidney that filters bloodborne toxins and lets the Astartes purge poisons via the multi-lung.',
-        mechanic: 'immune-poison',
-    },
-    'neuroglottis': {
-        id: 'neuroglottis',
-        description: 'Tasting organ implanted in the mouth that identifies substances by chemical signature, including poisons and tracked prey.',
-        mechanic: 'enhanced-smell',
-    },
-    'mucranoid': {
-        id: 'mucranoid',
-        description: 'Gland that secretes a protective wax across the skin, sealing the Astartes against vacuum and extreme cold.',
-        mechanic: 'environmental',
-    },
-    'betchers-gland': {
-        id: 'betchers-gland',
-        description: 'Salivary glands that produce a corrosive, blinding acid the Astartes can spit as a weapon.',
-        mechanic: 'spit-acid',
-    },
-    'progenoids': {
-        id: 'progenoids',
-        description: 'Twin gene-seed organs (neck and chest) that ripen into the next generation of implants for the Chapter.',
-        mechanic: 'gene-seed-organ',
-    },
-    'black-carapace': {
-        id: 'black-carapace',
-        description: 'Subdermal interface layer beneath the skin that connects directly to Astartes power armour, letting the suit move as a second skin.',
-        mechanic: 'power-armor-interface',
-    },
+    'secondary-heart': { id: 'secondary-heart', mechanic: 'environmental' },
+    'ossmodula': { id: 'ossmodula' },
+    'biscopea': { id: 'biscopea' },
+    'haemastamen': { id: 'haemastamen' },
+    'larramans-organ': { id: 'larramans-organ', mechanic: 'auto-heal' },
+    'catalepsean-node': { id: 'catalepsean-node', mechanic: 'environmental' },
+    'preomnor': { id: 'preomnor', mechanic: 'immune-poison' },
+    'omophagea': { id: 'omophagea', mechanic: 'enhanced-taste' },
+    'multi-lung': { id: 'multi-lung', mechanic: 'environmental' },
+    'occulobe': { id: 'occulobe', mechanic: 'enhanced-vision' },
+    'lymans-ear': { id: 'lymans-ear', mechanic: 'enhanced-hearing' },
+    'sus-an-membrane': { id: 'sus-an-membrane', mechanic: 'immune-suspended-animation' },
+    'melanchromic-organ': { id: 'melanchromic-organ', mechanic: 'environmental' },
+    'oolitic-kidney': { id: 'oolitic-kidney', mechanic: 'immune-poison' },
+    'neuroglottis': { id: 'neuroglottis', mechanic: 'enhanced-smell' },
+    'mucranoid': { id: 'mucranoid', mechanic: 'environmental' },
+    'betchers-gland': { id: 'betchers-gland', mechanic: 'spit-acid' },
+    'progenoids': { id: 'progenoids', mechanic: 'gene-seed-organ' },
+    'black-carapace': { id: 'black-carapace', mechanic: 'power-armor-interface' },
 };
 
 /** Astartes Unnatural Strength multiplier — RAW ×2. */

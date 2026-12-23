@@ -92,7 +92,6 @@ async function probeRules(page: Page): Promise<{ results: FlowResult[] }> {
         }
         interface DaemonWeaponModule {
             BINDING_STRENGTH_PROFILES: object;
-            DAEMON_PERSONALITY_TRIGGERS: object;
         }
         interface DaemonhostModule {
             DAEMONHOST_TIERS: object;
@@ -159,10 +158,7 @@ async function probeRules(page: Page): Promise<{ results: FlowResult[] }> {
         if (hasImportError(daemonWeapon)) {
             fail(['daemon-weapon-profiles'], daemonWeapon.__importError);
         } else {
-            guarded(
-                'daemon-weapon-profiles',
-                () => isPopulatedObject(daemonWeapon.BINDING_STRENGTH_PROFILES) && isPopulatedObject(daemonWeapon.DAEMON_PERSONALITY_TRIGGERS),
-            );
+            guarded('daemon-weapon-profiles', () => isPopulatedObject(daemonWeapon.BINDING_STRENGTH_PROFILES));
         }
 
         // ---------- daemonhost ----------

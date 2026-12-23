@@ -125,7 +125,6 @@ export default class ItemDataModel extends SystemDataModel {
      */
     static override _migrateData(source: RawSource, options?: DataModelV14.CleaningOptions): void {
         super._migrateData(source, options);
-        ItemDataModel.#migrateImg(source);
         ItemDataModel.#migrateCollections(source);
         // Flatten per-game-line variant containers (e.g. `modifiers: { dh2: {...}, rt: {...} }`)
         // down to the active line's branch so schema validation sees the flat shape
@@ -139,31 +138,6 @@ export default class ItemDataModel extends SystemDataModel {
         // `WH40KItem.createDocuments` on create, and the hydrate join re-points
         // compendium-copied content via `resolveOwnedLineContent`.
         flattenSourceLineVariants(source);
-    }
-
-    /**
-     * Validate and fix img field - ensure valid file extension.
-     * @param {object} source  The source data
-     */
-    static #migrateImg(source: RawSource): void {
-        if (typeof source['img'] !== 'string' || source['img'] === '') return;
-
-        const img = source['img'];
-        const validExtensions = ['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'];
-        const hasValidExtension = validExtensions.some((ext) => img.toLowerCase().endsWith(ext));
-        if (!hasValidExtension) {
-            const defaultIcons: Record<string, string> = {
-                weapon: 'icons/svg/sword.svg',
-                armour: 'icons/svg/shield.svg',
-                gear: 'icons/svg/item-bag.svg',
-                talent: 'icons/svg/book.svg',
-                trait: 'icons/svg/blood.svg',
-                psychicPower: 'icons/svg/lightning.svg',
-                skill: 'icons/svg/target.svg',
-            };
-            const type = typeof source['type'] === 'string' ? source['type'] : '';
-            source['img'] = defaultIcons[type] ?? 'icons/svg/mystery-man.svg';
-        }
     }
 
     /**

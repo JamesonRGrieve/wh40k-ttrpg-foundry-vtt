@@ -30,8 +30,8 @@ const path = require('path');
 /** Pack dirs holding the `npc` Foundry type (per docs/pack-authoring.md "Actor atomization"). */
 const ACTOR_PACK_RE = /actors-(bestiary|npcs|reinforcements|mounts)$/;
 
-/** The nine DH characteristic keys. */
-const CHARACTERISTICS = ['ws', 'bs', 's', 't', 'ag', 'int', 'per', 'wp', 'fel'];
+/** The nine characteristic keys an NPC stores, each `{ base, … }`. */
+const CHARACTERISTICS = ['weaponSkill', 'ballisticSkill', 'strength', 'toughness', 'agility', 'intelligence', 'perception', 'willpower', 'fellowship'];
 
 /** Default characteristic value the DataModel falls back to when none is authored. */
 const DEFAULT_CHARACTERISTIC = 30;
@@ -171,7 +171,7 @@ function validateActor(doc, relFile, index, warnings) {
         // "Defaults to 30s" tell: no stat block was ever applied. A `—` char is
         // authored as 0, so an all-30 grid is the unmistakable untouched default,
         // not a legitimately-average creature (which varies at least one stat).
-        const values = CHARACTERISTICS.map((k) => Number(chars[k]));
+        const values = CHARACTERISTICS.map((k) => (isPlainObject(chars[k]) ? Number(chars[k].base) : NaN));
         if (values.every((v) => v === DEFAULT_CHARACTERISTIC)) {
             warn('stats-all-default', 'every characteristic is the unedited default (30) — no stat block applied');
         }
@@ -182,14 +182,17 @@ function validateActor(doc, relFile, index, warnings) {
     const woundsMax = isPlainObject(system.wounds) ? Number(system.wounds.max) : NaN;
     if (!isHorde && !(woundsMax > 0)) warn('stats-no-wounds', 'system.wounds.max is missing or 0 (and not a horde)');
 
-    // NOTE: armour completeness is intentionally NOT validated here. `armourPoints` is a
-    // free-form field authored many ways — clean "H4 AR4 AL4 B4 LR4 LL4", d100-interleaved
-    // "H- (01-10) 4 ...", "12 (All)", "Scavenged Armour (4 All)", "Metal Mask (Head 10)",
-    // "None" — and the runtime `migrateArmour` (npc.ts) parses it into
-    // `system.armour.locations`. Whether the limbs end up defined can only be judged from
-    // that MIGRATED result, not a source-string parse (which false-positives on every
-    // "(All)"/named/partial form). A reliable limb-armour check belongs in a boot-the-
-    // DataModel integration test, not this static validator.
+    /* ---- Stored format ---- */
+    // The data model reads only the shape it stores. A printed line in its place is
+    // dropped without a word, and the creature plays with the schema's defaults.
+    const unread = [];
+    if ('armourPoints' in system) unread.push('armourPoints');
+    if ('move' in system) unread.push('move');
+    if (typeof system.size === 'string') unread.push('size');
+    if (Array.isArray(system.weapons)) unread.push('weapons');
+    if (typeof system.armour === 'number') unread.push('armour');
+    if (chars && Object.keys(chars).some((k) => !isPlainObject(chars[k]))) unread.push('characteristics');
+    if (unread.length > 0) warn('stats-not-stored-format', `not in the stored format, so never read: ${unread.join(', ')}`);
 
     /* ---- Weapons ---- */
     // tab-npc.hbs DISPLAYS system.weapons.simple[], but only embedded weapon ITEMS are
@@ -213,11 +216,10 @@ function validateActor(doc, relFile, index, warnings) {
     }
 
     /* ---- Skills ---- */
-    // docs/pack-authoring.md "NPC Trained Skills": a REAL skill list present only as prose has no
-    // runtime skills (the schema keeps only trainedSkills). But `system.skills` is also
-    // where "None."/"Uses host's skills"/leaked description prose lands — that is NOT an
-    // un-migrated list, and its empty trainedSkills is correct. So flag only when the
-    // prose actually looks like a skill list: a (Char) tag or a +N advance.
+    // docs/pack-authoring.md "NPC Trained Skills": only `trainedSkills` is read, so a REAL
+    // skill list present only as prose gives the creature no skills. `system.skills` also
+    // holds "None."/"Uses host's skills"/description prose, whose empty trainedSkills is
+    // correct, so flag only prose that looks like a list: a (Char) tag or a +N advance.
     const proseSkills = typeof system.skills === 'string' ? system.skills : '';
     const looksLikeSkillList = /\((?:WS|BS|S|T|Ag|Int|Per|WP|Fel)\)/i.test(proseSkills) || /\+\s*\d0\b/.test(proseSkills);
     const trained = isPlainObject(system.trainedSkills) ? system.trainedSkills : null;

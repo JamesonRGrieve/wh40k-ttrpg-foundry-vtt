@@ -1,10 +1,13 @@
 {
   "byRule": {
+    "stats-all-default": 8,
+    "stats-no-characteristics": 8,
     "stats-no-wounds": 9
   },
   "strict": [
     "inventory-dangling-ref",
     "skills-prose-not-migrated",
+    "stats-not-stored-format",
     "weapons-inline-not-embedded"
   ]
 }

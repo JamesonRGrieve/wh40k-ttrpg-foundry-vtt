@@ -49,12 +49,11 @@ function npcInScene(): {
         system: {
             faction: 'Pirates',
             type: 'Troop',
-            role: 'Specialist',
             threatLevel: 6,
             characteristics: { agility: { total: 35 } },
             wounds: { max: 12 },
             movement: { ...PREPARED_ZERO_G },
-            size: 'average',
+            size: 4,
             initiative: { base: 3 },
             trainedSkills: {},
             weapons: {},

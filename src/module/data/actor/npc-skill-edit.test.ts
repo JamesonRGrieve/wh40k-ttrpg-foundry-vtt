@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { installFoundryDataStub } from '../../testing/foundry-data-stub.ts';
-import { hasSpecialisation, rankAfterClick, withSkillRank } from './npc-skill-edit.ts';
+import { hasSpecialisation, nameSkillRows, rankAfterClick, withSkillRank } from './npc-skill-edit.ts';
 
 /** Hand edits to an NPC's stored skills (#815). */
 
@@ -114,5 +114,28 @@ describe('NPCData skill edits (#815)', () => {
         const keys = npc({}).data.specialistSkills.map((skill) => skill.key);
         expect(keys).toContain('commonLore');
         expect(keys).not.toContain('dodge');
+    });
+});
+
+describe('nameSkillRows', () => {
+    it('gives a stored row without a name a blank one and leaves the rest alone', () => {
+        const rows = { dodge: { advance: 2 }, awareness: { name: 'Awareness', advance: 1 } };
+        nameSkillRows(rows);
+        expect(rows).toEqual({ dodge: { name: '', advance: 2 }, awareness: { name: 'Awareness', advance: 1 } });
+    });
+
+    it('ignores a record with no skills', () => {
+        expect(() => {
+            nameSkillRows(undefined);
+        }).not.toThrow();
+    });
+
+    it('runs on a whole stored record only, so an edit to one row keeps its name', () => {
+        const stored = { trainedSkills: { dodge: { advance: 2 } } };
+        NPCData._migrateData(stored);
+        expect(stored.trainedSkills.dodge).toEqual({ name: '', advance: 2 });
+        const edit = { trainedSkills: { dodge: { advance: 3 } } };
+        NPCData._migrateData(edit, { partial: true });
+        expect(edit.trainedSkills.dodge).toEqual({ advance: 3 });
     });
 });

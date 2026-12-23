@@ -100,28 +100,6 @@ describe('ItemDataModel', () => {
         expect((source.properties as Set<string>).has('reliable')).toBe(true);
     });
 
-    it('_migrateData replaces img with invalid extension to default icon', async () => {
-        const mod = await importModelOrSkip(import('./item-data-model.ts'));
-        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
-        if (mod === undefined) return;
-        const ItemDataModel = mod.default;
-
-        const source = { img: 'some-image.tiff', type: 'weapon' };
-        ItemDataModel._migrateData(source);
-        expect(source.img).toBe('icons/svg/sword.svg');
-    });
-
-    it('_migrateData preserves img with valid .webp extension', async () => {
-        const mod = await importModelOrSkip(import('./item-data-model.ts'));
-        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
-        if (mod === undefined) return;
-        const ItemDataModel = mod.default;
-
-        const source = { img: 'systems/wh40k-rpg/assets/weapon.webp', type: 'weapon' };
-        ItemDataModel._migrateData(source);
-        expect(source.img).toBe('systems/wh40k-rpg/assets/weapon.webp');
-    });
-
     it('static metadata has enchantable, hasEffects, singleton all false', async () => {
         const mod = await importModelOrSkip(import('./item-data-model.ts'));
         // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch

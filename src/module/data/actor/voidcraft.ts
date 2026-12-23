@@ -364,29 +364,6 @@ export default class VoidcraftData extends VehicleData {
     }
 
     /**
-     * Migrate legacy numeric `shipPoints` (pre-#190) to the `{spent, budget}` shape.
-     * Existing actors and compendium hull entries stored a single number — that
-     * value is the hull's SP budget. The `spent` field is recomputed each prep.
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: SystemDataModel.migrateData signature is Foundry-defined (raw source/return)
-    static override migrateData(source: Record<string, unknown>, options?: DataModelV14.CleaningOptions): Record<string, unknown> {
-        // eslint-disable-next-line no-restricted-syntax -- boundary: SystemDataModel.migrateData inherits an untyped Foundry signature
-        const out = super.migrateData(source, options);
-        const sp = out['shipPoints'];
-        if (typeof sp === 'number') {
-            out['shipPoints'] = { spent: 0, budget: sp };
-        } else if (sp !== undefined && sp !== null && typeof sp === 'object') {
-            // An absent key is left alone: an edit to one must not reset the other.
-            // eslint-disable-next-line no-restricted-syntax -- boundary: legacy source is opaque; narrow per-field with typeof below
-            const obj = sp as Record<string, unknown>;
-            for (const key of ['spent', 'budget']) {
-                if (key in obj && typeof obj[key] !== 'number') obj[key] = 0;
-            }
-        }
-        return out;
-    }
-
-    /**
      * Calculate resource availability.
      * @protected
      */

@@ -1190,7 +1190,7 @@ export default class AdvancementDialog extends HandlebarsApplicationMixin(Applic
         // to display names. First pass: index every entry across all packs
         // into a uuid→name map. Second pass: build the prepared power list.
         // The index is raw and unmigrated: `cost` may be an XP number, a per-line map or a
-        // stray currency record, and `prerequisites` a legacy string or per-line map. Each
+        // stray currency record, and `prerequisites` a per-line map. Each
         // entry is resolved to the actor's line below (content#30, #673), then narrowed by
         // `psychicPowerXpCost` (#642) and `toStructuredPrerequisites`.
         type RawEntry = CompendiumIndexEntry & {

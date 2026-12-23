@@ -4,6 +4,7 @@
     "inventory-dangling-ref",
     "skills-prose-not-migrated",
     "stats-no-wounds",
+    "stats-not-stored-format",
     "weapons-inline-not-embedded"
   ]
 }

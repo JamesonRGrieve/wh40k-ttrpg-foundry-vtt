@@ -1,9 +1,8 @@
 /**
- * NPC type axes (#257). The NPC `type` field used to overload two orthogonal
- * concepts — a RAW magnitude tier and a creature nature. They are now separate
- * `tier` / `nature` schema fields. This module holds the vocabularies and the
- * pure split used by the migration and by tooling that still hands over a single
- * legacy type value. Foundry-free so it is unit-testable.
+ * NPC type axes (#257): a RAW magnitude `tier` and a creature `nature`, stored
+ * separately. The NPC tools (quick and batch creation, templates, the stat block
+ * parser, combat presets) offer one combined choice, which this module splits.
+ * Foundry-free so it is unit-testable.
  */
 
 /** RAW tier values for an NPC (magnitude). */
@@ -15,7 +14,7 @@ export const NPC_NATURES = ['none', 'swarm', 'creature', 'daemon', 'xenos'] as c
 export type NpcNature = (typeof NPC_NATURES)[number];
 
 /**
- * Split a legacy overloaded NPC `type` into the two axes it conflated. Tier
+ * Split an NPC tool's one combined type choice into the two axes. Tier
  * values map to `tier` (nature `none`); nature values map to `nature` (tier
  * defaults to `troop`); anything unrecognised falls back to the schema defaults.
  */

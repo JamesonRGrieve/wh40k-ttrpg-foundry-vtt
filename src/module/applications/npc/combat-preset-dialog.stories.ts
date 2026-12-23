@@ -15,7 +15,6 @@ interface NpcSummary {
     img: string;
     threatLevel: number;
     type: string;
-    role: string;
 }
 
 interface Preset {
@@ -25,7 +24,6 @@ interface Preset {
     createdDate: string;
     threatLevel: number;
     type: string;
-    role?: string;
     faction?: string;
     selected?: boolean;
 }
@@ -43,7 +41,6 @@ const NPC: NpcSummary = {
     img: 'icons/svg/mystery-man.svg',
     threatLevel: 14,
     type: 'Xenos',
-    role: 'Elite',
 };
 
 const PRESETS: Preset[] = [
@@ -54,10 +51,9 @@ const PRESETS: Preset[] = [
         createdDate: '2026-05-01',
         threatLevel: 12,
         type: 'Human',
-        role: 'Elite',
         faction: 'Astra Militarum',
     },
-    { id: 'p2', name: 'Chaos Cultist', createdDate: '2026-05-10', threatLevel: 6, type: 'Human', role: 'Minion' },
+    { id: 'p2', name: 'Chaos Cultist', createdDate: '2026-05-10', threatLevel: 6, type: 'Human' },
 ];
 
 const meta = {

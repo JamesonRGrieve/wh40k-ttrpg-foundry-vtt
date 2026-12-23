@@ -1,9 +1,5 @@
 /**
- * Integer coercion shared by DataModel migration/preparation paths (#271).
- *
- * The `null/undefined/'' → fallback; Number(x); NaN → fallback; floor` idiom was
- * re-inlined across `creature.ts`, `npc.ts`, and `npc-import-migration.ts`; this
- * is the single owner those sites delegate to.
+ * Integer coercion shared by the DataModel clean and preparation passes (#271).
  */
 
 /**

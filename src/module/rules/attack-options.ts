@@ -272,7 +272,7 @@ export const RANGED_SITUATIONAL_MODIFIERS: SituationalModifierOption[] = [
         label: 'Unbraced Heavy Weapon',
         modifier: -30,
         icon: 'fas fa-person-rifle',
-        tooltip: 'Firing a Heavy weapon that has not been Braced: -30 BS. Untick it where a talent or trait lets the character fire unbraced.',
+        tooltip: 'A heavy weapon shot without bracing: -30 BS. Untick it where a talent or trait lets the character fire unbraced.',
     },
     {
         key: 'prone',

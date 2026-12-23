@@ -132,7 +132,6 @@ type NPCSystemContext = {
           }
         | undefined
     >;
-    trainedSkillsList?: Array<Record<string, unknown>>;
     horde?: {
         enabled?: unknown;
         magnitude?: { current?: number; max?: number };
@@ -1630,9 +1629,6 @@ export default class NPCSheet extends CharacterSheet {
             specialist,
             hasSpecialistEntries: specialist.length > 0,
         };
-        // Back-compat for any older code paths that read these.
-        context['skills'] = Object.fromEntries(standard);
-        context['trainedSkillsList'] = standard.filter(([, d]) => (d.trainingLevel ?? 0) > 0);
     }
 
     /**

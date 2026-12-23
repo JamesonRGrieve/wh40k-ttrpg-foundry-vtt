@@ -36,17 +36,16 @@ function isObject(value: IndexValue): value is IndexObject {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** The book (or legacy free-text reference) of one source reference. */
+/** The book of one source reference. */
 function bookOf(reference: IndexObject): string {
-    const book = text(reference['book']);
-    return book !== '' ? book : text(reference['custom']);
+    return text(reference['book']);
 }
 
 /** The source book of a `system.source` value, preferring the entry for `line`. */
 function sourceBook(source: IndexValue, line: string): string {
     if (typeof source === 'string') return source.trim();
     if (!isObject(source)) return '';
-    if ('book' in source || 'custom' in source) return bookOf(source);
+    if ('book' in source) return bookOf(source);
     const own = source[line];
     const ownBook = isObject(own) ? bookOf(own) : '';
     if (ownBook !== '') return ownBook;

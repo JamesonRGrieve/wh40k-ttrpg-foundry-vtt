@@ -753,20 +753,6 @@ export default class OriginPathData extends ItemDataModel.mixin(DescriptionTempl
     }
 
     /* -------------------------------------------- */
-    /*  Data Migration                              */
-    /* -------------------------------------------- */
-
-    /**
-     * Normalize origin path data shape.
-     * @param {object} source  The source data
-     * @protected
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry migration source is untyped legacy data
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-    }
-
-    /* -------------------------------------------- */
     /*  Data Cleaning                               */
     /* -------------------------------------------- */
 

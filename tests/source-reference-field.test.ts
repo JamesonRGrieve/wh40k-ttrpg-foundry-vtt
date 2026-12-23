@@ -139,13 +139,6 @@ describe('no item sheet binds an input to the structured system.source (#229)', 
     });
 });
 
-describe('formatSourceLabel legacy custom reference', () => {
-    it('falls back to the pre-provenance `custom` slot after book', () => {
-        expect(formatSourceLabel({ book: '', page: '', custom: 'Homebrew addendum' })).toBe('Homebrew addendum');
-        expect(formatSourceLabel({ book: 'Sample Sourcebook', page: '12', custom: 'ignored' })).toBe('Sample Sourcebook, p.12');
-    });
-});
-
 /**
  * The slice of Storybook's StoryContext these stories read: `render` and `play`
  * here only touch `args` and `canvasElement`. Storybook builds the full context

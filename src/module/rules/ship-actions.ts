@@ -110,29 +110,6 @@ export function shipActionRows(orders: Iterable<ShipActionOrderView>, kind: Ship
     return rows.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/**
- * Fold the legacy flat test fields some `order` content carries (`skill`,
- * `modifier` at the top of `system`) into the schema's `test` block, in place.
- * A payload that already has a `test` block keeps it; the flat fields are
- * dropped either way since the schema never held them. Without this the
- * schema strips them on load and every RT ship action reads "Command +0".
- */
-// eslint-disable-next-line no-restricted-syntax -- boundary: raw Foundry V14 `_migrateData` source payload, untyped before the schema cleans it
-export function migrateLegacyOrderTest(source: Record<string, unknown>): void {
-    const { skill, modifier } = source;
-    if (skill === undefined && modifier === undefined) return;
-    const existing = source['test'];
-    if (existing === undefined || existing === null) {
-        // Only the authored halves; the schema fills the rest with its initials.
-        source['test'] = {
-            ...(typeof skill === 'string' ? { skill } : {}),
-            ...(typeof modifier === 'number' ? { modifier } : {}),
-        };
-    }
-    delete source['skill'];
-    delete source['modifier'];
-}
-
 /** A Weapon Component as a ship action offers it for choosing (Lock on Target, #186). */
 export interface ShipWeaponChoice {
     readonly id: string;

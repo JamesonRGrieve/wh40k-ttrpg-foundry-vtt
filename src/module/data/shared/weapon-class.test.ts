@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classHasRange, isFirearmClass, isThrownClass, isWeaponClass, WEAPON_CLASS_CHOICES } from './weapon-class.ts';
+import { classHasRange, isFirearmClass, isThrownClass, WEAPON_CLASS_CHOICES } from './weapon-class.ts';
 
 describe('which weapon classes fire (#699)', () => {
     it('the firearm classes are pistol, basic and heavy', () => {
@@ -17,23 +17,11 @@ describe('which weapon classes fire (#699)', () => {
 });
 
 /**
- * The weapon schema's `class` choices and the `_migrateData` guard that maps
- * anything else to `exotic`. `vehicle` (OW: Battle Cannon, Earthshaker, …)
- * and `placed` (a DW supplement: Melta Bomb, "Placed Explosive") are printed
- * classes, so they must survive migration instead of collapsing to `exotic`.
+ * `vehicle` (OW: Battle Cannon, Earthshaker, …) and `placed` (a DW supplement: Melta
+ * Bomb, "Placed Explosive") are printed classes, so the schema must accept them.
  */
 describe('weapon class choices', () => {
-    it('accepts every printed class, including vehicle and placed', () => {
-        for (const cls of ['melee', 'pistol', 'basic', 'heavy', 'thrown', 'exotic', 'vehicle', 'placed']) {
-            expect(isWeaponClass(cls)).toBe(true);
-        }
-        expect(WEAPON_CLASS_CHOICES).toContain('vehicle');
-        expect(WEAPON_CLASS_CHOICES).toContain('placed');
-    });
-
-    it('rejects values that are not a printed class (migrated to exotic)', () => {
-        expect(isWeaponClass('low-tech')).toBe(false);
-        expect(isWeaponClass('Melee')).toBe(false);
-        expect(isWeaponClass('')).toBe(false);
+    it('offers every printed class, including vehicle and placed', () => {
+        expect(WEAPON_CLASS_CHOICES).toEqual(['melee', 'pistol', 'basic', 'heavy', 'thrown', 'exotic', 'vehicle', 'placed']);
     });
 });

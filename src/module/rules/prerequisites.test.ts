@@ -37,10 +37,6 @@ const unmetPrerequisites = (prereqs: StructuredPrerequisites, actor: Prerequisit
 const NONE: StructuredPrerequisites = { text: '', characteristics: {}, skills: [], talents: [], talentsAny: [], alignment: '', thresholds: {} };
 
 describe('toStructuredPrerequisites (#673, #675)', () => {
-    it('keeps a legacy flat string as the printed text', () => {
-        expect(toStructuredPrerequisites('Willpower 40')).toEqual({ ...NONE, text: 'Willpower 40' });
-    });
-
     it('reads an absent or malformed value as no prerequisites', () => {
         expect(toStructuredPrerequisites(undefined)).toEqual(NONE);
         expect(toStructuredPrerequisites(null)).toEqual(NONE);
@@ -90,10 +86,6 @@ describe('migratePrerequisites', () => {
     it('keeps only the members an edit carries, structured', () => {
         expect(migratePrerequisites({ text: 'Devoted' })).toEqual({ text: 'Devoted' });
         expect(migratePrerequisites({ characteristics: { wp: 40 } })).toEqual({ characteristics: { willpower: 40 } });
-    });
-
-    it('structures a legacy flat string whole', () => {
-        expect(migratePrerequisites('Willpower 40')).toEqual({ ...NONE, text: 'Willpower 40' });
     });
 });
 

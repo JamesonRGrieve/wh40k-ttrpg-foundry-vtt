@@ -24,7 +24,7 @@ import { coerceInt } from '../../fields/coerce.ts';
 import { applyCharacteristicRollData, applyEffectiveCharacteristicFields, computeCharacteristicTotals } from '../../shared/characteristic-math.ts';
 import { buildCharacteristicFields, CHARACTERISTIC_SHORT_TO_FULL, normalizeCharacteristicKey } from '../../shared/characteristics.ts';
 import { fatigueModelForLine } from '../../shared/fatigue-model.ts';
-import { clampSize, coerceIntFields, sizeNameToInt } from '../../shared/field-coercion.ts';
+import { clampSize, coerceIntFields } from '../../shared/field-coercion.ts';
 import { COMBAT_MODIFIER_KEYS, type CombatModifierKey } from '../../shared/modifiers-template.ts';
 import { computeMovement, liftingCapacity, movementMultiplier, scaleMovementRates, sumMovementModifiers } from '../../shared/movement-math.ts';
 import { asRawSource, type RawSource } from '../../shared/raw-source.ts';
@@ -629,131 +629,20 @@ export default class CreatureTemplate extends CommonTemplate {
     /** @inheritDoc */
     static override _migrateData(source: RawSource, options?: DataModelV14.CleaningOptions): void {
         super._migrateData(source, options);
-        CreatureTemplate.#migrateSize(source);
-        CreatureTemplate.#migrateWounds(source);
-        CreatureTemplate.#migrateFatigue(source);
-        CreatureTemplate.#migrateCharacteristics(source);
         CreatureTemplate.#migrateFate(source);
-        CreatureTemplate.#migratePsy(source);
-        // An edit to another field of a skill carries no `advance`; only a whole stored
-        // record without one predates the field.
-        if (options?.partial !== true) CreatureTemplate.#migrateSkillsToAdvance(source);
     }
 
     /**
-     * Migrate skills from boolean training flags to numeric advance field.
-     * Resets all training booleans — effective rank is now computed at runtime
-     * from origin path items + the advance field (XP purchases).
-     * @param {object} source - The source data
-     */
-    static #migrateSkillsToAdvance(source: RawSource): void {
-        const skills = asRawSource(source['skills']);
-        if (!skills) return;
-        for (const value of Object.values(skills)) {
-            const skill = asRawSource(value);
-            if (!skill) continue;
-            // If advance field already exists, skip this skill
-            if (skill['advance'] !== undefined) continue;
-
-            // Initialize advance to 0 — training will be recomputed from origin path items
-            skill['advance'] = 0;
-            // Reset boolean flags — these are now derived in _prepareSkills()
-            skill['trained'] = false;
-            skill['plus10'] = false;
-            skill['plus20'] = false;
-            skill['plus30'] = false;
-
-            // Also migrate specialist entries
-            if (Array.isArray(skill['entries'])) {
-                for (const entryValue of skill['entries']) {
-                    const entry = asRawSource(entryValue);
-                    if (!entry) continue;
-                    if (entry['advance'] !== undefined) continue;
-                    entry['advance'] = 0;
-                    entry['trained'] = false;
-                    entry['plus10'] = false;
-                    entry['plus20'] = false;
-                    entry['plus30'] = false;
-                }
-            }
-        }
-    }
-
-    /**
-     * Migrate size from string to integer.
-     * @param {object} source - The source data
-     */
-    static #migrateSize(source: RawSource): void {
-        if (typeof source['size'] === 'string') {
-            source['size'] = sizeNameToInt(source['size']);
-        }
-        if (source['size'] !== undefined) {
-            source['size'] = clampSize(this._toInt(source['size']));
-        }
-    }
-
-    /**
-     * Migrate wounds values to integers.
-     * @param {object} source - The source data
-     */
-    static #migrateWounds(source: RawSource): void {
-        const wounds = asRawSource(source['wounds']);
-        if (!wounds) return;
-        coerceIntFields(wounds, ['max', 'value', 'critical']);
-    }
-
-    /**
-     * Migrate fatigue values to integers.
-     * @param {object} source - The source data
-     */
-    static #migrateFatigue(source: RawSource): void {
-        const fatigue = asRawSource(source['fatigue']);
-        if (!fatigue) return;
-        coerceIntFields(fatigue, ['max', 'value']);
-    }
-
-    /**
-     * Migrate characteristic values to integers.
-     * @param {object} source - The source data
-     */
-    static #migrateCharacteristics(source: RawSource): void {
-        const characteristics = asRawSource(source['characteristics']);
-        if (!characteristics) return;
-
-        for (const value of Object.values(characteristics)) {
-            const char = asRawSource(value);
-            if (!char) continue;
-            if (char['base'] !== undefined) char['base'] = this._toInt(char['base']);
-            if (char['advance'] !== undefined) char['advance'] = this._toInt(char['advance']);
-            if (char['modifier'] !== undefined) char['modifier'] = this._toInt(char['modifier']);
-            if (char['unnatural'] !== undefined) char['unnatural'] = this._toInt(char['unnatural']);
-            if (char['cost'] !== undefined) char['cost'] = this._toInt(char['cost']);
-        }
-    }
-
-    /**
-     * Migrate fate values to integers.
+     * #63: the separate `threshold` 0.1.0 stored is retired; the Fate total (`max`) is the threshold.
      * @param {object} source - The source data
      */
     static #migrateFate(source: RawSource): void {
         const fate = asRawSource(source['fate']);
         if (!fate) return;
-        coerceIntFields(fate, ['max', 'value']);
-        // #63: the separate `threshold` is retired — the Fate total (`max`) is the threshold.
         if ('threshold' in fate) {
             fate['max'] = fateTotalWithLegacyThreshold(coerceInt(fate['max'], 0), coerceInt(fate['threshold'], 0));
             delete fate['threshold'];
         }
-    }
-
-    /**
-     * Migrate psy values to integers.
-     * @param {object} source - The source data
-     */
-    static #migratePsy(source: RawSource): void {
-        const psy = asRawSource(source['psy']);
-        if (!psy) return;
-        coerceIntFields(psy, ['rating', 'sustained', 'defaultPR']);
     }
 
     /* -------------------------------------------- */
@@ -779,8 +668,6 @@ export default class CreatureTemplate extends CommonTemplate {
         if (source?.['size'] !== undefined) {
             if (source['size'] === '' || source['size'] === null) {
                 delete source['size']; // Use schema default
-            } else if (typeof source['size'] === 'string') {
-                source['size'] = sizeNameToInt(source['size']);
             } else {
                 source['size'] = clampSize(this._toInt(source['size']));
             }

@@ -26,15 +26,15 @@ describe('NPC schema split (#257 — source contract)', () => {
         expect(NPC).not.toMatch(/^\s*type: new StringField/m);
     });
 
-    it('migrates a legacy single type onto the axes and drops role', () => {
-        expect(NPC).toContain('#migrateTypeRole');
-        expect(NPC).toContain('NPCData.#migrateTypeRole(source)');
-        expect(NPC).toContain("delete source['role']");
+    it('the creation tools write tier and nature themselves', () => {
+        for (const file of ['src/module/applications/npc/threat-calculator.ts', 'src/module/data/item/npc-template.ts', 'src/module/documents/npc.ts']) {
+            expect(readRepoFile(file), file).toContain('splitNpcType(');
+        }
     });
 
-    it('keeps back-compat read-only type/role getters', () => {
+    it('reads one combined type, and no role', () => {
         expect(NPC).toMatch(/get type\(\)[\s\S]*?this\.nature !== 'none' \? this\.nature : this\.tier/);
-        expect(NPC).toMatch(/get role\(\)/);
+        expect(NPC).not.toMatch(/get role(Label)?\(\)/);
     });
 });
 

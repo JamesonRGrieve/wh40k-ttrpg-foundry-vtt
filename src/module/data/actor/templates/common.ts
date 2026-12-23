@@ -30,22 +30,6 @@ export default class CommonTemplate extends ActorDataModel {
     // ActorDataModel.defineSchema `portraits`.
 
     /* -------------------------------------------- */
-    /*  Data Migration                              */
-    /* -------------------------------------------- */
-
-    /** @inheritDoc */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry migration source data
-    static override _migrateData(source: Record<string, unknown>, options?: DataModelV14.CleaningOptions): void {
-        super._migrateData(source, options);
-        // Add shared migrations here that apply to ALL actor types
-        // Coerce legacy game-system identifiers (dh2e/dh1e) to the canonical
-        // short keys so actors saved under the old ids validate against the
-        // renamed schema on load, before the world-version migration runs.
-        if (source['gameSystem'] === 'dh2e') source['gameSystem'] = 'dh2';
-        else if (source['gameSystem'] === 'dh1e') source['gameSystem'] = 'dh1';
-    }
-
-    /* -------------------------------------------- */
 
     /** @inheritDoc */
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry _cleanData source data

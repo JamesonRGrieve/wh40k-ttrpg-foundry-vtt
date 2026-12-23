@@ -205,7 +205,6 @@ export default class CombatPresetDialog extends makeNpcFormDialog({
         const system = npc.system as unknown as {
             faction: string;
             type: string;
-            role: string;
             threatLevel: number;
             /* eslint-disable no-restricted-syntax -- boundary: persisted preset blob preserves arbitrary game-system fields */
             characteristics: Record<string, unknown>;
@@ -225,7 +224,6 @@ export default class CombatPresetDialog extends makeNpcFormDialog({
             description,
             faction: system.faction,
             type: system.type,
-            role: system.role,
             threatLevel: system.threatLevel,
             characteristics: foundry.utils.deepClone(system.characteristics),
             wounds: foundry.utils.deepClone(system.wounds),
@@ -249,8 +247,7 @@ export default class CombatPresetDialog extends makeNpcFormDialog({
      * @returns {Promise<void>}
      */
     static async applyPresetToNPC(npc: PresetTargetNpc, preset: Preset): Promise<void> {
-        // The preset stores the legacy combined `type`; split it onto the
-        // tier/nature axes the NPC schema now uses, and drop role (#257).
+        // The preset stores the one combined `type`; an NPC stores tier and nature (#257).
         const { tier, nature } = splitNpcType(preset.type);
         const updates = {
             'system.faction': preset.faction,
@@ -289,7 +286,6 @@ export default class CombatPresetDialog extends makeNpcFormDialog({
                   img: npc.img,
                   threatLevel: (npc.system as { threatLevel?: number }).threatLevel,
                   type: (npc.system as { type?: string }).type,
-                  role: (npc.system as { role?: string }).role,
               }
             : null;
 

@@ -12,6 +12,7 @@
 
 import { SkillKeyHelper } from '../../helpers/skill-key-helper.ts';
 import { errorMessage } from '../../utils/error-message.ts';
+import { splitNpcType } from '../../utils/npc-type-axes.ts';
 import StatBlockValidator, { type StatBlockData } from '../../utils/stat-block-validator.ts';
 import TextPatternExtractor from '../../utils/text-pattern-extractor.ts';
 import DialogResolution from '../dialogs/dialog-resolution.ts';
@@ -547,7 +548,7 @@ export default class StatBlockParser extends HandlebarsApplicationMixin(Applicat
         // Extract NPC type
         const typeMatch = sanitized.match(this.PATTERNS.npcType);
         if (typeMatch?.[1]) {
-            systemData.type = typeMatch[1].toLowerCase();
+            Object.assign(systemData, splitNpcType(typeMatch[1].toLowerCase()));
         }
 
         // Extract skills

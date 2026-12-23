@@ -165,11 +165,10 @@ Structural Integrity, facing Armour, Vehicle Traits) **and** a creature
 (`<line>-terracraft` / `-aircraft`), NOT as `npc`, because their durability model
 is vehicle (Integrity + facing armour), and they carry:
 
--   `system.characteristics` — an **optional** flat-int profile
-    (`{ws,bs,s,t,ag,int,per,wp,fel}`), authored exactly like an NPC's and expanded
-    to the rich `{base,total,bonus,…}` shape at runtime by the vehicle DataModel's
-    migration. **`null`/absent on ordinary crewed vehicles** (their crew roll their
-    own characteristics). A printed dash → `0`.
+-   `system.characteristics` — an **optional** profile under the full keys, each
+    `{ "base": N }`, exactly like an NPC's (see _NPC stat block: the stored format_).
+    **`null`/absent on ordinary crewed vehicles** (their crew roll their own
+    characteristics). A printed dash → `0`.
 -   **Creature talents / traits as embedded items** (`_stats.compendiumSource` by
     UUID, SPEC bases via `system.specialization`), exactly like an NPC's inventory.
     Weapons stay as the vehicle's `system.weapons` prose.
@@ -178,12 +177,10 @@ The vehicle sheet surfaces the profile grid + an abilities list only when
 `characteristics` is non-null.
 
 **Per-characteristic `source` marker (pilot / not-applicable).** A profile
-characteristic may be authored as a **rich object `{ "base": N, "source": "…" }`**
-instead of a bare int, where `source` ∈ `fixed` (chassis value, the default) |
+characteristic may carry a marker, `{ "base": N, "source": "…" }`, where `source` ∈ `fixed` (chassis value, the default) |
 `pilot` (uses the crewing character's stat — printed `*`) | `na` (does not apply
 to a vehicle — printed dash). Without the marker a pilot/N-A characteristic stores
-`0` and mis-renders as a real zero. The flat-int form stays valid (defaults every
-`source` to `fixed`); mix the two freely.
+`0` and mis-renders as a real zero. Without a `source` the value is `fixed`.
 
 **Not-applicable numeric stats.** `system.manoeuverability` and
 `system.carryingCapacity` are nullable — author **`null`** (not `0`) when the
@@ -1206,12 +1203,43 @@ several lines with different UUIDs; scope lookups by the actor/item's owning lin
 
 ---
 
+## NPC stat block: the stored format
+
+The NPC data model reads only the shape below. A printed line in its place
+(`armourPoints: "H3 B3"`, `move: "3/6/9/18"`, `size: "Hulking"`, a `weapons` array,
+short characteristic keys) is dropped without a word and the creature plays with the
+schema's defaults. `pnpm packs:validate:actors` fails on it (`stats-not-stored-format`).
+
+```json
+"characteristics": { "weaponSkill": { "base": 35 }, "ballisticSkill": { "base": 30 }, "…": {} },
+"size": 4,
+"movement": { "half": 3, "full": 6, "charge": 9, "run": 18 },
+"movementManual": true,
+"armour": { "mode": "simple", "total": 3, "authored": true },
+"weapons": { "mode": "embedded", "simple": [] },
+"tier": "elite",
+"nature": "none"
+```
+
+-   **characteristics**: the nine full keys (`weaponSkill`, `ballisticSkill`,
+    `strength`, `toughness`, `agility`, `intelligence`, `perception`, `willpower`,
+    `fellowship`), each `{ "base": N }`. A printed dash is `0`.
+-   **movement**: author it only when the printed row differs from what Agility and
+    size give, and set `movementManual` so it is kept.
+-   **armour**: `mode: "simple"` with one `total`, or `mode: "locations"` with a
+    `locations` map when the block prints points by location. Set `authored`, or the points are
+    worked out from the listed armour instead.
+-   A printed value with no field (dice armour, "no location given") goes in
+    `quickNotes` as printed.
+
+---
+
 ## NPC Trained Skills
 
 **`system.trainedSkills` is the authored source of truth for every NPC's skills.**
 It is the only skill field in the NPC schema and the only one the sheet reads. An
 actor whose skills exist solely as a prose `system.skills` line has **no skills at
-runtime** the moment that prose fails to parse.
+runtime**: nothing parses it.
 
 ### Skills are ADVANCEMENTS, not flags
 
@@ -1289,9 +1317,8 @@ Authoring rules:
 -   **Vehicles, ships and mindless constructs carry no `trainedSkills`** — an empty
     map is correct there, not a coverage gap.
 
-The prose `system.skills` line is **not in the schema** — keep it as the verbatim
-citation of the printed statblock line (the audit trail), but it is **never** the
-mechanical truth; the structured map wins.
+A prose `system.skills` line is **not in the schema** and nothing reads it. Don't add
+one.
 
 ---
 

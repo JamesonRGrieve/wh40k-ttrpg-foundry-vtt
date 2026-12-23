@@ -11,6 +11,7 @@ import { DISPOSITION_ROLL_KEY, type DispositionState } from '../rules/dispositio
 import type { EvasionSkill } from '../rules/evasion.ts';
 import { printedSpecialisationTest } from '../rules/specialist-skill-test.ts';
 import { testedSkillBaseLabel, testedSkillLabel } from '../rules/tested-skill-label.ts';
+import { splitNpcType } from '../utils/npc-type-axes.ts';
 import { newTokenDisposition } from '../utils/token-disposition.ts';
 import { hasAuthoredFootprint, prototypeTokenFootprintUpdate } from '../utils/token-footprint.ts';
 import { type SpecialistSkillOption, WH40KBaseActor } from './base-actor.ts';
@@ -72,14 +73,6 @@ export class WH40KNPC extends WH40KBaseActor {
      */
     get npcType(): string {
         return this.system.type;
-    }
-
-    /**
-     * Get the NPC's role (bruiser, sniper, etc.).
-     * @type {string}
-     */
-    get role(): string {
-        return this.system.role;
     }
 
     /**
@@ -514,10 +507,8 @@ export class WH40KNPC extends WH40KBaseActor {
     convertToSingleEnemy(): unknown {
         if (!this.isHordeMode) return this;
 
-        return this.update({
-            'system.horde.enabled': false,
-            'system.type': this.system.type === 'swarm' ? 'creature' : 'elite',
-        });
+        const { tier, nature } = splitNpcType(this.system.type === 'swarm' ? 'creature' : 'elite');
+        return this.update({ 'system.horde.enabled': false, 'system.tier': tier, 'system.nature': nature });
     }
 
     /* -------------------------------------------- */
@@ -574,7 +565,7 @@ export class WH40KNPC extends WH40KBaseActor {
         const s = this.system;
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, no-restricted-syntax -- this.name is a Foundry document property that may be null; boundary: ?? guard is necessary
         let block = `=== ${this.name ?? ''} ===\n`;
-        block += `${s.typeLabel} | Threat ${s.threatLevel} | ${s.roleLabel}\n`;
+        block += `${s.typeLabel} | Threat ${s.threatLevel}\n`;
         if (s.faction !== '') block += `Faction: ${s.faction}\n`;
         block += `\n`;
 

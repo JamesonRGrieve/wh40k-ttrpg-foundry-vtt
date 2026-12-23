@@ -16,7 +16,6 @@ export interface CombatPreset {
     createdAt: number;
     faction: string;
     type: string;
-    role: string;
     threatLevel: number;
     characteristics: PresetBlock;
     wounds: PresetBlock;

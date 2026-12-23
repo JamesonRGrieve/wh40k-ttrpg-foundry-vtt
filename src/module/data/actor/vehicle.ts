@@ -11,7 +11,6 @@ import {
     type NamedVehicleTraitEffects,
     type VehicleTraitEffects,
 } from '../shared/vehicle-trait-effects-template.ts';
-import { migrateCharacteristics } from './npc-import-migration.ts';
 
 /**
  * A single derived characteristic on a vehicle profile — same shape the NPC /
@@ -476,22 +475,6 @@ export class ConventionalCraftData extends VehicleData {
                 critical: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
             }),
         };
-    }
-
-    /* -------------------------------------------- */
-    /*  Migration                                   */
-    /* -------------------------------------------- */
-
-    /**
-     * Expand a legacy/authoring flat-int characteristics block
-     * (`{ ws: 25, bs: 25, … }`) into the rich per-characteristic shape, exactly
-     * as {@link NPCData} does. No-op when `characteristics` is absent (ordinary
-     * vehicles) — {@link migrateCharacteristics} guards on presence.
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: _migrateData receives untyped Foundry source data before schema validation
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-        migrateCharacteristics(source as Parameters<typeof migrateCharacteristics>[0]);
     }
 
     /* -------------------------------------------- */

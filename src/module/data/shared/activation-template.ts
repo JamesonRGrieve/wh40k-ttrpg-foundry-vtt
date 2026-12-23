@@ -72,20 +72,6 @@ export default class ActivationTemplate extends SystemDataModel {
     }
 
     /* -------------------------------------------- */
-    /*  Data Migration                              */
-    /* -------------------------------------------- */
-
-    /**
-     * Normalize activation data shape.
-     * @param {object} source  The source data
-     * @protected
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry migration source data
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-    }
-
-    /* -------------------------------------------- */
     /*  Data Cleaning                               */
     /* -------------------------------------------- */
 

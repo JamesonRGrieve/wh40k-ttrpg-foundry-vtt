@@ -36,3 +36,15 @@ export function hasSpecialisation(entries: readonly NamedEntry[], name: string):
     const wanted = name.trim().toLowerCase();
     return entries.some((entry) => [entry.name, entry.specialization].some((stored) => stored?.trim().toLowerCase() === wanted));
 }
+
+/**
+ * Give a stored skill row without a `name` a blank one, in place. The field is free-form,
+ * so the first release could store such a row; the sheets show a blank name as its key.
+ */
+// eslint-disable-next-line no-restricted-syntax -- boundary: raw `trainedSkills` from Foundry's _migrateData, before schema validation
+export function nameSkillRows(rows: unknown): void {
+    if (typeof rows !== 'object' || rows === null) return;
+    for (const row of Object.values(rows)) {
+        if (typeof row === 'object' && row !== null && !('name' in row)) Object.assign(row, { name: '' });
+    }
+}

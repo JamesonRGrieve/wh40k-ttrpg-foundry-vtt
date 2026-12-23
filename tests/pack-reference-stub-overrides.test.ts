@@ -95,7 +95,7 @@ describe('reference-stub resolution (#77)', () => {
         type: 'dh2-npc',
         system: {
             tier: 'elite',
-            characteristics: { ws: 40, bs: 35 },
+            characteristics: { weaponSkill: { base: 40 }, ballisticSkill: { base: 35 } },
             isReinforcement: false,
             fate: { value: 0, max: 0 },
             reinforcement: { influenceMinimum: null, influenceCost: null, peerDiscount: { peer: '', amount: '' } },
@@ -125,7 +125,7 @@ describe('reference-stub resolution (#77)', () => {
         expect(out['reference']).toBeUndefined();
         expect(out['system']).toEqual({
             tier: 'elite',
-            characteristics: { ws: 40, bs: 35 },
+            characteristics: { weaponSkill: { base: 40 }, ballisticSkill: { base: 35 } },
             isReinforcement: true,
             fate: { value: 2, max: 2 },
             reinforcement: { influenceMinimum: 45, influenceCost: 5, peerDiscount: { peer: 'Orks', amount: '2' } },

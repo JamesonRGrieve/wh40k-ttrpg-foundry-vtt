@@ -120,15 +120,14 @@ function isAlignment(value: string): value is PrerequisiteAlignment {
 }
 
 /**
- * Any stored prerequisites as the structured shape: a legacy flat string becomes the
- * text, a missing value the empty set, and a minimum that is not a number, a threshold
+ * Any stored prerequisites as the structured shape: a missing value becomes the empty
+ * set, and a minimum that is not a number, a threshold
  * on an unknown stat or an unknown alignment is dropped rather than compared.
  * @param raw  The stored `prerequisites`, already collapsed to the active line.
  */
 // eslint-disable-next-line no-restricted-syntax -- boundary: raw is an unmigrated source value narrowed here
 export function toStructuredPrerequisites(raw: unknown): StructuredPrerequisites {
     const none: StructuredPrerequisites = { text: '', characteristics: {}, skills: [], talents: [], talentsAny: [], alignment: '', thresholds: {} };
-    if (typeof raw === 'string') return { ...none, text: raw };
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return none;
     // eslint-disable-next-line no-restricted-syntax -- boundary: an unmigrated _migrateData / CompendiumCollection.getIndex value; each member is narrowed below
     const source = raw as Partial<Record<keyof StructuredPrerequisites, unknown>>;

@@ -40,3 +40,17 @@ describe('ThreatCalculator.generateSkills (#725)', () => {
         }
     });
 });
+
+describe('ThreatCalculator.generateNPCData', () => {
+    it('writes the chosen type as the tier and nature an NPC stores', () => {
+        expect(ThreatCalculator.generateNPCData({ type: 'elite' })).toMatchObject({ tier: 'elite', nature: 'none' });
+        expect(ThreatCalculator.generateNPCData({ type: 'daemon' })).toMatchObject({ tier: 'troop', nature: 'daemon' });
+        expect(ThreatCalculator.generateNPCData({ type: 'elite', isHorde: true })).toMatchObject({ tier: 'horde', nature: 'none' });
+    });
+
+    it('stores neither the combined type nor the role, which an NPC has no field for', () => {
+        const data = ThreatCalculator.generateNPCData({ type: 'elite', role: 'specialist' });
+        expect(Object.keys(data)).not.toContain('type');
+        expect(Object.keys(data)).not.toContain('role');
+    });
+});

@@ -19,14 +19,12 @@ import { criticalRollLabelKey, shipConditionView } from '../../rules/ship-crippl
 import { shipWeaponClass } from '../../rules/ship-weapon-fire.ts';
 import {
     CRIPPLED_SOURCE_TYPE,
-    emptyAppliedModifiers,
     ESSENTIAL_SHIP_SLOTS,
     SHIP_MODIFIER_STAT_KEYS,
     type ShipAppliedModifier,
     type ShipModifierStatKey,
     type ShipStatModifierSource,
     type VoidcraftBuildValidation,
-    validateVoidcraftBuild,
 } from '../../rules/voidcraft-build.ts';
 import type { I18nKey } from '../../types/i18n-keys';
 import { firstSystemId } from '../../utils/chat-system-id.ts';
@@ -308,26 +306,8 @@ export default class VoidcraftActorSheet extends BaseActorSheet {
         context['powerAvailable'] = shipSystem.power?.available ?? 0;
         context['spaceAvailable'] = shipSystem.space?.available ?? 0;
 
-        // SP-budget panel context (issue #190). The DataModel computes
-        // `buildValidation` during prepareDerivedData; fall back to a freshly
-        // calculated value when the actor was constructed before the schema
-        // was extended (legacy worlds prior to migration running).
-        const sys = this.actor.system as {
-            buildValidation?: VoidcraftBuildValidation;
-            shipPoints?: { budget?: number; spent?: number };
-        };
-        let buildValidation: VoidcraftBuildValidation;
-        if (sys.buildValidation) {
-            buildValidation = sys.buildValidation;
-        } else {
-            const budget = sys.shipPoints?.budget ?? 0;
-            // eslint-disable-next-line no-restricted-syntax -- boundary: items collection iterates as untyped objects in the legacy fallback path
-            const itemViews = [...actor.items].map((it) => ({
-                type: it.type,
-                system: it.system as { componentType?: string; condition?: string; shipPoints?: number; essential?: boolean },
-            }));
-            buildValidation = validateVoidcraftBuild(budget, itemViews);
-        }
+        // SP-budget panel context (issue #190).
+        const buildValidation = this.computeBuildValidation();
         context['buildValidation'] = buildValidation;
 
         const missing = new Set(buildValidation.missingEssentialSlots);
@@ -337,9 +317,8 @@ export default class VoidcraftActorSheet extends BaseActorSheet {
             filled: !missing.has(slot),
         }));
 
-        // Build Summary rows (issue #196). Walks the live applied-modifier
-        // rollup from prepareEmbeddedData; falls back to a freshly-computed
-        // rollup when the actor predates the schema extension.
+        // Build Summary rows (issue #196), from the applied-modifier rollup
+        // prepareEmbeddedData works out.
         this._prepareBuildSummary(context, actor);
 
         // Damage Control panel (Stats tab): raised void shields (#184) and the
@@ -367,47 +346,9 @@ export default class VoidcraftActorSheet extends BaseActorSheet {
      */
     // eslint-disable-next-line no-restricted-syntax -- boundary: render context is an untyped Record per ApplicationV2 contract
     _prepareBuildSummary(context: Record<string, unknown>, actor: WH40KVoidcraft): void {
-        const sys = actor.system as {
-            appliedModifiers?: Record<ShipModifierStatKey, ShipAppliedModifier>;
-            baseStatSnapshot?: Record<ShipModifierStatKey, number>;
-        };
-        const applied: Record<ShipModifierStatKey, ShipAppliedModifier> = sys.appliedModifiers ?? emptyAppliedModifiers();
-
-        // Reconstruct a base snapshot from current stat values when the actor
-        // is legacy. The displayed base will then equal the displayed total —
-        // technically correct (no modifiers means base == total) without
-        // requiring a re-prep pass at render time.
-        const sysShape = actor.system as {
-            speed?: number;
-            manoeuvrability?: number;
-            detection?: number;
-            armour?: number;
-            hullIntegrity?: { max?: number };
-            turretRating?: number;
-            voidShields?: number;
-            crew?: { morale?: { max?: number }; crewRating?: number };
-            /** Derived ship BS — diverges from crewRating once a role grants a BS-only bonus (#196). */
-            ballisticSkill?: number;
-            weaponCapacity?: { dorsal?: number; prow?: number; port?: number; starboard?: number; keel?: number };
-        };
-        const base: Record<ShipModifierStatKey, number> = sys.baseStatSnapshot ?? {
-            speed: sysShape.speed ?? 0,
-            manoeuvrability: sysShape.manoeuvrability ?? 0,
-            detection: sysShape.detection ?? 0,
-            armour: sysShape.armour ?? 0,
-            hullIntegrity: sysShape.hullIntegrity?.max ?? 0,
-            turretRating: sysShape.turretRating ?? 0,
-            voidShields: sysShape.voidShields ?? 0,
-            morale: sysShape.crew?.morale?.max ?? 0,
-            crewRating: sysShape.crew?.crewRating ?? 0,
-            // Read the derived field, not crewRating — they diverge once a role
-            // grants a BS-only bonus (#196).
-            ballisticSkill: sysShape.ballisticSkill ?? sysShape.crew?.crewRating ?? 0,
-            weaponCapacityDorsal: sysShape.weaponCapacity?.dorsal ?? 0,
-            weaponCapacityProw: sysShape.weaponCapacity?.prow ?? 0,
-            weaponCapacityPort: sysShape.weaponCapacity?.port ?? 0,
-            weaponCapacityStarboard: sysShape.weaponCapacity?.starboard ?? 0,
-            weaponCapacityKeel: sysShape.weaponCapacity?.keel ?? 0,
+        const { appliedModifiers: applied, baseStatSnapshot: base } = actor.system as {
+            appliedModifiers: Record<ShipModifierStatKey, ShipAppliedModifier>;
+            baseStatSnapshot: Record<ShipModifierStatKey, number>;
         };
 
         type Row = {
@@ -785,25 +726,9 @@ export default class VoidcraftActorSheet extends BaseActorSheet {
 
     /* -------------------------------------------- */
 
-    /**
-     * Compute and return the build validation result for this actor. Prefers
-     * the live `system.buildValidation` populated by `prepareDerivedData`; if
-     * absent (legacy world pre-migration), reconstructs it from owned items.
-     */
+    /** The build validation the DataModel worked out in `prepareDerivedData`. */
     computeBuildValidation(): VoidcraftBuildValidation {
-        const sys = this.actor.system as {
-            buildValidation?: VoidcraftBuildValidation;
-            shipPoints?: { budget?: number };
-        };
-        if (sys.buildValidation) return sys.buildValidation;
-        const budget = sys.shipPoints?.budget ?? 0;
-        // eslint-disable-next-line no-restricted-syntax -- boundary: items collection iterates as untyped Foundry CollectionEntries
-        const a = this.actor as unknown as { items: Iterable<{ type: string; system: unknown }> };
-        const itemViews = [...a.items].map((it) => ({
-            type: it.type,
-            system: it.system as { componentType?: string; condition?: string; shipPoints?: number; essential?: boolean },
-        }));
-        return validateVoidcraftBuild(budget, itemViews);
+        return (this.actor.system as { buildValidation: VoidcraftBuildValidation }).buildValidation;
     }
 
     /* -------------------------------------------- */

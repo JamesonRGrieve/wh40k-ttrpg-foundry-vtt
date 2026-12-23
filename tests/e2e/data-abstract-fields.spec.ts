@@ -57,7 +57,6 @@ const DATA_ABSTRACT_FIELDS_FLOWS = [
     'item-data-model-migrate-description-promotion',
     'item-data-model-migrate-source-promotion',
     'item-data-model-migrate-coverage-array-to-set',
-    'item-data-model-migrate-img-default-icon',
     'actor-data-model-metadata-supportsAdvancement',
     'actor-data-model-migrate-noop',
     'formula-field-defaults-deterministic',
@@ -266,7 +265,6 @@ async function probeAbstractFields(page: Page): Promise<{ results: FlowResult[] 
             'item-data-model-migrate-description-promotion',
             'item-data-model-migrate-source-promotion',
             'item-data-model-migrate-coverage-array-to-set',
-            'item-data-model-migrate-img-default-icon',
         ] as const;
         if (idmMod.__importError !== undefined) {
             for (const k of itemFlowKeys) record(k, false, idmMod.__importError);
@@ -305,19 +303,6 @@ async function probeAbstractFields(page: Page): Promise<{ results: FlowResult[] 
                 const coverage = source.coverage;
                 const properties = source.properties;
                 return coverage instanceof Set && properties instanceof Set && coverage.has('head') && coverage.has('body') && properties.has('reliable');
-            });
-            guarded('item-data-model-migrate-img-default-icon', () => {
-                const invalid: ItemMigrateSource = { img: 'some-image.tiff', type: 'weapon' };
-                ItemDataModel._migrateData(invalid);
-                const valid: ItemMigrateSource = { img: 'systems/wh40k-rpg/assets/weapon.webp', type: 'weapon' };
-                ItemDataModel._migrateData(valid);
-                const unknownType: ItemMigrateSource = { img: 'nope.tiff', type: 'this-type-has-no-default' };
-                ItemDataModel._migrateData(unknownType);
-                return (
-                    invalid.img === 'icons/svg/sword.svg' &&
-                    valid.img === 'systems/wh40k-rpg/assets/weapon.webp' &&
-                    unknownType.img === 'icons/svg/mystery-man.svg'
-                );
             });
         }
 

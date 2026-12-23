@@ -31,8 +31,8 @@ interface CritArgs {
             notes: string;
         };
     };
-    system: { description: { value: string }; source?: { book: string; page: string; custom: string } };
-    source: { source: { book: string; page: string; custom: string } };
+    system: { description: { value: string }; source?: { book: string; page: string } };
+    source: { source: { book: string; page: string } };
     inEditMode: boolean;
     editable: boolean;
     injuryTestRows?: Record<number, readonly SchemaRow[]>;
@@ -66,7 +66,7 @@ const meta = {
     args: {
         item: { name: 'Cauterised Arm', img: 'icons/svg/wound.svg', system: baseSystem() },
         system: { description: { value: '<p>An ugly burn that mangles the arm.</p>' } },
-        source: { source: { book: 'Core', page: '254', custom: '' } },
+        source: { source: { book: 'Core', page: '254' } },
         inEditMode: false,
         editable: true,
     },
@@ -85,7 +85,7 @@ export const Permanent: Story = {
             system: { ...baseSystem(), isPermanent: true, permanent: true, severity: 8, severityClass: 'critical' },
         },
         system: { description: { value: '<p>The hand is gone.</p>' } },
-        source: { source: { book: 'Core', page: '255', custom: '' } },
+        source: { source: { book: 'Core', page: '255' } },
         inEditMode: false,
         editable: true,
     },

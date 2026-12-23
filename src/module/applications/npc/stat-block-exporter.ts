@@ -7,7 +7,6 @@ interface NpcSystemExport {
     faction?: string;
     subfaction?: string;
     type?: { titleCase?: () => string };
-    role?: { titleCase?: () => string };
     threatLevel?: number;
     characteristics?: Record<string, { short?: string; total?: number } | undefined>;
     wounds?: { value?: number; max?: number };
@@ -147,7 +146,7 @@ export default class StatBlockExporter extends HandlebarsApplicationMixin(Applic
         lines.push('');
         if (sys.faction !== undefined) lines.push(`Faction: ${sys.faction}`);
         if (sys.subfaction !== undefined) lines.push(`Subfaction: ${sys.subfaction}`);
-        lines.push(`Type: ${sys.type?.titleCase?.() ?? 'Unknown'} | Role: ${sys.role?.titleCase?.() ?? 'Unknown'}`);
+        lines.push(`Type: ${sys.type?.titleCase?.() ?? 'Unknown'}`);
         lines.push(`Threat Level: ${sys.threatLevel ?? 5}`);
         lines.push('');
     }

@@ -18,9 +18,8 @@ describe('indexEntrySourceBook (#658)', () => {
         expect(indexEntrySourceBook({ dh2: { provenance: 'raw', book: '' }, ow: { book: 'OW: Sample Book' } }, 'dh2')).toBe('OW: Sample Book');
     });
 
-    it('still reads a flat reference, a legacy custom reference and a plain string', () => {
+    it('still reads a flat reference and a plain string', () => {
         expect(indexEntrySourceBook({ book: 'DH2: Sample Book', page: '191' }, 'dh2')).toBe('DH2: Sample Book');
-        expect(indexEntrySourceBook({ book: '', custom: 'Homebrew Codex' }, 'dh2')).toBe('Homebrew Codex');
         expect(indexEntrySourceBook('  Sample Supplement  ', 'bc')).toBe('Sample Supplement');
     });
 

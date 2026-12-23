@@ -6,7 +6,7 @@ import {
     type ShipEffectData,
     type ShipTestStat,
 } from '../../rules/ship-action-effects.ts';
-import { migrateLegacyOrderTest, ORDER_ACTION_TYPES, type OrderActionType } from '../../rules/ship-actions.ts';
+import { ORDER_ACTION_TYPES, type OrderActionType } from '../../rules/ship-actions.ts';
 import { SHIP_ACTION_EFFECTS, type ShipActionEffect } from '../../rules/ship-crew-morale.ts';
 import type { RammingProfile } from '../../rules/ship-ramming.ts';
 import ItemDataModel from '../abstract/item-data-model.ts';
@@ -152,18 +152,6 @@ export default class OrderData extends ItemDataModel.mixin(DescriptionTemplate) 
                 { required: false },
             ),
         };
-    }
-
-    /**
-     * Fold the flat `skill` / `modifier` the order content carries into the
-     * schema's `test` block, which the cleaner would otherwise strip (#186).
-     * @param {object} source  The source data
-     * @protected
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: _migrateData receives untyped Foundry source data; Record<string,unknown> is the documented DataModel pattern
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-        migrateLegacyOrderTest(source);
     }
 
     /* -------------------------------------------- */

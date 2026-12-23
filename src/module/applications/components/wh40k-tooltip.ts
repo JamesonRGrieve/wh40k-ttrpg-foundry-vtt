@@ -910,12 +910,6 @@ export function prepareCharacteristicTooltipData(
     return JSON.stringify(data);
 }
 
-/** Legacy specialist-entry skill shape sometimes seen in older data. */
-interface LegacySkillFields {
-    char?: string;
-    name?: string;
-}
-
 export function prepareSkillTooltipData(
     key: string,
     skill: WH40KSkill,
@@ -923,10 +917,8 @@ export function prepareSkillTooltipData(
     actorUuid?: string,
     gameSystem?: string,
 ): string {
-    // eslint-disable-next-line no-restricted-syntax -- boundary: WH40KSkill may carry the legacy `char`/`name` fields from pre-DH2e data; surface them without widening the canonical type.
-    const legacy = skill as unknown as LegacySkillFields;
-    const charKey = skill.characteristic !== '' ? skill.characteristic : legacy.char ?? 'strength';
-    /* eslint-disable @typescript-eslint/no-unnecessary-condition -- boundary: Record<string, WH40KCharacteristic> index access can produce undefined at runtime when a legacy actor lacks the key; the declared type omits that. */
+    const charKey = skill.characteristic !== '' ? skill.characteristic : 'strength';
+    /* eslint-disable @typescript-eslint/no-unnecessary-condition -- boundary: Record<string, WH40KCharacteristic> index access can produce undefined at runtime when an actor lacks the key; the declared type omits that. */
     const char: WH40KCharacteristic | undefined = characteristics[charKey];
     const charTotal = char?.total ?? 0;
     const charLabel = char?.label ?? charKey;
@@ -942,7 +934,7 @@ export function prepareSkillTooltipData(
     const bonus = skill.bonus;
     const data: SkillTooltipPayload = {
         name: key,
-        label: skill.label ?? legacy.name ?? key,
+        label: skill.label ?? key,
         ...(gameSystem !== undefined ? { gameSystem } : {}),
         characteristic: charLabel,
         charValue: charTotal,

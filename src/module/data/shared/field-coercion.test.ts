@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampSize, coerceIntFields, SIZE_NAME_MAP, sizeNameToInt } from './field-coercion.ts';
+import { clampSize, coerceIntFields } from './field-coercion.ts';
 import type { RawSource } from './raw-source.ts';
 
 describe('clampSize', () => {
@@ -12,32 +12,6 @@ describe('clampSize', () => {
 
     it('passes in-band values through unchanged', () => {
         for (let n = 1; n <= 10; n++) expect(clampSize(n)).toBe(n);
-    });
-});
-
-describe('SIZE_NAME_MAP / sizeNameToInt', () => {
-    it('maps every legacy size name to its band', () => {
-        expect(SIZE_NAME_MAP).toEqual({
-            miniscule: 1,
-            puny: 2,
-            scrawny: 3,
-            average: 4,
-            hulking: 5,
-            enormous: 6,
-            massive: 7,
-            immense: 8,
-        });
-    });
-
-    it('resolves names case-insensitively', () => {
-        expect(sizeNameToInt('Miniscule')).toBe(1);
-        expect(sizeNameToInt('IMMENSE')).toBe(8);
-        expect(sizeNameToInt('hulking')).toBe(5);
-    });
-
-    it('defaults an unknown name to average (4)', () => {
-        expect(sizeNameToInt('gigantic')).toBe(4);
-        expect(sizeNameToInt('')).toBe(4);
     });
 });
 

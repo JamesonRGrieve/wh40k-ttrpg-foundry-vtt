@@ -766,11 +766,6 @@ const DH1_CAREER_FLOWS = [
 ];
 recordDimension('dh1-career.flow', covered['dh1-career.flow'], DH1_CAREER_FLOWS);
 
-// An NPC's printed skill line parses to clean rows (#726), tests/e2e/npc-skill-import.spec.ts.
-// Keep in sync with NPC_SKILL_IMPORT_FLOWS there.
-const NPC_SKILL_IMPORT_FLOWS = ['advance-bracket-dropped', 'characteristic-tag-read', 'sheet-shows-clean-names', 'run-on-line-splits', 'nested-row-lifted'];
-recordDimension('npc-skill-import.flow', covered['npc-skill-import.flow'], NPC_SKILL_IMPORT_FLOWS);
-
 // In-Game Record Creation's "+" and Freeform Item Editing's gate, tests/e2e/in-game-record-creation.spec.ts.
 // Keep in sync with RECORD_CREATION_FLOWS there.
 const RECORD_CREATION_FLOWS = ['plus-hidden-when-off', 'talent-created', 'equipment-asks-type', 'builder-custom-origin', 'owned-equipment-gated'];
@@ -1338,7 +1333,7 @@ recordDimension('xp.flow', covered['xp.flow'], XP_FLOWS);
 // (TalentData prerequisites/aptitudes/specialization migration). Keys MUST
 // match the recordCoverage('migration.flow', ...) calls in the spec.
 const MIGRATION_FLOWS = [
-    'talent-prerequisites-string-migrates-to-structured',
+    'talent-lists-and-specialisation-read-on-create',
     'active-effect-label-migrates-to-name',
     'system-version-migration-runs',
     'compendium-resync-runs',
@@ -2062,7 +2057,6 @@ const DATA_ABSTRACT_FIELDS_FLOWS = [
     'item-data-model-migrate-description-promotion',
     'item-data-model-migrate-source-promotion',
     'item-data-model-migrate-coverage-array-to-set',
-    'item-data-model-migrate-img-default-icon',
     'actor-data-model-metadata-supportsAdvancement',
     'actor-data-model-migrate-noop',
     'formula-field-defaults-deterministic',

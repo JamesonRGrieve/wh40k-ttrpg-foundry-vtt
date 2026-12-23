@@ -163,7 +163,7 @@ export default class PsychicPowerData extends ItemDataModel.mixin(DescriptionTem
         // currency record (`{throneGelt, …}`, carried by some pack documents) is not
         // an XP cost and loads as "not authored" (#642).
         if ('cost' in source) source['cost'] = psychicPowerXpCost(source['cost']);
-        // Pack documents carried a flat prerequisites string before the field existed (#673).
+        // Content spells a characteristic either way (`wp`, `willpower`); the check reads the full key.
         if ('prerequisites' in source) source['prerequisites'] = migratePrerequisites(source['prerequisites']);
         // Packs author the subtypes as the printed line ("Attack, Concentration") or as a
         // list of any case; both load as the printed words.

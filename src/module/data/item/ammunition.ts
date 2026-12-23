@@ -95,20 +95,6 @@ export default class AmmunitionData extends ItemDataModel.mixin(DescriptionTempl
         };
     }
 
-    /* -------------------------------------------- */
-    /*  Data Migration                              */
-    /* -------------------------------------------- */
-
-    /**
-     * Normalize ammunition data shape.
-     * @param {object} source  The source data
-     * @protected
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: _migrateData is a Foundry framework override; parameter type is dictated by ItemDataModel base class
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-    }
-
     /** @inheritdoc */
     override prepareBaseData(): void {
         super.prepareBaseData();

@@ -711,7 +711,7 @@ async function probeSharedTemplates(page: Page): Promise<{ results: FlowResult[]
                 const instance = new T(
                     {
                         description: { value: '<p>Rich text</p>', chat: 'chat-blurb', summary: 'summary line' },
-                        source: { book: 'Ordo Clerk Ledger', page: '12', custom: '' },
+                        source: { book: 'Ordo Clerk Ledger', page: '12' },
                         extra: 42,
                     },
                     { parent: makeParent() },
@@ -721,8 +721,7 @@ async function probeSharedTemplates(page: Page): Promise<{ results: FlowResult[]
 
                 // _migrateData branches: flat string -> object form. The source
                 // schema is now { provenance, book, page, url, derivedFrom, errata }
-                // (the legacy `custom` field was removed); a flat non-homebrew
-                // string migrates into `book` under provenance 'raw'.
+                // A flat non-homebrew string migrates into `book` under provenance 'raw'.
                 const legacy: SchemaMap = { description: 'flat legacy desc', source: 'flat legacy source' };
                 DescriptionTemplate._migrateData?.(legacy);
                 const migratedDesc = legacy.description as { value: string; chat: string; summary: string };
@@ -740,19 +739,10 @@ async function probeSharedTemplates(page: Page): Promise<{ results: FlowResult[]
             });
 
             guarded('description-source-reference', () => {
-                const custom = new T(
-                    {
-                        description: { value: '', chat: '', summary: '' },
-                        source: { book: '', page: '', custom: 'unpublished home brew' },
-                    },
-                    { parent: makeParent() },
-                ) as DescriptionInstance;
-                if (custom.sourceReference !== 'unpublished home brew') return `custom sourceReference ${custom.sourceReference}`;
-
                 const bookPage = new T(
                     {
                         description: { value: '', chat: '', summary: '' },
-                        source: { book: 'Ledger', page: '42', custom: '' },
+                        source: { book: 'Ledger', page: '42' },
                     },
                     { parent: makeParent() },
                 ) as DescriptionInstance;
@@ -761,7 +751,7 @@ async function probeSharedTemplates(page: Page): Promise<{ results: FlowResult[]
                 const bookOnly = new T(
                     {
                         description: { value: '', chat: '', summary: '' },
-                        source: { book: 'LedgerOnly', page: '', custom: '' },
+                        source: { book: 'LedgerOnly', page: '' },
                     },
                     { parent: makeParent() },
                 ) as DescriptionInstance;
@@ -770,7 +760,7 @@ async function probeSharedTemplates(page: Page): Promise<{ results: FlowResult[]
                 const empty = new T(
                     {
                         description: { value: '', chat: '', summary: '' },
-                        source: { book: '', page: '', custom: '' },
+                        source: { book: '', page: '' },
                     },
                     { parent: makeParent() },
                 ) as DescriptionInstance;
@@ -817,16 +807,6 @@ async function probeSharedTemplates(page: Page): Promise<{ results: FlowResult[]
 
                 const contained = new T({ state: { equipped: false, inBackpack: false, inShipStorage: false, container: 'pouch' } }) as EquippableInstance;
                 if (contained.isCarried) return 'contained.isCarried true';
-
-                // _migrateData: legacy flat fields relocate into system.state and
-                // non-boolean values coerce to boolean.
-                const legacy: SchemaMap = { equipped: 1, inBackpack: 'yes', inShipStorage: 0 };
-                EquippableTemplate._migrateData?.(legacy);
-                const migratedState = legacy['state'] as { equipped: boolean; inBackpack: boolean; inShipStorage: boolean } | undefined;
-                if (migratedState?.equipped !== true) return 'state.equipped not coerced to true';
-                if (!migratedState.inBackpack) return 'state.inBackpack not coerced to true';
-                if (migratedState.inShipStorage) return 'state.inShipStorage not coerced to false';
-                if ('equipped' in legacy) return 'legacy flat equipped not removed after relocation';
 
                 // Mutation helpers should be safe to call with no parent (returns undefined).
                 const noParent = new T({ state: { equipped: false, inBackpack: false, inShipStorage: false, container: '' } }) as EquippableInstance;
@@ -884,33 +864,6 @@ async function probeSharedTemplates(page: Page): Promise<{ results: FlowResult[]
                 if (!instance.homebrew.inventory.profiles.has('vendor-a')) return 'inventory.profiles missing vendor-a';
                 if (instance.cost.dh2.influence !== 1) return `cost.dh2.influence ${instance.cost.dh2.influence}`;
 
-                // _migrateData branches for cost normalisation: empty / non-object / string-number.
-                const empty: SchemaMap = {};
-                PhysicalItemTemplate._migrateData?.(empty);
-                const emptyCost = empty.cost as { dh1: { throneGelt: number | null } };
-                if (emptyCost.dh1.throneGelt !== null) return 'empty cost normalisation failed';
-
-                const stringy: SchemaMap = {
-                    cost: { dh1: { throneGelt: '50' }, dh2: { influence: '', homebrew: { requisition: 'nope', throneGelt: '7' } } },
-                };
-                PhysicalItemTemplate._migrateData?.(stringy);
-                const sc = stringy.cost as {
-                    dh1: { throneGelt: number | null };
-                    dh2: { influence: number | null; homebrew: { requisition: number | null; throneGelt: number | null } };
-                };
-                if (sc.dh1.throneGelt !== 50) return `string-number throneGelt ${String(sc.dh1.throneGelt)}`;
-                if (sc.dh2.influence !== null) return `empty-string influence ${String(sc.dh2.influence)}`;
-                if (sc.dh2.homebrew.requisition !== null) return `non-numeric requisition ${String(sc.dh2.homebrew.requisition)}`;
-                if (sc.dh2.homebrew.throneGelt !== 7) return `coerced throneGelt ${String(sc.dh2.homebrew.throneGelt)}`;
-
-                // _migrateData branches for homebrew inventory normalisation.
-                const hbLegacy: SchemaMap = { homebrew: { inventory: { profiles: ['ok', '  ', '', 12, 'x'], weight: '4' } } };
-                PhysicalItemTemplate._migrateData?.(hbLegacy);
-                // eslint-disable-next-line no-restricted-syntax -- boundary: post-migration homebrew inventory is Foundry-normalised output with mixed-type profile entries; the flow asserts non-string entries were dropped
-                const hb = hbLegacy.homebrew as { inventory: { profiles: unknown[]; weight: number } };
-                if (!Array.isArray(hb.inventory.profiles)) return 'profiles not normalised to array';
-                if (hb.inventory.profiles.includes(12)) return 'profiles failed to drop non-string entry';
-                if (hb.inventory.weight !== 4) return `weight not coerced ${String(hb.inventory.weight)}`;
                 return true;
             });
 

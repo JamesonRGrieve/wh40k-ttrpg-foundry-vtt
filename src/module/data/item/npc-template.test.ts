@@ -87,6 +87,11 @@ describe('generateAtThreat', () => {
         expect(generated.trainedSkills['awareness']).toMatchObject({ plus10: true, plus20: false, bonus: 5 });
     });
 
+    it("stores the template's type as the NPC's tier and nature", () => {
+        expect(generated).toMatchObject({ tier: 'troop', nature: 'none' });
+        expect(Object.keys(generated)).not.toContain('type');
+    });
+
     it("copies the template's tags, and its custom weapons", () => {
         expect(generated.tags).toEqual(['cultist']);
         expect(generated.weapons.simple).toEqual(template.customWeapons);

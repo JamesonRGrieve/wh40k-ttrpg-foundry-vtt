@@ -867,8 +867,7 @@ async function probeSheetActorActions(page: Page): Promise<ProbeResult> {
             }
 
             // ---- starship-sheet::validateBuild ----
-            // Pure helper that reads system.buildValidation (or falls back
-            // to StarshipData.validateBuild) and pings ui.notifications.
+            // Pure helper that reads system.buildValidation and pings ui.notifications.
             // Success = no throw.
             try {
                 const handler = actions.validateBuild;

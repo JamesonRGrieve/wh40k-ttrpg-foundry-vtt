@@ -39,7 +39,17 @@ function npc(system: Json = {}, items: Json[] = DEFAULT_ITEMS): Json {
         type: 'dh1-npc',
         img: 'https://example/portrait.webp',
         system: {
-            characteristics: { ws: 40, bs: 0, s: 45, t: 45, ag: 35, int: 16, per: 30, wp: 30, fel: 0 },
+            characteristics: {
+                weaponSkill: { base: 40 },
+                ballisticSkill: { base: 0 },
+                strength: { base: 45 },
+                toughness: { base: 45 },
+                agility: { base: 35 },
+                intelligence: { base: 16 },
+                perception: { base: 30 },
+                willpower: { base: 30 },
+                fellowship: { base: 0 },
+            },
             wounds: { max: 12, value: 12, critical: 0 },
             weapons: { mode: 'embedded', simple: [] },
             skills: 'Awareness (Per)',
@@ -100,7 +110,17 @@ describe('skills', () => {
 
 describe('stats', () => {
     it('flags an all-30 characteristic grid (no stat block applied)', () => {
-        const chars = { ws: 30, bs: 30, s: 30, t: 30, ag: 30, int: 30, per: 30, wp: 30, fel: 30 };
+        const chars = {
+            weaponSkill: { base: 30 },
+            ballisticSkill: { base: 30 },
+            strength: { base: 30 },
+            toughness: { base: 30 },
+            agility: { base: 30 },
+            intelligence: { base: 30 },
+            perception: { base: 30 },
+            willpower: { base: 30 },
+            fellowship: { base: 30 },
+        };
         expect(rulesFor(npc({ characteristics: chars }))).toContain('stats-all-default');
     });
 
@@ -116,6 +136,23 @@ describe('stats', () => {
         expect(rulesFor(npc({ wounds: { max: 0, value: 0, critical: 0 }, horde: { enabled: true, magnitude: { max: 30, current: 30 } } }))).not.toContain(
             'stats-no-wounds',
         );
+    });
+});
+
+describe('stored format', () => {
+    it('accepts the shape the data model stores', () => {
+        expect(rulesFor(npc())).not.toContain('stats-not-stored-format');
+    });
+
+    it.each([
+        { armourPoints: 'H3 B3' },
+        { move: '3/6/9/18' },
+        { size: 'Hulking' },
+        { weapons: [{ name: 'Claws' }] },
+        { armour: 3 },
+        { characteristics: { ws: 40 } },
+    ])('flags a printed line the model never reads: %j', (system) => {
+        expect(rulesFor(npc(system))).toContain('stats-not-stored-format');
     });
 });
 

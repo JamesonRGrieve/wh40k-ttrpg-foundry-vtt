@@ -29,12 +29,8 @@ const ARMOUR_LOCATION_ICONS: ReadonlyArray<{ location: BodyLocationId; icon: str
 ];
 
 /**
- * Valid armour `type` choices. Shared between `defineSchema()` and the
- * `_migrateData` coercion so a corrupt/legacy value is normalized to a valid
- * choice instead of failing strict validation — which, for an owned item,
- * drops it from the actor entirely and silently empties the inventory.
- * `basic` is the printed Basic Armour category (leathers, robes, bodygloves,
- * chainmail) of the DH2 and IM armour chapters (D234).
+ * Valid armour `type` choices. `basic` is the printed Basic Armour category
+ * (leathers, robes, bodygloves, chainmail) of the DH2 and IM armour chapters (D234).
  */
 const ARMOUR_TYPE_CHOICES = [
     'basic',
@@ -107,13 +103,6 @@ export default class ArmourData extends ItemDataModel.mixin(DescriptionTemplate,
     // eslint-disable-next-line no-restricted-syntax -- boundary: _migrateData receives untyped Foundry source data; Record<string,unknown> is the documented DataModel pattern
     static override _migrateData(source: Record<string, unknown>): void {
         super._migrateData(source);
-        // Coerce an invalid/legacy `type` to the schema default so a corrupt
-        // value (e.g. an imported "rags") doesn't fail strict validation and
-        // drop the whole item from its owning actor. Runs after super (which
-        // flattens any per-line variant container down to a scalar first).
-        if (typeof source['type'] === 'string' && !(ARMOUR_TYPE_CHOICES as readonly string[]).includes(source['type'])) {
-            source['type'] = 'flak';
-        }
         if (source['properties'] === null) source['properties'] = [];
         if (Array.isArray(source['coverage'])) {
             source['coverage'] = new Set(source['coverage']);

@@ -22,16 +22,6 @@ describe('NPCBaseData', () => {
         expect(NPCBaseData.prototype).toBeInstanceOf(NPCData);
     });
 
-    it('_toInt is inherited from NPCData', async () => {
-        const mod = await importModelOrSkip(import('./npc-base.ts'));
-        // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch
-        if (mod === undefined) return;
-        const NPCBaseData = mod.default;
-        // eslint-disable-next-line no-restricted-syntax -- boundary: test-only cast to inspect static property existence on class; read-only and test-scoped
-        const cls = NPCBaseData as { _toInt?: (v: unknown, fallback?: number) => number };
-        expect(typeof cls._toInt).toBe('function');
-    });
-
     it('CHARACTERISTIC_MAP is inherited from NPCData', async () => {
         const mod = await importModelOrSkip(import('./npc-base.ts'));
         // eslint-disable-next-line @vitest/no-conditional-in-test -- guard: skip when the model can't load under happy-dom, not an assertion branch

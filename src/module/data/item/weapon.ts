@@ -61,7 +61,6 @@ import {
 import type { RechargeMark } from '../../rules/weapon-recharge.ts';
 import {
     inferActiveGameLine,
-    isLineVariantContainer,
     resolveLineVariant,
     type SupportedLineKey,
     tryResolveLineVariant,
@@ -79,7 +78,7 @@ import PhysicalItemTemplate from '../shared/physical-item-template.ts';
 import SubtletyAdjusterTemplate from '../shared/subtlety-adjuster-template.ts';
 import type { SubtletyAdjusterKind } from '../shared/subtlety-adjuster.ts';
 import { WEAPON_FACING_CHOICES, WEAPON_MOUNTING_CHOICES, type WeaponFacing, type WeaponMounting } from '../shared/vehicle-mounting.ts';
-import { classHasRange, isFirearmClass, isThrownClass, isWeaponClass, WEAPON_CLASS_CHOICES } from '../shared/weapon-class.ts';
+import { classHasRange, isFirearmClass, isThrownClass, WEAPON_CLASS_CHOICES } from '../shared/weapon-class.ts';
 
 /** Weapons already reported this session, so a re-render doesn't re-nag the GM. */
 const reportedUnresolvedVariants = new Set<string>();
@@ -176,8 +175,7 @@ const WEAPON_TYPE_CHOICES = [
     'xenos',
 ] as const;
 
-// Valid `reload` choices — the `reload` field's and each firing mode's choices, and
-// what #coerceEnums normalises legacy/typographic values to.
+// Valid `reload` choices: the `reload` field's and each firing mode's.
 const WEAPON_RELOAD_CHOICES = ['-', 'free', 'half', 'full', '2-full', '3-full', '4-full', '5-full', '6-full'] as const;
 
 // Loose dictionary used as a structural shape for both pre-migration source data
@@ -722,7 +720,6 @@ export default class WeaponData extends ItemDataModel.mixin(
     static override _migrateData(source: Record<string, unknown>): void {
         super._migrateData(source);
         WeaponData.#migrateSpecial(source);
-        WeaponData.#coerceEnums(source);
         WeaponData.#migrateMagazine(source);
         migrateLegacyAttackSounds(source);
     }
@@ -770,53 +767,6 @@ export default class WeaponData extends ItemDataModel.mixin(
             );
         }
         delete source['loadedAmmo']; // drop the retired legacy field
-    }
-
-    /**
-     * Coerce an invalid/legacy `class` or `type` to the schema default so a
-     * corrupt value (e.g. an imported `"low-tech"` type) doesn't fail strict
-     * validation and drop the whole item from its owning actor. Runs after
-     * super (which flattens any per-line variant container to a scalar).
-     * @param {object} source  The source data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: mirrors _migrateData source signature for internal migration helpers
-    static #coerceEnums(source: Record<string, unknown>): void {
-        // An unresolved variant CONTAINER reaches here as an object and used to
-        // slip past both guards untouched (they only fired for strings), then
-        // rode through to `prepareBaseData` still shaped as an object (#503).
-        // A container is left alone for `prepareBaseData` to resolve per line;
-        // anything else non-string is genuinely corrupt and is normalised.
-        const rawClass = source['class'];
-        if (typeof rawClass === 'string') {
-            if (!isWeaponClass(rawClass)) source['class'] = 'exotic';
-        } else if (rawClass !== undefined && rawClass !== null && !isLineVariantContainer(rawClass)) {
-            source['class'] = 'exotic';
-        }
-        const rawType = source['type'];
-        if (typeof rawType === 'string') {
-            if (!(WEAPON_TYPE_CHOICES as readonly string[]).includes(rawType)) source['type'] = 'primitive';
-        } else if (rawType !== undefined && rawType !== null && !isLineVariantContainer(rawType)) {
-            source['type'] = 'primitive';
-        }
-        // `reload` is a strict choice field, but legacy/compendium data is messy:
-        // typographic dashes (–, —), capitalised/spaced spellings ("Full", "2 Full",
-        // "2Full"), "Rld …" prefixes, etc. An out-of-choice value fails validation
-        // and drops the whole weapon from its owning actor (and breaks token/
-        // ActorDelta creation on drop). Normalise the recoverable forms to their
-        // canonical choice, falling back to the '-' default for anything unparseable
-        // (prose, "N/A", "Special", bare numbers, fractional/dice reloads).
-        if (typeof source['reload'] === 'string') {
-            let v = source['reload']
-                .trim()
-                .toLowerCase()
-                .replace(/[‒–—―−]/g, '-') // figure/en/em/horizontal-bar/minus → hyphen
-                .replace(/^(?:rld|reload)\s+/, '') // strip "Rld "/"Reload " prefix
-                .replace(/\s+/g, '-') // "2 full" → "2-full"
-                .replace(/(\d)-?full/, '$1-full'); // "2full" → "2-full"
-            if (v === '1-full' || v === '1') v = 'full'; // 1 full action == full
-            if (!(WEAPON_RELOAD_CHOICES as readonly string[]).includes(v)) v = '-';
-            source['reload'] = v;
-        }
     }
 
     /**

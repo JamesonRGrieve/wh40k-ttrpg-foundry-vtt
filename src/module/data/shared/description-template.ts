@@ -37,12 +37,11 @@ export function provenanceField(): foundry.data.fields.DataField.Any {
 }
 
 /**
- * Normalize the legacy shapes of `description` and `source` in raw stored data
+ * Normalize the text forms of `description` and `source` in raw stored data
  * so they satisfy {@link descriptionField} / {@link provenanceField}.
  *
- * Both a flat string (`description: "…"`, `source: "Sample Book"`) and the older
- * `{book, page, custom}` provenance triple predate the structured schema, and
- * live worlds still hold them. A per-line variant container is left untouched —
+ * Version 0.1.0 stored an NPC's and a vehicle's as plain text (`source: "Sample
+ * Book"`), so those worlds hold a flat string. A per-line variant container is left untouched —
  * the variant resolver collapses that one pass later, before validation.
  *
  * Exported so vehicle actors, whose base class cannot take the mixin, migrate
@@ -98,23 +97,8 @@ function migrateSourceField(source: Record<string, unknown>): void {
     if (source['source'] !== null && source['source'] !== undefined && typeof source['source'] === 'object') {
         // eslint-disable-next-line no-restricted-syntax -- boundary: sub-field is raw Foundry stored data of unknown shape
         const src = source['source'] as Record<string, unknown>;
-        // Map legacy {book,page,custom} → structured provenance. Only the legacy shape
-        // carries `custom`; an edit to one field of the structured shape does not.
-        if (src['provenance'] === undefined && 'custom' in src) {
-            const custom = typeof src['custom'] === 'string' ? src['custom'] : '';
-            const hasBook = typeof src['book'] === 'string' && src['book'] !== '';
-            const hasPage = typeof src['page'] === 'string' && src['page'] !== '';
-            const looksHomebrew = /homebrew/i.test(custom);
-            if (!hasBook && !hasPage && looksHomebrew) {
-                src['provenance'] = 'homebrew';
-            } else {
-                src['provenance'] = 'raw';
-                if (!hasBook && custom !== '') src['book'] = custom;
-            }
-        }
         blankNulls(src, ['book', 'page', 'url', 'derivedFrom']);
         if ('errata' in src) src['errata'] = src['errata'] === true;
-        delete src['custom'];
     }
 }
 

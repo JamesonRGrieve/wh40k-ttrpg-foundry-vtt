@@ -86,61 +86,6 @@ export default class ShipWeaponData extends ItemDataModel.mixin(DescriptionTempl
     }
 
     /* -------------------------------------------- */
-    /*  Data Migration                              */
-    /* -------------------------------------------- */
-
-    /**
-     * Migrate ship weapon data.
-     * @param {object} source  The source data
-     * @protected
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry DataModel._migrateData receives raw unknown source data before schema validation
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-        ShipWeaponData.#migrateType(source);
-        ShipWeaponData.#migrateNumericFields(source);
-    }
-
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helper receives raw source from _migrateData
-    static #migrateType(source: Record<string, unknown>): void {
-        if ('type' in source) {
-            if (source['weaponType'] === null || source['weaponType'] === undefined || source['weaponType'] === '') {
-                const typeMap: Record<string, string> = {
-                    'macrocannon': 'macrobattery',
-                    'macrobattery': 'macrobattery',
-                    'lance': 'lance',
-                    'torpedo': 'torpedo',
-                    'topedo warhead': 'torpedo',
-                    'nova cannon': 'nova-cannon',
-                    'bombardment cannon': 'bombardment-cannon',
-                    'landing bay': 'landing-bay',
-                    'attack craft': 'attack-craft',
-                };
-                const normalized = (source['type'] as string).toLowerCase();
-                source['weaponType'] = typeMap[normalized] ?? 'macrobattery';
-            }
-            delete source['type'];
-        }
-    }
-
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helper receives raw source from _migrateData
-    static #migrateNumericFields(source: Record<string, unknown>): void {
-        const numericFields = ['power', 'space', 'shipPoints', 'crit', 'strength'];
-        for (const field of numericFields) {
-            // An absent field is left for the schema: a partial update (only the
-            // changed keys) must not overwrite the stored value with 0.
-            if (!(field in source)) continue;
-            if (source[field] === '-' || source[field] === null || source[field] === undefined) {
-                source[field] = 0;
-            } else if (typeof source[field] === 'string') {
-                const fieldVal = source[field];
-                const parsed = parseInt(fieldVal, 10);
-                source[field] = Number.isNaN(parsed) ? 0 : parsed;
-            }
-        }
-    }
-
-    /* -------------------------------------------- */
     /*  Data Cleaning                               */
     /* -------------------------------------------- */
 

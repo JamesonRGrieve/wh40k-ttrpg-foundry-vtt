@@ -1,6 +1,6 @@
 import type { WH40KBaseActor } from '../../documents/base-actor.ts';
 import { REACTION_HOOK_GRANTS, REACTION_HOOK_LIMITS, REACTION_HOOK_TRIGGERS, type ReactionHook } from '../../rules/counter-attack.ts';
-import { type StructuredPrerequisites, toStructuredPrerequisites } from '../../rules/prerequisites.ts';
+import type { StructuredPrerequisites } from '../../rules/prerequisites.ts';
 import { firstSystemId } from '../../utils/chat-system-id.ts';
 import { composeSpecializationName } from '../../utils/specialization-name.ts';
 import ItemDataModel from '../abstract/item-data-model.ts';

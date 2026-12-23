@@ -11,6 +11,7 @@
 
 import { characteristicAbbrev, characteristicLabel } from '../../helpers/characteristic-labels.ts';
 import { SkillKeyHelper } from '../../helpers/skill-key-helper.ts';
+import { type NpcNature, type NpcTier, splitNpcType } from '../../utils/npc-type-axes.ts';
 import { tierBandFor } from '../../utils/threat-bands.ts';
 
 /* -------------------------------------------- */
@@ -134,8 +135,8 @@ export interface NPCSystemData {
     faction: unknown;
     subfaction: string;
     allegiance: string;
-    role: unknown;
-    type: unknown;
+    tier: NpcTier;
+    nature: NpcNature;
     threatLevel: unknown;
     characteristics: NPCCharacteristics;
     wounds: NPCWounds;
@@ -708,13 +709,14 @@ export default class ThreatCalculator {
 
         // eslint-disable-next-line @typescript-eslint/strict-boolean-expressions -- isHorde is destructured from Record<string,unknown>; boolean coercion is deliberate
         const actualType = isHorde ? 'horde' : type;
+        const { tier, nature } = splitNpcType(String(actualType));
 
         return {
             faction: faction,
             subfaction: '',
             allegiance: '',
-            role: role,
-            type: actualType,
+            tier,
+            nature,
             threatLevel: threatLevel,
             characteristics: this.generateCharacteristics(threatLevel as number, role as string),
             wounds: this.generateWounds(threatLevel as number, actualType as string),

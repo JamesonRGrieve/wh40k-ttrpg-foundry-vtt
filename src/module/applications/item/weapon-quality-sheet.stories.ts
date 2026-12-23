@@ -15,7 +15,7 @@ interface QualitySystem {
     description: { value: string };
     effect: string;
     notes: string;
-    source: { book: string; page: string; custom: string };
+    source: { book: string; page: string };
 }
 interface QualityArgs {
     item: QualityItem;
@@ -30,7 +30,7 @@ const baseSystem = (): QualitySystem => ({
     description: { value: '<p>Roll an extra die for damage and drop the lowest.</p>' },
     effect: 'Roll extra damage die, drop lowest.',
     notes: '',
-    source: { book: 'Core', page: '142', custom: '' },
+    source: { book: 'Core', page: '142' },
 });
 
 const meta = {

@@ -23,7 +23,7 @@ import { readRepoFile } from '../../testing/repo-file.ts';
 afterAll(installFoundryDataStub());
 
 const { default: OrderData } = await import('./order.ts');
-const { migrateLegacyOrderTest, ORDER_ACTION_TYPES, shipActionRows } = await import('../../rules/ship-actions.ts');
+const { ORDER_ACTION_TYPES, shipActionRows } = await import('../../rules/ship-actions.ts');
 const { materializeItemVariants } = await import('../../utils/item-variant-utils.ts');
 
 const schema = OrderData.defineSchema();
@@ -139,7 +139,6 @@ function loadOrder(dir: string, file: string): ShipActionOrderView {
     if ('reference' in doc) throw new Error(`${file}: RT ship orders must be standalone documents, not cross-line reference stubs`);
     const system = child(doc, 'system');
     materializeItemVariants(system, 'rt');
-    migrateLegacyOrderTest(system);
     const id = text(doc, '_id');
     return {
         uuid: `Compendium.wh40k-rpg.pack.Item.${id}`,
@@ -174,26 +173,6 @@ describe('OrderData schema', () => {
         const cleaned = cleanToSchema(schema, {});
         expect(shipEffect(child(cleaned, 'shipEffect'))).toEqual({ kind: '', targets: [], base: 0, step: 0, per: 1, rounds: 0, expiry: '' });
         expect(child(cleaned, 'test')['shipStat']).toBe('');
-    });
-});
-
-describe('migrateLegacyOrderTest', () => {
-    it('folds the flat skill / modifier into the test block', () => {
-        const source: JsonObject = { skill: 'Pilot (Spacecraft)', modifier: -20 };
-        migrateLegacyOrderTest(source);
-        expect(source).toEqual({ test: { skill: 'Pilot (Spacecraft)', modifier: -20 } });
-    });
-
-    it('keeps an authored test block and drops the stray flat fields', () => {
-        const source: JsonObject = { skill: 'command', test: { skill: 'Tech-Use', characteristic: '', modifier: -10 } };
-        migrateLegacyOrderTest(source);
-        expect(source).toEqual({ test: { skill: 'Tech-Use', characteristic: '', modifier: -10 } });
-    });
-
-    it('leaves a payload without flat fields untouched', () => {
-        const source: JsonObject = { test: { skill: 'Command', characteristic: '', modifier: 0 } };
-        migrateLegacyOrderTest(source);
-        expect(source).toEqual({ test: { skill: 'Command', characteristic: '', modifier: 0 } });
     });
 });
 

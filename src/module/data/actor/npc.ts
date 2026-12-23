@@ -20,17 +20,15 @@ import {
 } from '../../rules/npc-advancement.ts';
 import { actorEnvironmentContext, environmentAgilityBonus, environmentNpcMovementRates } from '../../rules/scene-environment.ts';
 import { untrainedSkillBase } from '../../rules/untrained-skill.ts';
-import { splitNpcType } from '../../utils/npc-type-axes.ts';
 import { tierBandFor } from '../../utils/threat-bands.ts';
 import { WH40KSettings } from '../../wh40k-rpg-settings.ts';
 import ActorDataModel from '../abstract/actor-data-model.ts';
 import { type BiographyData, biographyField } from '../shared/biography-field.ts';
 import { bodyPlanSchema } from '../shared/body-locations.ts';
 import { applyCharacteristicRollData, applyEffectiveCharacteristicFields, computeCharacteristicTotals } from '../shared/characteristic-math.ts';
-import { buildCharacteristicFields } from '../shared/characteristics.ts';
+import { buildCharacteristicFields, CHARACTERISTIC_SHORT_TO_FULL } from '../shared/characteristics.ts';
 import { descriptionField, migrateDescriptionAndSource, provenanceField } from '../shared/description-template.ts';
 import { fatigueModelForLine } from '../shared/fatigue-model.ts';
-import { clampSize, coerceIntFields } from '../shared/field-coercion.ts';
 import { type LiftingCapacity, liftingCapacity } from '../shared/movement-math.ts';
 import {
     resolveSkillCharacteristic,
@@ -45,19 +43,7 @@ import HordeTemplate, { type HordeData } from './mixins/horde-template.ts';
 import { owVehicleMovementSchemaFields, type OwVehicleMovementDeclarations } from './mixins/ow-vehicle-movement-template.ts';
 import { deriveNpcArmour } from './npc-armour-derive.ts';
 import type { NpcArmour } from './npc-armour-edit.ts';
-import {
-    CHARACTERISTIC_SHORT_TO_FULL,
-    type Json,
-    type JsonObject,
-    migrateArmour,
-    migrateArmourPoints,
-    migrateCharacteristics,
-    migrateMove,
-    migrateSkills,
-    migrateWeapons,
-    toInt,
-} from './npc-import-migration.ts';
-import { hasSpecialisation, rankAfterClick, withSkillRank } from './npc-skill-edit.ts';
+import { hasSpecialisation, nameSkillRows, rankAfterClick, withSkillRank } from './npc-skill-edit.ts';
 import { mapOriginStepNames, type OriginItemLike } from './origin-step-names.ts';
 
 const { NumberField, SchemaField, StringField, BooleanField, ArrayField, ObjectField, HTMLField } = foundry.data.fields;
@@ -254,9 +240,8 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
     declare subfaction: string;
     declare allegiance: string;
     declare primaryUse: 'npc' | 'vehicle' | 'ship';
-    // #257: `type` was overloaded with two orthogonal axes — RAW tier and
-    // creature nature. Split into `tier` (RAW) and `nature`. The legacy combined
-    // `type` / dropped `role` are exposed as read-only getters for back-compat.
+    // #257: two orthogonal axes, the RAW tier and the creature nature. The `type`
+    // getter combines them for readers that want one value.
     declare tier: 'troop' | 'elite' | 'master' | 'horde';
     declare nature: 'none' | 'swarm' | 'creature' | 'daemon' | 'xenos';
     declare threatLevel: number;
@@ -434,9 +419,7 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
                 label: 'WH40K.NPC.PrimaryUse',
             }),
 
-            // Tier (RAW magnitude) and nature (creature kind) — the two axes the
-            // old single `type` overloaded. `role` dropped (#257). Migration in
-            // #migrateTypeRole maps a legacy `type` onto whichever axis it belongs to.
+            // Tier (RAW magnitude) and nature (creature kind) (#257).
             tier: new StringField({
                 required: true,
                 initial: 'troop',
@@ -565,8 +548,8 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
                     choices: ['simple', 'locations'],
                 }),
                 total: new NumberField({ required: true, initial: 0, min: 0, integer: true }),
-                // `true` when a raw/source-material AP was authored (via the legacy
-                // `armourPoints` line, migrated in). Equipped armour still sets the
+                // `true` when a raw/source-material AP was authored from a
+                // printed stat block. Equipped armour still sets the
                 // AP over it (#611); it applies only while nothing is equipped. When
                 // `false`, the armour is derived at prepare time from the listed items.
                 authored: new BooleanField({ required: true, initial: false }),
@@ -676,18 +659,11 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
     /* -------------------------------------------- */
 
     /**
-     * Back-compat read-only view of the legacy single `type` field (#257). Returns
-     * the creature nature when set, otherwise the tier — the same value the old
-     * overloaded field held. Readers that only care about the combined value (token
-     * darkvision, threat tooling, exporters) keep working unchanged.
+     * The NPC's one-word kind (#257): the creature nature when set, otherwise the
+     * tier. Token darkvision, threat tooling and the exporters read it.
      */
     get type(): 'troop' | 'elite' | 'master' | 'horde' | 'swarm' | 'creature' | 'daemon' | 'xenos' {
         return this.nature !== 'none' ? this.nature : this.tier;
-    }
-
-    /** Back-compat: `role` was dropped (#257); always empty now. */
-    get role(): string {
-        return '';
     }
 
     /**
@@ -729,17 +705,6 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
      */
     get isElite(): boolean {
         return this.type === 'elite' || this.type === 'master';
-    }
-
-    /**
-     * Get role label.
-     * @type {string}
-     */
-    get roleLabel(): string {
-        // Role was dropped (#257); the getter returns '' so there is no label.
-        if (this.role === '') return '';
-        const key = `WH40K.NPCRole.${this.role.charAt(0).toUpperCase()}${this.role.slice(1)}`;
-        return game.i18n.localize(key);
     }
 
     /**
@@ -1703,7 +1668,7 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
     _prepareMovement(): void {
         // The scene's gravity (#604): AB shift for movement, zero gravity halves.
         const { env, line } = actorEnvironmentContext(this.parent as Parameters<typeof actorEnvironmentContext>[0]);
-        // A printed statblock movement line (migrated from the legacy `move` string)
+        // A printed statblock movement line (stored with `movementManual`)
         // is respected and takes the same gravity change as a derived one. Like an
         // Active Effect's change, it lands on the prepared data only (every prepare
         // starts from the stored source after a reset), so the printed line itself
@@ -1785,18 +1750,6 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
     /*  Data Migration                              */
     /* -------------------------------------------- */
 
-    /**
-     * Convert a value to an integer, handling strings and edge cases.
-     * @param {*} value - The value to convert
-     * @param {number} fallback - Fallback value if conversion fails
-     * @returns {number}
-     * @private
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: value is untyped pre-validation migration source; unknown is the coercion entry point
-    static _toInt(value: unknown, fallback = 0): number {
-        return toInt(value as Json, fallback);
-    }
-
     /** @inheritDoc */
     // eslint-disable-next-line no-restricted-syntax -- boundary: _migrateData receives untyped Foundry source data before schema validation
     static override _migrateData(source: Record<string, unknown>, options?: DataModelV14.CleaningOptions): void {
@@ -1806,138 +1759,9 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
         const whole = options?.partial !== true;
         // Both were plain text, which turned a pack NPC's structured ones into "[object Object]".
         migrateDescriptionAndSource(source);
-        NPCData.#migrateTypeRole(source);
-        NPCData.#migrateSize(source);
-        NPCData.#migrateWounds(source);
-        NPCData.#migrateThreatLevel(source);
-        NPCData.#migrateArmourPoints(source);
-        NPCData.#migrateArmour(source);
-        NPCData.#migrateMove(source);
-        NPCData.#migrateCharacteristics(source);
-        NPCData.#migrateWeapons(source);
-        if (whole) NPCData.#migrateSkills(source);
+        if (whole) nameSkillRows(source['trainedSkills']);
         // Before #73 every line stored Disposition on −3..+3; a DH2 record is moved to 0–100.
         if (whole) migrateDispositionSource(source['disposition'], NPCData.dispositionModelFor((this as { gameSystem?: string }).gameSystem));
-    }
-
-    /**
-     * Migrate the legacy flat `armourPoints` string into structured `armour.locations`.
-     * Delegates to the pure, happy-dom-importable helper (see npc-import-migration.ts).
-     * @param {object} source - The source system data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helpers receive untyped Foundry source data
-    static #migrateArmourPoints(source: Record<string, unknown>): void {
-        migrateArmourPoints(source as JsonObject);
-    }
-
-    /**
-     * Migrate an Imperium Maledictum flat scalar `armour` value into the structured
-     * `{ mode: 'simple', total }` shape. Delegates to the pure, happy-dom-importable
-     * helper (see npc-import-migration.ts).
-     * @param {object} source - The source system data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helpers receive untyped Foundry source data
-    static #migrateArmour(source: Record<string, unknown>): void {
-        migrateArmour(source as JsonObject);
-    }
-
-    /**
-     * Migrate the legacy flat `move` string into structured `movement` (+ movementManual).
-     * Delegates to the pure, happy-dom-importable helper (see npc-import-migration.ts).
-     * @param {object} source - The source system data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helpers receive untyped Foundry source data
-    static #migrateMove(source: Record<string, unknown>): void {
-        migrateMove(source as JsonObject);
-    }
-
-    /**
-     * Split the legacy overloaded `type` into `tier` + `nature` and drop `role` (#257).
-     * Runs on load and on create/import, so dialogs/templates/importers that still
-     * write a single `type` keep working — the value is routed onto the right axis.
-     * @param {object} source - The source data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helpers receive untyped Foundry source data
-    static #migrateTypeRole(source: Record<string, unknown>): void {
-        if (typeof source['type'] === 'string' && source['tier'] === undefined && source['nature'] === undefined) {
-            const { tier, nature } = splitNpcType(source['type']);
-            source['tier'] = tier;
-            source['nature'] = nature;
-        }
-        delete source['type'];
-        delete source['role'];
-    }
-
-    /**
-     * Migrate size to integer.
-     * @param {object} source - The source data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helpers receive untyped Foundry source data
-    static #migrateSize(source: Record<string, unknown>): void {
-        if (source['size'] !== undefined) {
-            source['size'] = clampSize(this._toInt(source['size'], 4));
-        }
-    }
-
-    /**
-     * Migrate wounds values to integers.
-     * @param {object} source - The source data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helpers receive untyped Foundry source data
-    static #migrateWounds(source: Record<string, unknown>): void {
-        if (typeof source['wounds'] === 'object' && source['wounds'] !== null) {
-            // eslint-disable-next-line no-restricted-syntax -- boundary: source['wounds'] is untyped legacy migration data
-            const wounds = source['wounds'] as Record<string, unknown>;
-            coerceIntFields(wounds, ['max', 'value', 'critical'], { max: 10, value: 10, critical: 0 });
-        }
-    }
-
-    /**
-     * Migrate threat level to integer.
-     * @param {object} source - The source data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helpers receive untyped Foundry source data
-    static #migrateThreatLevel(source: Record<string, unknown>): void {
-        coerceIntFields(source, ['threatLevel'], { threatLevel: 5 });
-    }
-
-    /**
-     * Migrate legacy characteristics into the structured per-characteristic shape.
-     * Legacy bestiary/NPC source data stores characteristics under abbreviated
-     * keys (`ws`, `bs`, `s`, …) and/or as flat scalars (`"45"`); neither matches
-     * the full-name `{ base, total, bonus, advancement }` schema, so every
-     * characteristic silently falls back to the 30 default. This remaps the keys
-     * and wraps the scalars. Idempotent — already-structured, full-name data is
-     * left untouched.
-     * @param {object} source - The source system data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helpers receive untyped Foundry source data
-    static #migrateCharacteristics(source: Record<string, unknown>): void {
-        migrateCharacteristics(source as JsonObject);
-    }
-
-    /**
-     * Migrate a legacy NPC `weapons[]` array of stat blocks into the
-     * `{ mode: 'simple', simple: [...] }` shape the schema expects. A bare array
-     * sits at the wrong path and renders no weapons; this maps each legacy block
-     * to the simple-weapon fields (coercing `pen`/`clip` to ints, folding
-     * `qualities` into `special`, inferring melee vs ranged class from range).
-     * No-op once the field is already in object form.
-     * @param {object} source - The source system data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helpers receive untyped Foundry source data
-    static #migrateWeapons(source: Record<string, unknown>): void {
-        migrateWeapons(source as JsonObject);
-    }
-
-    /**
-     * Parse the legacy raw `skills` stat-block string into the structured
-     * `trainedSkills` map so imported NPCs surface their known skills (#256).
-     * @param {object} source - The source system data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helpers receive untyped Foundry source data
-    static #migrateSkills(source: Record<string, unknown>): void {
-        migrateSkills(source as JsonObject);
     }
 }
 

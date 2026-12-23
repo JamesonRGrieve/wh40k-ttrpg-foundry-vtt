@@ -158,20 +158,6 @@ export default class GearData extends ItemDataModel.mixin(DescriptionTemplate, P
         };
     }
 
-    /* -------------------------------------------- */
-    /*  Data Migration                              */
-    /* -------------------------------------------- */
-
-    /**
-     * Normalize gear data shape.
-     * @param {object} source  The source data
-     * @protected
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry migration source is untyped legacy data
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-    }
-
     /** @inheritdoc */
     override prepareBaseData(): void {
         super.prepareBaseData();

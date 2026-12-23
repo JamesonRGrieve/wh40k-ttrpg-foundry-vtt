@@ -53,20 +53,6 @@ export default class AttackTemplate extends SystemDataModel {
         };
     }
 
-    /* -------------------------------------------- */
-    /*  Data Migration                              */
-    /* -------------------------------------------- */
-
-    /**
-     * Migrate attack data.
-     * @param {object} source  The source data
-     * @protected
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry DataModel override; source mirrors parent migrateData signature
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-    }
-
     // eslint-disable-next-line no-restricted-syntax -- boundary: attack empty-value shape mirrors Foundry Record schema
     static #emptyAttack(): Record<string, unknown> {
         return {

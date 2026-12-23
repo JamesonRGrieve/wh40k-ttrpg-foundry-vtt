@@ -7,6 +7,7 @@
  */
 
 import { isNpcCharacteristic } from '../../helpers/characteristic-labels.ts';
+import { type NpcNature, type NpcTier, splitNpcType } from '../../utils/npc-type-axes.ts';
 import ItemDataModel from '../abstract/item-data-model.ts';
 import { computeCharacteristicTotals } from '../shared/characteristic-math.ts';
 import { CHARACTERISTICS } from '../shared/characteristics.ts';
@@ -34,8 +35,8 @@ type GeneratedNpcSystem = {
     faction: string;
     subfaction: string;
     allegiance: string;
-    role: string;
-    type: string;
+    tier: NpcTier;
+    nature: NpcNature;
     threatLevel: number;
     characteristics: Record<string, GeneratedCharacteristic>;
     wounds: { max: number; value: number; critical: number };
@@ -554,8 +555,7 @@ export default class NPCTemplateData extends ItemDataModel {
             faction: this.faction,
             subfaction: this.subfaction,
             allegiance: '',
-            role: this.role,
-            type: isHorde ? 'horde' : this.type,
+            ...splitNpcType(isHorde ? 'horde' : this.type),
             threatLevel: targetThreat,
             characteristics,
             wounds: {

@@ -9,8 +9,7 @@ import { expect, test } from './lib/test';
  * resulting persisted state against the post-migration shape declared by
  * the source files:
  *
- *   - src/module/data/item/talent.ts (#migratePrerequisites / #migrateAptitudes /
- *     #migrateSpecialization in TalentData._migrateData)
+ *   - src/module/data/item/talent.ts (#migrateSpecialization in TalentData._migrateData)
  *   - src/module/data/item/armour.ts (Array → Set coverage / properties normalization)
  *   - src/module/wh40k-rpg-migrations.ts (checkAndMigrateWorld writes
  *     world-version baseline on first GM ready)
@@ -25,7 +24,7 @@ import { expect, test } from './lib/test';
  * assert at the end so one broken branch doesn't mask the others.
  */
 
-const FLOW_TALENT_PREREQS = 'talent-prerequisites-string-migrates-to-structured';
+const FLOW_TALENT_PREREQS = 'talent-lists-and-specialisation-read-on-create';
 const FLOW_AE_LABEL_TO_NAME = 'active-effect-label-migrates-to-name';
 const FLOW_SYSTEM_VERSION = 'system-version-migration-runs';
 const FLOW_COMPENDIUM_HYDRATE = 'compendium-hydrate-runs';
@@ -132,7 +131,7 @@ async function deleteWorldActor(page: Page, id: string): Promise<void> {
 // reaches a recordCoverage() and the others should still run + record even
 // if one fails.
 test.describe('migrations + compendium resync (Tier B)', () => {
-    test('talent prerequisites string migrates to structured object', async ({ page }) => {
+    test('a talent keeps its prerequisites and infers its specialisation on create', async ({ page }) => {
         await joinOrSkip(page);
 
         const failures: string[] = [];
@@ -141,15 +140,14 @@ test.describe('migrations + compendium resync (Tier B)', () => {
             const { Item: ItemCtor } = globalThis as unknown as PageWindow;
             if (!ItemCtor?.create) return { error: 'Item.create unavailable' };
             try {
-                // Legacy flat-string `prerequisites` and comma-separated `aptitudes`.
-                // TalentData._migrateData should restructure on create.
+                // A stored specialisation without the flag: 0.1.0 talents carry it so.
                 const item = await ItemCtor.create({
-                    name: 'probe-talent-legacy-prereqs',
+                    name: 'probe-talent-specialisation',
                     type: 'talent',
                     system: {
                         gameSystem: 'dh2',
-                        prerequisites: 'WS 30, Toughness 30',
-                        aptitudes: 'Weapon Skill, Toughness',
+                        prerequisites: { text: 'WS 30, Toughness 30' },
+                        aptitudes: ['Weapon Skill', 'Toughness'],
                         specialization: 'Las',
                     },
                 });
@@ -173,11 +171,11 @@ test.describe('migrations + compendium resync (Tier B)', () => {
 
         if (result.error !== null) failures.push(result.error);
         else {
-            if (result.prereqText !== 'WS 30, Toughness 30') failures.push(`prereq.text was ${String(result.prereqText)}, expected the legacy string`);
-            if (!result.prereqHasChars) failures.push('prereq.characteristics missing (should be object after migrate)');
+            if (result.prereqText !== 'WS 30, Toughness 30') failures.push(`prereq.text was ${String(result.prereqText)}, expected the printed line`);
+            if (!result.prereqHasChars) failures.push('prereq.characteristics missing (the schema fills it)');
             if (!result.prereqSkillsIsArray) failures.push('prereq.skills not an array');
             if (!result.prereqTalentsIsArray) failures.push('prereq.talents not an array');
-            if (!result.aptitudesIsArray) failures.push('aptitudes did not split from comma-string to array');
+            if (!result.aptitudesIsArray) failures.push('aptitudes not an array');
             if (result.aptitudesLen !== 2) failures.push(`aptitudes length was ${result.aptitudesLen}, expected 2`);
             if (result.hasSpecialization !== true)
                 failures.push(`hasSpecialization was ${result.hasSpecialization}, expected true (inferred from non-empty specialization)`);
