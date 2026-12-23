@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { installFoundryDataStub } from '../../testing/foundry-data-stub.ts';
 
 /**
@@ -30,6 +30,27 @@ describe('SystemDataModel', () => {
     it('migrates and cleans an empty source without templates', () => {
         expect(() => SystemDataModel._migrateData({})).not.toThrow();
         expect(() => SystemDataModel._cleanData(undefined)).not.toThrow();
+    });
+});
+
+/** Foundry cleans a new document's data and an edit's alike as partial; only `creation` tells them apart. */
+describe('SystemDataModel.cleanData', () => {
+    /** The `partial` flag of each migration one clean runs itself, before Foundry's own. */
+    function migrationsOf(options: { partial: boolean; migrate?: boolean }, state: { creation: boolean }): Array<boolean | undefined> {
+        const Model = modelWithFields([]);
+        const migrate = vi.spyOn(Model, '_migrateData');
+        Model.cleanData({}, options, state);
+        return migrate.mock.calls.map(([, passed]) => passed?.partial);
+    }
+
+    it('repairs a new document as a whole record', () => {
+        expect(migrationsOf({ partial: true }, { creation: true })).toEqual([false]);
+    });
+
+    it('leaves an edit, a whole record and already-migrated data to Foundry', () => {
+        expect(migrationsOf({ partial: true }, { creation: false })).toEqual([]);
+        expect(migrationsOf({ partial: false }, { creation: true })).toEqual([]);
+        expect(migrationsOf({ partial: true, migrate: false }, { creation: true })).toEqual([]);
     });
 });
 

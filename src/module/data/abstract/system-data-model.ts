@@ -141,6 +141,11 @@ export default class SystemDataModel extends foundry.abstract.TypeDataModel<Reco
         _state?: DataModelV14.UpdateState,
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry TypeDataModel override; return type mirrors parent cleanData signature
     ): Record<string, unknown> {
+        // Foundry calls a new document's data partial, as it does an edit's (`#preCreateDocumentArray`),
+        // so the steps that repair a whole old record skipped it until the next world load.
+        if (source !== undefined && _state?.creation === true && options?.partial === true && options.migrate !== false) {
+            this._migrateData(source, { ...options, partial: false });
+        }
         this._cleanData(source, options);
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- super.cleanData must be extracted and called with explicit `this` for V14 compat; cast to V14 signature is required
         const superClean = super.cleanData as DataModelV14.CleanDataSignature;
@@ -232,7 +237,8 @@ export default class SystemDataModel extends foundry.abstract.TypeDataModel<Reco
      * Foundry also runs this on every saved edit, whose source holds only the changed
      * fields. A migration therefore never fills in an absent field: the value it makes up
      * would overwrite the stored one. The schema's initial values complete a new or whole
-     * record. A step that cannot tell an old record from an edit reads `options.partial`.
+     * record. A step that cannot tell an old record from an edit reads `options.partial`;
+     * {@link cleanData} runs those steps for a new document.
      * @param {object} source     The source data
      * @param {object} options    The cleaning options; `partial` is true for an edit
      * @protected

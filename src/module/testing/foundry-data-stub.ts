@@ -160,10 +160,14 @@ function readProperty(object: PropertyTree, path: string): PropertyValue {
 }
 
 /**
- * Stands in for Foundry's DataModel base. `shimData` returns the source it was
- * given, as Foundry's does once its own shims have run.
+ * Stands in for Foundry's DataModel base. `shimData` and `cleanData` return the source
+ * they were given, as Foundry's do once their own work is done.
  */
 class StubDataModel {
+    static cleanData<T extends object>(data: T): T {
+        return data;
+    }
+
     static shimData<T extends object>(data: T): T {
         return data;
     }

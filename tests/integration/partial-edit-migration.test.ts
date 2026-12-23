@@ -38,7 +38,7 @@ interface DocumentClass {
     cleanData: (
         source: FormObject,
         options: { migrate: boolean; sanitize: boolean; partial: true; copy?: false; model?: false },
-        state: { creation: false; model: ProbeDocument; source: ProbeDocument['_source'] },
+        state: { creation: false; model: ProbeDocument; source: ProbeDocument['_source'] } | { creation: true },
     ) => FormObject;
     _preUpdateOperation: (documents: ProbeDocument[], operation: { pack: string; updates: FormObject[] }, user: null) => Promise<boolean | void>;
 }
@@ -155,6 +155,16 @@ describe.skipIf(skipAll)('an edit changes only the fields it names (Tier A)', ()
             system: { trainedSkills: { dodge: { advance: 2 } } },
         });
         expect(clientUpdateDiff(actors.documentClass, npc, { disposition: { value: 2 } })).toEqual({ system: { disposition: { value: 2 } } });
+    });
+
+    it("repairs an old NPC's data when it is created, not at the next world load", () => {
+        const system = { trainedSkills: { dodge: { characteristic: 'agility', advance: 1 } }, disposition: { value: 2 } };
+        const created = actors.documentClass.cleanData(
+            { name: 'Probe', type: 'dh2-npc', system },
+            { copy: false, migrate: true, sanitize: true, partial: true },
+            { creation: true },
+        );
+        expect(created['system']).toMatchObject({ trainedSkills: { dodge: { name: '' } }, disposition: { value: 70, scale: 'characteristic' } });
     });
 
     it.each([
