@@ -15,7 +15,7 @@ import { CHARACTERISTICS } from '../shared/characteristics.ts';
 
 afterAll(installFoundryDataStub());
 
-const { default: NPCTemplateData, migrateNpcTemplateLegacyPaths } = await import('./npc-template.ts');
+const { default: NPCTemplateData } = await import('./npc-template.ts');
 
 const schema = NPCTemplateData.defineSchema();
 
@@ -143,25 +143,5 @@ describe('generateAtThreat', () => {
             expect(readRepoFile('src/module/applications/item/npc-template-sheet.ts')).toMatch(/const previewData = sys\.previewAtThreat\(/u);
             expect(readRepoFile('src/templates/item/npc-template/tab-preview.hbs')).toContain('previewData.characteristics');
         });
-    });
-});
-
-describe('migrateNpcTemplateLegacyPaths', () => {
-    it('moves a stored legacy key onto its schema key', () => {
-        const source: Record<string, object> = { scalingRules: { woundsScale: 4 }, weapons: [{ name: 'Autogun' }] };
-        migrateNpcTemplateLegacyPaths(source);
-        expect(source).toEqual({ scaling: { woundsScale: 4 }, customWeapons: [{ name: 'Autogun' }] });
-    });
-
-    it('keeps the schema key when both are stored, and drops the legacy one', () => {
-        const source: Record<string, object> = { scaling: { woundsScale: 2 }, scalingRules: { woundsScale: 9 } };
-        migrateNpcTemplateLegacyPaths(source);
-        expect(source).toEqual({ scaling: { woundsScale: 2 } });
-    });
-
-    it('leaves a source without legacy keys alone', () => {
-        const source: Record<string, object> = { scaling: { woundsScale: 2 } };
-        migrateNpcTemplateLegacyPaths(source);
-        expect(source).toEqual({ scaling: { woundsScale: 2 } });
     });
 });

@@ -1,6 +1,5 @@
 import type { WH40KBaseActor } from '../../../documents/base-actor.ts';
 import { bonusDamageDiceForMagnitude, getHordeTier, toHitBonusForMagnitude } from '../../../rules/dw-horde-magnitude.ts';
-import { type MigrationSource, migrateHordeSource } from './horde-migration.ts';
 
 const { SchemaField, NumberField, BooleanField, ArrayField, StringField } = foundry.data.fields;
 
@@ -73,7 +72,6 @@ export interface HordeData {
 // biome-ignore lint/suspicious/noExplicitAny: standard mixin constructor pattern requires any[]
 type Constructor<T = object> = (new (...args: any[]) => T) & {
     defineSchema: () => Record<string, foundry.data.fields.DataField.Any>;
-    _migrateData?: (source: MigrationSource, options?: DataModelV14.CleaningOptions) => void;
 };
 
 /**
@@ -148,13 +146,6 @@ export default function HordeTemplate<T extends Constructor<foundry.abstract.Typ
         /*  Data Migration                              */
         /* -------------------------------------------- */
 
-        /** @inheritDoc */
-        static override _migrateData(source: MigrationSource, options?: DataModelV14.CleaningOptions): void {
-            super._migrateData?.(source, options);
-            migrateHordeSource(source);
-        }
-
-        /* -------------------------------------------- */
         /*  Data Preparation                            */
         /* -------------------------------------------- */
 

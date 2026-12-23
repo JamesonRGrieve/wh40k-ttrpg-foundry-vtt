@@ -16,9 +16,7 @@
  * `active → pursued → resolved | dead-end`.
  *
  * - `LeadData` (`data/item/lead.ts`) — `state`.
- * - `JournalEntryItemData` (`data/item/journal-entry.ts`) — `leadStatus`
- *   (whose `migrateData` normalises the legacy `deadEnd` spelling to the
- *   canonical `dead-end` via {@link normalizeLeadStatus}).
+ * - `JournalEntryItemData` (`data/item/journal-entry.ts`) — `leadStatus`.
  *
  * `resolved` ("the lead paid off and closed") and `dead-end` ("investigated,
  * yielded nothing") are distinct outcomes but both `terminal` — `terminal` is
@@ -56,25 +54,11 @@ export type LeadStatus = keyof typeof LEAD_STATUSES;
 /** Ordered choice list for the document field `choices`, derived from the registry. */
 export const LEAD_STATUS_CHOICES: readonly LeadStatus[] = Object.values(LEAD_STATUSES).map((def) => def.id);
 
-/**
- * Legacy stored ids that map onto a canonical registry id. The journal model
- * historically stored the terminal state camel-cased (`deadEnd`); it is
- * normalised to the canonical `dead-end` on load via {@link normalizeLeadStatus}.
- */
-const LEAD_STATUS_ALIASES: Record<string, LeadStatus> = {
-    deadEnd: 'dead-end',
-};
-
-/** Lookup by canonical id (after alias normalisation); `undefined` for unknown ids. */
+/** Lookup by id; `undefined` for unknown ids. */
 const STATUS_BY_ID = new Map<string, LeadStatusDef>(Object.values(LEAD_STATUSES).map((def): [string, LeadStatusDef] => [def.id, def]));
 
-/** Normalise a possibly-legacy stored status id to its canonical registry id. */
-export function normalizeLeadStatus(id: string): string {
-    return LEAD_STATUS_ALIASES[id] ?? id;
-}
-
 function leadStatusDef(id: string): LeadStatusDef | undefined {
-    return STATUS_BY_ID.get(normalizeLeadStatus(id));
+    return STATUS_BY_ID.get(id);
 }
 
 /** Localization key for a status id (falls back to the Active label for unknown ids). */

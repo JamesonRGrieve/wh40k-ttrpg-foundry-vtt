@@ -13,22 +13,6 @@ import { CHARACTERISTICS } from '../shared/characteristics.ts';
 
 const { NumberField, SchemaField, StringField, BooleanField, ArrayField, ObjectField, HTMLField } = foundry.data.fields;
 
-/** Legacy source paths the sheet wrote, mapped to the schema paths that replaced them (#656). */
-const LEGACY_PATHS = { scalingRules: 'scaling', weapons: 'customWeapons' } as const;
-
-/**
- * Move each legacy key onto its schema key, unless the schema key is already stored.
- * The legacy key is dropped either way.
- */
-// eslint-disable-next-line no-restricted-syntax -- boundary: raw Foundry source payload from _migrateData
-export function migrateNpcTemplateLegacyPaths(source: Record<string, unknown>): void {
-    for (const [legacy, current] of Object.entries(LEGACY_PATHS)) {
-        if (!(legacy in source)) continue;
-        if (source[current] === undefined) source[current] = source[legacy];
-        delete source[legacy];
-    }
-}
-
 /** One characteristic of a generated NPC. */
 type GeneratedCharacteristic = { label: string; short: string; base: number; modifier: number; unnatural: number; total: number; bonus: number };
 
@@ -388,16 +372,6 @@ export default class NPCTemplateData extends ItemDataModel {
                 }),
             ),
         };
-    }
-
-    /**
-     * The sheet once wrote `scalingRules.*` and `weapons.*`, paths the schema names
-     * `scaling` and `customWeapons` (#656). Carry any stored copy across.
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: _migrateData receives untyped Foundry source data
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-        migrateNpcTemplateLegacyPaths(source);
     }
 
     /* -------------------------------------------- */

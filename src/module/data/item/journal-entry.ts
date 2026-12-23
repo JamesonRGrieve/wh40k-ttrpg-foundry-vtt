@@ -1,4 +1,4 @@
-import { LEAD_STATUS_CHOICES, type LeadStatus, normalizeLeadStatus } from '../../config/lead-status.ts';
+import { LEAD_STATUS_CHOICES, type LeadStatus } from '../../config/lead-status.ts';
 import ItemDataModel from '../abstract/item-data-model.ts';
 import DescriptionTemplate from '../shared/description-template.ts';
 
@@ -43,25 +43,5 @@ export default class JournalEntryItemData extends ItemDataModel.mixin(Descriptio
             leadSource: new fields.StringField({ required: false, initial: '', blank: true }),
             leadGmRedHerring: new fields.BooleanField({ required: true, initial: false }),
         };
-    }
-
-    /**
-     * Normalise legacy stored payloads before the schema validates. Journal
-     * leads historically stored the terminal state camel-cased (`deadEnd`),
-     * which is not in the unified `LEAD_STATUS_CHOICES` (`dead-end`); coerce it
-     * here so the field validates on load. Idempotent for canonical values.
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: SystemDataModel.migrateData signature is Foundry-defined (raw source/return)
-    static override migrateData(source: Record<string, unknown>, options?: DataModelV14.CleaningOptions): Record<string, unknown> {
-        // eslint-disable-next-line no-restricted-syntax -- boundary: SystemDataModel.migrateData inherits an untyped Foundry signature
-        const out = super.migrateData(source, options);
-        const status = out['leadStatus'];
-        if (typeof status === 'string') {
-            const canonical = normalizeLeadStatus(status);
-            if (canonical !== status) {
-                out['leadStatus'] = canonical;
-            }
-        }
-        return out;
     }
 }
