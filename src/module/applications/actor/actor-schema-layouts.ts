@@ -180,6 +180,7 @@ export const CRAFT_EXTRA_LAYOUT: SchemaSheetLayout = {
             icon: 'fa-truck',
             paths: [
                 'vehicleClass',
+                'type',
                 'traitsText',
                 ...CRAFT_CLASS_PATHS,
                 'integrity.max',
@@ -190,7 +191,7 @@ export const CRAFT_EXTRA_LAYOUT: SchemaSheetLayout = {
                 'armour.side.descriptor',
                 'armour.rear.descriptor',
             ],
-            choiceLabels: { vehicleClass: 'WH40K.VehicleClass' },
+            choiceLabels: { vehicleClass: 'WH40K.VehicleClass', type: 'WH40K.VehicleType' },
         },
         {
             // Where each profile characteristic comes from: the chassis, the crewing pilot, or not applicable (a Dreadnought's Toughness).
@@ -212,8 +213,8 @@ export const VOIDCRAFT_EXTRA_LAYOUT: SchemaSheetLayout = {
         {
             key: 'hull',
             icon: 'fa-rocket',
-            paths: ['mass', 'acceleration', 'complement', 'traitsText', 'locomotion', 'specialRules', 'shipPoints.budget', ...CRAFT_CLASS_PATHS],
-            choiceLabels: { locomotion: 'WH40K.Vehicle.LocomotionType' },
+            paths: ['type', 'mass', 'acceleration', 'complement', 'traitsText', 'locomotion', 'specialRules', 'shipPoints.budget', ...CRAFT_CLASS_PATHS],
+            choiceLabels: { type: 'WH40K.VehicleType', locomotion: 'WH40K.Vehicle.LocomotionType' },
         },
         { key: 'components', icon: 'fa-cogs', paths: ['components[].slot', 'components[].itemUuid', 'components[].sp'] },
         TOKEN_SECTION,

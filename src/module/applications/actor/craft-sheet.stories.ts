@@ -554,10 +554,10 @@ function renderCraftWithSchemaFields(systemId: SystemId = 'dh2'): HTMLFormElemen
     return inForm(renderCraftSheet(ctx), systemId);
 }
 
-/** Edit mode, every line (terracraft and aircraft share the sheet): vehicle class and printed traits submit (#736). */
+/** Edit mode, every line (terracraft and aircraft share the sheet): vehicle class, type and printed traits submit (#736). */
 export const SchemaFields: Story = {
     render: () => renderCraftWithSchemaFields(),
     play: ({ canvasElement }) => {
-        playSchemaFields(canvasElement, ['system.vehicleClass', 'system.traitsText'], renderCraftWithSchemaFields);
+        playSchemaFields(canvasElement, ['system.vehicleClass', 'system.type', 'system.traitsText'], renderCraftWithSchemaFields);
     },
 };

@@ -751,13 +751,14 @@ function renderVoidcraftWithSchemaFields(): HTMLFormElement {
     return inForm(renderVoidcraftSheet(ctx), 'rt');
 }
 
-/** Edit mode (Rogue Trader fields voidcraft): mass, acceleration, complement, printed traits and each component slot submit (#736). */
+/** Edit mode (Rogue Trader fields voidcraft): vehicle type, mass, acceleration, complement, printed traits and each component slot submit (#736). */
 export const SchemaFields: Story = {
     render: () => renderVoidcraftWithSchemaFields(),
     play: ({ canvasElement }) => {
         playSchemaFields(
             canvasElement,
             [
+                'system.type',
                 'system.mass',
                 'system.acceleration',
                 'system.complement',

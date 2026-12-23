@@ -1,13 +1,14 @@
 import type { Page } from '@playwright/test';
 import { joinOrSkip } from './lib/join';
 import { expect, test } from './lib/test';
-import { cleanupProbes, messageIds, openProbeSheet, showSheetTab, snapElement, snapMessage, waitForMessage } from './occult-sheet-flow';
+import { cleanupProbes, messageIds, openProbeSheet, readActorSystem, showSheetTab, snapElement, snapMessage, waitForMessage } from './occult-sheet-flow';
 
 /**
  * Tier B: three read-outs that named fields no item stores. The force field header
  * shows the overload band the protection roll uses, and no input edits a threshold
  * that is never saved. A ship component's chat card shows its hull, power, space and
- * Ship Points. Gear grants its extra Reactions only while it is equipped.
+ * Ship Points. Gear grants its extra Reactions only while it is equipped. And one
+ * stored value no sheet could change: a vehicle's or a ship's type.
  */
 
 interface ProbeItem {
@@ -40,7 +41,8 @@ interface ProbeWindow {
 /** The Evasion Reactions the actor has left, as the Evasion flow gates on them. */
 async function evasionReactions(page: Page, actorId: string): Promise<number | null> {
     return page.evaluate(async (id) => {
-        const flow = (await import(/* @vite-ignore */ '/systems/wh40k-rpg/module/rolls/evasion-flow.js')) as {
+        const moduleUrl = '/systems/wh40k-rpg/module/rolls/evasion-flow.js';
+        const flow = (await import(/* @vite-ignore */ moduleUrl)) as {
             evasionGateFor: (actor: object) => { reactionRemaining: number | null };
         };
         // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
@@ -50,7 +52,7 @@ async function evasionReactions(page: Page, actorId: string): Promise<number | n
     }, actorId);
 }
 
-test.describe.serial('item read-outs use the stored values', () => {
+test.describe.serial('sheets and cards use the stored values', () => {
     let before: string[] = [];
 
     test.beforeEach(async ({ page }) => {
@@ -111,6 +113,22 @@ test.describe.serial('item read-outs use the stored values', () => {
         await snapMessage(page, 'ship-component-card-stats', message.id);
     });
 
+    for (const { type, line, tab } of [
+        { type: 'dh2-terracraft', line: 'dh2', tab: 'overview' },
+        { type: 'rt-voidcraft', line: 'rt', tab: 'stats' },
+    ]) {
+        test(`the ${type} sheet changes its vehicle type`, async ({ page }) => {
+            const { actorId, sheetId } = await openProbeSheet(page, { name: 'Typed Craft', type, system: { gameSystem: line } }, tab);
+            const select = page.locator(`#${sheetId} select[name="system.type"]`);
+            await expect(select).toHaveValue('vehicle');
+            await select.selectOption({ label: 'Skimmer' });
+            await expect.poll(async () => readActorSystem(page, actorId, 'type')).toBe('skimmer');
+            await expect(select).toHaveValue('skimmer');
+            await select.scrollIntoViewIfNeeded();
+            await snapElement(page, `${type}-vehicle-type`, `#${sheetId}`, sheetId);
+        });
+    }
+
     test('gear grants its extra Reaction only while equipped', async ({ page }) => {
         const { actorId, sheetId } = await openProbeSheet(page, {
             name: 'Clone Bearer',
@@ -160,9 +178,9 @@ test.describe.serial('item read-outs use the stored values', () => {
         } finally {
             await page.evaluate(async ({ sceneId, combatId }) => {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
-                const { game } = globalThis as unknown as ProbeWindow;
-                await game.combats.get(combatId)?.delete();
-                await game.scenes.get(sceneId)?.delete();
+                const w = globalThis as unknown as ProbeWindow;
+                await w.game.combats.get(combatId)?.delete();
+                await w.game.scenes.get(sceneId)?.delete();
             }, ids);
         }
     });

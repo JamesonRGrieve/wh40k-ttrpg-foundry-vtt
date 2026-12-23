@@ -13409,6 +13409,9 @@
                     "vehicleClass": {
                         "label": "Vehicle Class"
                     },
+                    "type": {
+                        "label": "Vehicle Type"
+                    },
                     "traitsText": {
                         "label": "Printed Traits"
                     },
@@ -13851,6 +13854,9 @@
                     "components": "Component Slots"
                 },
                 "FIELDS": {
+                    "type": {
+                        "label": "Vehicle Type"
+                    },
                     "mass": {
                         "label": "Mass"
                     },
