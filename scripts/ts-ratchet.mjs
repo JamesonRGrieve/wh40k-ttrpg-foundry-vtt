@@ -6,7 +6,7 @@
  * Two enforcement modes per metric:
  *
  *   1. RATCHET (default) — any (metric, directory) pair regressing upward fails
- *      the commit. New directories are added at their current count; removed
+ *      the commit. A directory the baseline does not list counts as 0; removed
  *      directories are dropped. Update via `pnpm ts:ratchet:update`.
  *
  *   2. STRICT — once a metric's global total reaches 0 it auto-graduates: the
@@ -129,11 +129,10 @@ runKeyedRatchet({
             const curBaseline = pickBaselineShape(cur, strict);
             const failures = [];
             for (const d of Object.keys(curBaseline.byDir)) {
-                if (!prior.byDir[d]) continue; // brand-new directory — handled below
                 for (const m of METRICS) {
                     if (strict.has(m)) continue; // strict already checked above
                     const c = curBaseline.byDir[d][m];
-                    const b = prior.byDir[d][m];
+                    const b = prior.byDir[d]?.[m] ?? 0;
                     if (c > b) failures.push(`${d}/${m}: ${b} -> ${c} (+${c - b})`);
                 }
             }
@@ -145,8 +144,7 @@ runKeyedRatchet({
             console.error('Either fix the new occurrences or, if intentional, run: pnpm ts:ratchet:update');
         },
         // ts-ratchet persists on a clean run only when a metric graduates — it
-        // does NOT rewrite the baseline for brand-new directories (counts are
-        // recorded only via --update). This matches the historical behaviour.
+        // does NOT rewrite the baseline for a new directory (recorded only via --update).
         persistOnCleanRun: ({ newlyStrict }) => newlyStrict.length > 0,
         onPersist({ mode, data: cur, strict, newlyStrict }) {
             const curBaseline = pickBaselineShape(cur, strict);

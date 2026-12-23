@@ -25,6 +25,20 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 /**
+ * Keys that have occurrences but no baseline entry. A key the baseline never recorded
+ * counts as 0, so its first occurrence is a rise like any other.
+ * @param {Record<string, number>} counts
+ * @param {Record<string, number> | undefined} prior
+ * @param {ReadonlySet<string>} strict  graduated keys, which the strict check reports
+ * @returns {string[]}
+ */
+export function newKeyFailures(counts, prior, strict) {
+    return Object.keys(counts)
+        .filter((key) => counts[key] > 0 && !strict.has(key) && prior?.[key] === undefined)
+        .map((key) => `${key}: new, ${counts[key]} occurrence(s)`);
+}
+
+/**
  * @typedef {Object} KeyedRatchetCtx
  * @property {string} label
  * @property {Record<string, number>} counts   per-key counts driving graduation

@@ -3,7 +3,7 @@
  * dependency-cruiser ratchet. Runs `depcruise --output-type json …` and
  * tallies violation counts per rule name.
  *
- * Per-rule counts cannot rise. When a rule's count reaches 0 it auto-flips to
+ * Per-rule counts cannot rise, and a rule the baseline does not list counts as 0. When a rule's count reaches 0 it auto-flips to
  * "strict mode": further violations of that rule are a hard fail with no
  * `--update` escape. (We also instruct dep-cruiser to fail-on-error itself
  * once the rule's severity is promoted to `error` in .dependency-cruiser.cjs;
@@ -17,7 +17,7 @@
  */
 import { execSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { runKeyedRatchet } from './lib/keyed-ratchet.mjs';
+import { newKeyFailures, runKeyedRatchet } from './lib/keyed-ratchet.mjs';
 
 const BASELINE = resolve(process.cwd(), '.depcruise-baseline');
 const args = new Set(process.argv.slice(2));
@@ -88,7 +88,7 @@ runKeyedRatchet({
         },
         ratchetFailures({ counts, prior, strict }) {
             const priorByRule = prior?.byRule ?? {};
-            const failures = [];
+            const failures = newKeyFailures(counts, prior?.byRule, strict);
             for (const rule of Object.keys(counts)) {
                 if (strict.has(rule)) continue;
                 const c = counts[rule];
@@ -104,12 +104,8 @@ runKeyedRatchet({
             console.error('Run `pnpm deps:check` to see what changed.');
             console.error('Either fix the new violations or, if intentional, run: pnpm deps:ratchet:update');
         },
-        persistOnCleanRun: ({ counts, prior, newlyStrict }) => {
-            const priorByRule = prior?.byRule ?? {};
-            const brandNew = Object.keys(counts).filter((r) => !(r in priorByRule));
-            return newlyStrict.length > 0 || brandNew.length > 0;
-        },
-        onPersist({ mode, counts, strict, newlyStrict, prior }) {
+        persistOnCleanRun: ({ newlyStrict }) => newlyStrict.length > 0,
+        onPersist({ mode, counts, strict, newlyStrict }) {
             const totalViolations = Object.values(counts).reduce((a, b) => a + b, 0);
             if (mode === 'update') {
                 console.log('[depcruise-ratchet] baseline updated. Total violations:', totalViolations);
@@ -122,27 +118,21 @@ runKeyedRatchet({
                 if (strict.size) console.log(`[depcruise-ratchet] strict rules: ${[...strict].sort().join(', ')}`);
                 return;
             }
-            // mode === 'check' — graduation and/or brand-new rules persisted on a clean run.
-            const priorByRule = prior?.byRule ?? {};
-            const brandNew = Object.keys(counts).filter((r) => !(r in priorByRule));
+            // mode === 'check' — a graduation persisted on a clean run.
             if (newlyStrict.length) {
                 console.log(`[depcruise-ratchet] GRADUATED to strict (count reached 0): ${newlyStrict.join(', ')}`);
                 console.log('  .depcruise-baseline updated. Commit it alongside your changes.');
             }
-            if (brandNew.length) {
-                console.log(`[depcruise-ratchet] new rules (no prior baseline): ${brandNew.join(', ')}`);
-            }
         },
         report({ counts, prior, strict, newlyStrict }) {
             const priorByRule = prior?.byRule ?? {};
-            const brandNew = Object.keys(counts).filter((r) => !(r in priorByRule));
             let improved = false;
             for (const rule of Object.keys(counts)) {
                 if (rule in priorByRule && counts[rule] < priorByRule[rule]) improved = true;
             }
             if (improved && !newlyStrict.length) {
                 console.log('[depcruise-ratchet] OK: counts decreased. Lower the baseline in the same commit: pnpm deps:ratchet:update');
-            } else if (!newlyStrict.length && !brandNew.length) {
+            } else if (!newlyStrict.length) {
                 console.log('[depcruise-ratchet] OK: per-rule counts unchanged.');
             }
             if (strict.size) console.log(`[depcruise-ratchet] strict rules (must remain 0): ${[...strict].sort().join(', ')}`);

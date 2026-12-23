@@ -6,9 +6,8 @@
  *
  * Two enforcement modes per TS error code:
  *
- *   1. RATCHET (default) — per-code error counts may only DECREASE. Brand-new
- *      codes appearing for the first time are added at their current count
- *      (no fail).
+ *   1. RATCHET (default) — per-code error counts may only DECREASE. A code the
+ *      baseline does not list counts as 0, so its first occurrence fails.
  *
  *   2. STRICT — once a code's count reaches 0 it auto-graduates. The baseline
  *      records the code in `"strict": [...]` and any future occurrence is a
@@ -35,7 +34,7 @@
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { runKeyedRatchet } from './lib/keyed-ratchet.mjs';
+import { newKeyFailures, runKeyedRatchet } from './lib/keyed-ratchet.mjs';
 
 const argv = process.argv.slice(2);
 function arg(name, fallback) {
@@ -95,7 +94,7 @@ runKeyedRatchet({
         },
         ratchetFailures({ counts, prior, strict }) {
             const priorByCode = prior?.byCode ?? {};
-            const failures = [];
+            const failures = newKeyFailures(counts, prior?.byCode, strict);
             for (const code of Object.keys(counts)) {
                 if (strict.has(code)) continue;
                 const c = counts[code];
@@ -110,12 +109,8 @@ runKeyedRatchet({
             for (const f of failures) console.error('  ' + f);
             console.error(`Either fix the new occurrences or, if intentional, run with --update.`);
         },
-        persistOnCleanRun: ({ counts, prior, newlyStrict }) => {
-            const priorByCode = prior?.byCode ?? {};
-            const brandNew = Object.keys(counts).filter((c) => !(c in priorByCode));
-            return newlyStrict.length > 0 || brandNew.length > 0;
-        },
-        onPersist({ mode, data: cur, strict, newlyStrict, prior }) {
+        persistOnCleanRun: ({ newlyStrict }) => newlyStrict.length > 0,
+        onPersist({ mode, data: cur, strict, newlyStrict }) {
             if (mode === 'update') {
                 console.log(`[${label}] baseline updated. Total errors:`, cur.summary.totalErrors);
                 if (newlyStrict.length) console.log(`[${label}] GRADUATED to strict on update: ${newlyStrict.join(', ')}`);
@@ -127,30 +122,22 @@ runKeyedRatchet({
                 if (strict.size) console.log(`[${label}] strict codes: ${[...strict].sort().join(', ')}`);
                 return;
             }
-            // mode === 'check' — graduation and/or brand-new codes persisted on a clean run.
-            const priorByCode = prior?.byCode ?? {};
-            const curByCode = cur.byCode ?? {};
-            const brandNew = Object.keys(curByCode).filter((c) => !(c in priorByCode));
+            // mode === 'check' — a graduation persisted on a clean run.
             if (newlyStrict.length) {
                 console.log(`[${label}] GRADUATED to strict (count reached 0): ${newlyStrict.join(', ')}`);
                 console.log(`  ${baseline} updated. Commit it alongside your changes.`);
-            }
-            if (brandNew.length) {
-                console.log(`[${label}] new TS codes (no prior baseline): ${brandNew.join(', ')}`);
-                console.log('  Recorded at current counts. They ratchet downward from here.');
             }
         },
         report({ data: cur, prior, strict, newlyStrict }) {
             const priorByCode = prior?.byCode ?? {};
             const curByCode = cur.byCode ?? {};
-            const brandNew = Object.keys(curByCode).filter((c) => !(c in priorByCode));
             let improved = false;
             for (const code of Object.keys(curByCode)) {
                 if (code in priorByCode && curByCode[code] < priorByCode[code]) improved = true;
             }
             if (improved && !newlyStrict.length) {
                 console.log(`[${label}] OK: counts decreased. Lower the baseline in the same commit (--update).`);
-            } else if (!newlyStrict.length && !brandNew.length) {
+            } else if (!newlyStrict.length) {
                 console.log(`[${label}] OK: per-code counts unchanged.`);
             }
             if (strict.size) console.log(`[${label}] strict codes (must remain 0): ${[...strict].sort().join(', ')}`);
