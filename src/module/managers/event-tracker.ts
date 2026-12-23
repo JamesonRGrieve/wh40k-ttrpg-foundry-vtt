@@ -380,9 +380,7 @@ export class EventTracker {
             const data = EventTracker.findGraphPayload();
             const adventures = EventTracker.findAdventureGraphs();
             if (data === undefined && adventures.length === 0) {
-                console.warn(
-                    'EventTracker: no GM-only event-graph document found — run deploy.sh --restart to write it',
-                );
+                console.warn('EventTracker: this world has no event-graph document, so no campaign graph is loaded');
                 return;
             }
             const campaign: LoadedGraph[] = data === undefined ? [] : [{ events: data.events, characters: data.characters ?? {} }];
