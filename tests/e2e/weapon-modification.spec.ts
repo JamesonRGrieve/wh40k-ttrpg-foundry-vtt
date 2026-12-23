@@ -106,7 +106,7 @@ async function setup(page: Page, line: 'dh2' | 'dw', xenos: boolean): Promise<Se
                     {
                         name: xenosWeapon ? 'Probe Shuriken Catapult' : 'Probe Autogun',
                         type: 'weapon',
-                        system: { class: 'basic', type: xenosWeapon ? 'xenos' : 'solid-projectile', equipped: true },
+                        system: { class: 'basic', type: xenosWeapon ? 'xenos' : 'solid-projectile', state: { equipped: true } },
                     },
                     g.game.items.fromCompendium(source),
                 ]);

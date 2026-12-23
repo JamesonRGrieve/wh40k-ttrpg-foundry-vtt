@@ -208,7 +208,7 @@ async function probeArmourAP(page: Page, actorId: string): Promise<FlowResult> {
             name: 'probe-armour-head-4',
             type: 'armour',
             system: {
-                equipped: true,
+                state: { equipped: true },
                 armourPoints: { head: 4, body: 0, leftArm: 0, rightArm: 0, leftLeg: 0, rightLeg: 0 },
                 coverage: ['head'],
             },
@@ -281,7 +281,7 @@ async function probeUnequipRollback(page: Page, actorId: string): Promise<FlowRe
             name: 'probe-cybernetic-tough-2',
             type: 'cybernetic',
             system: {
-                equipped: true,
+                state: { equipped: true },
                 modifiers: { characteristics: { toughness: 2 } },
             },
         },
@@ -293,7 +293,7 @@ async function probeUnequipRollback(page: Page, actorId: string): Promise<FlowRe
         if (equipped !== baseline + 2) {
             return { ok: false, error: `expected +2 when equipped, baseline=${baseline}, got=${equipped}` };
         }
-        const ok = await updateItem(page, actorId, itemId, { 'system.equipped': false });
+        const ok = await updateItem(page, actorId, itemId, { 'system.state.equipped': false });
         if (!ok) return { ok: false, error: 'item.update({equipped:false}) threw' };
         const unequipped = (await readActorPath(page, actorId, 'system.characteristics.toughness.total')) ?? 0;
         if (unequipped !== baseline) {

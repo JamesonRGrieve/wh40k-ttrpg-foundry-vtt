@@ -56,7 +56,7 @@ const TOKENS = [
         type: 'dh2-npc',
         x: 600,
         y: 500,
-        system: { wounds: { value: 40, max: 40, critical: 0 }, characteristics: { toughness: 20 } },
+        system: { wounds: { value: 40, max: 40, critical: 0 }, characteristics: { toughness: { base: 20 } } },
     },
 ];
 

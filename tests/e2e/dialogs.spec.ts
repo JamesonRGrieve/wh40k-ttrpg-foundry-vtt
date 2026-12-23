@@ -201,11 +201,9 @@ async function probeDialogs(page: Page): Promise<{
                         name: 'probe-weapon',
                         type: 'weapon',
                         system: {
-                            equipped: true,
+                            state: { equipped: true },
                             class: 'pistol',
-                            melee: false,
-                            damage: '1d10',
-                            penetration: 0,
+                            damage: { formula: '1d10', penetration: 0 },
                             clip: { value: 6, max: 6 },
                         },
                     },

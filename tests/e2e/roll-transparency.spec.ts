@@ -231,7 +231,7 @@ async function buildTransparencyCard(page: Page, sys: string, situational: reado
                     {
                         name: weaponName,
                         type: 'weapon',
-                        system: { equipped: true, class: 'ranged', damage: { formula: '1d10', type: 'impact', bonus: 0, penetration: 0 } },
+                        system: { state: { equipped: true }, class: 'basic', damage: { formula: '1d10', type: 'impact', bonus: 0, penetration: 0 } },
                     },
                 ]);
                 const wid = madeWeapon?.[0]?.id;

@@ -137,7 +137,7 @@ async function setArmourItems(
                             name: it.name,
                             type: 'armour',
                             system: {
-                                equipped: it.equipped,
+                                state: { equipped: it.equipped },
                                 armourPoints: it.armourPoints,
                             },
                         })),

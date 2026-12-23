@@ -66,6 +66,7 @@ interface ProbeGlobal {
     Scene: { create: (data: object) => Promise<ProbeScene> };
     TokenDocument: { implementation: { create: (data: object, options: object) => Promise<{ id: string } | undefined> } };
     game: { scenes: { get: (id: string) => ProbeScene | undefined }; actors: { get: (id: string) => ProbeActor | undefined } };
+    canvas: { ready: boolean };
 }
 
 interface Placed {
@@ -105,6 +106,7 @@ test('the light button lights the bearer’s token, profile by profile (#784)', 
             const token = await g.TokenDocument.implementation.create(data.toObject(), { parent: scene });
             if (token === undefined) throw new Error('token placement failed');
             await scene.view();
+            await globalThis.wh40kE2E.waitFor(() => g.canvas.ready, 'the drawn canvas', globalThis.wh40kE2E.scaledMs(15_000));
             return { actorId: actor.id, lampId: lamp.id, sceneId: scene.id, tokenId: token.id };
         },
         { globe: GLOBE, beam: BEAM },
@@ -238,6 +240,7 @@ test('the lamps in the packs light their bearers as far as their entries say (#7
                 create: (data: object) => Promise<ProbeScene & { createEmbeddedDocuments: (type: string, data: object[]) => Promise<ProbeToken[]> }>;
             };
             fromUuid: (uuid: string) => Promise<{ toObject: () => LampData } | null>;
+            canvas: { ready: boolean };
         };
         const scene = await g.Scene.create({
             name: 'Pack Lamp Probe',
@@ -247,6 +250,7 @@ test('the lamps in the packs light their bearers as far as their entries say (#7
             environment: { darknessLevel: 1 },
         });
         await scene.view();
+        await globalThis.wh40kE2E.waitFor(() => g.canvas.ready, 'the drawn canvas', globalThis.wh40kE2E.scaledMs(15_000));
         const actorIds: string[] = [];
         const lights: ProbeLight[] = [];
         for (const [index, lamp] of lamps.entries()) {

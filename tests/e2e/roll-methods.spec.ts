@@ -148,7 +148,7 @@ async function probeRollMethods(
                     {
                         name: 'probe-weapon',
                         type: 'weapon',
-                        system: { equipped: true, class: 'melee', melee: true, damage: '1d10', penetration: 0 },
+                        system: { state: { equipped: true }, class: 'melee', damage: { formula: '1d10', penetration: 0 } },
                     },
                     {
                         name: 'probe-power',

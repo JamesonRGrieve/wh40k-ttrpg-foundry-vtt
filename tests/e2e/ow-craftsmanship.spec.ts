@@ -74,17 +74,17 @@ test.describe.serial('OwCraftsmanshipPanel (Tier B)', () => {
                         {
                             name: 'Good Lasgun',
                             type: 'weapon',
-                            system: { class: 'basic', craftsmanship: 'good', equipped: true },
+                            system: { class: 'basic', craftsmanship: 'good', state: { equipped: true } },
                         },
                         {
                             name: 'Best Power Sword',
                             type: 'weapon',
-                            system: { class: 'melee', craftsmanship: 'best', equipped: true },
+                            system: { class: 'melee', craftsmanship: 'best', state: { equipped: true } },
                         },
                         {
                             name: 'Best Carapace',
                             type: 'armour',
-                            system: { craftsmanship: 'best', equipped: true },
+                            system: { craftsmanship: 'best', state: { equipped: true } },
                         },
                     ]);
                 }

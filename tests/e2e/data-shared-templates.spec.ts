@@ -135,7 +135,7 @@ async function probeSharedTemplates(page: Page): Promise<{ results: FlowResult[]
             hasSpecial: (name: string) => boolean;
         }
         interface DescriptionInstance {
-            description: { value: string };
+            description: { value: string; chat: string; summary: string };
             source: { book: string };
             sourceReference: string;
         }
@@ -730,11 +730,14 @@ async function probeSharedTemplates(page: Page): Promise<{ results: FlowResult[]
                 if (migratedSrc.book !== 'flat legacy source') return 'source string-form migration failed';
                 if (migratedSrc.provenance !== 'raw') return `source provenance ${migratedSrc.provenance}`;
 
-                // _migrateData branches: object with missing chat/summary, custom defaults filled.
+                // An edit reaches _migrateData with its changed fields alone, so an absent one stays
+                // absent: a blank filled in here would overwrite the stored text. The schema completes a new record.
                 const partial: SchemaMap = { description: { value: 'half' }, source: { book: 'b' } };
                 DescriptionTemplate._migrateData?.(partial);
-                const partialDesc = partial.description as { value: string; chat: string; summary: string };
-                if (partialDesc.chat !== '' || partialDesc.summary !== '') return 'partial description defaults not filled';
+                const partialDesc = partial.description as { value: string };
+                if (Object.keys(partialDesc).join(',') !== 'value') return `an edit of the description also wrote ${Object.keys(partialDesc).join(',')}`;
+                const completed = new T({ description: { value: 'half' } }, { parent: makeParent() }) as DescriptionInstance;
+                if (completed.description.chat !== '' || completed.description.summary !== '') return 'a new record was not completed';
                 return true;
             });
 

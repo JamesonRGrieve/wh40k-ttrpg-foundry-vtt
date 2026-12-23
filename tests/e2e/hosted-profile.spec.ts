@@ -82,7 +82,7 @@ test('a corpse-crawler fights as the body it enters, and as itself when it leave
             Actor: { create: (data: object) => Promise<ActorLike | undefined> };
             Scene: { create: (data: object) => Promise<SceneLike> };
             fromUuid: (uuid: string) => Promise<{ toObject: () => object } | null>;
-            canvas: { tokens: { get: (id: string) => { setTarget: (on: boolean, options: object) => void } | undefined } };
+            canvas: { ready: boolean; tokens: { get: (id: string) => { setTarget: (on: boolean, options: object) => void } | undefined } };
         };
         const source = await g.fromUuid(crawlerUuid);
         if (source === null) throw new Error('the corpse-crawler is missing from the compendium');
@@ -103,8 +103,8 @@ test('a corpse-crawler fights as the body it enters, and as itself when it leave
         const corpseToken = placedTokens.at(1);
         if (crawlerToken === undefined || corpseToken === undefined) throw new Error('token placement failed');
         await globalThis.wh40kE2E.waitFor(
-            () => g.canvas.tokens.get(corpseToken.id) !== undefined,
-            'the corpse on the canvas',
+            () => g.canvas.ready && g.canvas.tokens.get(corpseToken.id) !== undefined,
+            'the corpse on the drawn canvas',
             globalThis.wh40kE2E.scaledMs(15_000),
         );
         g.canvas.tokens.get(corpseToken.id)?.setTarget(true, { releaseOthers: true });

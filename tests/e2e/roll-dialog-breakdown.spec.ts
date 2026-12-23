@@ -359,7 +359,7 @@ test.describe.serial('Roll Test dialog target breakdown (Tier B)', () => {
                 },
             },
             items: [
-                { name: 'Probe Autogun', type: 'weapon', system: { class: 'basic', type: 'solid-projectile', equipped: true } },
+                { name: 'Probe Autogun', type: 'weapon', system: { class: 'basic', type: 'solid-projectile', state: { equipped: true } } },
                 // Scarce parts: the fitting test takes the line's Availability modifier.
                 { name: 'Red-Dot Laser Sight', type: 'weaponModification', system: { availability: 'scarce' } },
             ],

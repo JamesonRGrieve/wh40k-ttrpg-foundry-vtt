@@ -228,7 +228,7 @@ async function probeWeaponAttackFlows(page: Page): Promise<ProbeResult> {
                                 name: 'probe-melee-weapon',
                                 type: 'weapon',
                                 system: {
-                                    equipped: true,
+                                    state: { equipped: true },
                                     class: 'melee',
                                     melee: true,
                                     damage: { formula: '1d10', type: 'rending', bonus: 0, penetration: 0 },
@@ -290,7 +290,7 @@ async function probeWeaponAttackFlows(page: Page): Promise<ProbeResult> {
                                 name: 'probe-ranged-weapon-ammo',
                                 type: 'weapon',
                                 system: {
-                                    equipped: true,
+                                    state: { equipped: true },
                                     class: 'basic',
                                     melee: false,
                                     usesAmmo: true,
@@ -349,7 +349,7 @@ async function probeWeaponAttackFlows(page: Page): Promise<ProbeResult> {
                                 name: 'probe-empty-weapon',
                                 type: 'weapon',
                                 system: {
-                                    equipped: true,
+                                    state: { equipped: true },
                                     class: 'basic',
                                     melee: false,
                                     usesAmmo: true,
@@ -518,7 +518,7 @@ async function probeWeaponAttackFlows(page: Page): Promise<ProbeResult> {
                                 name: 'probe-fire-mode-weapon',
                                 type: 'weapon',
                                 system: {
-                                    equipped: true,
+                                    state: { equipped: true },
                                     class: 'basic',
                                     melee: false,
                                     attack: {

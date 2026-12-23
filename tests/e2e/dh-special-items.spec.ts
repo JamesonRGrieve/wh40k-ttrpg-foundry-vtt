@@ -403,7 +403,7 @@ async function probeCybernetic(page: Page, actorId: string): Promise<FlowResult>
                 type: 'augmetic',
                 locations: ['rightArm'],
                 hasArmourPoints: false,
-                equipped: true,
+                state: { equipped: true },
                 effect: '<p>Augmetic right arm.</p>',
                 installation: { surgery: 'Good', difficulty: 'Challenging (+0)', recoveryTime: '1 week' },
                 modifiers: { characteristics: { strength: 5 } },

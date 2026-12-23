@@ -330,7 +330,7 @@ async function probeItemSheetActionHandlers(page: Page): Promise<ProbeResult> {
                 const made = await makeItemSheet(
                     'weapon',
                     {
-                        equipped: true,
+                        state: { equipped: true },
                         class: 'basic',
                         melee: false,
                         usesAmmo: true,
@@ -475,7 +475,7 @@ async function probeItemSheetActionHandlers(page: Page): Promise<ProbeResult> {
                 const made = await makeItemSheet(
                     'armour',
                     {
-                        equipped: false,
+                        state: { equipped: false },
                         armourType: 'light',
                         coverage: ['body'],
                         properties: ['sealed'],
@@ -915,7 +915,7 @@ async function probeItemSheetActionHandlers(page: Page): Promise<ProbeResult> {
                 const made = await makeItemSheet(
                     'weapon',
                     {
-                        equipped: false,
+                        state: { equipped: false },
                         class: 'basic',
                         damage: { formula: '1d10', type: 'impact', bonus: 0, penetration: 0 },
                     },
