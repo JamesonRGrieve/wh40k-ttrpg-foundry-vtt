@@ -4,7 +4,7 @@
  * the public file wraps it. The "book" text here is invented.
  */
 import { describe, expect, it } from 'vitest';
-import { shingles, VERBATIM_WORDS, verbatimRuns } from '../scripts/lib/verbatim-text.mjs';
+import { shingles, VERBATIM_WORDS, verbatimRuns, wordTokens } from '../scripts/lib/verbatim-text.mjs';
 
 const BOOK = 'the quick brown fox jumps over the lazy dog while seven grey geese circle the old stone tower at dusk';
 
@@ -33,5 +33,16 @@ describe('verbatim book text', () => {
     it('reports exactly the threshold-length run', () => {
         const exact = BOOK.split(' ').slice(0, VERBATIM_WORDS).join(' ');
         expect(verbatimRuns(`intro ${exact} outro`, shared).map((run) => run.words)).toEqual([VERBATIM_WORDS]);
+    });
+
+    it('matches across curly apostrophes, quote marks and page formatting tags', () => {
+        const words = (text: string): string[] => wordTokens(text).map((token) => token.word);
+        expect(words('the target\u2019s <b>armour</b>')).toEqual(['the', 'targets', 'armour']);
+        expect(words("'The target's armour'")).toEqual(['the', 'targets', 'armour']);
+        expect(words('<td>Common</td><td>Rare</td>')).toEqual(['common', 'rare']);
+    });
+
+    it('still reads text held in a tag attribute', () => {
+        expect(wordTokens('<div title="copied words">').map((token) => token.word)).toEqual(['div', 'title', 'copied', 'words']);
     });
 });

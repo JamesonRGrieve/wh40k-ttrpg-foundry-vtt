@@ -34,7 +34,7 @@ function renderDialog(args: DialogArgs): HTMLElement {
 const meta = {
     title: 'Prompts/ShipActionDialog (#186)',
     render: (args) => renderDialog(args),
-    args: { order: STORY_HOLD_FAST, requirements: "Air of Authority (or a similar Talent at the GM's discretion)" },
+    args: { order: STORY_HOLD_FAST, requirements: 'Air of Authority, or another Talent the GM accepts' },
 } satisfies Meta<DialogArgs>;
 export default meta;
 

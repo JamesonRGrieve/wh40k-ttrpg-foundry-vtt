@@ -2,7 +2,7 @@
  * Malignancy Test (DH2 rules; the same rule and Corruption Track appear
  * in the DH1, OW and RT rules).
  *
- * For every 10 total Corruption Points a character gains, they make a
+ * Each time their Corruption passes another 10 points, a character makes a
  * Willpower test modified by their place on the Corruption Track. Failure means rolling on the Malignancies table.
  *
  * The caller detects the gain (`malignancyThresholdsCrossed`) and owns the

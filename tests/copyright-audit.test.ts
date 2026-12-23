@@ -7,7 +7,7 @@
  * content at run time.
  */
 import { describe, expect, it } from 'vitest';
-import { GENERIC_RULES, contentRules, findViolations, isScanned } from '../scripts/copyright-audit.mjs';
+import { GENERIC_RULES, contentRules, findViolations, isBookPage, isScanned } from '../scripts/copyright-audit.mjs';
 
 function rulesHit(text: string, repoDocs?: ReadonlySet<string>): string[] {
     return findViolations(text, GENERIC_RULES, repoDocs).map((hit) => hit.rule);
@@ -87,5 +87,17 @@ describe('copyright gate — scan scope', () => {
 
     it.each(['src/module/rules/grapple.ts', 'src/templates/chat/x.hbs', 'docs/pack-authoring.md', 'src/lang/en.json'])('scans %s', (path) => {
         expect(isScanned(path)).toBe(true);
+    });
+});
+
+describe('copyright gate — book pages', () => {
+    it('reads a finished page whether or not a reviewer has signed it off', () => {
+        expect(isBookPage('p0001.Final.md')).toBe(true);
+        expect(isBookPage('p0001.Final.Opus.md')).toBe(true);
+    });
+
+    it('leaves out unsettled and raw transcriptions', () => {
+        expect(isBookPage('p0001.UNSURE.md')).toBe(false);
+        expect(isBookPage('p0001.olmocr-2.md')).toBe(false);
     });
 });

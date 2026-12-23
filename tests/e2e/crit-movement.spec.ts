@@ -19,8 +19,8 @@ import { scaledMs } from './lib/timing';
  *   who stands due west of it.
  * - Explosive, Body, severity 2, with a wall 0.8 m east of the target: the token stops short
  *   of the wall, half a square before it.
- * - Explosive, Leg, severity 4: "flung 1d5 metres away in a random direction using the
- *   Scatter Diagram". The card draws the diagram with the rolled direction marked, and the
+ * - Explosive, Leg, severity 4: 1d5 metres in the direction the Scatter Diagram
+ *   gives. The card draws the diagram with the rolled direction marked, and the
  *   token moves the rolled distance.
  *
  * Grid: 100 px = 1 m. The shooter stands at (300, 500); the target 3 m east.

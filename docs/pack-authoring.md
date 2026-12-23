@@ -998,9 +998,8 @@ characters take, permanent characteristic loss, and what a success does.
 
 ### Critical Damage rows that move the target
 
-A Critical Damage row that throws the struck creature ("flung 1d5 metres away in a
-random direction using the Scatter Diagram", "thrown 1d10 metres directly away from
-the attack") carries `system.effects.<level>.movement`:
+A Critical Damage row that throws the struck creature (1d5 metres on the
+Scatter Diagram, or 1d10 metres straight back from the attack) carries `system.effects.<level>.movement`:
 
 -   `formula` — the distance in metres, as dice or a whole number (`1d5`, `2d10`).
 -   `direction` — `away` (straight away from the attacker, "backwards") or

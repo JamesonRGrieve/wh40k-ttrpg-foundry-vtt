@@ -82,8 +82,7 @@ export function crippledStatComponents(ship: HullState, stat: 'manoeuvrability' 
  * The Critical Hit rolls a Crippled target takes from one resolved shot: one
  * per application of damage past its Armour, valued at that damage. A
  * macrobattery (or salvo) applies its total once; a lance applies each hit
- * separately ("Each damage total is resolved against the target's defences
- * separately"). A value above the chart lands on its last result (the table
+ * separately. A value above the chart lands on its last result (the table
  * roller clamps an out-of-range roll to the nearest row).
  */
 export function crippledCriticalRolls(target: HullState, damagePastArmour: readonly number[]): number[] {

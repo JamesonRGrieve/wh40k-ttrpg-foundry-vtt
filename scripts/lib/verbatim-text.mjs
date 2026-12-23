@@ -11,10 +11,21 @@ export const VERBATIM_WORDS = 14;
 
 const WORD = /[a-z0-9']+/gu;
 
-/** Word tokens of `text` with their source offsets, lower-cased. */
+/** A tag with no attributes: page formatting (`<td>`, `<b>`), never text. */
+const BARE_TAG = /<\/?[a-z][a-z0-9]*\s*\/?>/gu;
+
+/**
+ * Word tokens of `text` with their source offsets, lower-cased. Apostrophes are
+ * dropped, curly or straight, so a quoted word equals the bare one.
+ */
 export function wordTokens(text) {
-    const lower = text.toLowerCase();
-    return [...lower.matchAll(WORD)].map((match) => ({ word: match[0], start: match.index, end: match.index + match[0].length }));
+    const plain = text
+        .toLowerCase()
+        .replaceAll('\u2019', "'")
+        .replace(BARE_TAG, (tag) => ' '.repeat(tag.length));
+    return [...plain.matchAll(WORD)]
+        .map((match) => ({ word: match[0].replaceAll("'", ''), start: match.index, end: match.index + match[0].length }))
+        .filter((token) => token.word !== '');
 }
 
 /** Every run of `n` consecutive words in `text`, joined by single spaces. */

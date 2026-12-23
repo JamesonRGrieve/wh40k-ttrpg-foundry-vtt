@@ -14,8 +14,8 @@
  *   for throwing (high: to a minimum of 0), and jumping / leaping distances ×2 or
  *   ÷2 (DH2: halved rounding up). The Agility Bonus shift also sets Initiative in
  *   every line EXCEPT DH1, whose rule is "for the purposes of movement" alone.
- *   BC and OW word the carrying change as "Strength Bonus and Toughness Bonus
- *   increased by four points"; it is read as the SUM, as the other four lines
+ *   BC and OW word the carrying change as four points on both the
+ *   Strength Bonus and the Toughness Bonus; it is read as the SUM, as the other four lines
  *   print it, because the carrying table is indexed by that sum. The throwing
  *   change feeds the thrown-weapon range (`SBx3`), which `range.ts` resolves from
  *   the thrower's Strength Bonus via {@link environmentThrowStrengthBonus}.

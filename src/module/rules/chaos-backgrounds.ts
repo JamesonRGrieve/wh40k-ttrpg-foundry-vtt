@@ -20,8 +20,7 @@ import { findBandBy } from './_dice.ts';
  * `modifiers.resources.corruption` (applied by the origin-grant ledger like any
  * origin resource), the roll in `grants.startingMutationFormula`. An origin
  * carrying a starting-mutation formula has its starting Corruption exempt from
- * the Malignancy Test (core rules, "for every 10 total Corruption points a
- * character gains"), because the book replaces that test with the roll.
+ * the Malignancy Test that each 10 points of Corruption bring, because the book replaces that test with the roll.
  */
 
 /**

@@ -8,7 +8,7 @@
  * part is data on each game-system config ({@link EvasionRules}):
  *
  *   - DH2: Swift / Lightning Attacks, Semi- / Full Auto Bursts, Twin-Linked,
- *     "or any other attacks that would inflict multiple hits"; Storm: two per degree.
+ *     and a catch-all for every other multiple-hit attack; Storm: two per degree.
  *   - OW: the same list without the catch-all; Storm: two per degree.
  *   - BC: bursts (Dodge) and Swift / Lightning Attacks (Dodge or Parry).
  *   - DH1, RT, DW: Semi- / Full Auto Bursts only.

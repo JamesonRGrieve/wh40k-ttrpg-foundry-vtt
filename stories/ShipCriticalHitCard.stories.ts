@@ -71,7 +71,7 @@ export const Holed: Story = {
 
 /** Rolled a 2. */
 export const InternalDamage: Story = {
-    args: result(2, 'Internal Damage', 'The force of the hit ruptures bulkheads and smashes machinery.'),
+    args: result(2, 'Internal Damage', 'Bulkheads split and a machine hall is wrecked.'),
 };
 
 /** Rolled a 3. */
@@ -111,7 +111,7 @@ export const CrippledCatastrophicDestroyed: Story = {
 
 /** Every other result leaves the ship standing: no destroyed line. */
 export const NotDestroyed: Story = {
-    args: result(2, 'Internal Damage', 'The force of the hit ruptures bulkheads and smashes machinery.'),
+    args: result(2, 'Internal Damage', 'Bulkheads split and a machine hall is wrecked.'),
     play: async ({ canvasElement }) => {
         await expect(canvasElement.querySelector('[data-wh40k-hook="ship-critical-destroyed"]')).toBeNull();
     },

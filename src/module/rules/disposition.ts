@@ -132,7 +132,7 @@ type PersonalityBasis = '' | 'dos' | 'dof';
 
 /** One row of an NPC's Personality, as the GM enters it from the book or designs it. */
 export interface PersonalityRow {
-    /** "The modifier applied to all uses of that skill on the NPC." */
+    /** Added to every test of the row's skill against this NPC. */
     modifier: number;
     /** Disposition change per degree: a number or dice formula ("5", "-10", "1d5", "-1d5"). Blank = N/A. */
     effect: string;

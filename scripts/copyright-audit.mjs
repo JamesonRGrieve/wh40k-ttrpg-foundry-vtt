@@ -17,7 +17,7 @@
  * not a citation, and passes.
  *
  * Verbatim book text: when `WH40K_BOOK_CORPUS` names a directory of transcribed
- * books (their `*.Final.md` pages), any run of VERBATIM_WORDS or more words that
+ * books (their `*.Final.md` and `*.Final.<reviewer>.md` pages), any run of VERBATIM_WORDS or more words that
  * a scanned file shares with them is copied text and fails. The public tree may
  * say what a rule does in its own words, never in the book's. Without the
  * corpus this check does not run.
@@ -113,21 +113,34 @@ function readContent(root) {
 }
 
 /**
- * Word runs the books share that are facts, not expression: a list of
- * characteristic abbreviations, a power's printed prerequisites. Each entry is
- * the run's normalised words.
+ * Word runs the books share that are facts, not expression: lists of names,
+ * abbreviations and numbers the rules need. Each entry is the run's normalised
+ * words. A sentence never belongs here; reword it instead.
  */
 const VERBATIM_ALLOWED = new Set([
+    // Characteristic abbreviations.
     'bs strength s toughness t agility ag intelligence int perception per willpower wp fellowship fel',
-    'rating 7 infamy 70 forbidden lore the warp 30 scholastic lore occult 30 child of the',
+    's strength t toughness ag agility int intelligence per perception wp willpower fel fellowship',
+    // The difficulty ladder, in two halves around Challenging.
+    'difficulty difficulty modifier trivial 60 elementary 50 simple 40 easy 30 routine 20 ordinary 10 challenging',
+    '0 difficult 10 hard 20 very hard 30 arduous 40 punishing 50 hellish 60',
+    // The availability ladder.
+    'ubiquitous 70 abundant 50 plentiful 30 common 20 average 10 scarce 0 rare 10',
+    // Each characteristic's aptitudes.
+    'ballistic skill finesse strength strength offence toughness toughness defence agility agility finesse intelligence intelligence knowledge perception perception fieldcraft willpower willpower psyker fellowship fellowship social',
 ]);
 
-/** Every `*.Final.md` page under the corpus directory. */
+/** Whether a corpus file is a finished page: `p0001.Final.md`, or `p0001.Final.Opus.md` once reviewed. */
+export function isBookPage(name) {
+    return /\.Final(?:\.[\w-]+)?\.md$/u.test(name);
+}
+
+/** Every finished page under the corpus directory. */
 function* corpusPages(dir) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const path = resolve(dir, entry.name);
         if (entry.isDirectory()) yield* corpusPages(path);
-        else if (entry.name.endsWith('.Final.md')) yield path;
+        else if (isBookPage(entry.name)) yield path;
     }
 }
 

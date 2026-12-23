@@ -30,3 +30,6 @@ export function findViolations(text: string, rules: readonly AuditRule[], repoDo
 
 /** Whether a tracked path is scanned. */
 export function isScanned(path: string): boolean;
+
+/** Whether a corpus file is a finished book page, reviewed or not. */
+export function isBookPage(name: string): boolean;

@@ -655,9 +655,8 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
                     amount: new StringField({ required: true, initial: '', blank: true }),
                 }),
                 // Extra terms some RCs print for the Acolyte who calls them, e.g. the
-                // Thrice-Bound Daemonhost (a DH2 supplement): "must possess the
-                // Forbidden Lore (Daemonology) skill at the Trained level, and gains
-                // 1d5 Corruption points". Blank / null when the RC prints none.
+                // Thrice-Bound Daemonhost (a DH2 supplement): the caller needs a Trained
+                // lore skill and takes 1d5 Corruption. Blank / null when the RC prints none.
                 caller: new SchemaField({
                     /** The skill the caller must have: an actor skill key (e.g. "forbiddenLore"). */
                     skill: new StringField({ required: true, initial: '', blank: true }),

@@ -21,8 +21,8 @@
  *   4. **Morale check.** The loser rolls d100 against its current Morale; an
  *      equal or lower roll fights on, a higher roll routs and surrenders.
  *
- * The printed text grants the higher-Hull ship its bonus "for every full 10
- * points difference in Crew Population" — a copy of the preceding sentence.
+ * The printed text grants the higher-Hull ship its bonus per 10 points of
+ * Crew Population difference, which repeats the preceding sentence.
  * The bonus is read here as scaling with the Hull Integrity difference, the
  * only reading under which the Hull Integrity clause does anything distinct.
  *

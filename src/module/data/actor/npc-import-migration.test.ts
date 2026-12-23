@@ -328,11 +328,10 @@ describe('migrateSkills (#256)', () => {
         });
 
         it('handles a specialisation AND a characteristic paren on the same skill', () => {
-            // Verbatim from the corpus (furimancer, ardentii-proselytiser): the
-            // trailing paren is the characteristic, the earlier one the
+            // A form the printed stat blocks use: the trailing paren is the characteristic, the earlier one the
             // specialisation — and the specialisation itself contains a comma.
             const source: JsonObject = {
-                skills: 'Acrobatics (Ag), Command (Fel) +10, Forbidden Lore (Psyker, Warp) (Int), Intimidate (S) +20',
+                skills: 'Intimidate (S) +20, Acrobatics (Ag), Forbidden Lore (Psyker, Warp) (Int), Command (Fel) +10',
             };
             migrateSkills(source);
             const ts = source['trainedSkills'] as JsonObject;

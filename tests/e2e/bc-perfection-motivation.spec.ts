@@ -6,8 +6,8 @@ import { scaledMs } from './lib/timing';
 
 /**
  * Tier B coverage of a characteristic choice reaching the character (#729):
- * the Black Crusade Perfection motivation, "+5 to any one Characteristic, -3 to
- * any two other Characteristics". Its options carried no value, so the pick
+ * the Black Crusade Perfection motivation, which raises one chosen Characteristic
+ * by 5 and lowers two others by 3. Its options carried no value, so the pick
  * changed nothing; now each option grants its characteristic value.
  *
  * The motivation document is read from the private BC compendium and created as

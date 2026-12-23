@@ -246,8 +246,7 @@ function mentalAmount(target: HTMLElement): number {
 
 /**
  * The Comrade suffers Insanity or Corruption (OW rules): it does not track
- * them, but dies when it "would suffer 10 Insanity or 10 Corruption in a single
- * Round". The amount comes from the panel's input, the kind from the button
+ * them, but dies when one Round would bring it 10 or more of either. The amount comes from the panel's input, the kind from the button
  * (`data-mental-kind`). The Round's tally is saved, and a Comrade that reaches the
  * threshold dies.
  */

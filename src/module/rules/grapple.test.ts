@@ -178,7 +178,7 @@ describe('per-line grapple options (#120)', () => {
         const rules = rulesOf('dh1');
         expect(ids(rules, 'controller')).toEqual(['damage-opponent']);
         expect(ids(rules, 'target')).toEqual(['break-free', 'slip-free', 'take-control']);
-        // Escape Grapple: "a Contortionist Test opposed by the grappler's Strength Test".
+        // Escape Grapple: Contortionist against the grappler's Strength.
         expect(rules.options.find((option) => option.id === 'slip-free')?.test).toEqual({ kind: 'opposed-skill', skill: 'contortionist' });
     });
 

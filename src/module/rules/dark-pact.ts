@@ -8,8 +8,8 @@
  * pact's bookkeeping. Everything specific to a pact is read from its item;
  * this module holds only the content-agnostic plumbing.
  *
- * The rules it applies, from the book:
- * - "A Daemon's Disposition begins at 15+ the character's Corruption total".
+ * The rules it applies:
+ * - A Daemon starts at Disposition 15 plus all the Corruption of the character.
  *   Disposition is the core NPC characteristic on a 0–100 scale. The 15 and
  *   the Corruption term are each pact's `negotiation` data.
  * - The Corruption a pact costs its maker (2d10+10): each pact's

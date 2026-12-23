@@ -241,7 +241,7 @@ describe('ship-weapon-fire — macrobattery salvos (RT)', () => {
             { damage: '1d10', hits: 1 },
             { damage: '1d10+2', hits: 3 },
         ];
-        // "the attacker chooses which hits are discarded by the void shields".
+        // The attacker picks the hits that the void shields stop.
         const lost = (shields: number, first: number): number[] => allocateSalvoShields(pool, shields, first).map((entry) => entry.cancelled);
         expect(lost(2, 1)).toEqual([0, 1, 1]);
         expect(lost(2, 0)).toEqual([2, 0, 0]);

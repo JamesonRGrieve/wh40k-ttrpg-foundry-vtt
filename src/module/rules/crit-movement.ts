@@ -1,7 +1,7 @@
 /**
- * Critical Damage rows that move the struck creature (#767): "flung 1d5 metres away in a
- * random direction using the Scatter Diagram", "thrown 1d10 metres directly away from the
- * attack", "runs off 2d10 metres in a random direction". The row's pack document carries
+ * Critical Damage rows that move the struck creature (#767): 1d5 metres on the
+ * Scatter Diagram, 1d10 metres straight back from the attack, or a 2d10 metre run in a
+ * random direction. The row's pack document carries
  * the movement as data (`effects.<n>.movement`); this module reads it, rolls it and works
  * out where the token goes. The GM confirms the move on the damage card.
  *

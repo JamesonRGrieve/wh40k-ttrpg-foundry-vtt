@@ -22,8 +22,8 @@ import type { DispositionModelDef, FatigueModelDef, OriginStepConfig, SidebarHea
 
 /**
  * Drive and Pilot as DH1 prints them: Drive's skill groups are Ground Vehicle,
- * Hover Vehicle and Walker ("autos, trucks, landspeeders and other land-based or
- * hover vehicles", core); Pilot's are Civilian Craft, Military Craft and
+ * Hover Vehicle and Walker, so it covers whatever drives or hovers over land
+ * (core); Pilot's are Civilian Craft, Military Craft and
  * Spacecraft (core). Which Pilot group an aircraft takes depends on the
  * craft, not its locomotion, so a flyer has no single printed test here; neither
  * skill covers boats.
@@ -56,9 +56,8 @@ export class DH1eSystemConfig extends CareerBasedSystemConfig {
 
     /**
      * Influence requisition — a DH1 supplement's Availability Modifiers table.
-     * The test "may be modified by the duration of the requisition, the
-     * Availability of the Item, or the number of individuals": no
-     * craftsmanship modifier.
+     * Three things modify the test: how long the loan lasts, how rare the item
+     * is and how many people it equips. There is no craftsmanship modifier.
      */
     readonly inquestRules = null;
     readonly itemRepair = null;

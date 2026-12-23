@@ -659,18 +659,18 @@ export const PrerequisiteMetAligned = gatedStory('Field of Pestilence, aligned t
 
 // #676: a row with many unmet gates wraps them below its name rather than squeezing it.
 export const PrerequisiteManyGates: Story = {
-    ...gatedStory('Aegis of Euphedros, five unmet gates', {
-        power: 'Aegis of Euphedros',
+    ...gatedStory('Aegis of Storms, five unmet gates', {
+        power: 'Aegis of Storms',
         discipline: 'Tzeentch Powers',
         line: 'bc',
         prerequisites: {
-            text: 'Psy Rating 7, Infamy 70+, Forbidden Lore (The Warp) +30, Scholastic Lore (Occult) +30, Child of the Warp',
-            skills: ['Forbidden Lore (The Warp) +30', 'Scholastic Lore (Occult) +30'],
-            talents: ['Child of the Warp'],
+            text: 'Psy Rating 7, Infamy 70+, Forbidden Lore (Heresy) +20, Scholastic Lore (Legend) +20, Storm Caller',
+            skills: ['Forbidden Lore (Heresy) +20', 'Scholastic Lore (Legend) +20'],
+            talents: ['Storm Caller'],
             thresholds: { infamy: 70 },
         },
         actor: psyker({}),
-        unmet: ['Forbidden Lore (The Warp) +30', 'Scholastic Lore (Occult) +30', 'Child of the Warp', 'Infamy 70+'],
+        unmet: ['Forbidden Lore (Heresy) +20', 'Scholastic Lore (Legend) +20', 'Storm Caller', 'Infamy 70+'],
     }),
     play: async ({ canvasElement }) => {
         const lock = canvasElement.querySelector<HTMLElement>('.fa-lock')?.parentElement ?? null;

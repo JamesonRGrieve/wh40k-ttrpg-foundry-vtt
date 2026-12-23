@@ -170,7 +170,7 @@ export type GrappleAction = GrappleOptionId;
  * How a grapple option is tested.
  * - `opposed-strength`: an Opposed Strength test against the other participant.
  * - `skill`: a plain skill test (DH2 Slip Free: "a Challenging (+0) Acrobatics test").
- * - `opposed-skill`: the actor's skill opposed by the other's Strength (DH1 Escape Grapple: "a Contortionist Test opposed by the grappler's Strength Test").
+ * - `opposed-skill`: the actor's skill opposed by the other's Strength (DH1 Escape Grapple: Contortionist against Strength).
  * - `declare`: no test (Ready, Use Item).
  */
 type GrappleTest =
@@ -420,8 +420,8 @@ export interface GrappleModifier {
 
 /**
  * The modifiers on one side of a grapple test. The controller of a grapple whose
- * opponent it has thrown down gains the line's bonus "to all further Opposed tests
- * made during this Grapple" (DH2 rules), whichever side acts.
+ * opponent it has thrown down gains the line's bonus on every later Opposed test
+ * of the grapple (DH2 rules), whichever side acts.
  */
 export function grappleSideModifiers(role: GrappleRole, thrownDown: boolean, rules: GrappleRules): GrappleModifier[] {
     if (role !== 'controller' || !thrownDown || rules.thrownDownBonus === 0) return [];

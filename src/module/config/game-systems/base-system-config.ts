@@ -70,9 +70,8 @@ function printedGrappleOptions(slipFreeSkill: string): GrappleOptionRule[] {
 const PRINTED_GRAPPLE_DAMAGE: GrappleDamageRule = { location: 'body', fatigue: 1 };
 
 /**
- * Push Opponent as DH2, RT, BC, DW and OW print it: "one metre …
- * plus one additional metre for each degree of success", capped at "the active
- * character's Half Move distance".
+ * Push Opponent as DH2, RT, BC, DW and OW print it: one metre, and
+ * one more per degree of success, up to the active character's Half Move.
  */
 const PRINTED_GRAPPLE_PUSH: GrapplePushRule = { baseMetres: 1, metresPerDegree: 1, capAtHalfMove: true };
 

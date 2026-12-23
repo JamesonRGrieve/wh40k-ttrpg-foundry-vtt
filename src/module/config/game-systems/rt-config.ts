@@ -40,7 +40,7 @@ export const RT_ACQUISITION_LADDER = {
         unique: -70,
     },
     craftsmanship: { poor: 10, common: 0, good: -10, best: -30 },
-    // RT: on a failure "the Explorer must wait until later to try again" — no Profit Factor is lost.
+    // RT: a failure only delays the next attempt; no Profit Factor is lost.
     failureLoss: null,
 } as const satisfies AcquisitionLadder;
 
@@ -72,10 +72,9 @@ export class RTSystemConfig extends CareerBasedSystemConfig {
     readonly weaponModification: WeaponModificationRules = TRADE_ARMOURER_FITTING_RULES;
     readonly vehicleDriving: VehicleDrivingRules = DRIVE_PILOT_VEHICLE_DRIVING;
     /**
-     * RT with the 1.4 errata: "The total number of hits scored
-     * by a weapon cannot exceed the weapon's … Rate of Fire"; Suppressing Fire:
-     * "The number of hits scored may not exceed …"; Storm: the errata FAQ answers
-     * "Double the Rate of Fire" — #607.
+     * RT with the 1.4 errata: the Rate of Fire caps all the hits of a burst,
+     * the first one included. Suppressing Fire has the same cap; for Storm the
+     * errata FAQ doubles it (#607).
      */
     readonly burstRules: BurstCapRules = { burstCap: 'total', suppressingCap: 'total', stormCap: 'double-rof' };
     /**

@@ -7,7 +7,7 @@
  *
  * - **Hits.** A macrobattery scores one hit plus one per Degree of Success; a
  *   lance one hit plus one per three degrees. Either is capped at the weapon's
- *   Strength ("the maximum number of hits a macrobattery or lance can land").
+ *   Strength.
  * - **Void shields** cancel one incoming hit each, macrobattery or lance, then
  *   overload: the spent shields are down for the rest of this ship's fire.
  * - **Damage.** Each remaining hit rolls the weapon's Damage. A macrobattery's
@@ -105,8 +105,7 @@ export function composeGunneryTest(input: GunneryTestInput): ShipTestDerivation 
 /**
  * Resolve the rolled test with RT's degrees: one per full 10 of margin, so a
  * bare success or failure is 0 degrees. Natural 01 passes and 100 fails. The
- * hit counts ("one hit, plus an additional hit for each degree of success")
- * are written against that count, so it is pinned rather than following the
+ * hit counts are written against that count, so it is pinned rather than following the
  * `degreesMode` override.
  */
 export function resolveGunneryTest(derivation: ShipTestDerivation, roll: number): ShipTestResult {
@@ -123,8 +122,8 @@ export interface ScoredHits {
 const LANCE_DEGREES_PER_HIT = 3;
 
 /**
- * A Crippled ship's weapon Strength: "reduce the strength of all weapon
- * Components by half (round up)" (RT 1.4 errata, "Crippled Ships").
+ * A Crippled ship's weapon Strength: half, rounded up, for every weapon
+ * Component (RT 1.4 errata, "Crippled Ships").
  */
 export function crippledStrength(strength: number): number {
     return Math.ceil(strength / 2);

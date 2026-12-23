@@ -248,9 +248,7 @@ export interface ParryQualityModifier {
 /**
  * The modifiers a weapon's own qualities put on a Parry made with it (#414), one
  * per quality so each is a sourced row on the test. Every line prints the same
- * three: Balanced "+10 bonus to Weapon Skill tests made to Parry", Defensive "+15
- * bonus to tests made when used to Parry", Unbalanced "–10 penalty when used to
- * Parry". The values are the qualities' authored `parryBonus` / `parryPenalty`,
+ * three: Balanced gives +10, Defensive +15 and Unbalanced −10. The values are the qualities' authored `parryBonus` / `parryPenalty`,
  * resolved for the wielder's line — no quality is named here. (Unwieldy, which
  * cannot parry at all, is {@link canWeaponParry}.)
  * @param {QualityItem | null | undefined} weapon  The weapon the Parry is made with.
@@ -293,8 +291,7 @@ export function attackerWeaponPreventsParry(attackerWeapon: QualityItem | null |
 
 /**
  * The penalty the attacker's weapon imposes on a defender's Parry (#414). Fast:
- * "Opponents that would Parry an attack against a weapon with the Fast quality
- * take a –20 penalty" (a DH1 supplement). The value is the quality's
+ * parrying a Fast weapon is done at −20 (a DH1 supplement). The value is the quality's
  * authored `enemyParryPenalty`, resolved for the attacker's line.
  *
  * @param {Item} attackerWeapon - The weapon being parried against

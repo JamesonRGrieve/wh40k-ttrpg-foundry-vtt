@@ -5,8 +5,8 @@ import { SystemConfigRegistry } from './index';
 
 /**
  * Per-line Disposition model (#73). DH2 makes Disposition a 0–100 characteristic;
- * DH1, RT and DW print the seven-step ladder with "one step, plus one step per
- * degree of success"; BC and OW the same ladder with "one step per Degree of Success"; IM prints none.
+ * DH1, RT and DW print the seven-step ladder, where a success moves one step and
+ * each degree one more; in BC and OW only the degrees move it; IM prints none.
  */
 describe('per-system Disposition model (#73)', () => {
     const EXPECTED: Record<GameSystemId, DispositionModelDef> = {

@@ -118,7 +118,7 @@ async function probeRules(page: Page): Promise<{ results: FlowResult[] }> {
                 return adjust(38, 1) === 39 && adjust(99, 5) === 100 && adjust(1, -5) === 0;
             });
             guarded('dark-pact-startingDisposition', () => {
-                // "A Daemon's Disposition begins at 15+ the character's Corruption total" (the DH2 daemonology rules).
+                // A Daemon starts at Disposition 15 plus all the Corruption of the character (the DH2 daemonology rules).
                 const start = fn<number>(darkPact, 'startingDaemonDisposition');
                 const terms = { dispositionBase: 15, addsCorruption: true, testModifier: -20 };
                 return start(terms, 23) === 38 && start({ ...terms, addsCorruption: false }, 23) === 15;
