@@ -121,7 +121,7 @@ async function probeDialogs(page: Page): Promise<{
             interface ItemCreateData {
                 name: string;
                 type: string;
-                system: Record<string, number | string | boolean | { value: number; max: number }>;
+                system: Record<string, number | string | boolean | object>;
             }
             interface ActorCreateData {
                 name: string;

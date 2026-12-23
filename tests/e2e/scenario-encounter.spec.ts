@@ -156,7 +156,11 @@ async function probeMultiPartyCombat(page: Page): Promise<StepResult[]> {
                 ids.npc2 = npc2.id ?? '';
                 // PC1 wields a chainsword (item use); NPC1 wears a head coif (for the crit helmet side-effect).
                 const madeWeapon = await pc1.createEmbeddedDocuments?.('Item', [
-                    { name: 'Scenario Chainsword', type: 'weapon', system: { class: 'melee', state: { equipped: true }, damage: { formula: '1d10', type: 'rending' } } },
+                    {
+                        name: 'Scenario Chainsword',
+                        type: 'weapon',
+                        system: { class: 'melee', state: { equipped: true }, damage: { formula: '1d10', type: 'rending' } },
+                    },
                 ]);
                 ids.weapon = madeWeapon?.[0]?.id ?? '';
                 await npc1.createEmbeddedDocuments?.('Item', [
