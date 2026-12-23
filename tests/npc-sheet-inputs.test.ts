@@ -31,7 +31,8 @@ describe('NPC tab inputs hold their values', () => {
     });
 
     it('the Source field formats the structured source for display (#229, #252)', () => {
-        expect(tab).toContain('name="system.source" value="{{sourceLabel source.source}}"');
+        expect(tab).toContain('source-reference-field.hbs source=system.source editable=editable');
+        expect(tab).not.toContain('name="system.source"');
     });
 });
 

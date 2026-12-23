@@ -25,7 +25,7 @@ import type { WH40KBaseActor } from '../../src/module/documents/base-actor';
 import { type FactionFieldContext, factionFieldView } from '../../src/module/rules/faction-ref';
 import { randomId, withSystem, type SystemId } from './extended';
 import { localizeKey } from './lang-localize';
-import { mockActor, type MockActor } from './index';
+import { mockActor, type MockActor, mockSourceReference } from './index';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -403,7 +403,8 @@ export function mockNpcSheetContext(opts: NpcSheetContextOptions = {}): SheetCon
         faction: 'Imperium Nihilus Separatists',
         subfaction: 'The Ragged Choir',
         allegiance: 'Chaos',
-        source: 'IM: Sample Book',
+        description: { value: '<p>A preacher who fills the undercity with promises.</p>', chat: '', summary: '' },
+        source: mockSourceReference({ book: 'IM: Sample Book', page: '142' }),
         quickNotes: '<p>Uses bodyguards aggressively.</p>',
         tactics: '<p>Opens with suppression and retreats to elevation.</p>',
     } as MockActor['system'] & SheetContextExtensions;

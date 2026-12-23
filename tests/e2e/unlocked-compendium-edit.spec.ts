@@ -159,43 +159,53 @@ test.describe.serial('editing an unlocked compendium (Tier B)', () => {
         ['Item', 'talent'],
         ['Actor', 'dh2-npc'],
     ] as const) {
-    test(`an ${documentName} edit is saved to the world line's copy, and the other line's copy is kept`, async ({ page }) => {
-        await joinOrSkip(page);
-        const result = await page.evaluate(async (probe: { documentName: string; type: string }) => {
-            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
-            const g = globalThis as unknown as Globals;
-            const pack = await g.foundry.documents.collections.CompendiumCollection.createCompendium({ label: `E2E per-line ${probe.documentName}`, type: probe.documentName });
-            const id = 'e2ePerLineItem01';
-            const send = async (action: string, operation: object): Promise<{ result: Array<{ system: object }> }> =>
-                g.foundry.helpers.SocketInterface.dispatch('modifyDocument', { type: probe.documentName, action, operation: { ...operation, pack: pack.collection } });
-            const copy = (number: string): object => ({ provenance: 'raw', book: `Book ${number}`, page: number });
-            try {
-                // Sent past the client, which would flatten it: a pack's own documents are stored like this.
-                await send('create', {
-                    keepId: true,
-                    data: [{ _id: id, name: 'E2E per-line', type: probe.type, system: { source: { dh2: copy('5'), rt: copy('7') } } }],
-                });
-                const read = async (): Promise<object> => ({ ...(await pack.getDocument(id)).system.source });
-                const shown = (await pack.getDocument(id)).system.source.page;
-                await (await pack.getDocument(id)).update({ 'system.source.page': '99' });
-                const live = await read();
-                const stored = (await send('get', { query: { _id: id } })).result[0]?.system;
-                pack.clear();
-                return { shown, live, stored, reloaded: await read() };
-            } finally {
-                await pack.deleteCompendium();
-            }
-        }, { documentName, type });
-        // The seed world's line is dh2.
-        expect(result.shown).toBe('5');
-        // Compared together, so a fault shows what each copy holds.
-        const edited = { provenance: 'raw', book: 'Book 5', page: '99' };
-        expect(result).toMatchObject({
-            live: edited,
-            reloaded: edited,
-            stored: { source: { dh2: edited, rt: { provenance: 'raw', book: 'Book 7', page: '7' } } },
+        test(`an ${documentName} edit is saved to the world line's copy, and the other line's copy is kept`, async ({ page }) => {
+            await joinOrSkip(page);
+            const result = await page.evaluate(
+                async (probe: { documentName: string; type: string }) => {
+                    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                    const g = globalThis as unknown as Globals;
+                    const pack = await g.foundry.documents.collections.CompendiumCollection.createCompendium({
+                        label: `E2E per-line ${probe.documentName}`,
+                        type: probe.documentName,
+                    });
+                    const id = 'e2ePerLineItem01';
+                    const send = async (action: string, operation: object): Promise<{ result: Array<{ system: object }> }> =>
+                        g.foundry.helpers.SocketInterface.dispatch('modifyDocument', {
+                            type: probe.documentName,
+                            action,
+                            operation: { ...operation, pack: pack.collection },
+                        });
+                    const copy = (number: string): object => ({ provenance: 'raw', book: `Book ${number}`, page: number });
+                    try {
+                        // Sent past the client, which would flatten it: a pack's own documents are stored like this.
+                        await send('create', {
+                            keepId: true,
+                            data: [{ _id: id, name: 'E2E per-line', type: probe.type, system: { source: { dh2: copy('5'), rt: copy('7') } } }],
+                        });
+                        const read = async (): Promise<object> => ({ ...(await pack.getDocument(id)).system.source });
+                        const shown = (await pack.getDocument(id)).system.source.page;
+                        await (await pack.getDocument(id)).update({ 'system.source.page': '99' });
+                        const live = await read();
+                        const stored = (await send('get', { query: { _id: id } })).result[0]?.system;
+                        pack.clear();
+                        return { shown, live, stored, reloaded: await read() };
+                    } finally {
+                        await pack.deleteCompendium();
+                    }
+                },
+                { documentName, type },
+            );
+            // The seed world's line is dh2.
+            expect(result.shown).toBe('5');
+            // Compared together, so a fault shows what each copy holds.
+            const edited = { provenance: 'raw', book: 'Book 5', page: '99' };
+            expect(result).toMatchObject({
+                live: edited,
+                reloaded: edited,
+                stored: { source: { dh2: edited, rt: { provenance: 'raw', book: 'Book 7', page: '7' } } },
+            });
+            recordCoverage('unlocked-compendium.flow', documentName === 'Item' ? 'line-copy-saved' : 'actor-line-copy-saved');
         });
-        recordCoverage('unlocked-compendium.flow', documentName === 'Item' ? 'line-copy-saved' : 'actor-line-copy-saved');
-    });
     }
 });

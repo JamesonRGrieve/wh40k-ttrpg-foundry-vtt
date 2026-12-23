@@ -72,8 +72,8 @@ describe('source-reference-field partial (#229)', () => {
 });
 
 describe('no item sheet binds an input to the structured system.source (#229)', () => {
-    /** Templates whose `system.source` is a plain StringField (NPC actor, NPC template). */
-    const STRING_SOURCE_TEMPLATES = ['src/templates/actor/npc/tab-npc.hbs', 'src/templates/item/npc-template/tab-basics.hbs'];
+    /** Templates whose `system.source` is a plain StringField (NPC template). */
+    const STRING_SOURCE_TEMPLATES = ['src/templates/item/npc-template/tab-basics.hbs'];
 
     const ITEM_TEMPLATES = [
         'src/templates/item/item-ammo-sheet.hbs',
@@ -98,6 +98,7 @@ describe('no item sheet binds an input to the structured system.source (#229)', 
         // Actor templates whose `system.source` is the structured reference: the craft
         // Notes tab bound Book / Page field rows of its own.
         'src/templates/actor/craft/tab-notes.hbs',
+        'src/templates/actor/npc/tab-npc.hbs',
     ];
 
     it.each(ITEM_TEMPLATES)('%s edits its source through the shared partial', (path) => {

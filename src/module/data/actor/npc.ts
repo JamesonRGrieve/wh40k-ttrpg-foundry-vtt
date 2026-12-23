@@ -28,6 +28,7 @@ import { type BiographyData, biographyField } from '../shared/biography-field.ts
 import { bodyPlanSchema } from '../shared/body-locations.ts';
 import { applyCharacteristicRollData, applyEffectiveCharacteristicFields, computeCharacteristicTotals } from '../shared/characteristic-math.ts';
 import { buildCharacteristicFields } from '../shared/characteristics.ts';
+import { descriptionField, migrateDescriptionAndSource, provenanceField } from '../shared/description-template.ts';
 import { fatigueModelForLine } from '../shared/fatigue-model.ts';
 import { clampSize, coerceIntFields } from '../shared/field-coercion.ts';
 import { type LiftingCapacity, liftingCapacity } from '../shared/movement-math.ts';
@@ -344,9 +345,9 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
         fears: string;
         quirks: string;
     };
-    declare description: string;
+    declare description: { value: string; chat: string; summary: string };
     declare tactics: string;
-    declare source: string;
+    declare source: { provenance: string; book: string; page: string; url: string; derivedFrom: string; errata: boolean };
     /**
      * Disposition toward the player characters (#73), on the line's scale
      * (`dispositionModel`): DH2's 0–100 characteristic, the other FFG lines'
@@ -631,9 +632,9 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
             }),
 
             // === NOTES ===
-            description: new HTMLField({ required: false, initial: '', blank: true }),
+            description: descriptionField(),
             tactics: new HTMLField({ required: false, initial: '', blank: true }),
-            source: new StringField({ required: false, initial: '', blank: true }), // Book reference
+            source: provenanceField(),
 
             // === SOCIAL / DISPOSITION (#73) — the line's model sets the scale ===
             disposition: NPCData.#dispositionSchema(NPCData.dispositionModelFor((this as { gameSystem?: string }).gameSystem)),
@@ -1804,6 +1805,8 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
         // An edit to one field of a skill row carries no name, and a Disposition edit no
         // scale; only a whole stored record without them is an old one to repair.
         const whole = options?.partial !== true;
+        // Both were plain text, which turned a pack NPC's structured ones into "[object Object]".
+        migrateDescriptionAndSource(source);
         NPCData.#migrateTypeRole(source);
         NPCData.#migrateSize(source);
         NPCData.#migrateWounds(source);

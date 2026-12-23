@@ -159,7 +159,7 @@
           </div>
           <div class="tw-flex-1 tw-flex tw-items-center tw-gap-[0.35rem]">
             <label>{{localize "WH40K.NPC.SourceReference"}}</label>
-            <input type="text" name="system.source" value="{{sourceLabel source.source}}" placeholder="{{localize 'WH40K.NPC.SourcePlaceholder'}}" {{#unless editable}}disabled{{/unless}} />
+            {{> systems/wh40k-rpg/templates/item/partial/source-reference-field.hbs source=system.source editable=editable}}
           </div>
         </div>
       </div>
@@ -174,6 +174,16 @@
         <span class="tw-ml-auto tw-py-[0.15rem] tw-px-[0.4rem] tw-bg-[rgb(from_var(--npc-accent-combat)_r_g_b_/_0.2)] tw-border tw-border-[color:var(--npc-accent-combat)] tw-rounded-[var(--wh40k-radius-md)] tw-text-[0.65rem] tw-text-[color:var(--npc-accent-combat)]"><i class="fa-solid fa-lock tw-mr-[0.2rem]"></i></span>
       </div>
       <div class="wh40k-panel-body">
+        <div class="tw-mb-3" data-wh40k-hook="npc-description">
+          <label class="tw-flex tw-items-center tw-gap-[0.35rem] tw-text-[0.7rem] tw-font-semibold tw-uppercase tw-text-[color:var(--color-text-light-secondary,#888)] tw-mb-1 [&_i:first-child]:tw-text-[color:var(--npc-accent-primary)]"><i class="fa-solid fa-scroll"></i> {{localize "WH40K.NPC.Description"}}</label>
+          {{#if editable}}
+          <div class="tw-min-h-[80px] tw-max-h-[150px] tw-overflow-y-auto tw-bg-[var(--color-bg-tertiary,rgba(30,30,30,0.9))] tw-border tw-border-[var(--color-border-secondary,#444)] tw-rounded-[var(--wh40k-radius-md)] tw-p-[0.4rem] hover:tw-border-[color:rgb(from_var(--npc-accent-primary)_r_g_b_/_0.5)] focus-within:tw-border-[color:var(--npc-accent-primary)]">
+            {{editor system.description.value target="system.description.value" button=true editable=editable engine="prosemirror"}}
+          </div>
+          {{else}}
+          <div>{{{system.description.value}}}</div>
+          {{/if}}
+        </div>
         <div class="tw-grid tw-grid-cols-2 tw-gap-3 tw-mb-3">
           <div>
             <label class="tw-flex tw-items-center tw-gap-[0.35rem] tw-text-[0.7rem] tw-font-semibold tw-uppercase tw-text-[color:var(--color-text-light-secondary,#888)] tw-mb-1 [&_i:first-child]:tw-text-[color:var(--npc-accent-primary)]"><i class="fa-solid fa-note-sticky"></i> {{localize "WH40K.NPC.QuickNotes"}}</label>

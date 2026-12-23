@@ -51,6 +51,10 @@ export const Default: Story = {
         const view = within(canvasElement);
         await expect(view.getByText('GM Tools')).toBeVisible();
         await expect(view.getByText('Scale to Threat')).toBeVisible();
+        await expect(canvasElement.querySelector<HTMLInputElement>('input[name="system.source.book"]')?.value).toBe('IM: Sample Book');
+        await expect(canvasElement.querySelector<HTMLInputElement>('input[name="system.source.page"]')?.value).toBe('142');
+        await expect(canvasElement.querySelector('[data-wh40k-hook="npc-description"]')?.textContent).toContain('A preacher who fills the undercity');
+        await expect(canvasElement.innerHTML).not.toContain('[object Object]');
     },
 };
 

@@ -160,7 +160,6 @@ type NPCSystemContext = {
     hordeDestroyed?: boolean;
     pinnedAbilities?: string[];
     tags?: string[];
-    source?: string;
     template?: string;
     specialAbilities?: unknown;
     threatTier?: unknown;
@@ -853,9 +852,6 @@ export default class NPCSheet extends CharacterSheet {
 
         // Tags
         context['tags'] = sys.tags ?? [];
-
-        // Source reference
-        context['source'] = sys.source ?? '';
 
         // Template info
         context['templateUuid'] = sys.template ?? '';

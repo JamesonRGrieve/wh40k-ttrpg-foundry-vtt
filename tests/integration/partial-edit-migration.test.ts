@@ -164,6 +164,16 @@ describe.skipIf(skipAll)('an edit changes only the fields it names (Tier A)', ()
         expect(doc._source.system['source']).toMatchObject({ book: 'Book 5', page: '99' });
     });
 
+    it("keeps a compendium NPC's description and book reference", () => {
+        const probe = (system: FormObject): FormObject => new actors.documentClass({ name: 'Probe', type: 'dh2-npc', system })._source.system;
+        const packed = probe({ description: { dh2: { value: '<p>Text</p>' } }, source: { dh2: { provenance: 'raw', book: 'Book 5', page: '5' } } });
+        expect(packed).toMatchObject({ description: { value: '<p>Text</p>' }, source: { book: 'Book 5', page: '5' } });
+
+        // Older worlds hold plain text, or what the plain text field made of a structured value.
+        expect(probe({ description: '<p>Old</p>', source: 'Book 5' })).toMatchObject({ description: { value: '<p>Old</p>' }, source: { book: 'Book 5' } });
+        expect(probe({ description: '[object Object]', source: '[object Object]' })).toMatchObject({ description: { value: '' }, source: { book: '' } });
+    });
+
     it('still completes a whole record that lacks the fields', () => {
         const item = new items.documentClass({ name: 'Probe', type: 'gear', system: { source: { book: 'Book A' } } });
         expect(item._source.system['source']).toMatchObject({ provenance: 'raw', book: 'Book A', page: '', errata: false });

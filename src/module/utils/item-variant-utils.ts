@@ -574,11 +574,7 @@ export function addressCompendiumUpdates(
  * is stored too, naming its line's copy, which the flattened document has no field for:
  * `model: false` marks that one pass, and the later ones clean the change it returns.
  */
-export function trackLineVariants(
-    document: LineVariantDocument | undefined,
-    source: ItemSystemSource,
-    options: DataModelV14.CleaningOptions,
-): void {
+export function trackLineVariants(document: LineVariantDocument | undefined, source: ItemSystemSource, options: DataModelV14.CleaningOptions): void {
     const { system } = source;
     if (options.partial !== true) rememberLineVariantSource(document, system);
     else if (options.model === false && options.migrate === false && document !== undefined && isPlainObject(system)) {

@@ -65,11 +65,16 @@ function blankNulls(source: Record<string, unknown>, keys: readonly string[]): v
     }
 }
 
+/** Stored text, blank where a structured value was once saved through a plain text field. */
+function storedText(text: string): string {
+    return text === '[object Object]' ? '' : text;
+}
+
 /** The `description` half of {@link migrateDescriptionAndSource}. */
 // eslint-disable-next-line no-restricted-syntax -- boundary: receives raw Foundry document data before schema validation
 function migrateDescriptionField(source: Record<string, unknown>): void {
     if (typeof source['description'] === 'string') {
-        source['description'] = { value: source['description'], chat: '', summary: '' };
+        source['description'] = { value: storedText(source['description']), chat: '', summary: '' };
     }
     if (isLineVariantContainer(source['description'])) return;
     // Ensure sub-fields are not null (V13 HTMLField strictness)
@@ -84,7 +89,7 @@ function migrateDescriptionField(source: Record<string, unknown>): void {
 // eslint-disable-next-line no-restricted-syntax -- boundary: receives raw Foundry document data before schema validation
 function migrateSourceField(source: Record<string, unknown>): void {
     if (typeof source['source'] === 'string') {
-        const raw = source['source'];
+        const raw = storedText(source['source']);
         source['source'] = /homebrew/i.test(raw)
             ? { provenance: 'homebrew', book: '', page: '', url: '', derivedFrom: '', errata: false }
             : { provenance: 'raw', book: raw, page: '', url: '', derivedFrom: '', errata: false };
