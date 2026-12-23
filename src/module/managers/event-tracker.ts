@@ -1,5 +1,5 @@
 /**
- * Solenne Campaign — Event Tracker (domain + public API).
+ * Event Tracker (domain + public API).
  *
  * The system is the single owner of the campaign Event Tracker state:
  *

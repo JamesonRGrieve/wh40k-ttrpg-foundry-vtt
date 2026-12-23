@@ -24,7 +24,6 @@ const PLACEHOLDER_IMG_PATTERNS: readonly RegExp[] = [
     /^icons\//,
     /mystery-?man/i,
     /^systems\/wh40k-rpg\/icons\//,
-    /_vendored-ui\/icons\//,
     /^https:\/\/cdn\.jsdelivr\.net\/gh\/game-icons\/icons@/,
 ];
 

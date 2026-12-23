@@ -1,5 +1,4 @@
 import { type ClipMaxResolver, canonicalClipMax, fullMagazineFor, loadableFromSource } from './utils/magazine-load.ts';
-import { collectRetiredArt, compendiumArt, repairRetiredArt } from './utils/retired-art-migration.ts';
 import { type GridScale, legacyFootprintUpgrade, type PhysicalDimensions } from './utils/token-footprint.ts';
 import { isWorldWriter } from './utils/world-writer.ts';
 import { WH40KSettings } from './wh40k-rpg-settings.ts';
@@ -13,19 +12,21 @@ import { WH40KSettings } from './wh40k-rpg-settings.ts';
  * retired — see git history — so their numbers are spent: a world that ran them
  * stores 3, and the next step is 4.
  *
+ * A step belongs here only if a published release could have stored the data it
+ * changes. Data that only our own server or a private-pack build ever held is
+ * repaired on that server, never here.
+ *
  * To add a step: give it the next version, gate it on `currentVersion < N`, and
- * raise {@link WORLD_VERSION} to N.
+ * raise {@link WORLD_VERSION} to N. Number 6 is spent: a nightly build stored it
+ * for a step that was withdrawn, so the next step is 7.
  */
-const WORLD_VERSION = 6;
+const WORLD_VERSION = 5;
 
 /** v4 (#501): size the tokens of Hulking-and-larger actors that predate the size ladder. */
 const TOKEN_FOOTPRINT_VERSION = 4;
 
 /** v5 (#574): load the empty magazines of compendium weapons that predate arrive-loaded creation. */
 const MAGAZINE_LOAD_VERSION = 5;
-
-/** v6: repair the stored art paths earlier releases served and this one does not (utils/retired-art-migration.ts). */
-const RETIRED_ART_VERSION = 6;
 
 /** The actor facts the footprint step reads. */
 interface FootprintSystem {
@@ -172,12 +173,8 @@ export async function checkAndMigrateWorld(): Promise<void> {
     const currentVersion = WH40KSettings.getWorldVersion();
     if (currentVersion >= WORLD_VERSION) return;
 
-    // Read before the first await: a compendium join that lands while an earlier step writes would hide the stored paths.
-    const retiredArt = currentVersion < RETIRED_ART_VERSION ? collectRetiredArt(game) : [];
-
     if (currentVersion < TOKEN_FOOTPRINT_VERSION) await migrateTokenFootprints(game.actors, game.scenes);
     if (currentVersion < MAGAZINE_LOAD_VERSION) await migrateEmptyMagazines(game.actors, game.scenes, canonicalClipMax);
-    if (retiredArt.length > 0) await repairRetiredArt(retiredArt, compendiumArt);
 
     await WH40KSettings.setWorldVersion(WORLD_VERSION);
 }

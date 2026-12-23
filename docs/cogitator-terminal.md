@@ -77,15 +77,3 @@ your access fiction onto ownership:
 Because gating is pure ownership, it composes with everything Foundry already does
 (per-user permissions, "show to players", etc.) and never leaks a restricted
 record's body — the Application refuses to send it to the client.
-
-## Campaign use — the Solenne medical records
-
-The `dh-campaign` vault's medicae/records documents (`The Infertility Record`,
-`The Transfer Record`, treatment / birth / death records, etc.) import as record
-Items marked `is_private`. Group them into a **Medicae Archive** Item Folder; the
-`is_private` ones stay GM-only (`RESTRICTED`) until the party earns access under
-the Elevated Warrant, at which point you flip ownership to reveal them. Their
-existing `[[wiki links]]` become `@UUID[…]` cross-links, so pulling one record
-(the infertility finding) walks the players straight to the next (the transfer
-record) inside the terminal — no duplication of the record text; the Items remain
-the single source of truth.

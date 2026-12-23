@@ -149,7 +149,7 @@ export function parseCelestialBodies(raw: unknown): CelestialBodies {
     return bodies;
 }
 
-/** A stable slug for a body name (`"Solenne Minoris"` → `solenne-minoris`). */
+/** A stable slug for a body name (`"Outer Moon"` → `outer-moon`). */
 export function bodyKeyFor(name: string): string {
     const slug = name
         .trim()

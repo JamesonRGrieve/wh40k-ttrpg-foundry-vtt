@@ -185,8 +185,7 @@ export function deriveAptitudes(grantedAptitudes: readonly string[], electives: 
  * stored array was redundant with the computed set (or was a non-Characteristic
  * hand-write that the origin grant now reproduces) and is dropped, fulfilling
  * the "stop storing the full array" half of the migration. Deduplicated by
- * identity. (#381: reproduces A.Z.→Agility / Gus→Ballistic Skill as electives
- * while Ibnad→Fieldcraft falls back to the computed grant.)
+ * identity (#381).
  */
 export function extractLegacyElectives(storedAptitudes: readonly string[], computed: readonly string[]): string[] {
     const computedKeys = new Set(computed.map(aptitudeIdentity));

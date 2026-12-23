@@ -2746,7 +2746,6 @@ export type I18nKey =
     | 'WH40K.EventTracker.RelationshipState.Wary'
     | 'WH40K.EventTracker.RelationshipType.Acquaintance'
     | 'WH40K.EventTracker.RelationshipType.Ally'
-    | 'WH40K.EventTracker.RelationshipType.ContagiiBond'
     | 'WH40K.EventTracker.RelationshipType.Enemy'
     | 'WH40K.EventTracker.RelationshipType.Family'
     | 'WH40K.EventTracker.RelationshipType.Lover'

@@ -17,7 +17,6 @@ describe('isDefaultImage', () => {
         expect(isDefaultImage(undefined)).toBe(true);
         expect(isDefaultImage('icons/svg/mystery-man.svg')).toBe(true);
         expect(isDefaultImage('systems/wh40k-rpg/icons/foo.png')).toBe(true);
-        expect(isDefaultImage('systems/wh40k-rpg/packs/_vendored-ui/icons/talents/b_01.png')).toBe(true);
     });
     it('treats a game-icons.net function icon as a placeholder, not real art (#625)', () => {
         expect(isDefaultImage('https://cdn.jsdelivr.net/gh/game-icons/icons@master/lorc/tank.svg')).toBe(true);

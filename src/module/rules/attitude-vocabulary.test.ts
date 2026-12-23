@@ -62,13 +62,12 @@ describe('attitude vocabulary (#755)', () => {
         expect(isAttitude('hostle')).toBe(false);
         expect(isRelationshipState('rival')).toBe(true);
         expect(isRelationshipState('hostile')).toBe(false);
-        expect(isRelationshipType('contagii-bond')).toBe(true);
+        expect(isRelationshipType('subordinate')).toBe(true);
         expect(isRelationshipType('friend')).toBe(false);
     });
 
     it('turns a slug into its key segment', () => {
         expect(vocabularyKeySegment('cautious-neutral')).toBe('CautiousNeutral');
-        expect(vocabularyKeySegment('contagii-bond')).toBe('ContagiiBond');
         expect(vocabularyKeySegment('warm')).toBe('Warm');
     });
 });

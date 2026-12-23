@@ -31,7 +31,7 @@ export const RELATIONSHIP_STATES = ['ally', 'friendly', 'neutral', 'wary', 'riva
 type RelationshipState = (typeof RELATIONSHIP_STATES)[number];
 
 /** A relationship's type. */
-export const RELATIONSHIP_TYPES = ['mentor', 'ally', 'rival', 'enemy', 'family', 'lover', 'subordinate', 'superior', 'acquaintance', 'contagii-bond'] as const;
+export const RELATIONSHIP_TYPES = ['mentor', 'ally', 'rival', 'enemy', 'family', 'lover', 'subordinate', 'superior', 'acquaintance'] as const;
 type RelationshipType = (typeof RELATIONSHIP_TYPES)[number];
 
 const NUANCE_BAND: ReadonlyMap<string, NuanceBand> = new Map(

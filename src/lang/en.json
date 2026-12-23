@@ -8403,8 +8403,7 @@
                 "Lover": "Lover",
                 "Subordinate": "Subordinate",
                 "Superior": "Superior",
-                "Acquaintance": "Acquaintance",
-                "ContagiiBond": "Contagii bond"
+                "Acquaintance": "Acquaintance"
             },
             "NoCharacters": "No NPC dispositions configured.",
             "Faction": {

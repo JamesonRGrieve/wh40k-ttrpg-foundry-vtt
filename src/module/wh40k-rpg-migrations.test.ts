@@ -1,7 +1,7 @@
 /**
  * Unit tests for the world-migration runner in wh40k-rpg-migrations.ts.
  *
- * WORLD_VERSION is 6. v4 (#501) grows the prototype and placed tokens of
+ * WORLD_VERSION is 5. v4 (#501) grows the prototype and placed tokens of
  * Hulking-and-larger actors that still sit at 1×1; v5 (#574) loads the empty
  * magazines of compendium-linked weapons on world actors and unlinked tokens.
  *
@@ -28,7 +28,6 @@ interface ActorStub {
     system: { size?: number | string };
     prototypeToken: Size;
     items: ItemStub[];
-    flags: object;
     update: ReturnType<typeof vi.fn>;
     updateEmbeddedDocuments: ReturnType<typeof vi.fn>;
 }
@@ -36,7 +35,6 @@ interface ActorStub {
 interface TokenStub extends Size {
     id: string;
     actorLink: boolean;
-    delta: null;
     actor: { name: string; system: { size?: number }; items: ItemStub[]; updateEmbeddedDocuments: ReturnType<typeof vi.fn> } | null;
 }
 
@@ -51,7 +49,6 @@ interface GameStub {
     users: { activeGM: { isSelf: boolean } };
     settings: { get: () => number; set: ReturnType<typeof vi.fn> };
     actors: ActorStub[];
-    items: ItemStub[];
     scenes: SceneStub[];
 }
 
@@ -66,7 +63,6 @@ function makeActor(size: number | string | undefined, proto: Size = { width: 1, 
         system: size === undefined ? {} : { size },
         prototypeToken: proto,
         items,
-        flags: {},
         update: vi.fn().mockResolvedValue({}),
         updateEmbeddedDocuments: vi.fn().mockResolvedValue([]),
     };
@@ -77,7 +73,6 @@ function makeToken(id: string, size: number | undefined, wh: Size = { width: 1, 
         id,
         ...wh,
         actorLink,
-        delta: null,
         actor: { name: `token ${id}`, system: size === undefined ? {} : { size }, items, updateEmbeddedDocuments: vi.fn().mockResolvedValue([]) },
     };
 }
@@ -102,7 +97,6 @@ function installGame(opts: { isGM: boolean; isWorldWriter?: boolean; storedVersi
             }),
         },
         actors: opts.actors,
-        items: [],
         scenes: opts.scenes,
     };
     G.game = stub;
@@ -115,7 +109,7 @@ afterEach(() => {
 });
 
 describe('checkAndMigrateWorld — v4 token footprints (#501)', () => {
-    it('grows the 1×1 prototype and placed tokens of size ≥ 5 actors, then records version 6', async () => {
+    it('grows the 1×1 prototype and placed tokens of size ≥ 5 actors, then records version 5', async () => {
         const primus = makeActor(5);
         const dreadnought = makeActor(6);
         const scene = makeScene([makeToken('primus', 5), makeToken('walker', 6)]);
@@ -129,7 +123,7 @@ describe('checkAndMigrateWorld — v4 token footprints (#501)', () => {
             { _id: 'primus', width: 2, height: 2 },
             { _id: 'walker', width: 2, height: 2 },
         ]);
-        expect(stub.settings.set).toHaveBeenCalledWith('wh40k-rpg', 'world-version', 6);
+        expect(stub.settings.set).toHaveBeenCalledWith('wh40k-rpg', 'world-version', 5);
     });
 
     it('runs once: a second load at the recorded version changes nothing', async () => {
@@ -159,7 +153,7 @@ describe('checkAndMigrateWorld — v4 token footprints (#501)', () => {
     it('skips actors of size ≤ 4, non-numeric sizes and actorless tokens', async () => {
         const average = makeActor(4);
         const malformed = makeActor('hulking');
-        const orphan: TokenStub = { id: 'orphan', width: 1, height: 1, actorLink: false, delta: null, actor: null };
+        const orphan: TokenStub = { id: 'orphan', width: 1, height: 1, actorLink: false, actor: null };
         const scene = makeScene([makeToken('pc', 4), makeToken('tiny', 2), orphan]);
         installGame({ isGM: true, storedVersion: 3, actors: [average, malformed], scenes: [scene] });
 
@@ -180,7 +174,7 @@ describe('checkAndMigrateWorld — v4 token footprints (#501)', () => {
         await checkAndMigrateWorld();
 
         expect(next.update).toHaveBeenCalledWith({ prototypeToken: { width: 3, height: 3 } });
-        expect(stub.settings.set).toHaveBeenCalledWith('wh40k-rpg', 'world-version', 6);
+        expect(stub.settings.set).toHaveBeenCalledWith('wh40k-rpg', 'world-version', 5);
     });
 
     it('is a no-op for a non-GM', async () => {
@@ -229,7 +223,7 @@ describe('checkAndMigrateWorld — v5 empty compendium magazines (#574)', () => 
         F.fromUuid = vi.fn(async (uuid: string) => Promise.resolve({ documentName: 'Item', system: { clip: { max: CANONICAL_CLIP[uuid] ?? 0 } } }));
     }
 
-    it('loads empty compendium weapons on world actors and unlinked tokens, logs them, and records version 6', async () => {
+    it('loads empty compendium weapons on world actors and unlinked tokens, logs them, and records version 5', async () => {
         stubCompendium();
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         const npc = makeActor(4, undefined, [leanWeapon('autogun', AUTOGUN)]);
@@ -241,7 +235,7 @@ describe('checkAndMigrateWorld — v5 empty compendium magazines (#574)', () => 
         expect(npc.updateEmbeddedDocuments).toHaveBeenCalledWith('Item', [{ '_id': 'autogun', 'system.clip.value': 30 }]);
         expect(mook.actor?.updateEmbeddedDocuments).toHaveBeenCalledWith('Item', [{ '_id': 'autogun', 'system.clip.value': 30 }]);
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('autogun (30)'));
-        expect(stub.settings.set).toHaveBeenCalledWith('wh40k-rpg', 'world-version', 6);
+        expect(stub.settings.set).toHaveBeenCalledWith('wh40k-rpg', 'world-version', 5);
     });
 
     it('skips a weapon whose clip size is 0 (melee)', async () => {
@@ -302,6 +296,18 @@ describe('checkAndMigrateWorld — v5 empty compendium magazines (#574)', () => 
         expect(npc.updateEmbeddedDocuments).not.toHaveBeenCalled();
     });
 
+    it('leaves a world a nightly build recorded at version 6 alone, stored version included', async () => {
+        stubCompendium();
+        const npc = makeActor(5, undefined, [leanWeapon('autogun', AUTOGUN)]);
+        const stub = installGame({ isGM: true, storedVersion: 6, actors: [npc], scenes: [] });
+
+        await checkAndMigrateWorld();
+
+        expect(npc.update).not.toHaveBeenCalled();
+        expect(npc.updateEmbeddedDocuments).not.toHaveBeenCalled();
+        expect(stub.settings.set).not.toHaveBeenCalled();
+    });
+
     it('keeps going when one actor’s write fails', async () => {
         stubCompendium();
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -315,49 +321,5 @@ describe('checkAndMigrateWorld — v5 empty compendium magazines (#574)', () => 
 
         expect(error).toHaveBeenCalled();
         expect(next.updateEmbeddedDocuments).toHaveBeenCalledTimes(1);
-    });
-});
-
-describe('checkAndMigrateWorld — v6 retired art paths', () => {
-    const RETIRED = 'systems/wh40k-rpg/images/items/dh2/autogun.webp';
-    const SERVED = 'systems/wh40k-rpg/packs/images/items/dh2/autogun.webp';
-    const artItem = (img: string): ItemStub & { _source: { _id: string; name: string; type: string; img: string } } => ({
-        id: 'gun',
-        name: 'gun',
-        _source: { _id: 'gun', name: 'gun', type: 'gear', img },
-    });
-
-    it('repairs a world at version 5 and records version 6', async () => {
-        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-        const npc = makeActor(4, undefined, [artItem(RETIRED)]);
-        const stub = installGame({ isGM: true, storedVersion: 5, actors: [npc], scenes: [] });
-
-        await checkAndMigrateWorld();
-
-        expect(npc.updateEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith('Item', [{ _id: 'gun', img: SERVED }], { diff: false });
-        expect(stub.settings.set).toHaveBeenCalledWith('wh40k-rpg', 'world-version', 6);
-    });
-
-    it('reads the stored paths before an earlier step awaits, so a compendium join cannot hide them', async () => {
-        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-        const gun = artItem(RETIRED);
-        const npc = makeActor(5, undefined, [gun]);
-        npc.update.mockImplementation(() => {
-            gun._source.img = SERVED; // the join lands while the footprint step writes
-        });
-        installGame({ isGM: true, storedVersion: 3, actors: [npc], scenes: [] });
-
-        await checkAndMigrateWorld();
-
-        expect(npc.updateEmbeddedDocuments).toHaveBeenCalledWith('Item', [{ _id: 'gun', img: SERVED }], { diff: false });
-    });
-
-    it('does not run for a world that already recorded version 6', async () => {
-        const npc = makeActor(4, undefined, [artItem(RETIRED)]);
-        installGame({ isGM: true, storedVersion: 6, actors: [npc], scenes: [] });
-
-        await checkAndMigrateWorld();
-
-        expect(npc.updateEmbeddedDocuments).not.toHaveBeenCalled();
     });
 });
