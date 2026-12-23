@@ -695,8 +695,8 @@ export default class CharacterData extends CreatureTemplate {
 
     /** @inheritDoc */
     // eslint-disable-next-line no-restricted-syntax -- boundary: _migrateData is a Foundry framework override; parameter type is dictated by SystemDataModel base class
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
+    static override _migrateData(source: Record<string, unknown>, options?: DataModelV14.CleaningOptions): void {
+        super._migrateData(source, options);
         CharacterData.#migratePacts(source);
         CharacterData.#migrateDivination(source);
     }

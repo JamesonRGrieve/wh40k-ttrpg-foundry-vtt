@@ -52,9 +52,9 @@ export default class JournalEntryItemData extends ItemDataModel.mixin(Descriptio
      * here so the field validates on load. Idempotent for canonical values.
      */
     // eslint-disable-next-line no-restricted-syntax -- boundary: SystemDataModel.migrateData signature is Foundry-defined (raw source/return)
-    static override migrateData(source: Record<string, unknown>): Record<string, unknown> {
+    static override migrateData(source: Record<string, unknown>, options?: DataModelV14.CleaningOptions): Record<string, unknown> {
         // eslint-disable-next-line no-restricted-syntax -- boundary: SystemDataModel.migrateData inherits an untyped Foundry signature
-        const out = super.migrateData(source);
+        const out = super.migrateData(source, options);
         const status = out['leadStatus'];
         if (typeof status === 'string') {
             const canonical = normalizeLeadStatus(status);

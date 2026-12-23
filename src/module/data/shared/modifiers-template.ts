@@ -766,25 +766,17 @@ export default class ModifiersTemplate extends SystemDataModel {
     }
 
     /**
-     * Ensure modifiers nested objects exist.
+     * Migrate the legacy keys inside `modifiers`. Absent channels are left to the schema's
+     * initial values: this also runs on an edit's changed fields, where a filled-in empty
+     * list would erase the stored one.
      * @param {object} source  The source data
      */
     // eslint-disable-next-line no-restricted-syntax -- boundary: migration helper receives raw source from _migrateData
     static #normalizeModifiers(source: Record<string, unknown>): void {
         if (source['modifiers'] === null || source['modifiers'] === undefined) return;
 
-        // eslint-disable-next-line no-restricted-syntax -- boundary: modifiers is a raw object from source data before schema validation; cast to Record for property initialization
+        // eslint-disable-next-line no-restricted-syntax -- boundary: modifiers is a raw object from source data before schema validation; cast to Record to read its legacy keys
         const mods = source['modifiers'] as Record<string, unknown>;
-        if (!('characteristics' in mods) || mods['characteristics'] === undefined) mods['characteristics'] = {};
-        if (!('skills' in mods) || mods['skills'] === undefined) mods['skills'] = {};
-        if (!('combat' in mods) || mods['combat'] === undefined) mods['combat'] = {};
-        if (!('resources' in mods) || mods['resources'] === undefined) mods['resources'] = {};
-        if (!('other' in mods) || mods['other'] === undefined) mods['other'] = [];
-        if (!('situational' in mods) || mods['situational'] === undefined) mods['situational'] = { characteristics: [], skills: [], combat: [] };
-        if (!('dynamicModifiers' in mods) || mods['dynamicModifiers'] === undefined) mods['dynamicModifiers'] = [];
-        if (!('craftsmanshipGated' in mods) || mods['craftsmanshipGated'] === undefined) mods['craftsmanshipGated'] = [];
-        if (!('senses' in mods) || mods['senses'] === undefined) mods['senses'] = [];
-        if (!('testSubstitutions' in mods) || mods['testSubstitutions'] === undefined) mods['testSubstitutions'] = [];
         ModifiersTemplate.#normalizeGrantedEffects(mods);
     }
 
@@ -804,7 +796,6 @@ export default class ModifiersTemplate extends SystemDataModel {
             mods['grantedEffects'] = legacy.map((entry) => (typeof entry === 'object' && entry !== null ? { kind: 'quality', ...entry } : entry));
         }
         delete mods['grantedQualities'];
-        if (!('grantedEffects' in mods) || mods['grantedEffects'] === undefined) mods['grantedEffects'] = [];
     }
 
     /* -------------------------------------------- */

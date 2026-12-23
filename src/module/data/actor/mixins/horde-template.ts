@@ -73,7 +73,7 @@ export interface HordeData {
 // biome-ignore lint/suspicious/noExplicitAny: standard mixin constructor pattern requires any[]
 type Constructor<T = object> = (new (...args: any[]) => T) & {
     defineSchema: () => Record<string, foundry.data.fields.DataField.Any>;
-    _migrateData?: (source: MigrationSource) => void;
+    _migrateData?: (source: MigrationSource, options?: DataModelV14.CleaningOptions) => void;
 };
 
 /**
@@ -149,8 +149,8 @@ export default function HordeTemplate<T extends Constructor<foundry.abstract.Typ
         /* -------------------------------------------- */
 
         /** @inheritDoc */
-        static override _migrateData(source: MigrationSource): void {
-            super._migrateData?.(source);
+        static override _migrateData(source: MigrationSource, options?: DataModelV14.CleaningOptions): void {
+            super._migrateData?.(source, options);
             migrateHordeSource(source);
         }
 

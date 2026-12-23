@@ -123,8 +123,9 @@ export default class EquippableTemplate extends SystemDataModel {
         // Relocate legacy flat state fields into system.state, then coerce
         // booleans. Idempotent: already-nested data passes through.
         const stateKeys = ['equipped', 'inBackpack', 'inShipStorage', 'container', 'activated', 'overloaded'] as const;
+        const hadState = source['state'] !== null && typeof source['state'] === 'object';
         // eslint-disable-next-line no-restricted-syntax -- boundary: state holds raw relocated values before schema validation
-        const state = (source['state'] !== null && typeof source['state'] === 'object' ? source['state'] : {}) as Record<string, unknown>;
+        const state = (hadState ? source['state'] : {}) as Record<string, unknown>;
         for (const key of stateKeys) {
             if (source[key] !== undefined && state[key] === undefined) state[key] = source[key];
             delete source[key];
@@ -132,7 +133,7 @@ export default class EquippableTemplate extends SystemDataModel {
         for (const key of ['equipped', 'inBackpack', 'inShipStorage', 'activated', 'overloaded'] as const) {
             if (state[key] !== undefined && typeof state[key] !== 'boolean') state[key] = Boolean(state[key]);
         }
-        source['state'] = state;
+        if (hadState || Object.keys(state).length > 0) source['state'] = state;
     }
 
     /* -------------------------------------------- */

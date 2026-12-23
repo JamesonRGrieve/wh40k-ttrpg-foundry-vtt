@@ -123,8 +123,8 @@ export default class ItemDataModel extends SystemDataModel {
      * @param {object} source  The source data
      * @protected
      */
-    static override _migrateData(source: RawSource): void {
-        super._migrateData(source);
+    static override _migrateData(source: RawSource, options?: DataModelV14.CleaningOptions): void {
+        super._migrateData(source, options);
         ItemDataModel.#migrateImg(source);
         ItemDataModel.#migrateCollections(source);
         // Flatten per-game-line variant containers (e.g. `modifiers: { dh2: {...}, rt: {...} }`)

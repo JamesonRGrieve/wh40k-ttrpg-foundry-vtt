@@ -219,8 +219,8 @@ export default class SystemDataModel extends foundry.abstract.TypeDataModel<Reco
 
     /** @inheritDoc */
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry DataModel override; source/return mirror parent migrateData signature
-    static override migrateData(source: Record<string, unknown>): Record<string, unknown> {
-        this._migrateData(source);
+    static override migrateData(source: Record<string, unknown>, options?: DataModelV14.CleaningOptions): Record<string, unknown> {
+        this._migrateData(source, options);
         return super.migrateData(source);
     }
 
@@ -228,14 +228,20 @@ export default class SystemDataModel extends foundry.abstract.TypeDataModel<Reco
 
     /**
      * Performs migration without calling DataModel.migrateData.
+     *
+     * Foundry also runs this on every saved edit, whose source holds only the changed
+     * fields. A migration therefore never fills in an absent field: the value it makes up
+     * would overwrite the stored one. The schema's initial values complete a new or whole
+     * record. A step that cannot tell an old record from an edit reads `options.partial`.
      * @param {object} source     The source data
+     * @param {object} options    The cleaning options; `partial` is true for an edit
      * @protected
      */
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry DataModel override; source mirrors parent migrateData signature
-    static _migrateData(source: Record<string, unknown>): void {
+    static _migrateData(source: Record<string, unknown>, options?: DataModelV14.CleaningOptions): void {
         for (const template of this._schemaTemplates) {
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- defensive: template may lack _migrateData when mixing non-SystemDataModel templates
-            template._migrateData?.(source);
+            template._migrateData?.(source, options);
         }
     }
 

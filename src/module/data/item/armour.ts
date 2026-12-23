@@ -124,8 +124,7 @@ export default class ArmourData extends ItemDataModel.mixin(DescriptionTemplate,
         if (typeof source['type'] === 'string' && !(ARMOUR_TYPE_CHOICES as readonly string[]).includes(source['type'])) {
             source['type'] = 'flak';
         }
-        // eslint-disable-next-line no-restricted-syntax -- migration: ??= is the correct operator here; default is set in migrateData not schema
-        source['properties'] ??= [];
+        if (source['properties'] === null) source['properties'] = [];
         if (Array.isArray(source['coverage'])) {
             source['coverage'] = new Set(source['coverage']);
         }

@@ -54,6 +54,17 @@ export function migrateDescriptionAndSource(source: Record<string, unknown>): vo
     migrateSourceField(source);
 }
 
+/**
+ * Turn a stored `null` into a blank string. An absent key stays absent: this also
+ * runs on an edit's changed fields, where a filled-in blank would erase the stored text.
+ */
+// eslint-disable-next-line no-restricted-syntax -- boundary: receives raw Foundry document data before schema validation
+function blankNulls(source: Record<string, unknown>, keys: readonly string[]): void {
+    for (const key of keys) {
+        if (source[key] === null) source[key] = '';
+    }
+}
+
 /** The `description` half of {@link migrateDescriptionAndSource}. */
 // eslint-disable-next-line no-restricted-syntax -- boundary: receives raw Foundry document data before schema validation
 function migrateDescriptionField(source: Record<string, unknown>): void {
@@ -63,12 +74,9 @@ function migrateDescriptionField(source: Record<string, unknown>): void {
     if (isLineVariantContainer(source['description'])) return;
     // Ensure sub-fields are not null (V13 HTMLField strictness)
     if (source['description'] !== null && source['description'] !== undefined && typeof source['description'] === 'object') {
-        // eslint-disable-next-line no-restricted-syntax -- boundary: sub-field is raw Foundry stored data of unknown shape; ??= permitted in _migrateData to fill missing fields in stored data
+        // eslint-disable-next-line no-restricted-syntax -- boundary: sub-field is raw Foundry stored data of unknown shape
         const desc = source['description'] as Record<string, unknown>;
-        // eslint-disable-next-line no-restricted-syntax -- ??= is permitted here: this IS the migrateData method setting schema defaults for legacy stored data
-        desc['chat'] ??= '';
-        // eslint-disable-next-line no-restricted-syntax -- ??= is permitted here: this IS the migrateData method setting schema defaults for legacy stored data
-        desc['summary'] ??= '';
+        blankNulls(desc, ['chat', 'summary']);
     }
 }
 
@@ -85,8 +93,9 @@ function migrateSourceField(source: Record<string, unknown>): void {
     if (source['source'] !== null && source['source'] !== undefined && typeof source['source'] === 'object') {
         // eslint-disable-next-line no-restricted-syntax -- boundary: sub-field is raw Foundry stored data of unknown shape
         const src = source['source'] as Record<string, unknown>;
-        // Map legacy {book,page,custom} → structured provenance.
-        if (src['provenance'] === undefined) {
+        // Map legacy {book,page,custom} → structured provenance. Only the legacy shape
+        // carries `custom`; an edit to one field of the structured shape does not.
+        if (src['provenance'] === undefined && 'custom' in src) {
             const custom = typeof src['custom'] === 'string' ? src['custom'] : '';
             const hasBook = typeof src['book'] === 'string' && src['book'] !== '';
             const hasPage = typeof src['page'] === 'string' && src['page'] !== '';
@@ -98,15 +107,8 @@ function migrateSourceField(source: Record<string, unknown>): void {
                 if (!hasBook && custom !== '') src['book'] = custom;
             }
         }
-        // eslint-disable-next-line no-restricted-syntax -- ??= sets schema defaults for legacy stored data in _migrateData
-        src['book'] ??= '';
-        // eslint-disable-next-line no-restricted-syntax -- ??= sets schema defaults for legacy stored data in _migrateData
-        src['page'] ??= '';
-        // eslint-disable-next-line no-restricted-syntax -- ??= sets schema defaults for legacy stored data in _migrateData
-        src['url'] ??= '';
-        // eslint-disable-next-line no-restricted-syntax -- ??= sets schema defaults for legacy stored data in _migrateData
-        src['derivedFrom'] ??= '';
-        src['errata'] = src['errata'] === true;
+        blankNulls(src, ['book', 'page', 'url', 'derivedFrom']);
+        if ('errata' in src) src['errata'] = src['errata'] === true;
         delete src['custom'];
     }
 }

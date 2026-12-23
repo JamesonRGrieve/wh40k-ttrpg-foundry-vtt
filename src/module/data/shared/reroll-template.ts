@@ -65,34 +65,6 @@ export default class RerollTemplate extends SystemDataModel {
         };
     }
 
-    /* -------------------------------------------- */
-    /*  Data Migration                              */
-    /* -------------------------------------------- */
-
-    /** @inheritdoc */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry DataModel._migrateData receives raw unknown source data before schema validation
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
-        RerollTemplate.#normalizeReroll(source);
-    }
-
-    /**
-     * Ensure a partially-authored `reroll` block has its nested `appliesTo`
-     * container so strict validation doesn't drop the whole item.
-     * @param {object} source  The source data
-     */
-    // eslint-disable-next-line no-restricted-syntax -- boundary: migration helper receives raw source from _migrateData
-    static #normalizeReroll(source: Record<string, unknown>): void {
-        if (source['reroll'] === null || source['reroll'] === undefined) return;
-        // eslint-disable-next-line no-restricted-syntax -- boundary: reroll is a raw object from source data before schema validation
-        const reroll = source['reroll'] as Record<string, unknown>;
-        if (!('appliesTo' in reroll) || reroll['appliesTo'] === undefined) {
-            reroll['appliesTo'] = { mode: 'any', types: [], keys: [] };
-        }
-    }
-
-    /* -------------------------------------------- */
-
     /**
      * Whether this item grants a re-roll variant.
      * @type {boolean}

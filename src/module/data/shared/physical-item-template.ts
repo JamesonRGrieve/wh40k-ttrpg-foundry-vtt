@@ -212,22 +212,22 @@ export default class PhysicalItemTemplate extends SystemDataModel {
                 weight?: unknown; // eslint-disable-line no-restricted-syntax -- boundary: pre-migration field value may be any type before schema validation
             };
         }
-        const raw = (source['homebrew'] ?? {}) as HomebrewShape;
-        const inv = raw.inventory ?? {};
+        // An edit carries only its changed fields: an absent one keeps its stored value.
+        const inv = ((source['homebrew'] ?? {}) as HomebrewShape).inventory;
+        if (inv === undefined) return;
 
-        const profilesRaw = inv.profiles;
-        const profiles = Array.isArray(profilesRaw)
-            ? profilesRaw.filter((p): p is string => typeof p === 'string' && p.trim().length > 0).map((p) => p.trim())
-            : [];
-
-        const weightRaw = inv.weight;
-        let weight: number | null = null;
-        if (weightRaw !== null && weightRaw !== undefined && weightRaw !== '') {
-            const numeric = Number(weightRaw);
-            if (Number.isFinite(numeric) && numeric >= 0) weight = numeric;
+        if ('profiles' in inv) {
+            const profilesRaw = inv.profiles instanceof Set ? [...inv.profiles] : inv.profiles;
+            inv.profiles = Array.isArray(profilesRaw)
+                ? profilesRaw.filter((p): p is string => typeof p === 'string' && p.trim().length > 0).map((p) => p.trim())
+                : [];
         }
 
-        source['homebrew'] = { inventory: { profiles, weight } };
+        if ('weight' in inv) {
+            const weightRaw = inv.weight;
+            const numeric = weightRaw === null || weightRaw === undefined || weightRaw === '' ? Number.NaN : Number(weightRaw);
+            inv.weight = Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+        }
     }
 
     /**
@@ -236,7 +236,6 @@ export default class PhysicalItemTemplate extends SystemDataModel {
      */
     // eslint-disable-next-line no-restricted-syntax -- boundary: migration helper receives raw source from _migrateData
     static #migrateCost(source: Record<string, unknown>): void {
-        const emptyCost = PhysicalItemTemplate.#emptyCost();
         // eslint-disable-next-line no-restricted-syntax -- boundary: normalizeNullableNumber receives raw field values from pre-migration source data
         const normalizeNullableNumber = (value: unknown): number | null => {
             if (value === null || value === undefined || value === '') return null;
@@ -245,54 +244,28 @@ export default class PhysicalItemTemplate extends SystemDataModel {
             return numericValue;
         };
 
-        if (source['cost'] === null || source['cost'] === undefined || typeof source['cost'] !== 'object') {
-            source['cost'] = emptyCost;
+        // An edit carries only its changed fields: an absent price keeps its stored value.
+        if (source['cost'] === undefined) return;
+        if (source['cost'] === null || typeof source['cost'] !== 'object') {
+            source['cost'] = PhysicalItemTemplate.#emptyCost();
             return;
         }
 
-        interface CostShape {
-            dh1?: { throneGelt?: unknown; homebrew?: { throneGelt?: unknown } }; // eslint-disable-line no-restricted-syntax -- boundary: pre-migration numeric field value may be any type
-            dh2?: { influence?: unknown; homebrew?: { requisition?: unknown; throneGelt?: unknown } }; // eslint-disable-line no-restricted-syntax -- boundary: pre-migration numeric field values may be any type
-            rt?: { profitFactor?: unknown; homebrew?: { throneGelt?: unknown } }; // eslint-disable-line no-restricted-syntax -- boundary: pre-migration numeric field value may be any type
-            dw?: { requisition?: unknown; homebrew?: { throneGelt?: unknown } }; // eslint-disable-line no-restricted-syntax -- boundary: pre-migration numeric field value may be any type
-            bc?: { infamy?: unknown; homebrew?: { throneGelt?: unknown } }; // eslint-disable-line no-restricted-syntax -- boundary: pre-migration numeric field value may be any type
-            ow?: { logistics?: unknown; homebrew?: { throneGelt?: unknown } }; // eslint-disable-line no-restricted-syntax -- boundary: pre-migration numeric field value may be any type
-        }
-        const cost = source['cost'] as CostShape;
-
-        // Asymmetric homebrew shape (see docs/pack-authoring.md "Standard Cost
-        // Shape"): dh1 carries no homebrew block; homebrew.requisition is
-        // dh2-only; homebrew.throneGelt exists on every line except dh1.
-        // Legacy uniform-homebrew sources are tolerated — extra keys are
-        // simply not carried forward.
-        source['cost'] = {
-            dh1: {
-                throneGelt: normalizeNullableNumber(cost.dh1?.throneGelt),
-            },
-            dh2: {
-                influence: normalizeNullableNumber(cost.dh2?.influence),
-                homebrew: {
-                    requisition: normalizeNullableNumber(cost.dh2?.homebrew?.requisition),
-                    throneGelt: normalizeNullableNumber(cost.dh2?.homebrew?.throneGelt),
-                },
-            },
-            rt: {
-                profitFactor: normalizeNullableNumber(cost.rt?.profitFactor),
-                homebrew: { throneGelt: normalizeNullableNumber(cost.rt?.homebrew?.throneGelt) },
-            },
-            dw: {
-                requisition: normalizeNullableNumber(cost.dw?.requisition),
-                homebrew: { throneGelt: normalizeNullableNumber(cost.dw?.homebrew?.throneGelt) },
-            },
-            bc: {
-                infamy: normalizeNullableNumber(cost.bc?.infamy),
-                homebrew: { throneGelt: normalizeNullableNumber(cost.bc?.homebrew?.throneGelt) },
-            },
-            ow: {
-                logistics: normalizeNullableNumber(cost.ow?.logistics),
-                homebrew: { throneGelt: normalizeNullableNumber(cost.ow?.homebrew?.throneGelt) },
-            },
+        // Every leaf of the standard cost shape (docs/pack-authoring.md "Standard Cost
+        // Shape") is a nullable number; the schema prunes any key outside the shape.
+        // eslint-disable-next-line no-restricted-syntax -- boundary: raw pre-validation cost tree
+        const normalizePrices = (node: Record<string, unknown>): void => {
+            for (const [key, value] of Object.entries(node)) {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: raw pre-validation cost tree
+                if (typeof value === 'object' && value !== null) normalizePrices(value as Record<string, unknown>);
+                else node[key] = normalizeNullableNumber(value);
+            }
         };
+        // eslint-disable-next-line no-restricted-syntax -- boundary: raw pre-validation cost tree
+        const cost = source['cost'] as Record<string, unknown>;
+        // A bare price beside a line's key (`cost: { dh2: 5 }`) names no currency.
+        for (const [line, prices] of Object.entries(cost)) if (typeof prices !== 'object' || prices === null) delete cost[line];
+        normalizePrices(cost);
     }
 
     // eslint-disable-next-line no-restricted-syntax -- boundary: emptyCost returns a raw object assigned to source data before schema validation

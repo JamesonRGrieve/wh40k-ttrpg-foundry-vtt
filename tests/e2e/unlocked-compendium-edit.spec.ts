@@ -184,10 +184,12 @@ test.describe.serial('editing an unlocked compendium (Tier B)', () => {
         });
         // The seed world's line is dh2.
         expect(result.shown).toBe('5');
-        expect(result.live).toMatchObject({ book: 'Book 5', page: '99' });
-        expect(result.reloaded).toMatchObject({ book: 'Book 5', page: '99' });
-        expect(result.stored).toMatchObject({
-            source: { dh2: { provenance: 'raw', book: 'Book 5', page: '99' }, rt: { provenance: 'raw', book: 'Book 7', page: '7' } },
+        // Compared together, so a fault shows what each copy holds.
+        const edited = { provenance: 'raw', book: 'Book 5', page: '99' };
+        expect(result).toMatchObject({
+            live: edited,
+            reloaded: edited,
+            stored: { source: { dh2: edited, rt: { provenance: 'raw', book: 'Book 7', page: '7' } } },
         });
         recordCoverage('unlocked-compendium.flow', 'line-copy-saved');
     });

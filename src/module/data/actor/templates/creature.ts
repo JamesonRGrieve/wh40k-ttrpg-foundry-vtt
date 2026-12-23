@@ -627,15 +627,17 @@ export default class CreatureTemplate extends CommonTemplate {
     /* -------------------------------------------- */
 
     /** @inheritDoc */
-    static override _migrateData(source: RawSource): void {
-        super._migrateData(source);
+    static override _migrateData(source: RawSource, options?: DataModelV14.CleaningOptions): void {
+        super._migrateData(source, options);
         CreatureTemplate.#migrateSize(source);
         CreatureTemplate.#migrateWounds(source);
         CreatureTemplate.#migrateFatigue(source);
         CreatureTemplate.#migrateCharacteristics(source);
         CreatureTemplate.#migrateFate(source);
         CreatureTemplate.#migratePsy(source);
-        CreatureTemplate.#migrateSkillsToAdvance(source);
+        // An edit to another field of a skill carries no `advance`; only a whole stored
+        // record without one predates the field.
+        if (options?.partial !== true) CreatureTemplate.#migrateSkillsToAdvance(source);
     }
 
     /**

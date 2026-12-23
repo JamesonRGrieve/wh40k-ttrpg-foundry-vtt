@@ -35,8 +35,8 @@ export default class CommonTemplate extends ActorDataModel {
 
     /** @inheritDoc */
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry migration source data
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
+    static override _migrateData(source: Record<string, unknown>, options?: DataModelV14.CleaningOptions): void {
+        super._migrateData(source, options);
         // Add shared migrations here that apply to ALL actor types
         // Coerce legacy game-system identifiers (dh2e/dh1e) to the canonical
         // short keys so actors saved under the old ids validate against the

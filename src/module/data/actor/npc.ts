@@ -1799,8 +1799,11 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
 
     /** @inheritDoc */
     // eslint-disable-next-line no-restricted-syntax -- boundary: _migrateData receives untyped Foundry source data before schema validation
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
+    static override _migrateData(source: Record<string, unknown>, options?: DataModelV14.CleaningOptions): void {
+        super._migrateData(source, options);
+        // An edit to one field of a skill row carries no name, and a Disposition edit no
+        // scale; only a whole stored record without them is an old one to repair.
+        const whole = options?.partial !== true;
         NPCData.#migrateTypeRole(source);
         NPCData.#migrateSize(source);
         NPCData.#migrateWounds(source);
@@ -1810,9 +1813,9 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
         NPCData.#migrateMove(source);
         NPCData.#migrateCharacteristics(source);
         NPCData.#migrateWeapons(source);
-        NPCData.#migrateSkills(source);
+        if (whole) NPCData.#migrateSkills(source);
         // Before #73 every line stored Disposition on −3..+3; a DH2 record is moved to 0–100.
-        migrateDispositionSource(source['disposition'], NPCData.dispositionModelFor((this as { gameSystem?: string }).gameSystem));
+        if (whole) migrateDispositionSource(source['disposition'], NPCData.dispositionModelFor((this as { gameSystem?: string }).gameSystem));
     }
 
     /**

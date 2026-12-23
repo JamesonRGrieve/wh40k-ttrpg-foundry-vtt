@@ -90,16 +90,19 @@ export default class ArmourModificationData extends ItemDataModel.mixin(Descript
      * @protected
      */
     // eslint-disable-next-line no-restricted-syntax -- boundary: _migrateData receives untyped Foundry source data; Record<string,unknown> is the documented DataModel pattern
-    static override _migrateData(source: Record<string, unknown>): void {
-        super._migrateData(source);
+    static override _migrateData(source: Record<string, unknown>, options?: DataModelV14.CleaningOptions): void {
+        super._migrateData(source, options);
+        // An edit names its own values: reading them back out of the effect text, or
+        // filling in the lists it does not carry, would overwrite the stored ones.
+        const whole = options?.partial !== true;
         ArmourModificationData.#migrateArmourTypes(source);
         ArmourModificationData.#migrateArmourModifier(source);
-        ArmourModificationData.#extractAPFromEffect(source);
+        if (whole) ArmourModificationData.#extractAPFromEffect(source);
         ArmourModificationData.#migrateMaxDexBonus(source);
-        ArmourModificationData.#extractAgilityFromEffect(source);
+        if (whole) ArmourModificationData.#extractAgilityFromEffect(source);
         ArmourModificationData.#migrateWeight(source);
         ArmourModificationData.#cleanupModifiers(source);
-        ArmourModificationData.#initializeDefaults(source);
+        if (whole) ArmourModificationData.#initializeDefaults(source);
     }
 
     // eslint-disable-next-line no-restricted-syntax -- boundary: migration helpers receive untyped Foundry source data
