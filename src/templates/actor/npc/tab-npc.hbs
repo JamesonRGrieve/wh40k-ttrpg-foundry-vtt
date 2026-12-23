@@ -148,7 +148,7 @@
         <span>{{localize "WH40K.NPC.FactionAndAllegiance"}}</span>
       </div>
       <div class="wh40k-panel-body">
-        <div class="tw-flex tw-gap-3 tw-mb-2">
+        <div class="tw-flex tw-flex-wrap tw-gap-3 tw-mb-2">
           <div class="tw-flex-1 tw-flex tw-items-center tw-gap-[0.35rem]">
             <label>{{localize "WH40K.NPC.Subfaction"}}</label>
             {{> systems/wh40k-rpg/templates/actor/partial/faction-link-field.hbs field=factionFields.subfaction placeholder=(localize 'WH40K.NPC.Subfaction')}}
@@ -157,8 +157,8 @@
             <label>{{localize "WH40K.NPC.Allegiance"}}</label>
             {{> systems/wh40k-rpg/templates/actor/partial/faction-link-field.hbs field=factionFields.allegiance placeholder=(localize 'WH40K.NPC.AllegiancePlaceholder')}}
           </div>
-          <div class="tw-flex-1 tw-flex tw-items-center tw-gap-[0.35rem]">
-            <label>{{localize "WH40K.NPC.SourceReference"}}</label>
+          <div class="tw-basis-full tw-flex tw-items-center tw-gap-[0.35rem]">
+            <label class="tw-shrink-0">{{localize "WH40K.NPC.SourceReference"}}</label>
             {{> systems/wh40k-rpg/templates/item/partial/source-reference-field.hbs source=system.source editable=editable}}
           </div>
         </div>

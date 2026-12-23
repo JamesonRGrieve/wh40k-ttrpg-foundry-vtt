@@ -41,12 +41,12 @@
         "Actor": {
             "dh2-character": {
                 "htmlFields": [
-                    "details.biography"
+                    "bio.notes"
                 ]
             },
             "dh2-npc": {
                 "htmlFields": [
-                    "description",
+                    "description.value",
                     "tactics",
                     "specialAbilities",
                     "quickNotes"
@@ -54,17 +54,19 @@
             },
             "dh2-vehicle": {
                 "htmlFields": [
-                    "details.biography"
+                    "description.value",
+                    "weapons",
+                    "specialRules"
                 ]
             },
             "dh1-character": {
                 "htmlFields": [
-                    "details.biography"
+                    "bio.notes"
                 ]
             },
             "dh1-npc": {
                 "htmlFields": [
-                    "description",
+                    "description.value",
                     "tactics",
                     "specialAbilities",
                     "quickNotes"
@@ -72,17 +74,19 @@
             },
             "dh1-vehicle": {
                 "htmlFields": [
-                    "details.biography"
+                    "description.value",
+                    "weapons",
+                    "specialRules"
                 ]
             },
             "rt-character": {
                 "htmlFields": [
-                    "details.biography"
+                    "bio.notes"
                 ]
             },
             "rt-npc": {
                 "htmlFields": [
-                    "description",
+                    "description.value",
                     "tactics",
                     "specialAbilities",
                     "quickNotes"
@@ -90,22 +94,26 @@
             },
             "rt-vehicle": {
                 "htmlFields": [
-                    "details.biography"
+                    "description.value",
+                    "weapons",
+                    "specialRules"
                 ]
             },
             "rt-starship": {
                 "htmlFields": [
-                    "details.biography"
+                    "description.value",
+                    "weapons",
+                    "specialRules"
                 ]
             },
             "bc-character": {
                 "htmlFields": [
-                    "details.biography"
+                    "bio.notes"
                 ]
             },
             "bc-npc": {
                 "htmlFields": [
-                    "description",
+                    "description.value",
                     "tactics",
                     "specialAbilities",
                     "quickNotes"
@@ -113,17 +121,19 @@
             },
             "bc-vehicle": {
                 "htmlFields": [
-                    "details.biography"
+                    "description.value",
+                    "weapons",
+                    "specialRules"
                 ]
             },
             "ow-character": {
                 "htmlFields": [
-                    "details.biography"
+                    "bio.notes"
                 ]
             },
             "ow-npc": {
                 "htmlFields": [
-                    "description",
+                    "description.value",
                     "tactics",
                     "specialAbilities",
                     "quickNotes"
@@ -131,17 +141,19 @@
             },
             "ow-vehicle": {
                 "htmlFields": [
-                    "details.biography"
+                    "description.value",
+                    "weapons",
+                    "specialRules"
                 ]
             },
             "dw-character": {
                 "htmlFields": [
-                    "details.biography"
+                    "bio.notes"
                 ]
             },
             "dw-npc": {
                 "htmlFields": [
-                    "description",
+                    "description.value",
                     "tactics",
                     "specialAbilities",
                     "quickNotes"
@@ -149,17 +161,19 @@
             },
             "dw-vehicle": {
                 "htmlFields": [
-                    "details.biography"
+                    "description.value",
+                    "weapons",
+                    "specialRules"
                 ]
             },
             "im-character": {
                 "htmlFields": [
-                    "details.biography"
+                    "bio.notes"
                 ]
             },
             "im-npc": {
                 "htmlFields": [
-                    "description",
+                    "description.value",
                     "tactics",
                     "specialAbilities",
                     "quickNotes"
@@ -167,17 +181,19 @@
             },
             "im-vehicle": {
                 "htmlFields": [
-                    "details.biography"
+                    "description.value",
+                    "weapons",
+                    "specialRules"
                 ]
             },
             "character": {
                 "htmlFields": [
-                    "details.biography"
+                    "bio.notes"
                 ]
             },
             "npc": {
                 "htmlFields": [
-                    "description",
+                    "description.value",
                     "tactics",
                     "specialAbilities",
                     "quickNotes"
@@ -185,12 +201,16 @@
             },
             "vehicle": {
                 "htmlFields": [
-                    "details.biography"
+                    "description.value",
+                    "weapons",
+                    "specialRules"
                 ]
             },
             "starship": {
                 "htmlFields": [
-                    "details.biography"
+                    "description.value",
+                    "weapons",
+                    "specialRules"
                 ]
             },
             "loot": {
@@ -200,96 +220,112 @@
             },
             "dh2-terracraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "dh2-aircraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "dh1-terracraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "rt-terracraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "rt-aircraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "rt-voidcraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "bc-terracraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "ow-terracraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "ow-aircraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "dw-terracraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "dw-aircraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "im-terracraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "terracraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "aircraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "watercraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]
             },
             "voidcraft": {
                 "htmlFields": [
+                    "description.value",
                     "weapons",
                     "specialRules"
                 ]

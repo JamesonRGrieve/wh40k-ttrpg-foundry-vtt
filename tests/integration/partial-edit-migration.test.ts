@@ -6,6 +6,8 @@
  * stored values: changing an item's page number blanked its book name, and changing one
  * price blanked the rest. Every item and actor type is checked, one field at a time.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { isFormObject, type FormObject, type FormValue } from '../../src/module/applications/item/reference-list-edits';
 import { bootFoundryOnce, type FoundryRuntime } from './lib/boot';
@@ -79,6 +81,20 @@ function edgeFaults(model: SystemModel): string[] {
     return leafPaths(model.schema).flatMap(({ path, field }) => {
         const migrated = model.migrateData(editOf(path, field.getInitialValue({}) ?? null), { partial: true });
         return strayPaths(migrated, path).map((stray) => `${path.join('.')} also writes ${stray}`);
+    });
+}
+
+type DocumentTypes = Record<'Item' | 'Actor', Record<string, { htmlFields?: string[] }>>;
+
+/** Rich-text paths the manifest declares that are no rich-text field of the type's model. */
+function misdeclaredHtmlPaths(config: DocumentConfig, documentTypes: DocumentTypes[keyof DocumentTypes]): string[] {
+    return typesOf(config).flatMap(({ type, model }) => {
+        const html = new Set(
+            leafPaths(model.schema)
+                .filter(({ field }) => field.constructor.name === 'HTMLField')
+                .map(({ path }) => path.join('.')),
+        );
+        return (documentTypes[type]?.htmlFields ?? []).filter((path) => !html.has(path)).map((path) => `${type}: ${path}`);
     });
 }
 
@@ -172,6 +188,13 @@ describe.skipIf(skipAll)('an edit changes only the fields it names (Tier A)', ()
         // Older worlds hold plain text, or what the plain text field made of a structured value.
         expect(probe({ description: '<p>Old</p>', source: 'Book 5' })).toMatchObject({ description: { value: '<p>Old</p>' }, source: { book: 'Book 5' } });
         expect(probe({ description: '[object Object]', source: '[object Object]' })).toMatchObject({ description: { value: '' }, source: { book: '' } });
+    });
+
+    // The server rewrites each declared path as text, so one naming a structured field blanks it.
+    it('declares only real rich-text fields for the server to clean', () => {
+        const manifest = JSON.parse(readFileSync(resolve(__dirname, '../../src/system.json'), 'utf8')) as { documentTypes: DocumentTypes };
+        expect(misdeclaredHtmlPaths(items, manifest.documentTypes.Item)).toEqual([]);
+        expect(misdeclaredHtmlPaths(actors, manifest.documentTypes.Actor)).toEqual([]);
     });
 
     it('still completes a whole record that lacks the fields', () => {
