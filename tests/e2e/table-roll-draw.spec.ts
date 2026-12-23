@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { cleanupProbes, messageIds, snapMessage } from './occult-sheet-flow';
 import { joinOrSkip } from './lib/join';
 import { expect, test } from './lib/test';
+import { cleanupProbes, messageIds, snapMessage } from './occult-sheet-flow';
 
 /**
  * Tier B: a table drawn with a roll the system made reads that same roll (#809), and a
@@ -61,7 +61,9 @@ async function draw(page: Page, kind: 'phenomena' | 'fear', value: number, line 
             };
             const seen = new Set(w.game.messages.contents.map((m) => m.id));
             const drawn =
-                args.kind === 'phenomena' ? await w.game.wh40k.rollPsychicPhenomena(null, args.value) : await w.game.wh40k.rollFearEffects(2, args.value, args.line);
+                args.kind === 'phenomena'
+                    ? await w.game.wh40k.rollPsychicPhenomena(null, args.value)
+                    : await w.game.wh40k.rollFearEffects(2, args.value, args.line);
             if (drawn === null) throw new Error('no table was found');
             return {
                 total: drawn.roll.total,
