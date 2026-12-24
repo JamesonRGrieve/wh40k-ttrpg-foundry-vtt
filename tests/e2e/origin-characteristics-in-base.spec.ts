@@ -135,7 +135,8 @@ test.describe.serial('origin characteristic modifiers reach the base once (Tier 
         await expect(label).toBeVisible();
         await clearScreenOverlays(page, sheetId);
         await label.hover();
-        const tooltip = page.locator('#tooltip');
+        // The tab's own tooltip still counts as visible while it fades out, so wait for this one by its type.
+        const tooltip = page.locator('#tooltip.active.wh40k-tooltip--characteristic');
         await expect(tooltip).toBeVisible();
         const lists = await tooltip.locator('.wh40k-tooltip__sources').evaluateAll((els) =>
             els.map((el) => ({
