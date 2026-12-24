@@ -21,7 +21,8 @@ import { chatMessageIds, firstNewCard, snapChatCard, snapWindow } from './scene-
  *      card names the trait as the row's source.
  *   3. Difficult Terrain is the crewman's Operate (Surface) test (DH2:
  *      treaded vehicles). He lacks that specialisation, so it is rolled
- *      untrained (rank 0), with Tracked Vehicle's +10 row.
+ *      untrained (rank 0), with Tracked Vehicle's +10 row. DH2 refuses a Specialist skill
+ *      untrained, so the dialog shows base 0, and the card prints that same base.
  */
 
 const ROLL_DIALOG = '.unified-roll-dialog';
@@ -207,7 +208,6 @@ test.describe.serial('Vehicle traits as mechanics (Tier B, content#28)', () => {
             // #677: the dialog names the skill rolled, untrained, and where the base comes from.
             await expect(terrainDialog.locator('[data-wh40k-hook="roll-subtitle"]')).toHaveText(OPERATE_SURFACE_UNTRAINED);
             await expect(terrainDialog.locator('[data-wh40k-hook="target-base"]')).toContainText(`Base (Agility: ${OPERATE_SURFACE_UNTRAINED})`);
-            // The long title wraps inside the header instead of being cut off.
             // The long title wraps onto a second line inside its heading, never cut off or broken mid-word.
             const title = terrainDialog.locator('[data-wh40k-hook="roll-title"]');
             expect(await title.evaluateAll(overflowingLabels, 2)).toEqual([]);
@@ -215,12 +215,15 @@ test.describe.serial('Vehicle traits as mechanics (Tier B, content#28)', () => {
             expect(await title.evaluate((el) => globalThis.wh40kE2E.splitWords(el))).toEqual([]);
             expect(await snapWindow(page, 'vehicle-traits-untrained-operate-surface-dialog', terrainDialog)).not.toBeNull();
 
+            await expect(terrainDialog.locator('[data-wh40k-hook="target-base"]')).toHaveText(/untrained\)\s*0\s*$/);
+
             const beforeTerrain = await chatMessageIds(page);
             await terrainDialog.locator('[data-action="systemRoll"]').click();
             const terrainCard = await firstNewCard(page, beforeTerrain);
             expect(terrainCard.content).toContain('Difficult Terrain Test: Chimera Armoured Transport');
             expect(terrainCard.content).toContain(OPERATE_SURFACE_UNTRAINED);
             expect(terrainCard.content).toContain(`Base (Agility: ${OPERATE_SURFACE_UNTRAINED})`);
+            expect(terrainCard.content.replace(/\s+/g, ' '), 'the card uses the base the dialog showed').toMatch(/untrained\)<\/span> ?<span[^>]*data-breakdown-value[^>]*>0</);
             expect(await snapChatCard(page, 'vehicle-traits-untrained-operate-surface-card', terrainCard.id)).not.toBeNull();
         } finally {
             await deleteProbeActors(

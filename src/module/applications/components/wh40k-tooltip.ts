@@ -903,7 +903,7 @@ export function prepareCharacteristicTooltipData(
         modifier: characteristic.modifier,
         unnatural: characteristic.unnatural,
         total: characteristic.total,
-        bonus: characteristic.bonus,
+        bonus: characteristic.effectiveBonus ?? characteristic.bonus,
         sources: rows.filter((s) => s.type !== ORIGIN_PATH_SOURCE_TYPE).map(toRow),
         baseSources: rows.filter((s) => s.type === ORIGIN_PATH_SOURCE_TYPE).map(toRow),
     };

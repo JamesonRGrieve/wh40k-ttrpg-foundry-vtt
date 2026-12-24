@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { type ModifierSourcesShape, passiveBaseKind, passiveModifierNoteKey, selectPassiveModifierRows, splitPassiveBase } from './passive-modifiers.ts';
+import { type ModifierSourcesShape, passiveBaseKind, passiveModifierNoteKey, selectPassiveModifierRows, skillFatigueRows, splitPassiveBase } from './passive-modifiers.ts';
 
 const superiorChirurgeon: ModifierSourcesShape = {
     skills: { medicae: [{ name: 'Superior Chirurgeon', type: 'talent', value: 20 }] },
@@ -142,5 +142,37 @@ describe('splitPassiveBase (#781)', () => {
         expect(splitPassiveBase(40, [])).toEqual({ own: 40, components: [] });
         // An untrained test halves the base, so a +20 no longer fits inside a base of 15.
         expect(splitPassiveBase(15, selectPassiveModifierRows('Skill', 'medicae', superiorChirurgeon))).toEqual({ own: 15, components: [] });
+    });
+});
+
+describe('Fatigue inside the base (#114)', () => {
+    const sources: ModifierSourcesShape = {
+        characteristics: {
+            agility: [
+                { name: 'Lightning Reflexes', type: 'talent', value: 10 },
+                { name: 'Fatigued', type: 'fatigue', value: -25 },
+            ],
+        },
+    };
+
+    it('is listed on a characteristic test, with the rest of the base', () => {
+        const split = splitPassiveBase(25, selectPassiveModifierRows('Characteristic', 'agility', sources));
+        expect(split.own).toBe(40);
+        expect(split.components.map(({ label, value }) => [label, value])).toEqual([
+            ['Lightning Reflexes', 10],
+            ['Fatigued', -25],
+        ]);
+    });
+
+    it('is the one characteristic row a skill test adds, by full key or abbreviation', () => {
+        expect(skillFatigueRows('agility', sources).map((row) => row.label)).toEqual(['Fatigued']);
+        expect(skillFatigueRows('Ag', sources).map((row) => row.value)).toEqual([-25]);
+        expect(skillFatigueRows('strength', sources)).toEqual([]);
+        expect(skillFatigueRows('', sources)).toEqual([]);
+        expect(skillFatigueRows('agility', undefined)).toEqual([]);
+    });
+
+    it('does not split a base of 0', () => {
+        expect(splitPassiveBase(0, skillFatigueRows('agility', sources))).toEqual({ own: 0, components: [] });
     });
 });

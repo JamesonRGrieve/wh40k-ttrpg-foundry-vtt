@@ -1440,6 +1440,7 @@
             "Unconscious": "{actor} collapses from fatigue — Unconscious.",
             "UnconsciousLabel": "Unconscious",
             "Death": "{actor}'s fatigue is fatal — they succumb.",
+            "Halved": "Fatigued (counts as half)",
             "Slowed": "Fatigued: this task takes twice as long.",
             "SlowedTip": "Outside combat a fatigued characteristic keeps its value, but any task that tests it takes twice the normal time. In combat it counts as half its value instead."
         },

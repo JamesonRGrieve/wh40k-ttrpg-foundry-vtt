@@ -5,7 +5,7 @@ import type { WH40KItem } from '../../../documents/item.ts';
 import { SkillKeyHelper } from '../../../helpers/skill-key-helper.ts';
 import { giftDefFromMutation, isGiftItem, resolveGiftForAlignment } from '../../../rules/bc-gifts.ts';
 import { fateTotalWithLegacyThreshold, originFateContribution } from '../../../rules/fate.ts';
-import { deriveFatigueTrack, type FatigueTrack, getFatigueHalvedCharacteristic } from '../../../rules/fatigue.ts';
+import { deriveFatigueTrack, FATIGUE_SOURCE_TYPE, fatigueThresholdBonus, type FatigueTrack, halveFatiguedCharacteristic } from '../../../rules/fatigue.ts';
 import { contributesItemModifiers } from '../../../rules/item-modifier-eligibility.ts';
 import { ORIGIN_PATH_SOURCE_TYPE } from '../../../rules/origin-characteristics.ts';
 import { resolveCraftsmanshipGatedModifiers } from '../../../rules/ow-craftsmanship.ts';
@@ -17,7 +17,6 @@ import {
     environmentMovementRates,
     type SceneEnvironment,
 } from '../../../rules/scene-environment.ts';
-import { isStructuredTime } from '../../../rules/structured-time.ts';
 import { computeArmour } from '../../../utils/armour-calculator.ts';
 import { computeEncumbrance } from '../../../utils/encumbrance-calculator.ts';
 import { coerceInt } from '../../fields/coerce.ts';
@@ -977,7 +976,7 @@ export default class CreatureTemplate extends CommonTemplate {
     _prepareFatigue(): void {
         deriveFatigueTrack(
             this.fatigue,
-            { toughnessBonus: this.characteristics.toughness.effectiveBonus, willpowerBonus: this.characteristics.willpower.effectiveBonus },
+            { toughnessBonus: fatigueThresholdBonus(this.characteristics.toughness), willpowerBonus: fatigueThresholdBonus(this.characteristics.willpower) },
             this._resolveFatigueModel(),
         );
     }
@@ -1167,11 +1166,8 @@ export default class CreatureTemplate extends CommonTemplate {
         // Fatigue halving (#114): under the halving model a fatigued characteristic
         // (natural bonus < fatigue level) counts as half its value — in structured
         // time only (#772). In narrative time it keeps its value and the roll card
-        // notes that the task takes twice as long. Resolve the active model + level
-        // once; 0 disables halving for the flat / condition models (their effect is a
-        // roll-time modifier, not a stat change) and outside a running combat.
+        // notes that the task takes twice as long.
         const fatigueDef = this._resolveFatigueModel();
-        const fatigueLevel = fatigueDef.model === 'halving' && isStructuredTime() ? Math.max(0, Math.trunc(this.fatigue.value)) : 0;
 
         for (const [name, char] of Object.entries(this.characteristics)) {
             const originPathMod = this._getOriginPathCharacteristicModifier(name);
@@ -1204,17 +1200,10 @@ export default class CreatureTemplate extends CommonTemplate {
             const bonusModifier = this._getTotalCharacteristicBonusModifier(name);
             applyEffectiveCharacteristicFields(char, bonusModifier);
 
-            // Halve the effective value/bonus of a fatigued characteristic (#114),
-            // after the base-vs-effective split so damage / carry / movement — which
-            // read the effective fields — degrade with it. Non-halving models skip
-            // this (fatigueLevel is 0) and apply their penalty at roll time instead.
-            if (fatigueLevel > 0) {
-                const halved = getFatigueHalvedCharacteristic(char.effectiveValue, char.bonus, char.unnatural || 0, bonusModifier, fatigueLevel);
-                if (halved) {
-                    char.effectiveValue = halved.effectiveValue;
-                    char.effectiveBonus = halved.effectiveBonus;
-                }
-            }
+            // Halve a fatigued characteristic (#114) after the base-vs-effective split,
+            // and record it, so a roll's base says where the other half went.
+            const fatigued = halveFatiguedCharacteristic(char, this.fatigue.value, fatigueDef, (key) => game.i18n.localize(key));
+            if (fatigued !== null) (this.modifierSources.characteristics[name] ??= []).push(fatigued);
         }
 
         // Update initiative bonus from characteristic (recalculate from base). Read the
@@ -1311,9 +1300,10 @@ export default class CreatureTemplate extends CommonTemplate {
      */
     _getTotalCharacteristicModifier(charKey: string): number {
         // Origin-path entries are display-only provenance (already baked into the
-        // base); summing them here applied every origin bonus a second time.
+        // base); summing them here applied every origin bonus a second time. Fatigue's
+        // halving is recorded after this sum and is no item's modifier.
         const sources = this.modifierSources.characteristics[charKey] ?? [];
-        return sumModifierSources(sources.filter((src) => src.type !== ORIGIN_PATH_SOURCE_TYPE));
+        return sumModifierSources(sources.filter((src) => src.type !== ORIGIN_PATH_SOURCE_TYPE && src.type !== FATIGUE_SOURCE_TYPE));
     }
 
     /**

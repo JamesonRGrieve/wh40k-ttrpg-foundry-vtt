@@ -2,7 +2,7 @@ import { SystemConfigRegistry } from '../../config/game-systems/index.ts';
 import type { DispositionModelDef } from '../../config/game-systems/types.ts';
 import type { BodyPlan } from '../../rules/body-plan.ts';
 import { DISPOSITION_MODELS, migrateDispositionSource, type NpcPersonality, PERSONALITY_SKILLS } from '../../rules/disposition.ts';
-import { deriveFatigueTrack, type FatigueTrack } from '../../rules/fatigue.ts';
+import { deriveFatigueTrack, type FatigueSource, fatigueThresholdBonus, type FatigueTrack, halveFatiguedCharacteristic } from '../../rules/fatigue.ts';
 import {
     CHARACTERISTIC_STEP,
     type AdvancementCostTables,
@@ -266,6 +266,8 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
     };
     /** Fatigue (#420): NPCs suffer it as PCs do in every line; threshold and test modifier derived each prep. */
     declare fatigue: FatigueTrack;
+    /** What data prep took off each characteristic (fatigue, #114), for the roll's base rows. Derived, never stored. */
+    declare modifierSources: { characteristics: Record<string, FatigueSource[]> };
     declare movement: {
         half: number;
         full: number;
@@ -1360,7 +1362,7 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
     _prepareFatigue(): void {
         deriveFatigueTrack(
             this.fatigue,
-            { toughnessBonus: this.characteristics.toughness.effectiveBonus, willpowerBonus: this.characteristics.willpower.effectiveBonus },
+            { toughnessBonus: fatigueThresholdBonus(this.characteristics.toughness), willpowerBonus: fatigueThresholdBonus(this.characteristics.willpower) },
             fatigueModelForLine((this.constructor as { gameSystem?: string }).gameSystem),
         );
     }
@@ -1638,6 +1640,8 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
      * @protected
      */
     _prepareCharacteristics(): void {
+        const fatigueDef = fatigueModelForLine((this.constructor as { gameSystem?: string }).gameSystem);
+        this.modifierSources = { characteristics: {} };
         for (const [key, char] of Object.entries(this.characteristics)) {
             // total = base + modifier + (advance × 5 − damage); bonus = unnatural-adjusted
             // tens digit. The advance term (#503) lets a printed stat block be stored split
@@ -1656,8 +1660,10 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
             char.total = total;
             char.bonus = bonus;
             // Base-vs-effective split (#415): NPCs have no bonus-only channel, so
-            // effectiveValue === total and effectiveBonus === bonus.
+            // effectiveValue === total and effectiveBonus === bonus until fatigue halves them (#114).
             applyEffectiveCharacteristicFields(char);
+            const fatigued = halveFatiguedCharacteristic(char, this.fatigue.value, fatigueDef, (k) => game.i18n.localize(k));
+            if (fatigued !== null) this.modifierSources.characteristics[key] = [fatigued];
         }
     }
 

@@ -21,7 +21,7 @@ import { clampDisposition, type DispositionState } from '../rules/disposition.ts
 import { ARMED_TEST_HOOKS_FLAG, endBearerTurnForArmedHooks, readArmedTestHooks } from '../rules/dynamic-modifiers.ts';
 import { ENCOUNTER_GRANT_FLAG } from '../rules/fanatic.ts';
 import { fateBreakdownRows } from '../rules/fate.ts';
-import { fatigueTimeEffect, getFatigueAfterRest, isFatigueDeath, isFatigueUnconscious } from '../rules/fatigue.ts';
+import { fatigueThresholdBonus, fatigueTimeEffect, getFatigueAfterRest, isFatigueDeath, isFatigueUnconscious } from '../rules/fatigue.ts';
 import { clampFearRating, getFearTestPenalty } from '../rules/fear.ts';
 import { COMRADE_ORDER_BUCKET } from '../rules/ow-orders.ts';
 import { resolveEscapePinningTest, resolvePinningTest } from '../rules/pinning.ts';
@@ -345,15 +345,19 @@ export class WH40KBaseActor extends Actor {
         // eslint-disable-next-line no-restricted-syntax -- boundary: the fatigue slot + model resolver live on creature.ts; narrow structurally
         const sys = this.system as {
             fatigue?: { value: number };
-            characteristics?: { toughness?: { effectiveBonus?: number }; willpower?: { effectiveBonus?: number } };
+            characteristics?: Partial<Record<'toughness' | 'willpower', { bonus: number; bonusModifier?: number }>>;
             _resolveFatigueModel?: () => FatigueModelDef;
+        };
+        const thresholdBonus = (key: 'toughness' | 'willpower'): number => {
+            const characteristic = sys.characteristics?.[key];
+            return characteristic === undefined ? 0 : fatigueThresholdBonus(characteristic);
         };
         if (sys.fatigue === undefined || typeof sys._resolveFatigueModel !== 'function') return null;
         return {
             level: sys.fatigue.value,
             def: sys._resolveFatigueModel(),
-            toughnessBonus: sys.characteristics?.toughness?.effectiveBonus ?? 0,
-            willpowerBonus: sys.characteristics?.willpower?.effectiveBonus ?? 0,
+            toughnessBonus: thresholdBonus('toughness'),
+            willpowerBonus: thresholdBonus('willpower'),
         };
     }
 

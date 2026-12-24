@@ -14,6 +14,7 @@ import { type BraceToken, isBraced } from '../../canvas/brace.ts';
 import { sceneEngagementTokens, sceneGridSize } from '../../canvas/engagement-canvas.ts';
 import { meleeEngagementRulesFor, untrainedSkillRulesFor } from '../../config/game-systems/index.ts';
 import { SYSTEM_ID } from '../../constants.ts';
+import { characteristicFromAbbrev } from '../../helpers/characteristic-labels.ts';
 import { isBasicSkill, skillUntrainedTraits } from '../../helpers/skill-classification.ts';
 import { t } from '../../i18n/t.ts';
 import type { ActionData } from '../../rolls/action-data.ts';
@@ -23,11 +24,9 @@ import { currentCombatRound } from '../../rolls/counter-attack-flow.ts';
 import { advanceExtendedTest } from '../../rolls/extended-test-data.ts';
 import { opposingTestOptions } from '../../rolls/opposed-test-flow.ts';
 import {
-    type ModifierSourcesShape,
     type PassiveModifierRow,
     passiveBaseKind,
     passiveModifierNoteKey,
-    selectPassiveModifierRows,
     splitPassiveBase,
 } from '../../rolls/passive-modifiers.ts';
 import { buildModifierComponents, type RollData, type RollModifierComponent, WeaponRollData } from '../../rolls/roll-data.ts';
@@ -102,6 +101,7 @@ import {
     targetDispositionGroup,
     targetNameKnown,
 } from '../../rules/target-situationals.ts';
+import { testedSkillBaseLabel, testedSkillLabel } from '../../rules/tested-skill-label.ts';
 import { getTryAgainAdvice, type RetryAdvice } from '../../rules/trying-again.ts';
 import { resolveUntrainedTarget, untrainedTestForbidden } from '../../rules/untrained-skill.ts';
 import { detectTargetVisibility } from '../../utils/cover-geometry.ts';
@@ -351,6 +351,11 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
     declare _extendedThreshold: number;
     /** Alt-characteristic override for skill rolls (#61). `null` = use the skill's listed characteristic. */
     declare _charOverride: string | null;
+    /**
+     * The base a skill roll shows in place of its own, with the base row's label: another
+     * characteristic was picked, or the line refuses the skill untrained. `null` = the roll's own base.
+     */
+    declare _skillBase: { target: number; label: string } | null;
     /** Climbing-surface modifier for Athletics rolls (#146). Defaults to 'standard' (no modifier). */
     declare _climbSurface: ClimbingSurface;
     /**
@@ -405,6 +410,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         this._extended = false;
         this._extendedThreshold = 5;
         this._charOverride = null;
+        this._skillBase = null;
         this._climbSurface = 'standard';
     }
 
@@ -640,12 +646,12 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             halved: boolean;
             untrainedAdvanced: boolean;
         } | null = null;
-        let skillBaseOverride: number | null = null;
+        this._skillBase = null;
         if (this.rollType === 'simple' && rollData.type === 'Skill') {
             const sourceActor = (rollData.sourceActor ?? rollData['actor']) as
                 | {
                       // eslint-disable-next-line no-restricted-syntax -- boundary: per-actor skill / characteristic bags are typed loosely on WH40KBaseActor; structural read suffices
-                      skills?: Record<string, { advance?: number; characteristic?: string; current?: number; basic?: boolean }>;
+                      skills?: Record<string, { label?: string; advance?: number; characteristic?: string; current?: number; basic?: boolean }>;
                       characteristics?: Record<string, { total?: number; label?: string; short?: string }>;
                       // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry items.find returns the matched document with `unknown` until cast at use site
                       items?: { find?: (cb: (i: { type?: string; name?: string; system?: { identifier?: string } }) => boolean) => unknown };
@@ -654,7 +660,8 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
                 | undefined;
             const rollKey = (rollData.rollKey as string | null | undefined) ?? null;
             const actorSkill = rollKey !== null ? sourceActor?.skills?.[rollKey] : undefined;
-            const listedChar = actorSkill?.characteristic ?? '';
+            // A character's skill stores the abbreviation ("Int"); the totals are keyed by the full name.
+            const listedChar = characteristicFromAbbrev(actorSkill?.characteristic ?? '') ?? actorSkill?.characteristic ?? '';
             // Specialist-skill rolls target one entry; the document passes that entry's
             // effective rank + current via rollData.skillRank/baseTarget. Prefer those so
             // a trained specialisation isn't read as the parent skill's ~0 advance and
@@ -686,6 +693,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             const charOverride = this._charOverride;
             const effectiveChar = charOverride ?? listedChar;
             const usingAlt = this._charOverride !== null && this._charOverride !== listedChar;
+            rollData.characteristicOverride = usingAlt ? effectiveChar : '';
             const altCharTotal = usingAlt ? Number(sourceActor?.characteristics?.[effectiveChar]?.total ?? 0) : 0;
 
             // Which skills can't be tested untrained is each line's own rule (#757): an Advanced
@@ -717,18 +725,25 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
                 halveOnNonBasic: false,
                 allowUntrainedAdvanced: false,
             });
-            // Only override base target when we changed the characteristic or fired the halving rule.
-            // Otherwise leave rollData.baseTarget untouched so unrelated rolls behave identically.
-            if (usingAlt || resolved.halved || resolved.untrainedAdvanced) {
-                skillBaseOverride = resolved.target;
-            }
-
             const charLabel = (c: string): string => {
                 if (c === '') return '';
                 const key = `WH40K.Characteristic.${capitalize(c)}`;
                 const localized = game.i18n.localize(key);
                 return localized === key ? c : localized;
             };
+            // Only override the base when the characteristic changed or the rules did; otherwise the
+            // roll keeps its own. The roll commits this base with its label (`_applyModifiersToRollData`),
+            // so the card prints and the dice use the number shown here.
+            if (usingAlt || resolved.halved || resolved.untrainedAdvanced) {
+                const format = (key: string, data: Record<string, string>): string => game.i18n.format(key, data);
+                const specialisation = typeof testedSpecialisation === 'string' && testedSpecialisation !== '' ? testedSpecialisation : null;
+                const skillName = game.i18n.localize(actorSkill?.label ?? rollKey ?? '');
+                const tested = testedSkillLabel({ skill: skillName, specialisation, untrained: advance <= 0 }, format);
+                // The roll's own label still holds when only the number changed; an NPC's skill names no characteristic here.
+                const keepsLabel = effectiveChar === '' || (!usingAlt && rollData.baseLabel !== '');
+                const label = keepsLabel ? rollData.baseLabel : testedSkillBaseLabel(charLabel(effectiveChar), tested, format);
+                this._skillBase = { target: resolved.target, label };
+            }
             const altOptions: Array<{ value: string; label: string; isCurrent: boolean }> = [];
             altOptions.push({
                 value: listedChar,
@@ -751,7 +766,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             };
         }
 
-        const baseTarget = isForceField ? Number(rollData['protectionRating']) || 0 : (skillBaseOverride ?? rollData.baseTarget) || 0;
+        const baseTarget = isForceField ? Number(rollData['protectionRating']) || 0 : (this._skillBase?.target ?? rollData.baseTarget) || 0;
 
         // The target and its breakdown come from the SAME record and the SAME
         // component builder the chat card commits (#489): the roll's assembled
@@ -866,6 +881,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             rollName,
             rollSubtitle,
             baseTarget,
+            baseLabel: this._skillBase?.label ?? rollData.baseLabel,
             baseOwnTarget: baseSplit.own,
             basePassive: baseSplit.components,
             finalTarget,
@@ -2234,10 +2250,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
      * "why is my target this number" without double-counting.
      */
     _passiveModifierRows(): PassiveModifierRow[] {
-        const rd = this.rollData;
-        // eslint-disable-next-line no-restricted-syntax -- boundary: rollData.sourceActor.system is the untyped Foundry actor payload; narrowed to the modifierSources provenance slice
-        const withSources = rd.sourceActor?.system as { modifierSources?: ModifierSourcesShape } | undefined;
-        return selectPassiveModifierRows(rd.type, rd.rollKey, withSources?.modifierSources, rd.baseCharacteristicKey);
+        return this.rollData.passiveBaseRows();
     }
 
     static async #onToggleAssistant(this: UnifiedRollDialog, _event: Event, target: HTMLElement): Promise<void> {
@@ -3215,6 +3228,12 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         const rd = this.rollData;
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, @typescript-eslint/strict-boolean-expressions -- rd.modifiers may be absent at runtime on uninitialised roll data despite its type
         if (!rd.modifiers) return;
+        // The base the dialog shows when it isn't the roll's own (another characteristic,
+        // or a skill the line refuses untrained).
+        if (this._skillBase !== null) {
+            rd.baseTarget = this._skillBase.target;
+            rd.baseLabel = this._skillBase.label;
+        }
         // Every dialog-owned modifier and its sourced parts, from the one
         // derivation the live target uses (#489), so the card commits exactly the
         // target and rows the player saw.

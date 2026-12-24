@@ -3,6 +3,7 @@ import { recordCoverage } from './lib/coverage-tracker';
 import { joinOrSkip } from './lib/join';
 import { snap } from './lib/screenshot';
 import { expect, test } from './lib/test';
+import { chatMessageIds, firstNewCard, snapChatCard } from './scene-probe';
 
 /**
  * Tier B for #757: each line refuses its own skills untrained, as its core rulebook says.
@@ -13,6 +14,9 @@ import { expect, test } from './lib/test';
  *   DH1/RT era but a normal DH2 skill, rolls at −20;
  * - RT: an Advanced skill (Acrobatics) is refused; a Basic one (Awareness) rolls;
  * - BC: only the marked skills are refused: Operate (Voidship) is, Operate (Surface) isn't.
+ *
+ * A refused test rolled anyway uses the base the dialog shows (0), not the skill's own:
+ * the card used to print and roll against a different number.
  */
 
 interface Case {
@@ -68,6 +72,18 @@ test.describe.serial('Each line refuses its own skills untrained (Tier B, #757)'
             expect(refused, `${name}: refusal banner shown`).toBe(c.refused);
             if (c.refused) {
                 expect(await snap(page, `untrained-skill-${c.line}-${c.skill}-refused`, { selector: 'form.unified-roll-dialog' })).not.toBeNull();
+                const dialog = page.locator('form.unified-roll-dialog').last();
+                const shownBase = ((await dialog.locator('[data-wh40k-hook="target-base"]').textContent()) ?? '').replace(/\s+/g, ' ').trim();
+                expect(shownBase, 'the base is 0 and says why').toMatch(/untrained\) 0$/);
+                const before = await chatMessageIds(page);
+                await dialog.locator('[data-action="systemRoll"]').click();
+                const card = await firstNewCard(page, before);
+                const printedBase = await page.evaluate((html: string) => {
+                    const row = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-breakdown-label]');
+                    return `${row?.textContent ?? ''} ${row?.nextElementSibling?.textContent ?? ''}`.replace(/\s+/g, ' ').trim();
+                }, card.content);
+                expect(printedBase, 'the card prints the base the dialog showed').toBe(shownBase);
+                expect(await snapChatCard(page, `untrained-skill-${c.line}-${c.skill}-refused-card`, card.id)).not.toBeNull();
             }
             await page.evaluate(async (id: string) => {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types

@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { installFoundryDataStub, schemaHasPath } from '../../testing/foundry-data-stub.ts';
 
 /**
@@ -26,7 +26,10 @@ function npc(line: string, toughnessBonus: number, willpowerBonus: number, fatig
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry's TypeDataModel constructor demands (data, options), which the stubbed base ignores; the instance is populated by hand below
     const instance = new (LineNpc as unknown as new () => Npc)();
     Object.assign(instance, {
-        characteristics: { toughness: { effectiveBonus: toughnessBonus }, willpower: { effectiveBonus: willpowerBonus } },
+        characteristics: {
+            toughness: { base: toughnessBonus * 10, modifier: 0, unnatural: 0, advance: 0, damage: 0, bonus: toughnessBonus, bonusModifier: 0 },
+            willpower: { base: willpowerBonus * 10, modifier: 0, unnatural: 0, advance: 0, damage: 0, bonus: willpowerBonus, bonusModifier: 0 },
+        },
         fatigue: { ...fatigue, testModifier: 0 },
     });
     return instance;
@@ -57,5 +60,42 @@ describe('NPC fatigue (#420)', () => {
         const brute = npc('dh2', 3, 4, { max: 9, value: 0 });
         brute._prepareFatigue();
         expect(brute.fatigue.max).toBe(9);
+    });
+
+    describe('in structured time (#114, #772)', () => {
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
+        function startCombat(started: boolean): void {
+            vi.stubGlobal('game', { combat: { started }, settings: { get: () => 'auto' }, i18n: { localize: (key: string) => key } });
+        }
+
+        it('halves the characteristic fatigue has reached, so its tests use the half, and records why', () => {
+            startCombat(true);
+            const cultist = npc('dh2', 3, 4, { max: 0, value: 4 });
+            cultist._prepareCharacteristics();
+            cultist._prepareFatigue();
+            const { toughness, willpower } = cultist.characteristics;
+            expect([toughness.total, toughness.bonus, toughness.effectiveBonus]).toEqual([15, 3, 1]);
+            expect(willpower.total).toBe(40);
+            expect(cultist.modifierSources.characteristics).toEqual({
+                toughness: [{ name: 'WH40K.Fatigue.Halved', type: 'fatigue', id: null, value: -15 }],
+            });
+            // The threshold is made of the NPC's own bonuses, not the halved ones.
+            expect(cultist.fatigue.max).toBe(7);
+        });
+
+        it('leaves it whole outside a started combat, and on a line without halving', () => {
+            startCombat(false);
+            const resting = npc('dh2', 3, 4, { max: 0, value: 4 });
+            resting._prepareCharacteristics();
+            expect(resting.characteristics.toughness.total).toBe(30);
+            startCombat(true);
+            const pirate = npc('rt', 3, 4, { max: 0, value: 4 });
+            pirate._prepareCharacteristics();
+            expect(pirate.characteristics.toughness.total).toBe(30);
+            expect(pirate.modifierSources.characteristics).toEqual({});
+        });
     });
 });

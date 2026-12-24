@@ -37,6 +37,7 @@ function npc(custom: Partial<CustomStats>): Npc {
     Object.assign(instance, {
         characteristics: { agility: characteristic('Ag'), strength: characteristic('S') },
         trainedSkills: {},
+        fatigue: { max: 0, value: 0, testModifier: 0 },
         customStats: {
             enabled: true,
             characteristics: {},

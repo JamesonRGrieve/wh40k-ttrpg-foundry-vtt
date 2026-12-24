@@ -54,7 +54,14 @@ import { WH40KSettings } from '../wh40k-rpg-settings.ts';
 import { aggregateModifierTotal, aggregateRollTarget } from './aggregate-target.ts';
 import { comradeOrderModifiersFor } from './comrade-order-modifiers.ts';
 import type { HitCeilingCard } from './hit-ceiling.ts';
-import { type PassiveBaseComponent, passiveCombatModifiers, selectPassiveModifierRows, splitPassiveBase } from './passive-modifiers.ts';
+import {
+    type PassiveBaseComponent,
+    passiveCombatModifiers,
+    type PassiveModifierRow,
+    selectPassiveModifierRows,
+    skillFatigueRows,
+    splitPassiveBase,
+} from './passive-modifiers.ts';
 import { actorGameSystemId, type DegreesMethod, printedDegreesFromCount } from './roll-helpers.ts';
 import type { RollKeepMode } from './roll-keep.ts';
 import type { VehicleTargetProfile } from './vehicle-strike.ts';
@@ -301,6 +308,9 @@ export class RollData {
      * (#772: halving model, narrative time). The card notes it takes twice as long.
      */
     fatigueSlowed: boolean = false;
+
+    /** The characteristic picked in the dialog in place of the skill's own (#61); '' = the skill's own. */
+    characteristicOverride: string = '';
     /**
      * True when this attack's target bears a `helplessTarget` condition: the hit
      * was automatic and damage is rolled twice and added. Set at resolution
@@ -544,9 +554,10 @@ export class RollData {
     /**
      * The characteristic this test calls on (#772): a weapon attack's base
      * characteristic, a characteristic test's own key, or a skill's governing
-     * characteristic. '' when none is known.
+     * characteristic, or the one picked in its place (#61). '' when none is known.
      */
     testedCharacteristicKey(): string {
+        if (this.characteristicOverride !== '') return this.characteristicOverride;
         if (this.baseCharacteristicKey !== '') return this.baseCharacteristicKey;
         if (this.type === 'Characteristic') return this.rollKey;
         if (this.type !== 'Skill' || this.sourceActor === null) return '';
@@ -565,10 +576,17 @@ export class RollData {
      */
     buildModifierSources(): void {
         this.modifierSources = buildModifierComponents(this.modifiers, this.expandedBuckets);
-        const passive = selectPassiveModifierRows(this.type, this.rollKey, this.sourceActor?.system.modifierSources, this.baseCharacteristicKey);
-        const split = splitPassiveBase(this.baseTarget, passive);
+        const split = splitPassiveBase(this.baseTarget, this.passiveBaseRows());
         this.baseOwnTarget = split.own;
         this.basePassive = split.components;
+    }
+
+    /** The always-on modifiers inside this roll's base (#484): the dialog and the card both list these rows. */
+    passiveBaseRows(): PassiveModifierRow[] {
+        const sources = this.sourceActor?.system.modifierSources;
+        const rows = selectPassiveModifierRows(this.type, this.rollKey, sources, this.baseCharacteristicKey);
+        if (this.type !== 'Skill' || this.rollKey === '' || sources?.characteristics === undefined) return rows;
+        return [...rows, ...skillFatigueRows(this.testedCharacteristicKey(), sources)];
     }
 
     /**

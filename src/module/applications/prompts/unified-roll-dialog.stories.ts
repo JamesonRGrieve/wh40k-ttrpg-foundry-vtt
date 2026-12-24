@@ -634,7 +634,7 @@ export const VehicleTraitTestNamesSkill: Story = {
         actorName: 'Trooper Vellis',
         rollName: 'Difficult Terrain Test: Chimera Armoured Transport',
         rollSubtitle: 'Operate (Surface), untrained',
-        rollData: { baseLabel: 'Base (Agility: Operate (Surface), untrained)' },
+        baseLabel: 'Base (Agility: Operate (Surface), untrained)',
         baseTarget: 20,
         finalTarget: 30,
         targetComponents: [component('vehicle-trait-difficultTerrain-0', 'Tracked Vehicle', 10, 'Vehicle trait (Tracked Vehicle)')],

@@ -15,6 +15,9 @@
  * rather than only the licensed Tier-B suite.
  */
 
+import { normalizeCharacteristicKey } from '../data/shared/characteristics.ts';
+import { FATIGUE_SOURCE_TYPE } from '../rules/fatigue.ts';
+
 /** One passive modifier as `creature.ts _applyItemModifiers` writes it. Internal
  *  to this module — `ModifierSourcesShape` is the exported surface. */
 interface PassiveModifierEntry {
@@ -137,6 +140,19 @@ export function selectPassiveModifierRows(
         }));
 }
 
+/**
+ * What fatigue took off the characteristic a skill test calls on (#114). The
+ * characteristic's halving is in the skill's own value, so a skill test lists it
+ * beside the skill's own rows; a characteristic test already reads that bucket.
+ *
+ * @param characteristicKey  the characteristic tested, by its full key or its abbreviation.
+ * @param sources            the actor's `system.modifierSources`, or `undefined`.
+ */
+export function skillFatigueRows(characteristicKey: string, sources: ModifierSourcesShape | undefined): PassiveModifierRow[] {
+    const key = normalizeCharacteristicKey(characteristicKey);
+    return key === null ? [] : selectPassiveModifierRows('Characteristic', key, sources).filter((row) => row.type === FATIGUE_SOURCE_TYPE);
+}
+
 /** One passive bonus inside the base target, as a sourced, hoverable row (#781). */
 export interface PassiveBaseComponent {
     key: string;
@@ -162,12 +178,13 @@ export interface PassiveBaseSplit {
  * passive bonus already folded into it, so "Base 55" reads "Base 35 +20 (Superior
  * Chirurgeon)". The rows are display only: they are already inside the base, so the
  * target is unchanged. When the rows would leave a negative own value (the base was
- * replaced, such as an untrained test's halving), the base is shown whole.
+ * replaced, such as an untrained test's halving), or the base is 0 (a refused test,
+ * or one cut off at 0), the base is shown whole.
  */
 export function splitPassiveBase(baseTarget: number, rows: readonly PassiveModifierRow[]): PassiveBaseSplit {
     const folded = rows.reduce((sum, row) => sum + row.value, 0);
     const own = baseTarget - folded;
-    if (rows.length === 0 || own < 0) return { own: baseTarget, components: [] };
+    if (rows.length === 0 || own < 0 || baseTarget <= 0) return { own: baseTarget, components: [] };
     return {
         own,
         components: rows.map((row, index) => ({

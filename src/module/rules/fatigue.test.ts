@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readRepoFile } from '../testing/repo-file.ts';
 import {
     deriveFatigueTrack,
+    fatigueThresholdBonus,
     FATIGUE_MODES,
     fatigueTimeEffect,
     getFatigueAfterRest,
@@ -282,5 +283,12 @@ describe('fatigueTimeEffect (#772) — halving in structured time, slower tasks 
     it('does nothing under the flat and condition models, whose penalty is a roll modifier', () => {
         expect(fatigueTimeEffect(FLAT, 1, 4, false)).toBe('none');
         expect(fatigueTimeEffect(CONDITION, 1, 4, true)).toBe('none');
+    });
+});
+
+describe('fatigueThresholdBonus — the bonus the threshold is made of', () => {
+    it('is the characteristic’s own bonus plus its bonus-only modifiers', () => {
+        expect(fatigueThresholdBonus({ bonus: 3, bonusModifier: 1 })).toBe(4);
+        expect(fatigueThresholdBonus({ bonus: 3 })).toBe(3);
     });
 });

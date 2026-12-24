@@ -118,7 +118,7 @@ const DEFAULT_BASES: Record<string, [number, string]> = {
  * `bases` overrides a characteristic's stored base (e.g. one the Origin Path
  * Builder already raised).
  */
-function prepare(gameSystem: string, items: FakeItem[], bases: Record<string, number> = {}, originGrantsApplied = false): Creature {
+function prepare(gameSystem: string, items: FakeItem[], bases: Record<string, number> = {}, originGrantsApplied = false, fatigue = 0): Creature {
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry's TypeDataModel constructor demands (data, options), which the stubbed base ignores; the instance is populated by hand below
     const creature = new (CreatureTemplate as unknown as new () => Creature)();
     // A character's DataModel answers this from its stored mark (#793); a creature never carries one.
@@ -128,7 +128,7 @@ function prepare(gameSystem: string, items: FakeItem[], bases: Record<string, nu
         characteristics: Object.fromEntries(Object.entries(DEFAULT_BASES).map(([key, [base, short]]) => [key, characteristic(bases[key] ?? base, short)])),
         skills: { medicae: trainedSkill('Int'), awareness: trainedSkill('Per') },
         initiative: { characteristic: 'agility', base: 0, bonus: 0 },
-        fatigue: { value: 0, max: 0 },
+        fatigue: { value: fatigue, max: 0 },
     });
     Object.defineProperty(creature, 'parent', { value: { items: { filter: (fn: (i: FakeItem) => boolean) => items.filter(fn) } } });
     creature._initializeModifierTracking();
@@ -358,5 +358,43 @@ describe.each(SYSTEMS)('Path A — static item modifiers reach the computed targ
         // Agility 30 → bonus 3, + 3 from the talent.
         expect(initiative.bonus).toBe(6);
         expect(initiative.itemModifier).toBe(3);
+    });
+});
+
+describe('Fatigue halves a characteristic for its tests in structured time (#114, #772)', () => {
+    /** A creature with Agility 40 and Intelligence 40, at `level` levels of Fatigue. */
+    function fatigued(gameSystem: string, level: number, started: boolean): Creature {
+        vi.stubGlobal('game', { combat: { started }, settings: { get: () => 'auto' }, i18n: { localize: (key: string) => key } });
+        const talent = makeItem('Lightning Reflexes', 'talent', { characteristics: { intelligence: 10 } });
+        return prepare(gameSystem, [talent], { intelligence: 40 }, false, level);
+    }
+
+    it('halves the total, the skills on it and the effective bonus, and records what was taken off', () => {
+        const { characteristics, skills, modifierSources, _getTotalCharacteristicModifier } = fatigued('dh2', 6, true);
+        const intelligence = characteristics['intelligence'];
+        // 40 + 10 from the talent = 50, bonus 5 < 6 levels: 25.
+        expect([intelligence?.total, intelligence?.effectiveValue, intelligence?.effectiveBonus]).toEqual([25, 25, 2]);
+        expect(intelligence?.bonus, 'fatigue is compared with its own bonus').toBe(5);
+        expect(skills['medicae']?.current).toBe(25);
+        const rows = modifierSources.characteristics['intelligence']?.map((row) => [row.name, row.type, row.value]);
+        expect(rows).toEqual([
+            ['Lightning Reflexes', 'talent', 10],
+            ['WH40K.Fatigue.Halved', 'fatigue', -25],
+        ]);
+        expect(_getTotalCharacteristicModifier.call({ modifierSources }, 'intelligence'), 'no item gave the fatigue').toBe(10);
+    });
+
+    it('keeps the value while the bonus is not below the level, in narrative time, and on a flat-penalty line', () => {
+        expect(fatigued('dh2', 5, true).characteristics['intelligence']?.total).toBe(50);
+        expect(fatigued('dh2', 6, false).characteristics['intelligence']?.total).toBe(50);
+        expect(fatigued('rt', 6, true).characteristics['intelligence']?.total).toBe(50);
+    });
+
+    it('takes the threshold from the own bonuses, so fatigue in combat does not lower it', () => {
+        const creature = fatigued('dh2', 5, true);
+        creature._prepareFatigue();
+        // Toughness 30 and Willpower 30, both halved to 15: still 3 + 3.
+        expect(creature.characteristics['toughness']?.total).toBe(15);
+        expect(creature.fatigue.max).toBe(6);
     });
 });

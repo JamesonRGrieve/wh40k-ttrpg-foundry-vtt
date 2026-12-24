@@ -16,13 +16,14 @@
  *                 Major = all Tests Very Hard (−30). No numeric threshold.
  *
  * Pure helpers only. The schema field lives on `creature.ts:fatigue`; the
- * `applyFatigue` method on base-actor handles persistence; `creature.ts`
- * applies the halving to effective characteristics during data prep, and the
+ * `applyFatigue` method on base-actor handles persistence; `creature.ts` and
+ * `npc.ts` halve the characteristics during data prep, and the
  * roll dialog applies the flat/condition test modifier.
  */
 
 import type { FatigueModel, FatigueModelDef } from '../config/game-systems/types.ts';
 import { nonNegInt } from './_num.ts';
+import { isStructuredTime } from './structured-time.ts';
 
 /** The world "fatigue mode" setting: force one model, or `auto` = each line's RAW default. */
 export type FatigueMode = 'auto' | FatigueModel;
@@ -153,6 +154,62 @@ export function getFatigueHalvedCharacteristic(
     const un = nonNegInt(unnatural);
     const nat = un >= 2 ? tensBonus * un : tensBonus;
     return { effectiveValue: halvedValue, effectiveBonus: nat + Math.trunc(bonusModifier) };
+}
+
+/** The `type` of the fatigue row in an actor's `modifierSources`. */
+export const FATIGUE_SOURCE_TYPE = 'fatigue';
+
+/** A prepared characteristic, as {@link halveFatiguedCharacteristic} reads and lowers it. */
+interface HalvableCharacteristic {
+    total: number;
+    bonus: number;
+    unnatural: number;
+    bonusModifier: number;
+    effectiveValue: number;
+    effectiveBonus: number;
+}
+
+/** What the halving took off a characteristic, as its `modifierSources` row. */
+export interface FatigueSource {
+    name: string;
+    type: typeof FATIGUE_SOURCE_TYPE;
+    id: null;
+    value: number;
+}
+
+/**
+ * Halve a prepared characteristic that fatigue has reached (#114), in structured
+ * time only (#772). `total` is what every test and skill reads and the effective
+ * pair is what damage, carrying and movement read, so all of them follow. `bonus`
+ * stays the characteristic's own: fatigue is compared with it, and the Fatigue
+ * threshold is made of it.
+ *
+ * Returns the row naming what was taken off, or `null` when nothing was: another
+ * model, narrative time, or a characteristic fatigue has not reached.
+ */
+export function halveFatiguedCharacteristic(
+    char: HalvableCharacteristic,
+    fatigueLevel: number,
+    def: FatigueModelDef,
+    localize: (key: 'WH40K.Fatigue.Halved') => string,
+): FatigueSource | null {
+    if (fatigueTimeEffect(def, char.bonus, fatigueLevel, isStructuredTime()) !== 'halved') return null;
+    const halved = getFatigueHalvedCharacteristic(char.total, char.bonus, char.unnatural, char.bonusModifier, fatigueLevel);
+    if (halved === null) return null;
+    const lost = halved.effectiveValue - char.total;
+    char.total = halved.effectiveValue;
+    char.effectiveValue = halved.effectiveValue;
+    char.effectiveBonus = halved.effectiveBonus;
+    return { name: localize('WH40K.Fatigue.Halved'), type: FATIGUE_SOURCE_TYPE, id: null, value: lost };
+}
+
+/**
+ * The bonus the Fatigue threshold is made of: the characteristic's own plus its
+ * bonus-only modifiers, never the halved one. Halved, it would sink as fatigue
+ * rises, and a character could die of 5 levels in combat and carry 12 out of it.
+ */
+export function fatigueThresholdBonus(char: { bonus: number; bonusModifier?: number | undefined }): number {
+    return char.bonus + (char.bonusModifier ?? 0);
 }
 
 /** IM Fatigued-Condition tiers (the condition model has no numeric levels). */

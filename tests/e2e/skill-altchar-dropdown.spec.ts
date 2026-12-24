@@ -16,9 +16,13 @@ interface SkillDropdownState {
 interface SkillDropdownProbeResult {
     error: string | null;
     snaps: { initial: SkillDropdownState; afterSwap: SkillDropdownState } | null;
+    /** The base the roll commits once Toughness is picked. */
+    rolledBase: number | null;
 }
 
 interface UnifiedRollDialogInstance {
+    _applyModifiersToRollData: () => void;
+    rollData: { baseTarget: number };
     render: (force: boolean) => Promise<void>;
     element?: HTMLElement;
     close?: () => Promise<void>;
@@ -53,7 +57,7 @@ test.describe.serial('skill alt-characteristic dropdown (#61)', () => {
             const { RollData: RollDataBase } = (await import(/* @vite-ignore */ rollDataUrl)) as { RollData: new () => object };
             const Cls = mod.default;
             if (typeof Cls !== 'function') {
-                return { error: 'UnifiedRollDialog default export missing', snaps: null };
+                return { error: 'UnifiedRollDialog default export missing', snaps: null, rolledBase: null };
             }
 
             // Build a synthetic sourceActor with a skill bag + characteristics
@@ -113,7 +117,7 @@ test.describe.serial('skill alt-characteristic dropdown (#61)', () => {
                 dialog = new Cls(actionData);
                 await dialog.render(true);
             } catch (err) {
-                return { error: `dialog render threw: ${err instanceof Error ? err.message : String(err)}`, snaps: null };
+                return { error: `dialog render threw: ${err instanceof Error ? err.message : String(err)}`, snaps: null, rolledBase: null };
             }
 
             // Wait for the characteristic dropdown to render (the assertions report a miss).
@@ -122,7 +126,7 @@ test.describe.serial('skill alt-characteristic dropdown (#61)', () => {
             );
             const rawRoot = dialog.element;
             if (!(rawRoot instanceof HTMLElement)) {
-                return { error: 'dialog.element is not an HTMLElement', snaps: null };
+                return { error: 'dialog.element is not an HTMLElement', snaps: null, rolledBase: null };
             }
             const root: HTMLElement = rawRoot;
 
@@ -154,7 +158,8 @@ test.describe.serial('skill alt-characteristic dropdown (#61)', () => {
             await globalThis.wh40kE2E.settle(80);
             const afterSwap = readState('after-toughness');
 
-            return { error: null, snaps: { initial, afterSwap } };
+            dialog._applyModifiersToRollData();
+            return { error: null, snaps: { initial, afterSwap }, rolledBase: dialog.rollData.baseTarget };
         });
 
         expect(result.error, result.error ?? 'ok').toBeNull();
@@ -169,6 +174,8 @@ test.describe.serial('skill alt-characteristic dropdown (#61)', () => {
         // After swap to Toughness the alt option is selected; if the
         // characteristic totals differ the base target updates too.
         expect(snaps.afterSwap.currentValue).toBe('toughness');
+        // Strength 35 to Toughness 45: the roll uses the characteristic picked, not only the display.
+        expect(result.rolledBase).toBe(45);
 
         // #624: the chosen characteristic fits the select's box instead of being clipped below it.
         const fit = await readSelectFit(page, '[data-wh40k-hook="skill-char-override"] select[name="characteristicOverride"]');

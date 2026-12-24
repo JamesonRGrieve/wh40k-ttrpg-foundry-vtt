@@ -2863,6 +2863,7 @@ export type I18nKey =
     | 'WH40K.FateUses.SurviveDesc'
     | 'WH40K.FateUses.SurviveTitle'
     | 'WH40K.Fatigue.Death'
+    | 'WH40K.Fatigue.Halved'
     | 'WH40K.Fatigue.Slowed'
     | 'WH40K.Fatigue.SlowedTip'
     | 'WH40K.Fatigue.Unconscious'

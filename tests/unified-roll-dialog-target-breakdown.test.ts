@@ -38,6 +38,18 @@ describe('Roll Test dialog target breakdown (#489)', () => {
         for (const key of ["'fatigue'", "'try-again'", "'climb-surface'", "modifiers['gang-up']"]) expect(dialog).toContain(key);
     });
 
+    it('rolls the base it shows when that is not the skill’s own', () => {
+        // Another characteristic, or a skill the line refuses untrained: the dialog showed that
+        // base while the dice and the card used the skill's own.
+        expect(dialog).toContain('(this._skillBase?.target ?? rollData.baseTarget) || 0');
+        const apply = dialog.slice(dialog.indexOf('_applyModifiersToRollData(): void {'));
+        expect(apply).toContain('rd.baseTarget = this._skillBase.target;');
+        expect(apply).toContain('rd.baseLabel = this._skillBase.label;');
+        expect(targetDisplay).toContain('{{#if baseLabel}}{{baseLabel}}');
+        // Fatigue's row in the base, and the slowed-task note, follow the characteristic picked.
+        expect(dialog).toContain("rollData.characteristicOverride = usingAlt ? effectiveChar : '';");
+    });
+
     it('picking an attack mode re-renders the header, whose subtitle names the action (#607)', () => {
         const handler = dialog.slice(dialog.indexOf('static async #onSelectAttackMode'));
         const render = handler.slice(0, handler.indexOf('static async #onSelectAimMode'));
