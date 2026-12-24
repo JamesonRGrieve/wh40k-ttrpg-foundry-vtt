@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Page, test as playwrightTest } from '@playwright/test';
+import { holdEvaluations } from './lib/hold-evaluations';
 import { installInPageHelpers } from './lib/in-page-helpers';
 import { joinAsGM } from './lib/join';
 import { installModuleShims } from './lib/module-shim';
@@ -1195,6 +1196,7 @@ async function deleteSeededActors(page: Page): Promise<void> {
  */
 const test = playwrightTest.extend({
     page: async ({ page }, use) => {
+        holdEvaluations(page);
         await installInPageHelpers(page);
         await installModuleShims(page);
         await use(page);

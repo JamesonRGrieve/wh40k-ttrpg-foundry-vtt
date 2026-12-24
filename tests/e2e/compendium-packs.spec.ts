@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { recordCoverage } from './lib/coverage-tracker';
+import { holdEvaluations } from './lib/hold-evaluations';
 import { joinAsGM, joinOrSkip } from './lib/join';
 import { expect, test } from './lib/test';
 
@@ -111,6 +112,7 @@ test.describe.serial('compendium packs (Tier B)', () => {
 
     test.beforeAll(async ({ browser }) => {
         const page = await browser.newPage();
+        holdEvaluations(page);
         const joined = await joinAsGM(page);
         if (!joined) {
             await page.close();

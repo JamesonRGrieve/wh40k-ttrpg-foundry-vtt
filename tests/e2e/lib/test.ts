@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { test as base, type Page, type TestInfo } from '@playwright/test';
 import { type CapturedError, formatCapturedError, unexpectedErrors } from './console-guard';
 import { installDialogOpener } from './dialog-opener';
+import { holdEvaluations } from './hold-evaluations';
 import { installInPageHelpers } from './in-page-helpers';
 import { installModuleShims } from './module-shim';
 
@@ -39,6 +40,9 @@ import { installModuleShims } from './module-shim';
  *  6. A failure trace (#741): a failing test's browser console, page errors and
  *     navigations, timestamped, printed as `[browser-trace]` and attached to the
  *     report.
+ *
+ *  7. The promise of every `page.evaluate` is held until it settles, so the garbage
+ *     collector can't fail the call (see hold-evaluations.ts).
  */
 
 const RAW_DIR = resolve(__dirname, '..', '..', '..', '.e2e-raw-coverage');
@@ -103,6 +107,7 @@ async function instrumentPage(page: Page, testInfo: TestInfo, clientLabel: strin
     } catch {
         // page.coverage is chromium-only; non-chromium projects skip.
     }
+    holdEvaluations(page);
     await installInPageHelpers(page);
     await installDialogOpener(page);
     await installModuleShims(page);

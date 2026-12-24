@@ -1,5 +1,6 @@
 import type { Browser, Page } from '@playwright/test';
 import { recordCoverage } from './lib/coverage-tracker';
+import { holdEvaluations } from './lib/hold-evaluations';
 import { joinOrSkip } from './lib/join';
 import { clearScreenOverlays, snap } from './lib/screenshot';
 import { expect, test } from './lib/test';
@@ -315,6 +316,7 @@ async function secondClientUnsaved(browser: Browser, checks: ReadonlyArray<{ uui
     const context = await browser.newContext();
     try {
         const other = await context.newPage();
+        holdEvaluations(other);
         await joinOrSkip(other, 'second client could not join');
         const all = await Promise.all(checks.map(async ({ uuid, edits }) => unsaved(other, uuid, edits)));
         return all.flat();
