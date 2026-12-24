@@ -42,7 +42,7 @@ function grantTarget(refused: string | null = null): { actor: WH40KBaseActor; cr
 const SOURCES = ['Alpha', 'Beta', 'Gamma'].map((name) => ({ uuid: `Item.${name.toLowerCase()}`, name }));
 
 /** An item grant of the three sources, with the document lookup replaced. */
-async function threeItemGrant(): Promise<InstanceType<(typeof import('./item-grant.ts'))['default']>> {
+async function threeItemGrant(): Promise<InstanceType<typeof import('./item-grant.ts')['default']>> {
     const { default: ItemGrantData } = await import('./item-grant.ts');
     const grant = Object.create(ItemGrantData.prototype) as InstanceType<typeof ItemGrantData>;
     return Object.assign(grant, {
