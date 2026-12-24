@@ -317,6 +317,28 @@ async function assertCapturable(target: Locator, what: string, label: string): P
     if (problem !== null) throw new Error(`snap('${label}'): the subject ${what} ${problem}, so the screenshot would not show it`);
 }
 
+/** How long a capture waits for the images on screen; art from a web host can be slow or gone. */
+const IMAGE_WAIT_MS = 5_000;
+
+/**
+ * Wait until every image on screen has loaded or failed, so a capture does not show
+ * an empty square for art still on its way. A host that never answers only costs the wait.
+ */
+async function settleImages(page: Page): Promise<void> {
+    await page
+        .waitForFunction(
+            () =>
+                Array.from(document.images).every((img) => {
+                    const box = img.getBoundingClientRect();
+                    const onScreen = box.width > 0 && box.bottom > 0 && box.right > 0 && box.top < window.innerHeight && box.left < window.innerWidth;
+                    return !onScreen || img.complete;
+                }),
+            undefined,
+            { timeout: IMAGE_WAIT_MS },
+        )
+        .catch(() => undefined);
+}
+
 /** Pixels of margin kept around the marked capture hosts. */
 const CAPTURE_HOST_MARGIN_PX = 8;
 
@@ -391,6 +413,7 @@ export async function snap(
     // so the pointer moves off every window before the capture.
     if (opts.keepTooltip !== true) await page.mouse.move(0, 0).catch(() => undefined);
     const tooltipCss = opts.keepTooltip === true ? '' : ` ${TOOLTIP_HIDE}`;
+    await settleImages(page);
 
     // Whole page and explicit viewport regions (canvas areas) have no single
     // subject to guard; they capture what is on screen.

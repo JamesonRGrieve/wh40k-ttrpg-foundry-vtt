@@ -109,6 +109,11 @@ interface WeaponSheetContext extends Record<string, unknown> {
     magazineBuildingEnabled: boolean;
 }
 
+/** The sheet's height with its details folded away: every stat tile and the Show Details button fit. */
+const COLLAPSED_HEIGHT = 450;
+/** The sheet's height with its details open. */
+const EXPANDED_HEIGHT = 700;
+
 /**
  * Sheet for weapon items with support for weapon modifications and ammunition.
  * Redesigned as a single-page layout with FAB action buttons.
@@ -162,7 +167,7 @@ export default class WeaponSheet extends SetFieldActionsMixin(ContainerItemSheet
         },
         position: {
             width: 500,
-            height: 300,
+            height: COLLAPSED_HEIGHT,
         },
         window: {
             resizable: true,
@@ -1210,10 +1215,7 @@ export default class WeaponSheet extends SetFieldActionsMixin(ContainerItemSheet
         target.setAttribute('title', label);
 
         // Adjust window height
-        const expandedHeight = 700;
-        const collapsedHeight = 450;
-        const newHeight = this.#bodyCollapsed ? collapsedHeight : expandedHeight;
-        this.setPosition({ height: newHeight });
+        this.setPosition({ height: this.#bodyCollapsed ? COLLAPSED_HEIGHT : EXPANDED_HEIGHT });
     }
 
     /* -------------------------------------------- */

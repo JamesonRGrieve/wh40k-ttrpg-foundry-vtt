@@ -138,6 +138,13 @@ test.describe.serial('locked compendium sheets (#628, #629, Tier B)', () => {
         await expect(app.locator('input[name="name"]').first()).toBeDisabled();
         await expect(showDetails).toBeEnabled();
         await expect(body).toHaveClass(/\bcollapsed\b/);
+        // The sheet opens tall enough for every stat tile and the toggle under them.
+        const windowBox = await app.boundingBox();
+        const toggleBox = await showDetails.boundingBox();
+        expect(toggleBox, 'Show Details is drawn').not.toBeNull();
+        expect((toggleBox?.y ?? 0) + (toggleBox?.height ?? 0), 'Show Details is inside the window').toBeLessThanOrEqual(
+            (windowBox?.y ?? 0) + (windowBox?.height ?? 0),
+        );
         await snap(page, 'locked-weapon-collapsed', { selector: `#${appId}`, closeWindows: true, keepWindow: appId });
 
         await showDetails.click();
