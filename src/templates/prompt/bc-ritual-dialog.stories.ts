@@ -19,11 +19,11 @@ interface Args {
     mastery: number;
 }
 
-/** Render at the dialog's 480px content width, inside the `.wh40k-rpg` scope the dialog carries. */
+/** Render in a 480px frame (448px inside its padding), inside the `.wh40k-rpg` scope the dialog carries. */
 function renderDialog(args: Args): HTMLElement {
     const wrapper = document.createElement('div');
     wrapper.classList.add('wh40k-rpg');
-    wrapper.style.width = '448px';
+    wrapper.style.width = '480px';
     wrapper.style.padding = '16px';
     wrapper.appendChild(renderSheet(templateSrc, { rows: buildRitualDialogRows(args.mastery, localizeKey) }));
     return wrapper;
