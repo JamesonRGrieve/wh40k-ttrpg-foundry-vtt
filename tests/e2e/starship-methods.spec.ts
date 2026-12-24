@@ -91,6 +91,7 @@ async function probeStarshipMethods(page: Page): Promise<{ results: FlowResult[]
         }
         interface ShipWeaponDoc {
             id?: string;
+            name?: string;
             type?: string;
         }
         interface WeaponsByLocation {
@@ -347,7 +348,7 @@ async function probeStarshipMethods(page: Page): Promise<{ results: FlowResult[]
                 SLOW_OP_TIMEOUT_MS,
             );
             const createdArr: ShipWeaponDoc[] = Array.isArray(created) ? created : [];
-            createdWeaponId = createdArr[0]?.id ?? null;
+            createdWeaponId = createdArr.find((weapon) => weapon.name === 'Prow Lance Battery')?.id ?? null;
             const wbl = live()?.weaponsByLocation;
             const ok =
                 wbl != null &&

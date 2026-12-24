@@ -77,6 +77,8 @@ async function placeFixture(page: Page, sceneId: string): Promise<Fixture> {
         interface Created {
             id: string;
             uuid: string;
+            /** A wall's end points. */
+            c?: number[];
         }
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
         const g = globalThis as unknown as {
@@ -87,7 +89,7 @@ async function placeFixture(page: Page, sceneId: string): Promise<Fixture> {
         const scene = g.game.scenes.get(id);
         if (scene === undefined) throw new Error('no scene');
         const record = await g.Item.create({ name: 'Interment Ledger', type: 'gear', system: { description: { value: '<p>Interred: three.</p>' } } });
-        const [gate, vault] = await scene.createEmbeddedDocuments('Wall', [
+        const doors = await scene.createEmbeddedDocuments('Wall', [
             {
                 c: [400, 300, 400, 400],
                 door: 1,
@@ -108,6 +110,9 @@ async function placeFixture(page: Page, sceneId: string): Promise<Fixture> {
             },
             { c: [700, 300, 700, 400], door: 1, ds: 2, flags: { 'wh40k-rpg': { tag: 'crypt-gate', door: { condition: 'intact', lock: 'sealed' } } } },
         ]);
+        // Foundry returns created documents in any order: find each door by where it stands.
+        const gate = doors.find((door) => door?.c?.[0] === 400);
+        const vault = doors.find((door) => door?.c?.[0] === 700);
         const [tile] = await scene.createEmbeddedDocuments('Tile', [
             {
                 x: 600,

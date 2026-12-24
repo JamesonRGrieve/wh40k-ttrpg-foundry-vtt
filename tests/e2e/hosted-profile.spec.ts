@@ -75,7 +75,7 @@ test('a corpse-crawler fights as the body it enters, and as itself when it leave
         interface SceneLike {
             id: string;
             view: () => Promise<void>;
-            createEmbeddedDocuments: (type: string, data: object[]) => Promise<Array<{ id: string }>>;
+            createEmbeddedDocuments: (type: string, data: object[]) => Promise<Array<{ id: string; actorId: string }>>;
         }
         // eslint-disable-next-line no-restricted-syntax -- boundary: untyped Foundry browser-side globals
         const g = globalThis as unknown as {
@@ -99,8 +99,9 @@ test('a corpse-crawler fights as the body it enters, and as itself when it leave
         const at = async (actor: ActorLike, x: number): Promise<object> =>
             (await actor.getTokenDocument({ x, y: 400, actorLink: false }, { parent: scene })).toObject();
         const placedTokens = await scene.createEmbeddedDocuments('Token', [await at(crawler, 300), await at(corpse, 600)]);
-        const crawlerToken = placedTokens.at(0);
-        const corpseToken = placedTokens.at(1);
+        // Foundry returns created documents in any order: find each token by its actor.
+        const crawlerToken = placedTokens.find((token) => token.actorId === crawler.id);
+        const corpseToken = placedTokens.find((token) => token.actorId === corpse.id);
         if (crawlerToken === undefined || corpseToken === undefined) throw new Error('token placement failed');
         await globalThis.wh40kE2E.waitFor(
             () => g.canvas.ready && g.canvas.tokens.get(corpseToken.id) !== undefined,

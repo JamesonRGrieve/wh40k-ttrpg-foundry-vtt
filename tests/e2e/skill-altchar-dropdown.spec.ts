@@ -67,6 +67,8 @@ test.describe.serial('skill alt-characteristic dropdown (#61)', () => {
             const sourceActor = {
                 name: 'Probe',
                 img: 'icons/svg/mystery-man.svg',
+                // Every real actor has one; the roll reads its modifier sources.
+                system: {},
                 skills: {
                     athletics: { advance: 1, characteristic: 'strength', current: 35, basic: true },
                 },

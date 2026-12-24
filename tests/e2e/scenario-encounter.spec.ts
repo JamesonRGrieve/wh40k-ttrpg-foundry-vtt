@@ -66,6 +66,7 @@ async function probeMultiPartyCombat(page: Page): Promise<StepResult[]> {
         }
         interface CombatantDoc {
             id?: string;
+            actorId?: string;
         }
         interface CombatInstance {
             id?: string;
@@ -186,7 +187,12 @@ async function probeMultiPartyCombat(page: Page): Promise<StepResult[]> {
                 );
                 const cids = created.map((d) => d.id).filter((id): id is string => typeof id === 'string');
                 if (cids.length < 4) throw new Error(`expected 4 combatants, got ${cids.length}`);
-                [cmb.pc1, cmb.pc2, cmb.npc1, cmb.npc2] = cids;
+                // Foundry returns created documents in any order: find each combatant by its actor.
+                const combatantOf = (actorId: string): string => created.find((d) => d.actorId === actorId)?.id ?? '';
+                cmb.pc1 = combatantOf(ids.pc1);
+                cmb.pc2 = combatantOf(ids.pc2);
+                cmb.npc1 = combatantOf(ids.npc1);
+                cmb.npc2 = combatantOf(ids.npc2);
                 await withTimeout(c.setInitiative?.(cmb.pc1, 40), 'init pc1');
                 await withTimeout(c.setInitiative?.(cmb.pc2, 30), 'init pc2');
                 await withTimeout(c.setInitiative?.(cmb.npc1, 20), 'init npc1');

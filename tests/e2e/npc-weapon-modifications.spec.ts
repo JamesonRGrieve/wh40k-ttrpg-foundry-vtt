@@ -177,7 +177,9 @@ async function setUp(page: Page): Promise<SetUp> {
                 system: { class: 'pistol', clip: { max: 20, value: 20 }, damage: { formula: '1d10+2' }, attack: { range: { value: 30 } } },
             },
         ]);
-        const [weapon, knife, compactPistol] = [created.at(0), created.at(1), created.at(2)];
+        // Foundry returns created documents in any order: find each weapon by its name.
+        const named = (name: string): (typeof created)[number] | undefined => created.find((item) => item.name === `${prefix} ${name}`);
+        const [weapon, knife, compactPistol] = [named('hellpistol'), named('knife'), named('compact pistol')];
         if (weapon === undefined || knife === undefined || compactPistol === undefined) throw new Error('weapons not created');
         const fitted = [makeEntry(clipMod.uuid, clipMod.name, { clip: 10 })];
         if (targeter !== null) fitted.push(makeEntry(targeter.uuid, targeter.name, targeter.system.modifiers));

@@ -72,6 +72,7 @@ async function probeFullEncounter(page: Page): Promise<EncounterProbe> {
         }
         interface CombatantDoc {
             id?: string;
+            actorId?: string;
         }
         interface CombatInstance {
             id?: string;
@@ -201,9 +202,9 @@ async function probeFullEncounter(page: Page): Promise<EncounterProbe> {
                 );
                 const ids = created.map((d) => d.id).filter((id): id is string => typeof id === 'string');
                 if (ids.length < 2) throw new Error(`expected 2 combatant ids, got ${ids.length}`);
-                const [a, b] = ids;
-                attackerCombatantId = a;
-                defenderCombatantId = b;
+                // Foundry returns created documents in any order: find each combatant by its actor.
+                attackerCombatantId = created.find((d) => d.actorId === attackerId)?.id ?? '';
+                defenderCombatantId = created.find((d) => d.actorId === defenderId)?.id ?? '';
                 return 'added attacker + defender combatants';
             });
 

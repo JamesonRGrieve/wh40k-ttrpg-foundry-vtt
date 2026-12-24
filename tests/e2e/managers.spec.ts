@@ -135,6 +135,7 @@ interface GrantsManagerLike {
     applyItemGrants: (item: object, actor: object, opts?: object) => Promise<GrantsResult>;
     reverseAppliedGrants: (actor: object, sourceKey: string) => Promise<GrantsResult>;
     hasAppliedGrants: (actor: object, sourceKey: string) => boolean;
+    loadAppliedState: (actor: object) => Record<string, { grants: Record<string, { applied: Record<string, string> } | undefined> }>;
     clearAppliedState?: (actor: object, sourceKey: string) => Promise<void>;
 }
 
@@ -267,14 +268,15 @@ async function probeGrantsTalentGrantsTalent(page: Page): Promise<FlowResult> {
             try {
                 // Source talent that the item-grant will copy onto the parent.
                 const liveSource = g.game?.actors?.get?.(sourceActorId) ?? sourceActor;
-                const sourceCreated = await liveSource.createEmbeddedDocuments('Item', [
-                    {
-                        name: 'probe-granted-talent',
-                        type: 'talent',
-                    },
-                ]);
-                const sourceTalent = sourceCreated.at(0);
-                if (sourceTalent?.uuid == null) return { ok: false, error: 'source talent has no uuid' };
+                // Several at once: Foundry returns created documents in any order, and
+                // the grant must still record each one under its own source.
+                const sourceTalents = await liveSource.createEmbeddedDocuments(
+                    'Item',
+                    Array.from({ length: 8 }, (_, n) => ({ name: `probe-granted-talent-${n}`, type: 'talent' })),
+                );
+                if (sourceTalents.length !== 8 || sourceTalents.some((talent) => talent.uuid == null)) {
+                    return { ok: false, error: 'source talents not created' };
+                }
 
                 // Parent-talent stub carrying the item-grant config — see the
                 // skill-grant probe for why a stub is used instead of an
@@ -290,7 +292,7 @@ async function probeGrantsTalentGrantsTalent(page: Page): Promise<FlowResult> {
                             {
                                 _id: 'grntit0000000000',
                                 type: 'item',
-                                items: [{ uuid: sourceTalent.uuid, optional: false }],
+                                items: sourceTalents.map((talent) => ({ uuid: talent.uuid, optional: false })),
                             },
                         ],
                     },
@@ -302,10 +304,22 @@ async function probeGrantsTalentGrantsTalent(page: Page): Promise<FlowResult> {
                 const result = await Mgr.applyItemGrants(parentTalent, liveParent, { force: true });
 
                 const refreshedParent = g.game?.actors?.get?.(parentActorId) ?? liveParent;
-                const grantedItems = refreshedParent.items?.contents?.filter((i) => i.name === 'probe-granted-talent') ?? [];
-                if (grantedItems.length === 0) {
+                const grantedItems = refreshedParent.items?.contents?.filter((i) => i.name?.startsWith('probe-granted-talent-') === true) ?? [];
+                if (grantedItems.length !== sourceTalents.length) {
                     const errs = (result.errors ?? []).join('; ');
-                    return { ok: false, error: `granted item not on actor (errors: ${errs.length > 0 ? errs : '(none)'})` };
+                    return {
+                        ok: false,
+                        error: `${grantedItems.length} of ${sourceTalents.length} granted items on actor (errors: ${errs.length > 0 ? errs : '(none)'})`,
+                    };
+                }
+                const applied = Object.values(Mgr.loadAppliedState(refreshedParent))
+                    .map((entry) => entry.grants['grntit0000000000']?.applied)
+                    .find((record) => record !== undefined);
+                const mismatched = sourceTalents.filter(
+                    (talent) => grantedItems.find((item) => item.id === applied?.[talent.uuid ?? ''])?.name !== talent.name,
+                );
+                if (mismatched.length > 0) {
+                    return { ok: false, error: `recorded under another source: ${mismatched.map((talent) => talent.name).join(', ')}` };
                 }
                 return { ok: true, error: null };
             } finally {

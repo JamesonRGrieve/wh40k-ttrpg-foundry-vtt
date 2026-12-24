@@ -135,17 +135,9 @@ export default class ItemGrantData extends BaseGrantData {
 
         // Apply if not dry run
         if (options.dryRun !== true && itemsToCreate.length > 0) {
-            // eslint-disable-next-line no-restricted-syntax -- boundary: WH40KBaseActor.createEmbeddedDocuments is not on the base type; cast required for item creation
-            const actorWithCreate = actor as unknown as { createEmbeddedDocuments: (name: string, data: Record<string, unknown>[]) => Promise<WH40KItem[]> };
-            const created = await actorWithCreate.createEmbeddedDocuments(
-                'Item',
-                itemsToCreate.map((i) => i.data),
-            );
-
             // Track what was applied
-            for (const [index, item] of created.entries()) {
-                const sourceUuid = itemsToCreate[index]?.uuid ?? '';
-                result.applied[sourceUuid] = item.id ?? '';
+            for (const { uuid, item } of await this._createItems(actor, itemsToCreate)) {
+                result.applied[uuid] = item.id ?? '';
                 result.notifications.push(`Granted: ${item.name}`);
             }
         } else if (options.dryRun === true) {
@@ -197,15 +189,8 @@ export default class ItemGrantData extends BaseGrantData {
         const items = restoreData.items;
         if (items.length === 0) return result;
 
-        // eslint-disable-next-line no-restricted-syntax -- boundary: WH40KBaseActor.createEmbeddedDocuments is not on the base type; cast required for item creation
-        const actorWithCreate = actor as unknown as { createEmbeddedDocuments: (name: string, data: Record<string, unknown>[]) => Promise<WH40KItem[]> };
-        const created = await actorWithCreate.createEmbeddedDocuments(
-            'Item',
-            items.map((i) => i.data),
-        );
-
-        for (const [index, item] of created.entries()) {
-            result.applied[items[index]?.uuid ?? ''] = item.id ?? '';
+        for (const { uuid, item } of await this._createItems(actor, items)) {
+            result.applied[uuid] = item.id ?? '';
             result.notifications.push(`Restored: ${item.name}`);
         }
 
@@ -317,9 +302,34 @@ export default class ItemGrantData extends BaseGrantData {
         // Set grant flags
         itemData.flags = foundry.utils.mergeObject((itemData.flags as object | undefined) ?? {}, this._createGrantFlags(uuid));
 
-        // Generate new ID
-        itemData._id = foundry.utils.randomID();
-
         return itemData;
+    }
+
+    /**
+     * Create the items on the actor and pair each one with the UUID it came from.
+     * Foundry returns created documents in any order and leaves out a refused one,
+     * so each item gets its ID here and is matched by it, never by its position.
+     * @private
+     */
+    async _createItems(
+        actor: WH40KBaseActor,
+        // eslint-disable-next-line no-restricted-syntax -- boundary: item toObject() payload; its shape is item-type-specific
+        entries: ReadonlyArray<{ uuid: string; data: Record<string, unknown> }>,
+    ): Promise<Array<{ uuid: string; item: WH40KItem }>> {
+        const uuidById = new Map<string, string>();
+        const data = entries.map((entry) => {
+            const _id = foundry.utils.randomID();
+            uuidById.set(_id, entry.uuid);
+            return { ...entry.data, _id };
+        });
+        // eslint-disable-next-line no-restricted-syntax -- boundary: WH40KBaseActor.createEmbeddedDocuments is not on the base type; cast required for item creation
+        const actorWithCreate = actor as unknown as {
+            createEmbeddedDocuments: (name: string, data: object[], options: { keepId: boolean }) => Promise<WH40KItem[]>;
+        };
+        const created = await actorWithCreate.createEmbeddedDocuments('Item', data, { keepId: true });
+        return created.flatMap((item) => {
+            const uuid = uuidById.get(item.id ?? '');
+            return uuid === undefined ? [] : [{ uuid, item }];
+        });
     }
 }

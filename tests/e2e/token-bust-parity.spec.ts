@@ -65,6 +65,7 @@ const CAPTURE_PAD = 90;
 
 interface TokenDocLike {
     id: string;
+    actorId: string;
 }
 
 interface SceneLike {
@@ -132,8 +133,9 @@ async function probeParity(page: Page, portrait: string): Promise<ProbeState> {
                     // the live Citizen shape: ringless, no frame
                     { ...npcData, texture: { src: args.src }, ring: { enabled: false } },
                 ]);
-                const pcTok = placed.at(0);
-                const npcTok = placed.at(1);
+                // Foundry returns created documents in any order: find each token by its actor.
+                const pcTok = placed.find((token) => token.actorId === pc.id);
+                const npcTok = placed.find((token) => token.actorId === npc.id);
                 if (pcTok === undefined || npcTok === undefined) {
                     record('ringless-npc-busted', false, 'token placement failed');
                     return state;

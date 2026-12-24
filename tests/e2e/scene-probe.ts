@@ -50,7 +50,7 @@ export async function createProbeScene(page: Page, name: string, actors: readonl
             interface SceneDoc {
                 id: string;
                 view: () => Promise<void>;
-                createEmbeddedDocuments: (type: string, data: object[]) => Promise<Array<{ id: string }>>;
+                createEmbeddedDocuments: (type: string, data: object[]) => Promise<Array<{ id: string; actorId: string }>>;
             }
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
             const g = globalThis as unknown as {
@@ -75,7 +75,8 @@ export async function createProbeScene(page: Page, name: string, actors: readonl
                     tokens.push(td.toObject());
                 }
                 const placed = await scene.createEmbeddedDocuments('Token', tokens);
-                out.tokenIds = placed.map((t) => t.id);
+                // Foundry returns created documents in any order; specs index the tokens like the actors.
+                out.tokenIds = out.actorIds.map((actorId) => placed.find((t) => t.actorId === actorId)?.id ?? '');
                 await scene.view();
                 await globalThis.wh40kE2E.pollUntil(
                     () => g.canvas.ready && g.canvas.scene?.id === scene.id && (g.canvas.tokens?.placeables.length ?? 0) === tokens.length,

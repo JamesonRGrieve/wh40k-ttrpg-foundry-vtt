@@ -53,6 +53,8 @@ test.describe.serial('trying again warning (#62)', () => {
             interface ActorStub {
                 name: string;
                 img: string;
+                /** Every real actor has one; the roll reads its modifier sources. */
+                system: object;
                 flags: { 'wh40k-rpg': { 'try-again': TryAgainBag } };
                 getFlag: (scope: string, key: string) => number | TryAgainBag | null;
                 getSituationalModifiers: () => never[];
@@ -60,6 +62,7 @@ test.describe.serial('trying again warning (#62)', () => {
             const actorStub: ActorStub = {
                 name: 'Probe Acolyte',
                 img: '',
+                system: {},
                 flags: { 'wh40k-rpg': { 'try-again': { inquiry: 1 } } },
                 getFlag(scope: string, key: string): number | TryAgainBag | null {
                     if (scope !== 'wh40k-rpg') return null;

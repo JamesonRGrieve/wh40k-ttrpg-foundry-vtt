@@ -49,6 +49,7 @@ const PORTRAIT = 'ui/anvil-bg.png';
 
 interface TokenDocLike {
     id: string;
+    x: number;
     update: (data: object) => Promise<object>;
 }
 
@@ -106,8 +107,9 @@ async function probeTokenMask(page: Page, portrait: string): Promise<ProbeState>
             sceneId = scene.id;
             const td = await actor.getTokenDocument({ x: 300, y: 300 });
             const placed = await scene.createEmbeddedDocuments('Token', [td.toObject(), { ...td.toObject(), x: 500, y: 500 }]);
-            const masked = placed.at(0);
-            const control = placed.at(1);
+            // Foundry returns created documents in any order: find each token by where it stands.
+            const masked = placed.find((token) => token.x === 300);
+            const control = placed.find((token) => token.x === 500);
             if (masked === undefined || control === undefined) {
                 record('flag-generates-bust', false, 'token placement failed');
                 return { results: out, sceneId, actorId };
