@@ -193,6 +193,9 @@ export const WeaponsHeaderNarrow: Story = {
         const title = header.querySelector<HTMLElement>('.wh40k-panel-title');
         await expect(title?.textContent.trim()).toBe(localizeKey('WH40K.Combat.Weapons'));
         await expect(title !== null && title.scrollWidth <= title.clientWidth + 1).toBe(true);
+        // The hands badge is small text on a dark header: the header's own title shadow would blur it.
+        const hands = header.querySelector<HTMLElement>('[data-hand-budget]');
+        await expect(hands !== null && getComputedStyle(hands).textShadow).toBe('none');
         const right = header.getBoundingClientRect().right;
         await expect([...header.children].every((child) => child.getBoundingClientRect().right <= right + 1)).toBe(true);
     },

@@ -158,8 +158,6 @@ interface HudCharacteristic extends WH40KCharacteristic, Record<string, unknown>
     advanceProgress?: number;
     nextAdvanceCost?: number;
     tooltipData?: string;
-    hudMod?: number;
-    hudTotal?: number;
     hasBonus?: boolean;
     hasPenalty?: boolean;
     isMaxed?: boolean;
@@ -665,10 +663,6 @@ export default class BaseActorSheet extends BaseActorSheetBase {
             if (typeof char.tooltipData !== 'string' || char.tooltipData === '') {
                 char.tooltipData = this.prepareCharacteristicTooltip(key, char);
             }
-
-            // HUD display formatting - hudMod is the characteristic bonus (tens digit)
-            char.hudMod = char.bonus !== 0 ? char.bonus : Math.floor(char.total / 10);
-            char.hudTotal = char.total;
 
             // HUD State flags for visual styling (used by V1 HUD)
             char.hasBonus = char.modifier > 0;

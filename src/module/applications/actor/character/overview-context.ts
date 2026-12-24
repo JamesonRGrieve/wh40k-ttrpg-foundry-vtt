@@ -56,9 +56,6 @@ export function prepareCharacteristicHUD(this: CharacterSheet, context: Record<s
         total?: unknown;
         advance?: unknown;
         bonus?: unknown;
-        effectiveBonus?: unknown;
-        hudMod?: unknown;
-        hudTotal?: unknown;
         advanceProgress?: unknown;
         progressCircumference?: unknown;
         progressOffset?: unknown;
@@ -70,12 +67,7 @@ export function prepareCharacteristicHUD(this: CharacterSheet, context: Record<s
 
     Object.entries(hudCharacteristics).forEach(([key, rawChar]) => {
         const char = rawChar as CharHud;
-        const total = Number(char.total ?? 0);
         const advance = Number(char.advance ?? 0);
-
-        // The bonus damage and movement use (Unnatural, bonus-only modifiers, fatigue), fallback to tens digit
-        char.hudMod = char.effectiveBonus ?? char.bonus ?? Math.floor(total / 10);
-        char.hudTotal = total;
 
         // Progress ring data (advancement 0-5 maps to 0-100%)
         char.advanceProgress = (advance / 5) * 100;

@@ -829,8 +829,12 @@ describe('RollData.testedCharacteristicKey (#785)', () => {
                 return 'perception';
             },
         };
-        Object.assign(rd, { baseCharacteristicKey: '', type: 'Skill', rollKey: 'awareness', sourceActor: npc });
+        Object.assign(rd, { characteristicOverride: '', baseCharacteristicKey: '', type: 'Skill', rollKey: 'awareness', sourceActor: npc });
         expect(rd.testedCharacteristicKey()).toBe('perception');
+        expect(asked).toEqual(['awareness']);
+        // The characteristic picked in its place (#61) wins, and the actor is not asked again.
+        rd.characteristicOverride = 'intelligence';
+        expect(rd.testedCharacteristicKey()).toBe('intelligence');
         expect(asked).toEqual(['awareness']);
     });
 });

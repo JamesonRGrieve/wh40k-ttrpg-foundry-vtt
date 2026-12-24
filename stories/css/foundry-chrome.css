@@ -29,6 +29,16 @@
 @tailwind utilities;
 /* biome-ignore-end lint/suspicious/noUnknownAtRules: tailwind directives processed by PostCSS */
 
+@layer base {
+    /* Foundry sizes every element by its border box, so a field's padding stays
+       inside its width. Without this a `w-full` input runs past its column. */
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+}
+
 @layer components {
     /* App / window container — top-level box for any sheet-like surface.
        Composed: dark stone background, amber frame, body text color,
