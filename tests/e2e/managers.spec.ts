@@ -334,14 +334,14 @@ async function probeGrantsTalentGrantsTalent(page: Page): Promise<FlowResult> {
                     {
                         name: 'probe-granting-talent',
                         type: 'talent',
-                        system: { grants: { talents: [{ name: source?.name ?? '', specialization: '', uuid: source?.uuid ?? '' }] } },
+                        system: { grants: { talents: [{ name: source.name ?? '', specialization: '', uuid: source.uuid ?? '' }] } },
                     },
                 ]);
-                const saved = (): boolean => Mgr.hasAppliedGrants(liveParent, granter?.uuid ?? '');
+                const saved = (): boolean => Mgr.hasAppliedGrants(liveParent, granter.uuid ?? '');
                 if (!(await globalThis.wh40kE2E.pollUntil(() => granted().length === 1 && saved()))) {
                     return { ok: false, error: `a real talent granted ${granted().length} items, not 1` };
                 }
-                await liveParent.deleteEmbeddedDocuments('Item', [granter?.id ?? '']);
+                await liveParent.deleteEmbeddedDocuments('Item', [granter.id ?? '']);
                 if (!(await globalThis.wh40kE2E.pollUntil(() => granted().length === 0 && !saved()))) {
                     return { ok: false, error: 'removing the talent left the item it granted' };
                 }

@@ -220,9 +220,9 @@ export async function joinAsUser(page: Page, userName: string): Promise<boolean>
     // spec reads saved fog, so the test client's fog manager never saves it.
     await page.evaluate(() => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `CONFIG` is injected by the licensed app; no shipped types
-        const canvasConfig = (globalThis as unknown as { CONFIG: { Canvas: { fogManager: new () => { save: () => Promise<void> } } } }).CONFIG.Canvas;
+        const canvasConfig = (globalThis as unknown as { CONFIG: { Canvas: { fogManager: new () => object } } }).CONFIG.Canvas;
         canvasConfig.fogManager = class UnsavedFogManager extends canvasConfig.fogManager {
-            override save(): Promise<void> {
+            async save(): Promise<void> {
                 return Promise.resolve();
             }
         };

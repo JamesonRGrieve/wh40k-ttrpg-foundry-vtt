@@ -192,7 +192,7 @@ describe('an item grant saved on an actor', () => {
             const last = path.pop() ?? key;
             let at = out;
             for (const step of path) {
-                at[step] ??= {};
+                if (!(step in at)) at[step] = {};
                 at = at[step] as typeof out;
             }
             at[last] = typeof inner === 'object' && !Array.isArray(inner) ? split(inner) : inner;
