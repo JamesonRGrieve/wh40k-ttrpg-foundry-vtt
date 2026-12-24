@@ -179,6 +179,25 @@ export const WeaponsDropHeld: Story = {
     },
 };
 
+/** The Weapons panel's width on an NPC sheet at its narrowest. */
+const NARROW_PANEL_WIDTH_PX = 300;
+
+/** At the sheet's narrowest the header's badges wrap to a second row: the title used to be cut to "W". */
+export const WeaponsHeaderNarrow: Story = {
+    args: armedContext(),
+    play: async ({ canvasElement }) => {
+        const header = canvasElement.querySelector<HTMLElement>('[data-wh40k-hook="weapons-panel-header"]');
+        await expect(header).not.toBeNull();
+        if (header === null) return;
+        header.style.width = `${NARROW_PANEL_WIDTH_PX}px`;
+        const title = header.querySelector<HTMLElement>('.wh40k-panel-title');
+        await expect(title?.textContent.trim()).toBe(localizeKey('WH40K.Combat.Weapons'));
+        await expect(title !== null && title.scrollWidth <= title.clientWidth + 1).toBe(true);
+        const right = header.getBoundingClientRect().right;
+        await expect([...header.children].every((child) => child.getBoundingClientRect().right <= right + 1)).toBe(true);
+    },
+};
+
 /** With nothing in hand there is nothing to drop: no header or row drop control (#778). */
 export const WeaponsNothingHeld: Story = {
     args: (() => {

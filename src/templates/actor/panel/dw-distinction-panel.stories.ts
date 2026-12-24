@@ -23,7 +23,7 @@ import { mockActor } from '../../../../stories/mocks';
 import { mockGenericItem, withSystem, type SystemId } from '../../../../stories/mocks/extended';
 import { localizeKey } from '../../../../stories/mocks/lang-localize';
 import { initializeStoryHandlebars } from '../../../../stories/template-support';
-import { captureActionClicks, renderSheet } from '../../../../stories/test-helpers';
+import { captureActionClicks, clippedButtons, renderSheet } from '../../../../stories/test-helpers';
 import { conferralRefusal, conferralRenown, readDwRenown, readSpecialAbility, type ConferralActor } from '../../../module/actions/dw-distinction-actions.ts';
 import { canGainSpecialAbility, type MarkGrantSource, mergeMarkGrants, specialAbilityCategoryLabelKey } from '../../../module/rules/dw-distinction.ts';
 import { getRenownRank, renownRankLabelKey } from '../../../module/rules/dw-renown.ts';
@@ -140,6 +140,8 @@ export const BattleBrother: Story = {
         const rows = Array.from(canvasElement.querySelectorAll<HTMLElement>('[data-wh40k-hook="dw-distinction-entry"]'));
         await expect(rows.map((row) => row.dataset['category'])).toEqual(['speciality', 'advanced', 'distinction', 'mark']);
         await expect(rows.every((row) => row.dataset['action'] === 'itemEdit')).toBe(true);
+        // Each row shows its name and category in full.
+        await expect(clippedButtons(canvasElement, '[data-wh40k-hook="dw-distinction-entry"]')).toEqual([]);
         // Clicking a row (even a rank-locked one) opens that ability's own sheet.
         const clicks = captureActionClicks(canvasElement);
         canvasElement.querySelector<HTMLElement>('[data-item-id="adv1"]')?.click();

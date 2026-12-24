@@ -539,7 +539,10 @@ export const ChargeGrappleAttempt: Story = {
         await expect(rows.length).toBe(1);
         await expect(JSON.parse(rows.item(0).getAttribute('data-wh40k-tooltip-data') ?? '{}')).toMatchObject({ label: 'Charge', value: 20 });
         await expect(canvasElement.textContent).toContain('Charge');
-        await expect(canvasElement.querySelector('[data-wh40k-hook="grapple-attempt-note"]')?.textContent).toContain('Grapple attempt');
+        const note = canvasElement.querySelector('[data-wh40k-hook="grapple-attempt-note"]');
+        await expect(note?.textContent).toContain('Grapple attempt');
+        // The card is light parchment: the note takes the card's muted text colour, not a fixed pale one.
+        await expect(note?.className).toContain('tw-text-[color:var(--wh40k-text-muted)]');
         await expect(canvasElement.querySelector<HTMLButtonElement>('[data-wh40k-hook="begin-grapple-btn"]')?.dataset['rollId']).toBe('roll-charge-grapple');
         await expect(canvasElement.querySelector('.roll-control__roll-damage')).toBeNull();
     },

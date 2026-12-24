@@ -117,6 +117,7 @@ test.describe.serial('BcDaemonPrincePanel (Tier B)', () => {
                         daemonPrincePanel: {
                             ascended: true,
                             ascendedAt: 7,
+                            ascendedOn: { day: 3, date: '0 003 815.M41' },
                             alignmentAtAscension: 'tzeentch',
                             infamy: 60,
                             corruption: 100,

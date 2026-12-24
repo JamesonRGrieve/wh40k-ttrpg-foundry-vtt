@@ -13,7 +13,7 @@ import { expect } from 'storybook/test';
 import { grappleRulesFor } from '../../src/module/config/game-systems/index';
 import { type GrappleState, grapplePanelSections } from '../../src/module/rules/grapple';
 import panelSrc from '../../src/templates/actor/panel/grapple-controller-panel.hbs?raw';
-import { captureActionClicks, renderSheet } from '../test-helpers';
+import { captureActionClicks, clippedButtons, renderSheet } from '../test-helpers';
 
 type Line = 'bc' | 'dh1' | 'dh2' | 'dw' | 'ow' | 'rt';
 const LINES: readonly Line[] = ['bc', 'dh1', 'dh2', 'dw', 'ow', 'rt'];
@@ -112,6 +112,8 @@ export const GameMaster: Story = {
     args: { line: 'dh2', state: 'grappling', isGM: true },
     play: async ({ canvasElement }) => {
         await expect(groups(canvasElement)).toEqual({ controller: PRINTED.dh2.controller, target: PRINTED.dh2.target });
+        // Each button shows its option and the test under it in full.
+        await expect(clippedButtons(canvasElement, '[data-action="grappleOption"]')).toEqual([]);
         const sections = canvasElement.querySelectorAll<HTMLElement>('[data-wh40k-hook="grapple-section"]');
         await expect(Array.from(sections, (section) => section.dataset['grappleOwn'])).toEqual(['true', 'false']);
         await expect(Array.from(sections).at(1)?.textContent).toContain('for the opponent');

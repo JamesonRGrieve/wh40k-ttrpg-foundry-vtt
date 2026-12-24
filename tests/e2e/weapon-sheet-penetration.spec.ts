@@ -34,7 +34,7 @@ const HAND_FLAMER = compendiumUuid({ line: 'dh2', category: 'weapons' }, 'j7K8l9
 const CONVERSION_BEAMER = compendiumUuid({ line: 'dh1', category: 'weapons' }, '804d243ba234097d');
 const VALUE = '[data-weapon-penetration]';
 /** The weapon sheet's minimum width (tailwind/weapon.js `min-width`, #614). */
-const MIN_SHEET_WIDTH_PX = 400;
+const MIN_SHEET_WIDTH_PX = 440;
 
 interface TileRead {
     value: string;
@@ -101,6 +101,10 @@ test.describe.serial('weapon sheet Penetration tile (Tier B, #614)', () => {
                     // eslint-disable-next-line no-await-in-loop -- reads the sheet just opened
                     const damage = await allWithinContainer(page, sheet.appId, '[data-weapon-damage]', '[data-tooltip]');
                     if (!damage.ok) fits.push(`${itemName} at ${sheet.width}px damage: ${damage.detail}`);
+                    // Every stat tile sits inside the sheet: the last column ran off its right edge.
+                    // eslint-disable-next-line no-await-in-loop -- reads the sheet just opened
+                    const tiles = await allWithinContainer(page, sheet.appId, '[data-weapon-stat-grid] > *', '[data-weapon-stat-grid]');
+                    if (!tiles.ok) fits.push(`${itemName} at ${sheet.width}px tiles: ${tiles.detail}`);
                     // eslint-disable-next-line no-await-in-loop -- reads the sheet just opened
                     const nameFits = await page.evaluate((appId) => {
                         const input = document.querySelector<HTMLInputElement>(`#${appId} input[name="name"]`);

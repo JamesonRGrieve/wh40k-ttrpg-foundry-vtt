@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { expect, within } from 'storybook/test';
 import templateSrc from '../../../../src/templates/prompt/daemonhost-binding-dialog.hbs?raw';
-import { clickAction, renderSheet } from '../../../../stories/test-helpers';
+import { clickAction, clippedButtons, renderSheet } from '../../../../stories/test-helpers';
 import type { BindingStrength } from '../../rules/daemon-weapon.ts';
 import { DAEMONHOST_TIERS } from '../../rules/daemonhost.ts';
 
@@ -71,6 +71,7 @@ export const SelectFlow: Story = {
         // Five tier cards rendered.
         const cards = canvasElement.querySelectorAll('[data-action="selectTier"]');
         await expect(cards.length).toBe(5);
+        await expect(clippedButtons(canvasElement, '[data-action="selectTier"]')).toEqual([]);
 
         // Bind button is present and reachable.
         await expect(view.getByRole('button', { name: 'Bind' })).toBeTruthy();

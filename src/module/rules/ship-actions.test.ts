@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { packMetadata } from '../testing/pack-metadata.ts';
 import { isLineOrHomebrewPack } from '../utils/compendium-query.ts';
 import type { ShipEffectData } from './ship-action-effects.ts';
-import { shipActionRows, shipActionTestLabel, shipWeaponChoices, toShipActionRow, type ShipActionOrderView } from './ship-actions.ts';
+import { printedRequirements, shipActionRows, shipActionTestLabel, shipWeaponChoices, toShipActionRow, type ShipActionOrderView } from './ship-actions.ts';
 
 describe('shipWeaponChoices', () => {
     it('lists the Weapon Components by their sheet order, then by name — never by collection order', () => {
@@ -58,6 +58,16 @@ describe('shipActionRows', () => {
 
     it('skips an order with no uuid', () => {
         expect(shipActionRows([order('Triage', 'extended-action', '')], 'extended')).toEqual([]);
+    });
+});
+
+describe('printedRequirements', () => {
+    it.each(['', '-', '–', '—', '--', ' – '])('%j means none', (printed) => {
+        expect(printedRequirements(printed)).toBe('');
+    });
+
+    it('keeps real requirements, dashes and all', () => {
+        expect(printedRequirements('Void-locked – crew of 20')).toBe('Void-locked – crew of 20');
     });
 });
 

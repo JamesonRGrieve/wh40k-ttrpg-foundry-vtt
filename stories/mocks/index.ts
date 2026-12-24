@@ -1,3 +1,4 @@
+import { damageFormulaParts } from '../../src/module/rules/damage-formula-parts.ts';
 type DeepPartial<T> = T extends (infer U)[] ? U[] : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
 
 /**
@@ -521,7 +522,7 @@ export function mockWeaponSheetContext(overrides?: DeepPartial<MockObjectMap>): 
         },
     });
 
-    return deepMerge(
+    const context = deepMerge(
         {
             item,
             system: {
@@ -638,7 +639,10 @@ export function mockWeaponSheetContext(overrides?: DeepPartial<MockObjectMap>): 
         },
         overrides,
     );
-}
+    // The DAMAGE tile's parts, split as WeaponSheet#_prepareContext does.
+    const formula = context['fullDamageFormula'];
+    return { ...context, damageFormulaParts: damageFormulaParts(typeof formula === 'string' ? formula : '') };
+}}
 
 export function mockArmourSheetContext(overrides?: DeepPartial<MockObjectMap>): MockObjectMap {
     const item = mockItem({

@@ -24,7 +24,7 @@ export default class DamageRollDialog extends BaseRollDialog {
     static override DEFAULT_OPTIONS = {
         classes: ['damage-roll'],
         position: {
-            width: 300,
+            width: 340,
         },
         window: {
             title: 'WH40K.Dialog.DamageRollTitle',

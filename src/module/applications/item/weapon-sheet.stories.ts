@@ -272,7 +272,7 @@ export const FirearmHasClipAndReload: Story = {
 };
 
 /** The weapon sheet's minimum width (tailwind/weapon.js `min-width`). */
-const MIN_SHEET_WIDTH_PX = 400;
+const MIN_SHEET_WIDTH_PX = 440;
 
 /**
  * #614: at the sheet's minimum width a range-band DAMAGE value ran past its tile
@@ -294,6 +294,48 @@ export const RangeBandDamageAtMinWidth: Story = {
         const v = value?.getBoundingClientRect();
         const t = tile?.getBoundingClientRect();
         const inside = v !== undefined && t !== undefined && v.left >= t.left - 1 && v.right <= t.right + 1 && v.top >= t.top - 1 && v.bottom <= t.bottom + 1;
+        await expect(inside).toBe(true);
+    },
+};
+
+/** Every stat tile sits inside the sheet at its minimum width: the last column used to run off the right edge. */
+export const StatTilesFitAtMinWidth: Story = {
+    render: (args: Args) => {
+        const el = renderSheet(templateSrc, mockWeaponSheetContext(args.overrides));
+        el.style.width = `${MIN_SHEET_WIDTH_PX}px`;
+        return el;
+    },
+    play: async ({ canvasElement }) => {
+        const grid = canvasElement.querySelector<HTMLElement>('[data-weapon-stat-grid]');
+        await expect(grid).not.toBeNull();
+        if (grid === null) return;
+        const right = grid.getBoundingClientRect().right;
+        const outside = [...grid.children].filter((tile) => tile.getBoundingClientRect().right > right + 1).map((tile) => tile.textContent.trim());
+        await expect(outside).toEqual([]);
+        // The DAMAGE label shows whole inside its one-column tile.
+        const label = grid.querySelector('[data-weapon-damage] + span');
+        const tile = label?.closest('[data-tooltip]')?.getBoundingClientRect();
+        const box = label?.getBoundingClientRect();
+        await expect(box !== undefined && tile !== undefined && box.left >= tile.left && box.right <= tile.right).toBe(true);
+    },
+};
+
+/** "1d10+2+SB" has no space to break at: it breaks before a "+" and stays inside its one-column tile. */
+export const LongDamageFormulaFits: Story = {
+    args: {
+        overrides: { isOwnedByActor: true, fullDamageFormula: '1d10+2+SB' },
+    },
+    render: (args: Args) => {
+        const el = renderSheet(templateSrc, mockWeaponSheetContext(args.overrides));
+        el.style.width = `${MIN_SHEET_WIDTH_PX}px`;
+        return el;
+    },
+    play: async ({ canvasElement }) => {
+        const value = canvasElement.querySelector<HTMLElement>('[data-weapon-damage]');
+        await expect(value?.textContent.trim()).toBe('1d10+2+SB');
+        const v = value?.getBoundingClientRect();
+        const t = value?.closest<HTMLElement>('[data-tooltip]')?.getBoundingClientRect();
+        const inside = v !== undefined && t !== undefined && v.left >= t.left && v.right <= t.right && v.top >= t.top && v.bottom <= t.bottom;
         await expect(inside).toBe(true);
     },
 };

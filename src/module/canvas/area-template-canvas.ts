@@ -25,7 +25,7 @@ export type AreaTemplateRef = AreaRegionRef;
 const ATTACK_AREA_COLOR = '#b63e2e';
 
 /** Fill colour of a smokescreen. */
-const SMOKE_COLOR = '#8a8a8a';
+const SMOKE_COLOR = '#e6e6e6';
 
 /** The condition a smokescreen gives tokens inside when the GM's world option asks for it. */
 const BLINDED_CONDITION = 'blinded';

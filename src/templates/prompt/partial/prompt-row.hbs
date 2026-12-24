@@ -12,9 +12,11 @@
        - last            boolean alias — suppress the bottom border
 
      When `value` is omitted the right cell falls through to the partial-block
-     slot so callers can drop an <input>/<select>/anything in there.
+     slot so callers can drop an <input>/<select>/anything in there. The right
+     column takes the room the label leaves: a field wider than that shrinks to it
+     instead of running past the panel.
 --}}
-<div class="tw-grid tw-grid-cols-[1fr_auto] tw-gap-2 tw-items-center tw-py-2 tw-min-h-[40px]{{#unless (or (eq borderBottom false) last)}} tw-border-b tw-border-[rgba(255,255,255,0.08)]{{/unless}}{{#if rowClass}} {{rowClass}}{{/if}}">
+<div class="tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-gap-2 tw-items-center tw-py-2 tw-min-h-[40px] [&>:last-child]:tw-justify-self-end [&>:last-child]:tw-max-w-full{{#unless (or (eq borderBottom false) last)}} tw-border-b tw-border-[rgba(255,255,255,0.08)]{{/unless}}{{#if rowClass}} {{rowClass}}{{/if}}">
     <span class="tw-text-[0.85rem] tw-font-medium tw-text-[#e8e4d9] tw-whitespace-nowrap">{{#if icon}}<i class="fas {{icon}} tw-mr-1"></i>{{/if}}{{#if label}}{{label}}{{else if labelKey}}{{localize labelKey}}{{/if}}</span>
     {{#if value}}
     <span class="tw-text-[0.95rem] tw-font-bold tw-text-gold tw-text-right tw-tabular-nums{{#if valueClass}} {{valueClass}}{{/if}}">{{value}}</span>

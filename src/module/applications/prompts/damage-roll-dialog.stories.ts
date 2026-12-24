@@ -76,6 +76,30 @@ export const PsychicPower: Story = {
     },
 };
 
+/** The dialog's width (DamageRollDialog.DEFAULT_OPTIONS.position.width). */
+const DIALOG_WIDTH_PX = 340;
+
+/** Every field stays inside the panel at the dialog's width: the formula box used to run past its right edge. */
+export const FieldsInsidePanel: Story = {
+    args: { name: 'Frag Grenade', damage: '2d10', penetration: '0', damageType: 'explosive', psychicPower: true, pr: 4 },
+    render: (args) => {
+        const el = renderSheet(templateSrc, { ...args });
+        el.style.width = `${DIALOG_WIDTH_PX}px`;
+        return el;
+    },
+    play: async ({ canvasElement }) => {
+        const fields = Array.from(canvasElement.querySelectorAll<HTMLElement>('input, select'));
+        await expect(fields.length).toBe(4);
+        const outside = fields.filter((field) => {
+            const row = field.parentElement?.getBoundingClientRect();
+            const label = field.previousElementSibling?.getBoundingClientRect();
+            const box = field.getBoundingClientRect();
+            return row === undefined || label === undefined || box.right > row.right + 1 || box.left < label.right;
+        });
+        await expect(outside.map((field) => field.id)).toEqual([]);
+    },
+};
+
 /** Confirms the damage formula field reflects the configured value, and every label comes from the langpack. */
 export const FormulaField: Story = {
     play: async ({ canvasElement }) => {

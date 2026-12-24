@@ -21,6 +21,7 @@ import {
     type RitualActorSystem,
     type RitualDice,
 } from '../../module/actions/daemonology-actions';
+import { themeClassFor } from '../../module/config/game-systems/index';
 import cardSrc from './daemonology-ritual-chat.hbs?raw';
 
 initializeStoryHandlebars();
@@ -152,6 +153,11 @@ export const SummoningBound: Story = {
     play: async ({ canvasElement }) => {
         await expect(canvasElement.querySelector('[data-summoning-outcome="bound"]')?.textContent).toContain('4');
         await expect(canvasElement.querySelectorAll('[data-wh40k-tooltip="modifier"]').length).toBeGreaterThan(3);
+        // Each test's target uses the dark card's accent, not the parchment message's darker one.
+        const accent = themeClassFor('dh2', 'accent');
+        const targets = Array.from(canvasElement.querySelectorAll('[data-breakdown-value]')).filter((value) => value.classList.contains('tw-font-bold'));
+        await expect(targets.length).toBeGreaterThan(1);
+        for (const target of targets) await expect(target).toHaveClass(accent);
     },
 };
 

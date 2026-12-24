@@ -13,7 +13,7 @@ import { legacyConversionTarget } from '../../documents/legacy-actor-types.ts';
 import type { WH40KVoidcraft } from '../../documents/voidcraft.ts';
 import { pluralKey } from '../../i18n/plural.ts';
 import { collectShipModifierComponents } from '../../rules/ship-action-effects.ts';
-import { shipActionRows, toShipActionRow, type ShipActionKind, type ShipActionOrderView, type ShipActionRow } from '../../rules/ship-actions.ts';
+import { printedRequirements, shipActionRows, toShipActionRow, type ShipActionKind, type ShipActionOrderView, type ShipActionRow } from '../../rules/ship-actions.ts';
 import type { ShipTestComponent } from '../../rules/ship-assault.ts';
 import { criticalRollLabelKey, shipConditionView } from '../../rules/ship-crippled.ts';
 import { shipWeaponClass } from '../../rules/ship-weapon-fire.ts';
@@ -62,8 +62,14 @@ type ShipWeaponItem = WH40KItem & { system: ShipWeaponData };
 function shipActionOrderView(item: WH40KItem): ShipActionOrderView {
     // eslint-disable-next-line no-restricted-syntax -- boundary: WH40KItem.uuid not in shipped types for our narrow view
     const uuid = (item as unknown as { uuid?: string }).uuid ?? '';
-    const order = item as OrderItem;
-    return { uuid, id: item.id ?? '', name: item.name, img: item.img ?? '', system: order.system };
+    const { identifier, actionType, test, duration, requirements, typeAndAction, description, shipEffect } = (item as OrderItem).system;
+    return {
+        uuid,
+        id: item.id ?? '',
+        name: item.name,
+        img: item.img ?? '',
+        system: { identifier, actionType, test, duration, requirements: printedRequirements(requirements), typeAndAction, description, shipEffect },
+    };
 }
 
 /**

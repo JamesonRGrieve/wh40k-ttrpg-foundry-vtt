@@ -16,8 +16,10 @@ module.exports = {
         // The narrowest the weapon sheet resizes to (Foundry clamps a window's width to
         // its computed min-width). At Foundry's 200px floor the DAMAGE tile cut its
         // value off and the name field showed "Conversi" (#614); at 400px the name
-        // fits and a range-band damage list wraps one band per line inside its tile.
-        "min-width": "400px",
+        // fits and a range-band damage list wraps one band per line inside its tile. Five
+        // stat tiles of 4.5rem with their gaps and padding need 420px, so 440px keeps the
+        // last column inside the window.
+        "min-width": "440px",
         ".window-content": {
             "container-type": "inline-size",
         },

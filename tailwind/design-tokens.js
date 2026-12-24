@@ -123,6 +123,8 @@ const lightTheme = {
     '--wh40k-accent-gold-text': '#6e500c',
     // Danger label text (#660, the Profane Object strip): ≥ 4.5:1 on a crimson wash.
     '--wh40k-danger-text': '#9e1c1c',
+    // Its green counterpart, for a signed bonus on a panel.
+    '--wh40k-success-text': '#1d6430',
 };
 
 const darkTheme = {
@@ -160,6 +162,7 @@ const darkTheme = {
     '--wh40k-accent-gold-text': '#e0b84a',
     // Danger label text (#660, the Profane Object strip): ≥ 4.5:1 on a crimson wash.
     '--wh40k-danger-text': '#f87171',
+    '--wh40k-success-text': '#4ade80',
 };
 
 // Theme-invariant semantic tokens — same value in light and dark, applied to

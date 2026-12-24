@@ -394,3 +394,10 @@ export function assertField(container: ParentNode | HTMLElement, name: string, e
         throw new Error(`assertField: [name="${name}"] is ${JSON.stringify(actual)}, expected ${JSON.stringify(expectedNorm)}`);
     }
 }
+
+/** Two-line buttons whose text is taller than the button (Foundry's fixed button height cut the second line). */
+export function clippedButtons(root: ParentNode, selector: string): string[] {
+    return Array.from(root.querySelectorAll<HTMLElement>(selector))
+        .filter((button) => button.scrollHeight > button.clientHeight + 1)
+        .map((button) => `${button.textContent.trim().replace(/\s+/g, ' ')}: ${button.scrollHeight}px of text in ${button.clientHeight}px`);
+}

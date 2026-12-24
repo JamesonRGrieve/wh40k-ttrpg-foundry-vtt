@@ -43,7 +43,7 @@
                                 </span>
                                 <span class="tw-flex tw-flex-row tw-items-baseline tw-gap-2 tw-text-sm">
                                     <span class="tw-opacity-70" data-field="base">{{row.base}}</span>
-                                    <span class="{{#if (gt row.modifier 0)}}tw-text-success{{else}}{{#if (lt row.modifier 0)}}tw-text-crimson{{/if}}{{/if}}"
+                                    <span class="{{#if (gt row.modifier 0)}}tw-text-[color:var(--wh40k-success-text)]{{else}}{{#if (lt row.modifier 0)}}tw-text-[color:var(--wh40k-danger-text)]{{/if}}{{/if}}"
                                           data-field="modifier">
                                         {{#if (gt row.modifier 0)}}+{{/if}}{{row.modifier}}
                                     </span>
@@ -64,7 +64,7 @@
                                                 ({{localize (concat "WH40K.Voidcraft.Build.SourceType." src.type)}})
                                             </span>
                                         </span>
-                                        <span class="tw-font-semibold {{#if (gt src.value 0)}}tw-text-success{{else}}{{#if (lt src.value 0)}}tw-text-crimson{{/if}}{{/if}}">
+                                        <span class="tw-font-semibold {{#if (gt src.value 0)}}tw-text-[color:var(--wh40k-success-text)]{{else}}{{#if (lt src.value 0)}}tw-text-[color:var(--wh40k-danger-text)]{{/if}}{{/if}}">
                                             {{#if (gt src.value 0)}}+{{/if}}{{src.value}}
                                         </span>
                                     </li>

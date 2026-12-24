@@ -46,7 +46,7 @@
         {{#each distinctionPanel.abilities}}
             <li>
                 <button type="button"
-                        data-wh40k-hook="dw-distinction-entry" class="tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-2 tw-px-2 tw-py-1.5 tw-rounded tw-cursor-pointer tw-border tw-border-solid tw-text-left tw-transition-colors tw-bg-[rgba(0,0,0,0.18)] tw-border-[color:var(--wh40k-border-color-light)] tw-text-[color:var(--wh40k-text-bright)] dw:tw-border-accent-combat {{#if this.rankTooLow}}tw-opacity-60{{/if}}"
+                        data-wh40k-hook="dw-distinction-entry" class="tw-h-auto tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-2 tw-px-2 tw-py-1.5 tw-rounded tw-cursor-pointer tw-border tw-border-solid tw-text-left tw-transition-colors tw-bg-[rgba(0,0,0,0.18)] tw-border-[color:var(--wh40k-border-color-light)] tw-text-[color:var(--wh40k-text-bright)] dw:tw-border-accent-combat {{#if this.rankTooLow}}tw-opacity-60{{/if}}"
                         data-action="itemEdit"
                         data-item-id="{{this.id}}"
                         data-category="{{this.category}}"

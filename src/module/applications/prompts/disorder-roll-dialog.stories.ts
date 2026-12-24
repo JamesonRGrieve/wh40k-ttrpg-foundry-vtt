@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { expect, within } from 'storybook/test';
 import templateSrc from '../../../../src/templates/prompt/disorder-roll-dialog.hbs?raw';
-import { renderSheet } from '../../../../stories/test-helpers';
+import { clippedButtons, renderSheet } from '../../../../stories/test-helpers';
 import type { DisorderSeverity } from './disorder-roll-dialog.ts';
 
 interface Args {
@@ -53,6 +53,8 @@ export const RenderSmoke: Story = {
         // Three severity buttons render.
         const buttons = canvasElement.querySelectorAll('button[data-action="selectSeverity"]');
         await expect(buttons.length).toBe(3);
+        // Each shows its name and its Insanity Points in full.
+        await expect(clippedButtons(canvasElement, 'button[data-action="selectSeverity"]')).toEqual([]);
         // Roll button is present.
         await expect(view.getByText(/Roll Disorder/i)).toBeTruthy();
         // All three severity tiers visible.

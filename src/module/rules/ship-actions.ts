@@ -74,6 +74,11 @@ export function shipActionTestLabel(test: ShipActionOrderSystem['test']): string
     return test.skill !== '' ? test.skill : test.characteristic;
 }
 
+/** An action's requirements, or '' when the book prints only a dash for "none" ("–", "--"). Pure. */
+export function printedRequirements(requirements: string): string {
+    return /^[\s\-–—]*$/u.test(requirements) ? '' : requirements;
+}
+
 /** Project an order into a row. Pure; no kind filtering. */
 export function toShipActionRow(order: ShipActionOrderView): ShipActionRow {
     const { system } = order;

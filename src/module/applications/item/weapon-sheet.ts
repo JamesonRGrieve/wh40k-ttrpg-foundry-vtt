@@ -10,6 +10,7 @@ import type { WH40KItem } from '../../documents/item.ts';
 import { t } from '../../i18n/t.ts';
 import { applyRollModeWhispers } from '../../rolls/roll-helpers.ts';
 import { promptItemChoice } from '../../rolls/skill-use-picker.ts';
+import { damageFormulaParts } from '../../rules/damage-formula-parts.ts';
 import { DEFAULT_HIT_LOCATION } from '../../rules/hit-locations.ts';
 import { consumeRounds } from '../../rules/magazine.ts';
 import { wielderStrengthBonus } from '../../rules/strength-bonus-damage.ts';
@@ -280,7 +281,8 @@ export default class WeaponSheet extends SetFieldActionsMixin(ContainerItemSheet
         context.effectiveWeight = system.effectiveWeight;
         // A weapon that deals no damage (#601) shows the book's dash, not a blank.
         const fullDamageFormula = system.dealsDamage ? system.fullDamageFormula : system.damageLabel;
-        context['fullDamageFormula'] = fullDamageFormula;
+        // The formula in parts that may each start a line, so "1d10+2+SB" breaks before a "+".
+        context['damageFormulaParts'] = damageFormulaParts(fullDamageFormula);
         // A range-band list ("1d10+9 E / 3d10+9 E / …") needs a wide tile once Attack leads.
         context['damageHasBands'] = fullDamageFormula.includes(' / ');
 
