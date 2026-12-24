@@ -38,6 +38,32 @@ interface AppliedGrantsFlagEntry {
     grants: AppliedGrantState;
 }
 
+/**
+ * An item grant's record as Foundry stored it, back to one item ID per source UUID.
+ * Foundry splits dotted keys at every depth of an update, so `Item.abc` is stored as
+ * `{ Item: { abc: … } }`; an unsplit record comes back unchanged.
+ */
+function itemIdsByUuid(stored: object, prefix = ''): Record<string, string> {
+    const ids: Record<string, string> = {};
+    for (const [key, value] of Object.entries(stored) as Array<[string, GrantAppliedEntry]>) {
+        if (typeof value === 'string') ids[`${prefix}${key}`] = value;
+        else if (typeof value === 'object' && value !== null) Object.assign(ids, itemIdsByUuid(value, `${prefix}${key}.`));
+    }
+    return ids;
+}
+
+/** Applied grants read from the actor's flag, with every item grant's source UUIDs whole again. */
+function readStoredGrants(grants: AppliedGrantState): AppliedGrantState {
+    return Object.fromEntries(
+        Object.entries(grants).map(([id, entry]) => {
+            if (entry.type === 'item') return [id, { ...entry, applied: itemIdsByUuid(entry.applied) }];
+            const nested = (entry.applied as { grantResults?: AppliedGrantState }).grantResults;
+            if (entry.type !== 'choice' || nested === undefined) return [id, entry];
+            return [id, { ...entry, applied: { ...entry.applied, grantResults: readStoredGrants(nested) } }];
+        }),
+    );
+}
+
 /** Metadata accepted when saving applied state. */
 interface SaveAppliedMetadata {
     sourceName?: string;
@@ -476,7 +502,8 @@ export class GrantsManager {
     static loadAppliedState(actor: WH40KBaseActor, sourceKey: string | null = null): AppliedGrantsFlagEntry | Record<string, AppliedGrantsFlagEntry> | null {
         const raw = actor.getFlag('wh40k-rpg', this.flagKey);
         // eslint-disable-next-line no-restricted-syntax -- boundary: actor.getFlag returns Foundry's untyped flag payload
-        const allGrants: Record<string, AppliedGrantsFlagEntry> = raw !== undefined && raw !== null ? (raw as Record<string, AppliedGrantsFlagEntry>) : {};
+        const stored: Record<string, AppliedGrantsFlagEntry> = raw !== undefined && raw !== null ? (raw as Record<string, AppliedGrantsFlagEntry>) : {};
+        const allGrants = Object.fromEntries(Object.entries(stored).map(([key, entry]) => [key, { ...entry, grants: readStoredGrants(entry.grants) }]));
 
         if (sourceKey !== null) {
             const safeKey = this._sanitizeKey(sourceKey);

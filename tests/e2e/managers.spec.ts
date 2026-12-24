@@ -321,6 +321,30 @@ async function probeGrantsTalentGrantsTalent(page: Page): Promise<FlowResult> {
                 if (mismatched.length > 0) {
                     return { ok: false, error: `recorded under another source: ${mismatched.map((talent) => talent.name).join(', ')}` };
                 }
+
+                // Undoing the grant takes every granted item away again.
+                await Mgr.reverseAppliedGrants(liveParent, parentTalent.uuid);
+                const granted = (): ProbeItem[] => liveParent.items?.contents?.filter((i) => i.name?.startsWith('probe-granted-talent-') === true) ?? [];
+                if (granted().length > 0) return { ok: false, error: `${granted().length} granted items left after the undo` };
+
+                // The same through the sheet's own path: a real talent grants on
+                // arrival, and removing it removes what it granted.
+                const source = sourceTalents[0];
+                const [granter] = await liveParent.createEmbeddedDocuments('Item', [
+                    {
+                        name: 'probe-granting-talent',
+                        type: 'talent',
+                        system: { grants: { talents: [{ name: source?.name ?? '', specialization: '', uuid: source?.uuid ?? '' }] } },
+                    },
+                ]);
+                const saved = (): boolean => Mgr.hasAppliedGrants(liveParent, granter?.uuid ?? '');
+                if (!(await globalThis.wh40kE2E.pollUntil(() => granted().length === 1 && saved()))) {
+                    return { ok: false, error: `a real talent granted ${granted().length} items, not 1` };
+                }
+                await liveParent.deleteEmbeddedDocuments('Item', [granter?.id ?? '']);
+                if (!(await globalThis.wh40kE2E.pollUntil(() => granted().length === 0 && !saved()))) {
+                    return { ok: false, error: 'removing the talent left the item it granted' };
+                }
                 return { ok: true, error: null };
             } finally {
                 try {

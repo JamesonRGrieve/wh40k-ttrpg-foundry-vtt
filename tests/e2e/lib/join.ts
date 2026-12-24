@@ -214,6 +214,19 @@ export async function joinAsUser(page: Page, userName: string): Promise<boolean>
     } finally {
         page.off('framenavigated', onNavigated);
     }
+    // Core saves explored fog two seconds behind the canvas. A spec that deletes its
+    // scene can beat that save to the server, which then logs "Cannot read properties
+    // of undefined (reading '_id')" for the fog record that went with the scene. No
+    // spec reads saved fog, so the test client's fog manager never saves it.
+    await page.evaluate(() => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `CONFIG` is injected by the licensed app; no shipped types
+        const canvasConfig = (globalThis as unknown as { CONFIG: { Canvas: { fogManager: new () => { save: () => Promise<void> } } } }).CONFIG.Canvas;
+        canvasConfig.fogManager = class UnsavedFogManager extends canvasConfig.fogManager {
+            override save(): Promise<void> {
+                return Promise.resolve();
+            }
+        };
+    });
     // Disable the "build your unfinished character" sheet-open prompt so its
     // modal dialog never overlays sheets that other specs render/screenshot.
     // (Specs that exercise the prompt itself re-enable it explicitly.)

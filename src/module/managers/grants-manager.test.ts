@@ -1,4 +1,5 @@
-import { afterAll, describe, expect, it, type Mock, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, type Mock, vi } from 'vitest';
+import type { WH40KBaseActor } from '../documents/base-actor.ts';
 import { installFoundryDataStub } from '../testing/foundry-data-stub.ts';
 
 /**
@@ -176,5 +177,84 @@ describe('_reverseResourceGrant writes the real schema paths (#91 follow-up)', (
         await GrantsManager._reverseResourceGrant(actor, { fatePoints: applied(1, 2), corruption: 'x' }, result);
         expect(actor.update).not.toHaveBeenCalled();
         expect(result.notifications).toEqual([]);
+    });
+});
+
+describe('an item grant saved on an actor', () => {
+    const SOURCE = 'Actor.hero.Item.granter';
+    const [first, second] = ['Compendium.wh40k-rpg.dh2-core.Item.alpha', 'Actor.other.Item.beta'];
+
+    /** Foundry's `expandObject`: every dotted key, at any depth, becomes nested objects. */
+    function split(value: object): object {
+        const out: Record<string, object | string | number> = {};
+        for (const [key, inner] of Object.entries(value) as Array<[string, object | string | number]>) {
+            const path = key.split('.');
+            const last = path.pop() ?? key;
+            let at = out;
+            for (const step of path) {
+                at[step] ??= {};
+                at = at[step] as typeof out;
+            }
+            at[last] = typeof inner === 'object' && !Array.isArray(inner) ? split(inner) : inner;
+        }
+        return out;
+    }
+
+    /** An actor holding the granted items, whose saved flags come back split as Foundry stores them. */
+    function flaggedActor(grants: object): { actor: WH40KBaseActor; owned: Map<string, { name: string }>; flags: () => object | undefined } {
+        const owned = new Map(['item-1', 'item-2', 'own-item'].map((id) => [id, { name: id }]));
+        let flags: object | undefined = split({ [GrantsManager._sanitizeKey(SOURCE)]: { appliedAt: 1, sourceName: 'Granter', sourceType: 'talent', grants } });
+        const actor = {
+            items: owned,
+            getFlag: () => flags,
+            unsetFlag: async () => {
+                flags = undefined;
+                return Promise.resolve();
+            },
+            deleteEmbeddedDocuments: async (_type: string, ids: string[]) => {
+                for (const id of ids) owned.delete(id);
+                return Promise.resolve();
+            },
+        };
+        // eslint-disable-next-line no-restricted-syntax -- test double: the undo reads only the item map, the flag accessors and the delete
+        return { actor: actor as unknown as WH40KBaseActor, owned, flags: () => flags };
+    }
+
+    const itemGrant = { type: 'item', applied: { [first]: 'item-1', [second]: 'item-2' } };
+
+    beforeAll(() => {
+        vi.stubGlobal('game', { wh40k: { log: vi.fn() } });
+    });
+    afterAll(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('reads back one item ID per whole source UUID', () => {
+        const { actor, flags } = flaggedActor({ g1: itemGrant });
+        const before = JSON.stringify(flags());
+        expect(GrantsManager.loadAppliedState(actor, SOURCE)?.grants).toEqual({ g1: itemGrant });
+        expect(JSON.stringify(flags()), 'the stored flag is not changed by reading').toBe(before);
+    });
+
+    it('removes the granted items when undone, and only those', async () => {
+        const { actor, owned, flags } = flaggedActor({ g1: itemGrant });
+        const result = await GrantsManager.reverseAppliedGrants(actor, SOURCE);
+        expect(result.errors).toEqual([]);
+        expect([...owned.keys()]).toEqual(['own-item']);
+        expect(flags()).toBeUndefined();
+    });
+
+    it('removes the items a choice granted', async () => {
+        const choice = { type: 'choice', applied: { selectedOptions: ['A'], grantResults: { 'A:0': itemGrant } } };
+        const { actor, owned } = flaggedActor({ g1: choice });
+        expect(GrantsManager.loadAppliedState(actor, SOURCE)?.grants).toEqual({ g1: choice });
+        await GrantsManager.reverseAppliedGrants(actor, SOURCE);
+        expect([...owned.keys()]).toEqual(['own-item']);
+    });
+
+    it('leaves the records of other grant types as stored', () => {
+        const skill = { type: 'skill', applied: { dodge: { created: true, itemId: 'item-1' } } };
+        const { actor } = flaggedActor({ g1: skill });
+        expect(GrantsManager.loadAppliedState(actor, SOURCE)?.grants).toEqual({ g1: skill });
     });
 });
