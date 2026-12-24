@@ -11,7 +11,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { type ModifierSourcesShape, passiveBaseKind, passiveModifierNoteKey, selectPassiveModifierRows, skillFatigueRows, splitPassiveBase } from './passive-modifiers.ts';
+import {
+    type ModifierSourcesShape,
+    passiveBaseKind,
+    passiveModifierNoteKey,
+    selectPassiveModifierRows,
+    skillFatigueRows,
+    splitPassiveBase,
+} from './passive-modifiers.ts';
 
 const superiorChirurgeon: ModifierSourcesShape = {
     skills: { medicae: [{ name: 'Superior Chirurgeon', type: 'talent', value: 20 }] },

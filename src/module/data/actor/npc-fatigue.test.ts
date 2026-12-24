@@ -31,6 +31,7 @@ function npc(line: string, toughnessBonus: number, willpowerBonus: number, fatig
             willpower: { base: willpowerBonus * 10, modifier: 0, unnatural: 0, advance: 0, damage: 0, bonus: willpowerBonus, bonusModifier: 0 },
         },
         fatigue: { ...fatigue, testModifier: 0 },
+        customStats: { enabled: false, characteristics: {}, skills: {}, combat: { initiative: null, dodge: null, parry: null }, wounds: null, movement: null },
     });
     return instance;
 }

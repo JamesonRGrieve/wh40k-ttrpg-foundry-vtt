@@ -1203,7 +1203,7 @@ export default class CreatureTemplate extends CommonTemplate {
             // Halve a fatigued characteristic (#114) after the base-vs-effective split,
             // and record it, so a roll's base says where the other half went.
             const fatigued = halveFatiguedCharacteristic(char, this.fatigue.value, fatigueDef, (key) => game.i18n.localize(key));
-            if (fatigued !== null) (this.modifierSources.characteristics[name] ??= []).push(fatigued);
+            if (fatigued !== null) this.modifierSources.characteristics[name] = [...(this.modifierSources.characteristics[name] ?? []), fatigued];
         }
 
         // Update initiative bonus from characteristic (recalculate from base). Read the

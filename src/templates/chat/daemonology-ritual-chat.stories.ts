@@ -157,7 +157,7 @@ export const SummoningBound: Story = {
         const accent = themeClassFor('dh2', 'accent');
         const targets = Array.from(canvasElement.querySelectorAll('[data-breakdown-value]')).filter((value) => value.classList.contains('tw-font-bold'));
         await expect(targets.length).toBeGreaterThan(1);
-        for (const target of targets) await expect(target).toHaveClass(accent);
+        await expect(targets.filter((target) => !target.classList.contains(accent)).map((target) => target.outerHTML)).toEqual([]);
     },
 };
 

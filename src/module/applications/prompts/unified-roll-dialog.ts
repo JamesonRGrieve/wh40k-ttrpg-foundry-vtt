@@ -23,12 +23,7 @@ import { cueAttackResolved } from '../../rolls/attack-cue-trigger.ts';
 import { currentCombatRound } from '../../rolls/counter-attack-flow.ts';
 import { advanceExtendedTest } from '../../rolls/extended-test-data.ts';
 import { opposingTestOptions } from '../../rolls/opposed-test-flow.ts';
-import {
-    type PassiveModifierRow,
-    passiveBaseKind,
-    passiveModifierNoteKey,
-    splitPassiveBase,
-} from '../../rolls/passive-modifiers.ts';
+import { type PassiveModifierRow, passiveBaseKind, passiveModifierNoteKey, splitPassiveBase } from '../../rolls/passive-modifiers.ts';
 import { buildModifierComponents, type RollData, type RollModifierComponent, WeaponRollData } from '../../rolls/roll-data.ts';
 import { degreesResultFormula, getDegreeForMode, isD100Success, printedDegrees, resolveDegreesMethod, sendActionDataToChat } from '../../rolls/roll-helpers.ts';
 import { isRollKeepMode, keepModeOptions, type RollKeepMode } from '../../rolls/roll-keep.ts';

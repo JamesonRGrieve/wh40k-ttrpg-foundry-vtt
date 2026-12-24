@@ -13,7 +13,14 @@ import { legacyConversionTarget } from '../../documents/legacy-actor-types.ts';
 import type { WH40KVoidcraft } from '../../documents/voidcraft.ts';
 import { pluralKey } from '../../i18n/plural.ts';
 import { collectShipModifierComponents } from '../../rules/ship-action-effects.ts';
-import { printedRequirements, shipActionRows, toShipActionRow, type ShipActionKind, type ShipActionOrderView, type ShipActionRow } from '../../rules/ship-actions.ts';
+import {
+    printedRequirements,
+    shipActionRows,
+    toShipActionRow,
+    type ShipActionKind,
+    type ShipActionOrderView,
+    type ShipActionRow,
+} from '../../rules/ship-actions.ts';
 import type { ShipTestComponent } from '../../rules/ship-assault.ts';
 import { criticalRollLabelKey, shipConditionView } from '../../rules/ship-crippled.ts';
 import { shipWeaponClass } from '../../rules/ship-weapon-fire.ts';

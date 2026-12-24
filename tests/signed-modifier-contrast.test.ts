@@ -30,8 +30,7 @@ describe('signed modifiers on the Ship Build Summary', () => {
             return over(rgb, alpha, under);
         };
         const row = layer('--wh40k-panel-body-bg', layer('--wh40k-panel-bg', layer('--wh40k-sheet-bg', base)));
-        for (const token of ['--wh40k-danger-text', '--wh40k-success-text']) {
-            expect(contrast(parseColour(theme.get(token) ?? '').rgb, row), token).toBeGreaterThanOrEqual(4.5);
-        }
+        const tooFaint = ['--wh40k-danger-text', '--wh40k-success-text'].filter((token) => contrast(parseColour(theme.get(token) ?? '').rgb, row) < 4.5);
+        expect(tooFaint).toEqual([]);
     });
 });

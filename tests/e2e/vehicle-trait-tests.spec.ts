@@ -223,7 +223,9 @@ test.describe.serial('Vehicle traits as mechanics (Tier B, content#28)', () => {
             expect(terrainCard.content).toContain('Difficult Terrain Test: Chimera Armoured Transport');
             expect(terrainCard.content).toContain(OPERATE_SURFACE_UNTRAINED);
             expect(terrainCard.content).toContain(`Base (Agility: ${OPERATE_SURFACE_UNTRAINED})`);
-            expect(terrainCard.content.replace(/\s+/g, ' '), 'the card uses the base the dialog showed').toMatch(/untrained\)<\/span> ?<span[^>]*data-breakdown-value[^>]*>0</);
+            expect(terrainCard.content.replace(/\s+/g, ' '), 'the card uses the base the dialog showed').toMatch(
+                /untrained\)<\/span> ?<span[^>]*data-breakdown-value[^>]*>0</,
+            );
             expect(await snapChatCard(page, 'vehicle-traits-untrained-operate-surface-card', terrainCard.id)).not.toBeNull();
         } finally {
             await deleteProbeActors(
