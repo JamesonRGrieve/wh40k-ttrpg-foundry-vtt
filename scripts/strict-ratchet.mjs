@@ -64,6 +64,15 @@ function computeCounts() {
     return { counts: cur.byCode ?? {}, data: cur };
 }
 
+/** Name the files each failing code is in, so a failure points at the code to fix. */
+function printFiles(codes) {
+    const byFile = JSON.parse(readFileSync(REPORT, 'utf8')).byFile ?? {};
+    for (const [file, counts] of Object.entries(byFile)) {
+        const found = codes.filter((code) => counts[code] !== undefined);
+        if (found.length > 0) console.error(`  ${file}: ${found.join(', ')}`);
+    }
+}
+
 runKeyedRatchet({
     baselinePath: BASELINE,
     label,
@@ -77,6 +86,7 @@ runKeyedRatchet({
         onStrictViolation(violations) {
             console.error(`[${label}] STRICT-MODE VIOLATION:`);
             for (const v of violations) console.error(`  ${v.key}: ${v.count} (strict — must be 0)`);
+            printFiles(violations.map((v) => v.key));
             console.error('');
             console.error('These TS error codes previously graduated to strict (count = 0) and cannot regress.');
             console.error(`Fix the new occurrences. \`--update\` will NOT silence this.`);
@@ -107,6 +117,7 @@ runKeyedRatchet({
         onRatchetFailure(failures) {
             console.error(`[${label}] FAIL:`);
             for (const f of failures) console.error('  ' + f);
+            printFiles(failures.map((f) => f.split(':')[0]));
             console.error(`Either fix the new occurrences or, if intentional, run with --update.`);
         },
         persistOnCleanRun: ({ newlyStrict }) => newlyStrict.length > 0,
