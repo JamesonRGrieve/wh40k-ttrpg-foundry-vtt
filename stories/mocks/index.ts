@@ -523,7 +523,7 @@ export function mockWeaponSheetContext(overrides?: DeepPartial<MockObjectMap>): 
         },
     });
 
-    const context = deepMerge(
+    const context: MockObjectMap = deepMerge(
         {
             item,
             system: {

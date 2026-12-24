@@ -310,7 +310,7 @@ export const StatTilesFitAtMinWidth: Story = {
         await expect(grid).not.toBeNull();
         if (grid === null) return;
         const right = grid.getBoundingClientRect().right;
-        const outside = [...grid.children].filter((tile) => tile.getBoundingClientRect().right > right + 1).map((tile) => tile.textContent.trim());
+        const outside = [...grid.children].filter((child) => child.getBoundingClientRect().right > right + 1).map((child) => child.textContent.trim());
         await expect(outside).toEqual([]);
         // The DAMAGE label shows whole inside its one-column tile.
         const label = grid.querySelector('[data-weapon-damage] + span');
