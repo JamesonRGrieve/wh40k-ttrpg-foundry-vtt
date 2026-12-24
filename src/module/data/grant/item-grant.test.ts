@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import type { WH40KBaseActor } from '../../documents/base-actor.ts';
 import { installFoundryDataStub } from '../../testing/foundry-data-stub.ts';
+import type ItemGrant from './item-grant.ts';
 
 let nextId = 0;
 const restore = installFoundryDataStub({ utils: { randomID: () => `id-${nextId++}`, mergeObject: Object.assign } });
@@ -42,9 +43,9 @@ function grantTarget(refused: string | null = null): { actor: WH40KBaseActor; cr
 const SOURCES = ['Alpha', 'Beta', 'Gamma'].map((name) => ({ uuid: `Item.${name.toLowerCase()}`, name }));
 
 /** An item grant of the three sources, with the document lookup replaced. */
-async function threeItemGrant(): Promise<InstanceType<typeof import('./item-grant.ts')['default']>> {
+async function threeItemGrant(): Promise<ItemGrant> {
     const { default: ItemGrantData } = await import('./item-grant.ts');
-    const grant = Object.create(ItemGrantData.prototype) as InstanceType<typeof ItemGrantData>;
+    const grant = Object.create(ItemGrantData.prototype) as ItemGrant;
     return Object.assign(grant, {
         items: SOURCES.map(({ uuid }) => ({ uuid, optional: false })),
         optional: false,
