@@ -38,7 +38,7 @@ import {
     type StandardSkillEntry,
 } from '../shared/skill-definitions.ts';
 import { computeSkillTarget } from '../shared/skill-math.ts';
-import { characteristicField, fatigueField, initiativeField, movementField, sizeField, woundsField } from '../shared/stat-fields.ts';
+import { characteristicField, fatigueField, initiativeField, movementField, type PsyData, psyFields, sizeField, woundsField } from '../shared/stat-fields.ts';
 import HordeTemplate, { type HordeData } from './mixins/horde-template.ts';
 import { owVehicleMovementSchemaFields, type OwVehicleMovementDeclarations } from './mixins/ow-vehicle-movement-template.ts';
 import { deriveNpcArmour } from './npc-armour-derive.ts';
@@ -286,8 +286,8 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
     declare trainedSkills: Partial<Record<string, NPCV2TrainedSkill>>;
     /** Aptitudes derived from the stat block (#503); drives every advancement cost. */
     declare aptitudes: string[];
-    /** Psy rating (#503); 0 for a non-psyker. */
-    declare psy: { rating: number };
+    /** Psyker state (#503); the rating is 0 for a non-psyker. */
+    declare psy: PsyData;
     /** Homologated with `CharacterData.experience`; `total` at spawn is the exact build cost. */
     declare experience: {
         used: number;
@@ -510,9 +510,7 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
             // === PSY RATING (#503) ===
             // Psyker NPCs print "Psy Rating: N"; 0 for everyone else. Owned
             // psychicPower items supply the per-power side of the XP total.
-            psy: new SchemaField({
-                rating: new NumberField({ required: true, initial: 0, min: 0, integer: true }),
-            }),
+            psy: new SchemaField(psyFields()),
 
             // === WEAPONS (SIMPLE MODE) ===
             // NPCs use simple inline weapons, not full item-based weapons
@@ -1530,6 +1528,7 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
         super.prepareDerivedData();
         this._prepareCharacteristics();
         this._prepareFatigue();
+        this._preparePsy();
         this._prepareArmour();
         this._prepareMovement();
         this._prepareInitiative();
@@ -1542,6 +1541,11 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
         if (this.isHorde && !this.horde.enabled) {
             this.horde.enabled = true;
         }
+    }
+
+    /** The rating left while powers are sustained, as a character's is. */
+    _preparePsy(): void {
+        this.psy.currentRating = this.psy.rating - this.psy.sustained;
     }
 
     /**

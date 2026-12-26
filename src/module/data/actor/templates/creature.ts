@@ -29,7 +29,7 @@ import { computeMovement, liftingCapacity, movementMultiplier, scaleMovementRate
 import { asRawSource, type RawSource } from '../../shared/raw-source.ts';
 import { SKILL_DEFINITIONS } from '../../shared/skill-definitions.ts';
 import { computeSkillTarget } from '../../shared/skill-math.ts';
-import { characteristicField, fatigueField, initiativeField, movementField, sizeField, woundsField } from '../../shared/stat-fields.ts';
+import { characteristicField, fatigueField, initiativeField, movementField, type PsyData, psyFields, sizeField, woundsField } from '../../shared/stat-fields.ts';
 import CommonTemplate from './common.ts';
 
 const { NumberField, SchemaField, StringField, BooleanField, ArrayField, ObjectField } = foundry.data.fields;
@@ -354,14 +354,9 @@ export default class CreatureTemplate extends CommonTemplate {
         carry: number;
         push: number;
     };
-    declare psy: {
-        rating: number;
-        sustained: number;
+    declare psy: PsyData & {
         defaultPR: number;
-        class: 'unbound' | 'bound' | 'ascended';
         cost: number;
-        hasFocus: boolean;
-        currentRating: number;
     };
     declare skills: {
         acrobatics: SkillData;
@@ -564,14 +559,9 @@ export default class CreatureTemplate extends CommonTemplate {
             }),
 
             psy: new SchemaField({
-                rating: new NumberField({ required: true, initial: 0, min: 0, integer: true }),
-                sustained: new NumberField({ required: true, initial: 0, min: 0, integer: true }),
+                ...psyFields(),
                 defaultPR: new NumberField({ required: true, initial: 0, min: 0, integer: true }),
-                class: new StringField({ required: true, initial: 'bound', choices: ['unbound', 'bound', 'ascended'] }),
                 cost: new NumberField({ required: true, initial: 0, min: 0, integer: true }),
-                hasFocus: new BooleanField({ required: true, initial: false }),
-                // Derived
-                currentRating: new NumberField({ required: true, initial: 0, integer: true }),
             }),
 
             // Skills — union of all game lines. Per-system visibility controlled by

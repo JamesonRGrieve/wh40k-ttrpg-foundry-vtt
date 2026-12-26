@@ -14,7 +14,7 @@
  * adopting these builders is behaviour-preserving (no schema/migration change).
  */
 
-const { NumberField, SchemaField, StringField } = foundry.data.fields;
+const { BooleanField, NumberField, SchemaField, StringField } = foundry.data.fields;
 
 type DataField = foundry.data.fields.DataField.Any;
 
@@ -119,6 +119,30 @@ export function fatigueField(): DataField {
         // Derived each prep (#114); non-negative min omitted as it is a penalty.
         testModifier: new NumberField({ required: true, initial: 0, integer: true }),
     });
+}
+
+/** The psyker state every actor with a stat block stores, as declared on its model. */
+export interface PsyData {
+    rating: number;
+    sustained: number;
+    class: 'unbound' | 'bound' | 'ascended';
+    hasFocus: boolean;
+    /** Derived: the rating less the powers being sustained. */
+    currentRating: number;
+}
+
+/**
+ * The `psy` fields the Combat tab's psyker controls edit. PCs and NPCs share that panel
+ * and the psychic roll, so both store every field it offers.
+ */
+export function psyFields(): Record<keyof PsyData, DataField> {
+    return {
+        rating: new NumberField({ required: true, initial: 0, min: 0, integer: true }),
+        sustained: new NumberField({ required: true, initial: 0, min: 0, integer: true }),
+        class: new StringField({ required: true, initial: 'bound', choices: ['unbound', 'bound', 'ascended'] }),
+        hasFocus: new BooleanField({ required: true, initial: false }),
+        currentRating: new NumberField({ required: true, initial: 0, integer: true }),
+    };
 }
 
 /** `size` field (1–10, default 4). */
