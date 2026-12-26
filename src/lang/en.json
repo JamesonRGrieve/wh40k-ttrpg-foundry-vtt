@@ -2962,7 +2962,9 @@
                 "CreateEffect": "Create Effect"
             },
             "TalentEditor": {
+                "Title": "Edit: {name}",
                 "Prerequisites": "Prerequisites",
+                "TextPrerequisites": "Text Prerequisites",
                 "PrerequisitesHint": "Define requirements that must be met before this talent can be taken.",
                 "TextPrerequisitesPlaceholder": "Freeform text prerequisites (e.g., 'Must be a member of the Adeptus Mechanicus')",
                 "CharacteristicRequirements": "Characteristic Requirements",
@@ -2984,6 +2986,8 @@
                 "ModeAdd": "Add",
                 "ModeMultiply": "Multiply",
                 "ModeOverride": "Override",
+                "ModeDowngrade": "Downgrade",
+                "ModeUpgrade": "Upgrade",
                 "Situational": "Situational",
                 "SituationalModifiers": "Situational Modifiers",
                 "SituationalHint": "Modifiers that appear as checkboxes in roll dialogs when conditions apply.",

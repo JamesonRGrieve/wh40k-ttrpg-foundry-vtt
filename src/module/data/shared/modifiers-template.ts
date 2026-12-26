@@ -773,8 +773,8 @@ export default class ModifiersTemplate extends SystemDataModel {
      */
     get hasModifiers(): boolean {
         const mods = this.modifiers;
-        if (Object.keys(mods.characteristics).length) return true;
-        if (Object.keys(mods.skills).length) return true;
+        if (Object.values(mods.characteristics).some((v) => v !== 0)) return true;
+        if (Object.values(mods.skills).some((v) => v !== 0)) return true;
         if (Object.values(mods.combat).some((v) => v !== 0)) return true;
         if (Object.values(mods.resources).some((v) => v !== 0)) return true;
         if (mods.other.length > 0) return true;

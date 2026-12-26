@@ -275,7 +275,7 @@ export default class TalentData extends ItemDataModel.mixin(DescriptionTemplate,
     get hasPrerequisites(): boolean {
         const prereqs = this.prerequisites;
         if (prereqs.text) return true;
-        if (Object.keys(prereqs.characteristics).length) return true;
+        if (Object.values(prereqs.characteristics).some((value) => value > 0)) return true;
         if (prereqs.skills.length) return true;
         if (prereqs.talents.length) return true;
         return false;
@@ -292,7 +292,7 @@ export default class TalentData extends ItemDataModel.mixin(DescriptionTemplate,
 
         // Characteristics
         for (const [char, value] of Object.entries(this.prerequisites.characteristics)) {
-            parts.push(`${char} ${value}+`);
+            if (value > 0) parts.push(`${char} ${value}+`);
         }
 
         // Skills
