@@ -67,7 +67,7 @@ pull() {
     echo "=== Pulling ${label} ==="
     echo "    ${FOUNDRY_USER}@${FOUNDRY_HOST}:${src}  →  ${dst}"
     mkdir -p "${dst}"
-    sshpass -p "${FOUNDRY_PASS}" rsync -a --delete-after --info=stats2,progress2 \
+    SSHPASS="${FOUNDRY_PASS}" sshpass -e rsync -a --delete-after --info=stats2,progress2 \
         -e "ssh ${SSH_OPTS}" \
         "$@" \
         "${FOUNDRY_USER}@${FOUNDRY_HOST}:${src}" \
@@ -101,7 +101,7 @@ pull "installed modules (plugins)" \
 # headless server. Pulled with --exclude so we don't re-fetch what we
 # already mirrored above (public/, dist/, templates/).
 echo "=== Pulling Foundry server bundle (root files + node_modules) ==="
-sshpass -p "${FOUNDRY_PASS}" rsync -a --delete-after --info=stats2,progress2 \
+SSHPASS="${FOUNDRY_PASS}" sshpass -e rsync -a --delete-after --info=stats2,progress2 \
     -e "ssh ${SSH_OPTS}" \
     --exclude="/public/" --exclude="/dist/" --exclude="/templates/" \
     --exclude="/peek*.mjs" --exclude="/scan.mjs" --exclude="/migrate.mjs" \
@@ -112,7 +112,7 @@ sshpass -p "${FOUNDRY_PASS}" rsync -a --delete-after --info=stats2,progress2 \
 # FOUNDRY_DATA_PATH points at .../data/Data or .../data.
 echo "=== Pulling Foundry license.json ==="
 LICENSE_SRC="$(dirname "${FOUNDRY_DATA_PATH}")/Config/license.json"
-sshpass -p "${FOUNDRY_PASS}" rsync -a --info=stats1 \
+SSHPASS="${FOUNDRY_PASS}" sshpass -e rsync -a --info=stats1 \
     -e "ssh ${SSH_OPTS}" \
     "${FOUNDRY_USER}@${FOUNDRY_HOST}:${LICENSE_SRC}" \
     "${RELEASE_DIR}/license.json" || echo "  WARN: license.json not present at ${LICENSE_SRC} — Tier B will refuse to launch" >&2
