@@ -29,7 +29,16 @@ import { computeMovement, liftingCapacity, movementMultiplier, scaleMovementRate
 import { asRawSource, type RawSource } from '../../shared/raw-source.ts';
 import { SKILL_DEFINITIONS } from '../../shared/skill-definitions.ts';
 import { computeSkillTarget } from '../../shared/skill-math.ts';
-import { characteristicField, fatigueField, initiativeField, movementField, type PsyData, psyFields, sizeField, woundsField } from '../../shared/stat-fields.ts';
+import {
+    characteristicField,
+    fatigueField,
+    initiativeField,
+    movementField,
+    type PsyData,
+    psyFields,
+    sizeField,
+    woundsField,
+} from '../../shared/stat-fields.ts';
 import CommonTemplate from './common.ts';
 
 const { NumberField, SchemaField, StringField, BooleanField, ArrayField, ObjectField } = foundry.data.fields;
