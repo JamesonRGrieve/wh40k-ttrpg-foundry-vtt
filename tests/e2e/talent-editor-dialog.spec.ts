@@ -78,11 +78,14 @@ test.describe('talent editor (Tier B)', () => {
                 const talent = (globalThis as unknown as ProbeWindow).game.actors.getName(name)?.items.contents[0];
                 if (talent === undefined) throw new Error('probe talent missing');
                 await talent.sheet.render({ force: true });
-                // The sheet's own editor button, wherever its tab is.
-                const button = document
-                    .getElementById(talent.sheet.id)
-                    ?.querySelector<HTMLElement>('[data-action="openTalentEditor"][data-section="modifiers"]');
-                if (button === null || button === undefined) throw new Error('no editor button on the talent sheet');
+                // The sheet's own editor button, which an owned talent shows in edit mode.
+                const root = (): HTMLElement | null => document.getElementById(talent.sheet.id);
+                const editorButton = (): HTMLElement | null | undefined =>
+                    root()?.querySelector<HTMLElement>('[data-action="openTalentEditor"][data-section="modifiers"]');
+                if (editorButton() == null) root()?.querySelector<HTMLElement>('[data-action="toggleEditMode"]')?.click();
+                await globalThis.wh40kE2E.pollUntil(() => editorButton() != null);
+                const button = editorButton();
+                if (button == null) throw new Error('no editor button on the talent sheet');
                 button.click();
             }, ACTOR_NAME);
             await expect(editor.locator('div[data-section="modifiers"]')).toBeVisible();
