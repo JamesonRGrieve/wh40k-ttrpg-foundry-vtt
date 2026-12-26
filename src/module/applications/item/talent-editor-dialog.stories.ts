@@ -80,7 +80,7 @@ function renderEditor(initial: Section): HTMLElement {
     form.addEventListener('click', (event) => {
         const button = (event.target as HTMLElement).closest<HTMLElement>('[data-action]');
         if (button === null) return;
-        readFormIntoDraft(draft, Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, String(value)])));
+        readFormIntoDraft(draft, Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, typeof value === 'string' ? value : ''])));
         const list = button.closest<HTMLElement>('div[data-category][data-type]') ?? button;
         const key = `${list.dataset['category'] ?? ''}.${list.dataset['type'] ?? ''}`;
         if (button.dataset['action'] === 'switchSection') section = button.dataset['section'] as Section;
