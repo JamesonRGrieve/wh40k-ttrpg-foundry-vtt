@@ -5,6 +5,7 @@
  * them with itself as `this` (`fn.call(sheet, …)`), and binds any handlers in
  * `DEFAULT_OPTIONS.actions`.
  */
+import { SystemConfigRegistry } from '../../../config/game-systems/index.ts';
 import { SYSTEM_ID } from '../../../constants.ts';
 import type { WH40KActiveEffect } from '../../../documents/active-effect.ts';
 import type { WH40KItem } from '../../../documents/item.ts';
@@ -16,9 +17,11 @@ import { isGrenadeWeapon } from '../../../rules/grenade-weapon.ts';
 import { computeHandBudget, handsForWeapon, resolveAvailableHands } from '../../../rules/hand-budget.ts';
 import { HIT_LOCATION_IDS, hitLocationLabel, hitLocationRollRange, hitLocationShortLabel } from '../../../rules/hit-locations.ts';
 import { combatMovementView, MOVE_MODE_FLAG } from '../../../rules/movement-budget.ts';
+import { canEditPsyRating, type PsyOrigin, showsPsychicPanel } from '../../../rules/psy-rating.ts';
 import type { WH40KActorSystemData, WH40KItemSystemData } from '../../../types/global.d.ts';
 import { getArmourAPForLocation } from '../../../utils/armour-calculator.ts';
 import { capitalize } from '../../../utils/format.ts';
+import { WH40KSettings } from '../../../wh40k-rpg-settings.ts';
 import type CharacterSheet from '../character-sheet.ts';
 import type { CharacterSheetContext, CategorizedItems, WeaponLike, TalentLike } from './sheet-support.ts';
 
@@ -86,8 +89,7 @@ export function availableHands(this: CharacterSheet): number {
 
 /**
  * Build the combat-panel psychic-power rows (#412). Any owned `psychicPower`
- * item surfaces a row; the panel is shown only when the actor knows at least
- * one power. The actor's effective Psy Rating is surfaced on the header. The
+ * item surfaces a row; `showsPsychicPanel` decides who sees the panel. The actor's effective Psy Rating is surfaced on the header. The
  * roll (targeting + Fettered/Unfettered/Push level + effective PR) is served
  * by the existing per-line psychic roll path via the `rollPower` action.
  */
@@ -118,9 +120,18 @@ function prepareCombatPsychicPowers(this: CharacterSheet, sheetContext: Characte
     const psySystem = this.actor.system as { psy?: { currentRating?: number; rating?: number }; psyRating?: number };
     const psyRating = psySystem.psy?.currentRating ?? psySystem.psy?.rating ?? psySystem.psyRating;
     if (psyRating !== undefined) sheetContext.psyRating = psyRating;
-    // A psyker is anyone with a Psy Rating or a known power: they get the
-    // power rows and the Perils / Phenomena controls (#194).
-    sheetContext.showPsychicPanel = powers.length > 0 || (psyRating ?? 0) > 0;
+    const line = this.actor.system.gameSystem;
+    sheetContext.canEditPsyRating = canEditPsyRating({
+        inEditMode: this.inEditMode,
+        freeform: WH40KSettings.isFreeformCharactersEnabled(),
+        soldByAdvancement: line !== undefined && SystemConfigRegistry.getOrNull(line)?.usesAptitudes === true,
+    });
+    sheetContext.showPsychicPanel = showsPsychicPanel({
+        powers: powers.length,
+        rating: psyRating ?? 0,
+        origins: this.actor.items.filter((i) => i.isOriginPath) as PsyOrigin[],
+        canEdit: sheetContext.canEditPsyRating,
+    });
 }
 
 /**

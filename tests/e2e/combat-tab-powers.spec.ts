@@ -27,18 +27,23 @@ interface ProbeWindow {
     ui: { sidebar?: { changeTab?: (tab: string, group: string) => void; expand?: () => void } };
 }
 
+interface PsyActor {
+    system: { psy: { rating: number }; experience: { spentPsychicPowers: number } };
+    createEmbeddedDocuments: (type: string, data: object[]) => Promise<object[]>;
+}
+
 /** Create the character and open its sheet on the Combat tab; returns the sheet's app id. */
-async function openCombatTab(page: Page, system: object, items: object[] = []): Promise<string> {
+async function openCombatTab(page: Page, system: object, items: object[] = [], line = 'dh2'): Promise<string> {
     const sheetId = await page.evaluate(
-        async ({ name, sys, owned }) => {
+        async ({ name, sys, owned, gameSystem }) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
             const w = globalThis as unknown as ProbeWindow;
             await w.game.actors.getName(name)?.delete();
-            const actor = await w.Actor.create({ name, type: 'dh2-character', system: { gameSystem: 'dh2', ...sys }, items: owned });
+            const actor = await w.Actor.create({ name, type: `${gameSystem}-character`, system: { gameSystem, ...sys }, items: owned });
             if (actor === null) throw new Error('Actor.create returned null');
             return actor.sheet.id;
         },
-        { name: ACTOR_NAME, sys: system, owned: items },
+        { name: ACTOR_NAME, sys: system, owned: items, gameSystem: line },
     );
     await showCombatTab(page);
     return sheetId;
@@ -203,6 +208,58 @@ test.describe.serial('Combat tab power panels (Tier B, #194)', () => {
         await clearScreenOverlays(page, sheetId);
         await snap(page, 'combat-tab-no-powers', { selector: `#${sheetId}` });
         recordCoverage('panel.render', 'CombatTab.noPowers');
+    });
+
+    test('a Rogue Trader character with nothing psychic gets a first Psy Rating and power in edit mode', async ({ page }) => {
+        await joinOrSkip(page);
+        const sheetId = await openCombatTab(page, {}, [], 'rt');
+        const sheet = page.locator(`#${sheetId}`);
+        await expect(sheet.locator('.wh40k-combat-psyker-controls')).toHaveCount(0);
+
+        // Freeform Characters is off: Rogue Trader does not sell Psy Rating, so edit mode is enough.
+        await sheet.locator('.window-header .mode-slider').click();
+        const rating = sheet.locator('.wh40k-combat-psyker-controls input[name="system.psy.rating"]');
+        await expect(rating).toBeVisible();
+        await rating.fill('3');
+        await rating.press('Tab');
+        const stored = async (): Promise<{ rating: number; psychicXp: number }> =>
+            page.evaluate((name) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+                const actor = (globalThis as unknown as { game: { actors: { getName: (n: string) => PsyActor | undefined } } }).game.actors.getName(name);
+                if (actor === undefined) throw new Error('probe character missing');
+                return { rating: actor.system.psy.rating, psychicXp: actor.system.experience.spentPsychicPowers };
+            }, ACTOR_NAME);
+        await expect.poll(async () => (await stored()).rating).toBe(3);
+        // In a career line the rating is bought as a talent, so typing it in charges nothing.
+        expect((await stored()).psychicXp).toBe(0);
+        await clearScreenOverlays(page, sheetId);
+        expect(await snap(page, 'combat-tab-rt-first-psy-rating', { selector: `#${sheetId}` })).not.toBeNull();
+
+        // Out of edit mode the panel stays, and a power added to the character is listed.
+        await sheet.locator('.window-header .mode-slider').click();
+        await expect(rating).toHaveCount(0);
+        await expect(sheet.locator('.wh40k-combat-psyker-controls')).toBeVisible();
+        await page.evaluate(async (name) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+            const actor = (globalThis as unknown as { game: { actors: { getName: (n: string) => PsyActor | undefined } } }).game.actors.getName(name);
+            await actor?.createEmbeddedDocuments('Item', [{ name: 'e2e Fixture Power', type: 'psychicPower' }]);
+        }, ACTOR_NAME);
+        await expect(sheet.locator('[data-item-type="psychicPower"]')).toContainText('e2e Fixture Power');
+        recordCoverage('panel.render', 'CombatTab.firstPsyRating');
+    });
+
+    test('an origin that grants a Psy Rating gives it to the character, free', async ({ page }) => {
+        await joinOrSkip(page);
+        const origin = { name: 'e2e Fixture Speciality', type: 'originPath', system: { step: 'speciality', grantsPsychicPowers: true, grants: { psyRating: 2 } } };
+        const sheetId = await openCombatTab(page, {}, [origin], 'ow');
+        const state = await page.evaluate((name) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+            const actor = (globalThis as unknown as { game: { actors: { getName: (n: string) => PsyActor | undefined } } }).game.actors.getName(name);
+            return { rating: actor?.system.psy.rating, xp: actor?.system.experience.spentPsychicPowers };
+        }, ACTOR_NAME);
+        expect(state).toEqual({ rating: 2, xp: 0 });
+        await expect(page.locator(`#${sheetId} .wh40k-combat-psyker-controls`)).toBeVisible();
+        recordCoverage('panel.render', 'CombatTab.grantedPsyRating');
     });
 
     test('the Reactions row is Dodge and Parry only, however many items the character owns (#245)', async ({ page }) => {

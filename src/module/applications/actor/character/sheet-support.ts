@@ -176,6 +176,8 @@ type CharacterSheetContextDeclaredFields = {
     handBudget?: HandBudget;
     psychicPowers?: PsychicPowerRow[];
     showPsychicPanel?: boolean;
+    /** Psy Rating, psyker type and focus take input (edit mode, by the line's rule). */
+    canEditPsyRating?: boolean;
     psyRating?: number;
     primaryWeapon?: HandlebarsValue;
     secondaryWeapon?: HandlebarsValue;

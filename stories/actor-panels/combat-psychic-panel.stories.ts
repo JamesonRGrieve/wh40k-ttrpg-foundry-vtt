@@ -29,6 +29,8 @@ interface PsychicPanelContext {
     psyRating?: number;
     showPsychicPanel: boolean;
     isGM: boolean;
+    /** Edit mode, where the line lets the rating be typed in. */
+    canEditPsyRating?: boolean;
     /** The actor's `system.psy` block, read by the psyker-controls footer (#194). */
     system?: { psy: { rating: number; currentRating: number; sustained: number; class: string; hasFocus: boolean } };
 }
@@ -101,6 +103,23 @@ export const NoPowers: Story = {
         await expect(canvasElement.querySelectorAll('[data-action="rollPower"]').length).toBe(0);
         await expect(canvasElement.querySelector('[data-action="rollPerils"]')).not.toBeNull();
         await expect(canvasElement.querySelector('[data-action="rollPhenomena"]')).not.toBeNull();
+    },
+};
+
+export const FirstRatingInEditMode: Story = {
+    name: 'Edit mode, no rating or power yet: the first Psy Rating can be typed in',
+    args: {
+        psychicPowers: [],
+        psyRating: 0,
+        showPsychicPanel: true,
+        isGM: false,
+        canEditPsyRating: true,
+        system: { psy: { rating: 0, currentRating: 0, sustained: 0, class: 'bound', hasFocus: false } },
+    },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector<HTMLInputElement>('input[name="system.psy.rating"]')?.value).toBe('0');
+        await expect(canvasElement.querySelector('select[name="system.psy.class"]')).not.toBeNull();
+        await expect(canvasElement.querySelector<HTMLInputElement>('input[name="system.psy.hasFocus"]')?.disabled).toBe(false);
     },
 };
 

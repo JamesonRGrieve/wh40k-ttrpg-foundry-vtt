@@ -1,9 +1,11 @@
+import { SystemConfigRegistry } from '../../config/game-systems/index.ts';
 import type { WH40KItem } from '../../documents/item.ts';
 import { adjustPactDisposition, type PactRecord } from '../../rules/dark-pact.ts';
 import { divinationMaxim } from '../../rules/divination.ts';
 import { eliteCharge, grantedEliteSources, isEliteStep, originSource } from '../../rules/elite-advances.ts';
 import { parseImperialDate } from '../../rules/imperial-date.ts';
 import { originStepLabel } from '../../rules/origin-steps.ts';
+import { grantedPsyRating, type PsyOrigin } from '../../rules/psy-rating.ts';
 import { psyRatingTotalCost, psychicPowerCharge } from '../../rules/xp-costs.ts';
 import { WH40KSettings } from '../../wh40k-rpg-settings.ts';
 import { type AptitudeDerivation, type AptitudeGrantSource, collectGrantedAptitudes, deriveAptitudes } from '../item/origin-path.ts';
@@ -853,11 +855,22 @@ export default class CharacterData extends CreatureTemplate {
     /** @inheritDoc */
     override prepareEmbeddedData(): void {
         this._computeOriginPathEffects(); // Must run before super to set gameSystem before _prepareSkills
+        this._applyGrantedPsyRating();
         super.prepareEmbeddedData();
         this._computeExperienceSpent();
         this._updateWoundsFateModifiers();
         this._computeWoundsMax();
         this._syncWarbandSubtlety();
+    }
+
+    /**
+     * An origin that grants a Psy Rating (a sanctioned psyker's starting rating) sets
+     * the floor of the character's own: the rating is never below what was granted.
+     * @protected
+     */
+    _applyGrantedPsyRating(): void {
+        this.psy.rating = Math.max(this.psy.rating, grantedPsyRating(this._originPathItems() as PsyOrigin[]));
+        this._preparePsy();
     }
 
     /**
@@ -1025,23 +1038,15 @@ export default class CharacterData extends CreatureTemplate {
      * @returns {number}  XP spent on rating above the granted floor.
      */
     #psyRatingSpend(purchases: XpPurchase[]): number {
-        // eslint-disable-next-line no-restricted-syntax -- boundary: psy field is added by CreatureTemplate mixin at runtime; not in CharacterData's own declare list
-        const psySelf = this as unknown as { psy?: { rating?: number } };
-        const psyRating = Number(psySelf.psy?.rating ?? 0);
-        // A sanctioned psyker is GRANTED a free starting Psy Rating by an origin step
-        // (the Psyker elite advance: grants.psyRating). Only ratings bought ABOVE the
-        // granted floor cost XP. The granted amount is read from the origin grant
-        // (content-driven, never hardcoded), so non-psykers / other lines are unaffected.
-        let grantedPsyRating = 0;
-        for (const origin of this._originPathItems()) {
-            // eslint-disable-next-line no-restricted-syntax -- boundary: _originPathItems yields generic WH40KItem; .system is the OriginPath payload, grants.psyRating optional
-            const originSystem = origin.system as { grants?: { psyRating?: number } };
-            const granted = Number(originSystem.grants?.psyRating ?? 0);
-            if (granted > grantedPsyRating) grantedPsyRating = granted;
-        }
-        const ratingSpend = Math.max(0, psyRatingTotalCost(psyRating) - psyRatingTotalCost(grantedPsyRating));
-        if (psyRating > grantedPsyRating) {
-            purchases.push({ name: `${grantedPsyRating} → ${psyRating}`, cost: ratingSpend, category: 'psyRating' });
+        // Only the aptitude lines sell Psy Rating as an advance. In a career line it is a
+        // talent, whose own cost is already counted with the talents.
+        if (SystemConfigRegistry.getOrNull(this.gameSystem)?.usesAptitudes !== true) return 0;
+        const { rating } = this.psy;
+        // Only ratings bought ABOVE the one an origin grants for free cost XP.
+        const granted = grantedPsyRating(this._originPathItems() as PsyOrigin[]);
+        const ratingSpend = Math.max(0, psyRatingTotalCost(rating) - psyRatingTotalCost(granted));
+        if (rating > granted) {
+            purchases.push({ name: `${granted} → ${rating}`, cost: ratingSpend, category: 'psyRating' });
         }
         return ratingSpend;
     }
