@@ -120,11 +120,10 @@ function prepareCombatPsychicPowers(this: CharacterSheet, sheetContext: Characte
     const psySystem = this.actor.system as { psy?: { currentRating?: number; rating?: number }; psyRating?: number };
     const psyRating = psySystem.psy?.currentRating ?? psySystem.psy?.rating ?? psySystem.psyRating;
     if (psyRating !== undefined) sheetContext.psyRating = psyRating;
-    const line = this.actor.system.gameSystem;
     sheetContext.canEditPsyRating = canEditPsyRating({
         inEditMode: this.inEditMode,
         freeform: WH40KSettings.isFreeformCharactersEnabled(),
-        soldByAdvancement: line !== undefined && SystemConfigRegistry.getOrNull(line)?.usesAptitudes === true,
+        soldByAdvancement: SystemConfigRegistry.getOrNull(this.actor.system.gameSystem)?.usesAptitudes === true,
     });
     sheetContext.showPsychicPanel = showsPsychicPanel({
         powers: powers.length,

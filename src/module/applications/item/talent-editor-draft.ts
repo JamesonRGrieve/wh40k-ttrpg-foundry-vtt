@@ -89,12 +89,12 @@ export interface TalentEditorSource {
 /** What a form input yields: FormDataExtended casts numbers and booleans, and reads an empty number box as null. */
 export type FormValue = string | number | boolean | null | undefined;
 
-const BLANK_VALUE = (): DraftValueRow => ({ key: '', value: 0 });
-const BLANK_NAME = (): DraftNameRow => ({ name: '' });
-const BLANK_SITUATIONAL = (): SituationalModifierRow => ({ key: '', value: 0, condition: '', icon: 'fa-exclamation-triangle' });
+const BLANK_VALUE: DraftValueRow = { key: '', value: 0 };
+const BLANK_NAME: DraftNameRow = { name: '' };
+const BLANK_SITUATIONAL: SituationalModifierRow = { key: '', value: 0, condition: '', icon: 'fa-exclamation-triangle' };
 
 /** An empty row of each list, as its Add button makes it. */
-const BLANK_ROWS: { [K in DraftListKey]: () => TalentDraft['lists'][K][number] } = {
+const BLANK_ROWS: { [K in DraftListKey]: TalentDraft['lists'][K][number] } = {
     'prerequisites.characteristics': BLANK_VALUE,
     'prerequisites.skills': BLANK_NAME,
     'prerequisites.talents': BLANK_NAME,
@@ -102,14 +102,14 @@ const BLANK_ROWS: { [K in DraftListKey]: () => TalentDraft['lists'][K][number] }
     'modifiers.skills': BLANK_VALUE,
     'modifiers.combat': BLANK_VALUE,
     'modifiers.resources': BLANK_VALUE,
-    'modifiers.other': () => ({ key: '', label: '', value: 0, mode: 'add' }),
+    'modifiers.other': { key: '', label: '', value: 0, mode: 'add' },
     'situational.characteristics': BLANK_SITUATIONAL,
     'situational.skills': BLANK_SITUATIONAL,
     'situational.combat': BLANK_SITUATIONAL,
-    'grants.skills': () => ({ name: '', specialization: '', level: 'trained' }),
-    'grants.talents': () => ({ name: '', specialization: '', uuid: '' }),
-    'grants.traits': () => ({ name: '', level: null, uuid: '' }),
-    'grants.specialAbilities': () => ({ name: '', description: '' }),
+    'grants.skills': { name: '', specialization: '', level: 'trained' },
+    'grants.talents': { name: '', specialization: '', uuid: '' },
+    'grants.traits': { name: '', level: null, uuid: '' },
+    'grants.specialAbilities': { name: '', description: '' },
 };
 
 /** Whether `category.type`, as the template's buttons carry it, names one of the editor's lists. */
@@ -151,7 +151,7 @@ export function draftFromTalent(source: TalentEditorSource): TalentDraft {
 /** Append an empty row to a list. */
 export function addDraftRow(draft: TalentDraft, key: DraftListKey): void {
     const rows: object[] = draft.lists[key];
-    rows.push(BLANK_ROWS[key]());
+    rows.push({ ...BLANK_ROWS[key] });
 }
 
 /** Remove one row of a list; an index outside it changes nothing. */
@@ -160,9 +160,9 @@ export function removeDraftRow(draft: TalentDraft, key: DraftListKey, index: num
 }
 
 /** A form value in the type the field already holds; an empty or unreadable number is 0, or null where the field allows it. */
-function coerce(field: string, current: FormValue, next: FormValue): FormValue {
-    const nullable = field === 'level' && typeof current !== 'string';
-    if (typeof current !== 'number' && !nullable) return typeof next === 'string' ? next : String(next ?? '');
+function coerce(field: string, currentType: string, next: FormValue): FormValue {
+    const nullable = field === 'level' && currentType !== 'string';
+    if (currentType !== 'number' && !nullable) return typeof next === 'string' ? next : String(next ?? '');
     const parsed = next === null || next === undefined || next === '' ? Number.NaN : Number(next);
     if (Number.isFinite(parsed)) return parsed;
     return nullable ? null : 0;
@@ -182,10 +182,10 @@ export function readFormIntoDraft(draft: TalentDraft, values: Readonly<Record<st
         const key = `${category}.${type}`;
         if (!isDraftListKey(key)) continue;
         const rows: object[] = draft.lists[key];
-        const row = rows[Number(index)];
+        const row = rows.at(Number(index));
         if (row === undefined || !(field in row)) continue;
-        const current = (row as Record<string, FormValue>)[field];
-        Object.assign(row, { [field]: coerce(field, current, value) });
+        const currentType = typeof Object.entries(row).find(([name]) => name === field)?.[1];
+        Object.assign(row, { [field]: coerce(field, currentType, value) });
     }
 }
 

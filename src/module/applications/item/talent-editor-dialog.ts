@@ -126,7 +126,7 @@ export class TalentEditorDialog extends HandlebarsApplicationMixin(ApplicationV2
     #activeSection = 'prerequisites';
 
     /** The working copy every row renders from; the item changes only on save. */
-    #draft: TalentDraft;
+    readonly #draft: TalentDraft;
 
     /* -------------------------------------------- */
     /*  Constructor                                 */
@@ -193,11 +193,7 @@ export class TalentEditorDialog extends HandlebarsApplicationMixin(ApplicationV2
                 characteristicLabel,
             ),
             skillOptions: optionsWithStoredKeys(this._getSkillOptions(), [...lists['modifiers.skills'], ...lists['situational.skills']], formatSkillLabel),
-            combatOptions: optionsWithStoredKeys(
-                this._getCombatModifierOptions(),
-                [...lists['modifiers.combat'], ...lists['situational.combat']],
-                combatLabel,
-            ),
+            combatOptions: optionsWithStoredKeys(this._getCombatModifierOptions(), [...lists['modifiers.combat'], ...lists['situational.combat']], combatLabel),
             resourceOptions: optionsWithStoredKeys(this._getResourceOptions(), lists['modifiers.resources'], resourceLabel),
             trainingLevelOptions: this._getTrainingLevelOptions(),
 
@@ -342,12 +338,7 @@ export class TalentEditorDialog extends HandlebarsApplicationMixin(ApplicationV2
     /* -------------------------------------------- */
 
     /** Save the draft, with the form's last edits, to the talent. */
-    static async #formHandler(
-        this: TalentEditorDialog,
-        _event: Event,
-        _form: HTMLFormElement,
-        formData: { object: Record<string, FormValue> },
-    ): Promise<void> {
+    static async #formHandler(this: TalentEditorDialog, _event: Event, _form: HTMLFormElement, formData: { object: Record<string, FormValue> }): Promise<void> {
         readFormIntoDraft(this.#draft, formData.object);
         await this.item.update(draftToUpdate(this.#draft, this.item.system));
         ui.notifications.info(game.i18n.format('WH40K.Notify.Item.Updated', { item: this.item.name }));
@@ -355,9 +346,8 @@ export class TalentEditorDialog extends HandlebarsApplicationMixin(ApplicationV2
 
     /** Keep what is typed before a re-render replaces the inputs. */
     #keepEdits(): void {
-        const { FormDataExtended } = foundry.applications.ux;
         // eslint-disable-next-line no-restricted-syntax -- boundary: FormDataExtended.object is Foundry's untyped flat payload; readFormIntoDraft coerces each value
-        readFormIntoDraft(this.#draft, new FormDataExtended(this.element as HTMLFormElement).object as Record<string, FormValue>);
+        readFormIntoDraft(this.#draft, new foundry.applications.ux.FormDataExtended(this.element as HTMLFormElement).object as Record<string, FormValue>);
     }
 
     /** Add an empty row to the list the button names. */

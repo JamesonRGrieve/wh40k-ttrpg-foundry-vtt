@@ -9,7 +9,7 @@ import { grantsPsychicPowers } from './psyker-unlock.ts';
 
 /** An owned origin-path item, as far as these rules read it. */
 export interface PsyOrigin {
-    system: { grants?: { psyRating?: number | null } | undefined };
+    system: { grantsPsychicPowers?: boolean; grants?: { psyRating?: number | null } | undefined };
 }
 
 /** The highest Psy Rating the owned origins grant; 0 when none grants one. */

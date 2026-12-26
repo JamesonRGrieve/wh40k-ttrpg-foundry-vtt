@@ -250,7 +250,11 @@ test.describe.serial('Combat tab power panels (Tier B, #194)', () => {
 
     test('an origin that grants a Psy Rating gives it to the character, free', async ({ page }) => {
         await joinOrSkip(page);
-        const origin = { name: 'e2e Fixture Speciality', type: 'originPath', system: { step: 'speciality', grantsPsychicPowers: true, grants: { psyRating: 2 } } };
+        const origin = {
+            name: 'e2e Fixture Speciality',
+            type: 'originPath',
+            system: { step: 'speciality', grantsPsychicPowers: true, grants: { psyRating: 2 } },
+        };
         const sheetId = await openCombatTab(page, {}, [origin], 'ow');
         const state = await page.evaluate((name) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types

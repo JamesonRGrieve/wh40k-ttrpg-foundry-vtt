@@ -79,13 +79,16 @@ test.describe('talent editor (Tier B)', () => {
                 if (talent === undefined) throw new Error('probe talent missing');
                 await talent.sheet.render({ force: true });
                 // The sheet's own editor button, wherever its tab is.
-                const button = document.getElementById(talent.sheet.id)?.querySelector<HTMLElement>('[data-action="openTalentEditor"][data-section="modifiers"]');
+                const button = document
+                    .getElementById(talent.sheet.id)
+                    ?.querySelector<HTMLElement>('[data-action="openTalentEditor"][data-section="modifiers"]');
                 if (button === null || button === undefined) throw new Error('no editor button on the talent sheet');
                 button.click();
             }, ACTOR_NAME);
             await expect(editor.locator('div[data-section="modifiers"]')).toBeVisible();
         };
-        const add = (type: string): Promise<void> => editor.locator(`button[data-action="addItem"][data-category="modifiers"][data-type="${type}"]`).click();
+        const add = async (type: string): Promise<void> =>
+            editor.locator(`button[data-action="addItem"][data-category="modifiers"][data-type="${type}"]`).click();
         const field = (name: string): ReturnType<Page['locator']> => editor.locator(`[name="modifiers.${name}"]`);
 
         await openModifiers();
