@@ -11,7 +11,7 @@
 import type { SituationalModifierRow } from '../../data/shared/modifiers-template.ts';
 
 /** A keyed number: a modifier or a characteristic requirement. */
-export interface DraftValueRow {
+interface DraftValueRow {
     key: string;
     value: number;
 }
