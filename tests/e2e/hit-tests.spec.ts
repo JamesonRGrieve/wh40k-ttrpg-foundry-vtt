@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { type HarnessScene, installAttackHarness, leanWeapon } from './lib/attack-harness';
 import { popOutChatMessage } from './lib/chat-capture';
 import { recordCoverage } from './lib/coverage-tracker';
+import { fixD100 } from './lib/dice';
 import { joinOrSkip } from './lib/join';
 import { compendiumUuid } from './lib/pack-lookup';
 import { snap } from './lib/screenshot';
@@ -176,6 +177,8 @@ async function hitAndApply(page: Page, scene: HarnessScene, weapon: string): Pro
     const dialog = page.locator('select[name="hit.damageType"]').first();
     await dialog.waitFor({ timeout: scaledMs(15_000) });
     const dialogId = await dialog.evaluate((el: HTMLSelectElement) => el.closest('.application')?.id ?? '');
+    // Applying the damage rolls the target's own test: a 90 fails, where a chance 01 would resist.
+    await fixD100(page, [90]);
     await page.locator(`#${dialogId} [data-roll-dialog-footer] [data-action="roll"]`).click();
     await page.waitForSelector(`#${dialogId}`, { state: 'detached' });
     return { before, detail: '' };

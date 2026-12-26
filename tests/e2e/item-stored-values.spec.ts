@@ -28,13 +28,17 @@ interface EmbedParent {
     createEmbeddedDocuments: (type: string, data: object[]) => Promise<Array<{ id: string }>>;
     delete: () => Promise<object>;
 }
+interface ProbeScene extends EmbedParent {
+    view: () => Promise<object>;
+}
 interface ProbeWindow {
+    canvas: { ready: boolean; scene: { id: string } | null };
     game: {
         actors: { get: (id: string) => ProbeActor | undefined };
         combats: { get: (id: string) => EmbedParent | undefined };
         scenes: { get: (id: string) => EmbedParent | undefined };
     };
-    Scene: { create: (data: object) => Promise<EmbedParent> };
+    Scene: { create: (data: object) => Promise<ProbeScene> };
     Combat: { create: (data: object) => Promise<EmbedParent & { startCombat: () => Promise<object> }> };
 }
 
@@ -158,6 +162,11 @@ test.describe.serial('sheets and cards use the stored values', () => {
                 tokens.map((token) => ({ tokenId: token.id, sceneId: scene.id })),
             );
             await combat.startCombat();
+            // Foundry refreshes the token of an actor whose items change, and throws while
+            // its scene is still being drawn: change nothing until it is on screen.
+            await scene.view();
+            const { waitFor, scaledMs } = globalThis.wh40kE2E;
+            await waitFor(() => w.canvas.ready && w.canvas.scene?.id === scene.id, 'probe scene drawn', scaledMs(20_000));
             return { sceneId: scene.id, combatId: combat.id };
         }, actorId);
         try {
