@@ -680,6 +680,50 @@ describe('SkillUseActionData — inline use selection', () => {
         expect(cardText(action)).toContain('WH40K.SkillUse.NoTarget');
     });
 
+    it('reports a missing target once, though both resolution hooks look for it', async () => {
+        const action = new SkillUseActionData('stealth', 'Stealth');
+        action.selectSkillUse('detect');
+
+        await action.checkForOpposed();
+        await action.descriptionText();
+
+        expect(warnings).toHaveLength(1);
+        expect(action.effectOutput).toHaveLength(1);
+    });
+
+    it.each([
+        ['stealth', 'detect'],
+        ['medicae', 'firstAid'],
+        ['charm', 'social'],
+        ['barter', 'contest'],
+        ['sleightOfHand', 'steal'],
+    ] as const)('%s / %s: blocks the roll with one message until a target is chosen', async (skill, useId) => {
+        const action = new SkillUseActionData(skill, skill);
+        action.selectSkillUse(useId);
+
+        await expect(action.prepareSkillUseRoll()).resolves.toBe('blocked');
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]).toContain('WH40K.SkillUse.NoTarget');
+        // Nothing reaches a card: no dice were rolled.
+        expect(action.effectOutput).toEqual([]);
+    });
+
+    it('rolls once a target is chosen after a blocked attempt', async () => {
+        const action = new SkillUseActionData('stealth', 'Stealth');
+        action.selectSkillUse('detect');
+        await expect(action.prepareSkillUseRoll()).resolves.toBe('blocked');
+
+        bind(action, makeTarget({ name: 'Sentry' }), { success: true, dos: 1 });
+        await expect(action.prepareSkillUseRoll()).resolves.toBe('ready');
+        expect(warnings).toHaveLength(1);
+    });
+
+    it('never asks for a target on the plain test', async () => {
+        const action = new SkillUseActionData('stealth', 'Stealth');
+        await expect(action.prepareSkillUseRoll()).resolves.toBe('ready');
+        expect(warnings).toEqual([]);
+    });
+
     it('CANNOT bypass the RAW gate by retargeting onto a locked patient in-dialog', async () => {
         const action = new SkillUseActionData('medicae', 'Medicae');
         action.selectSkillUse('firstAid');

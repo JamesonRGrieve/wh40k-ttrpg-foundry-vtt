@@ -433,6 +433,38 @@ export const SkillUseNoEligibleItem: Story = {
     },
 };
 
+/**
+ * Stealth's Move Unseen with nobody chosen: the target list sits under the use and says
+ * no target is selected, so the player can pick one or go back to the General Test.
+ */
+export const SkillUseNeedsTarget: Story = {
+    args: baseContext({
+        rollName: 'Stealth: Move Unseen',
+        hasSkillUsePicker: true,
+        skillUses: [
+            { id: 'general', label: 'General Test', isSelected: false, needsTarget: false, modifier: 0, modifierLabel: '+0' },
+            { id: 'detect', label: 'Move Unseen', isSelected: true, needsTarget: true, modifier: 0, modifierLabel: '+0' },
+        ],
+        skillUseNeedsTarget: true,
+        skillUseItemPickers: [],
+        hasTarget: false,
+        combatants: [
+            { id: 'c1', name: 'Hive Sentry', isSelected: false },
+            { id: 'c2', name: 'Dock Overseer', isSelected: false },
+        ],
+    }),
+    play: async ({ canvasElement }) => {
+        const view = within(canvasElement);
+        await expect(view.getByRole('button', { name: /Move Unseen/ }).getAttribute('aria-pressed')).toBe('true');
+        await expect(view.getByText('No target', { exact: false })).toBeVisible();
+        const select = canvasElement.querySelector<HTMLSelectElement>('select[name="targetCombatantId"]');
+        if (select === null) throw new Error('no target list');
+        await expect(select.value).toBe('');
+        await userEvent.selectOptions(select, 'c1');
+        await expect(select.value).toBe('c1');
+    },
+};
+
 /** The passive block's rows: [label, value] per locked row. */
 function passiveRows(canvasElement: HTMLElement): string[][] {
     return Array.from(canvasElement.querySelectorAll('.fa-lock'), (lock) => {

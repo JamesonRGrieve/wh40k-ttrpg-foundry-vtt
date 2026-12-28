@@ -2879,7 +2879,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
 
     /**
      * The pre-roll step of a skill-use roll (#535). True when the dice may be rolled.
-     * A missing item keeps the dialog open; a test launched in this one's place (the
+     * A missing target or item keeps the dialog open; a test launched in this one's place (the
      * xenos Forbidden Lore step) closes it.
      */
     async #skillUseReadyToRoll(): Promise<boolean> {

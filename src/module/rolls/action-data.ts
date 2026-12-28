@@ -2743,6 +2743,8 @@ export class SkillUseActionData extends SimpleSkillData {
     private _itemChoice: SkillUseItemChoice = {};
     /** The roll-modifier keys the current item picks wrote, so a new pick replaces them. */
     private _itemModifierKeys: string[] = [];
+    /** The reason already reported for a use that could not apply. */
+    private _unresolvedReason: string | null = null;
 
     constructor(skillKey: string, skillLabel: string, initialUseId?: string, itemSource: SkillUseItemSource | null = null) {
         super();
@@ -2876,13 +2878,19 @@ export class SkillUseActionData extends SimpleSkillData {
     }
 
     /**
-     * Run before the dice (#535). An item-choice use with a slot still empty is
-     * blocked, and the player is told what is missing; otherwise the actor's
-     * pre-roll step decides whether this test goes ahead or another replaced it.
+     * Run before the dice (#535). A target-directed use with no target, or an
+     * item-choice use with a slot still empty, is blocked, and the player is told once
+     * what is missing; otherwise the actor's pre-roll step decides whether this test
+     * goes ahead or another replaced it.
      */
     async prepareSkillUseRoll(): Promise<SkillUseRollReadiness> {
         const use = this.selectedSkillUse;
-        if (use === null || !useNeedsItemChoice(use)) return 'ready';
+        if (use === null) return 'ready';
+        if (this.#lacksTarget(use)) {
+            ui.notifications.warn(this.#noTargetMessage(use));
+            return 'blocked';
+        }
+        if (!useNeedsItemChoice(use)) return 'ready';
         const missing = skillUseItemSlots(use).find((slot) => this._itemChoice[slot.key] === undefined);
         if (missing !== undefined || this._itemSource === null) {
             ui.notifications.warn(game.i18n.localize(missing?.emptyKey ?? 'WH40K.SkillUse.ItemSlot.Missing'));
@@ -2904,8 +2912,8 @@ export class SkillUseActionData extends SimpleSkillData {
         const use = this.selectedSkillUse;
         if (use === null || use.kind === 'general') return null;
 
-        if (use.needsTarget && this.rollData.targetActor === null) {
-            this.#reportUnresolved(game.i18n.format('WH40K.SkillUse.NoTarget', { use: game.i18n.localize(use.labelKey) }));
+        if (this.#lacksTarget(use)) {
+            this.#reportUnresolved(this.#noTargetMessage(use));
             return null;
         }
 
@@ -2926,8 +2934,22 @@ export class SkillUseActionData extends SimpleSkillData {
         return delegate;
     }
 
-    /** Tell the player why the use did not apply: a notification and a chat-card row. */
+    /** Whether the use acts on someone and nobody is chosen. */
+    #lacksTarget(use: SkillUseDef): boolean {
+        return use.needsTarget && this.rollData.targetActor === null;
+    }
+
+    #noTargetMessage(use: SkillUseDef): string {
+        return game.i18n.format('WH40K.SkillUse.NoTarget', { use: game.i18n.localize(use.labelKey) });
+    }
+
+    /**
+     * Tell the player why the use did not apply: a notification and a chat-card row.
+     * Both resolution hooks ask for the delegate, so a repeat of the same reason is dropped.
+     */
     #reportUnresolved(message: string): void {
+        if (this._unresolvedReason === message) return;
+        this._unresolvedReason = message;
         ui.notifications.warn(message);
         this.addEffect(game.i18n.localize('WH40K.SkillUse.EffectLabel'), message);
     }
