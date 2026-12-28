@@ -98,7 +98,7 @@ test.describe.serial('skill use without a target (Tier B)', () => {
             await snap(page, 'move-unseen-with-target-card', { selector: card });
             expect(await noticesAsking(page)).toBe(1);
         } finally {
-            await page.evaluate(async () => globalThis.wh40kAttack.cleanup());
+            await page.evaluate(async () => globalThis.wh40kAttack.teardown());
         }
     });
 });
