@@ -16,7 +16,7 @@ import { expect, test } from './lib/test';
 const GUIDE = readFileSync(resolve(__dirname, '../../docs/guide/09-other-tools.mdx'), 'utf8');
 
 /** The JavaScript blocks of the step-by-step section, in order. */
-function guideMacros(): string[] {
+function guideMacros(): Array<string | undefined> {
     const section = GUIDE.split('#### Set up a console, step by step')[1]?.split('#### Everything a console can do')[0] ?? '';
     return [...section.matchAll(/```js\n([\s\S]*?)```/g)].map((block) => block[1]);
 }
@@ -33,7 +33,10 @@ interface ProbeWindow {
     game: {
         scenes: {
             get: (id: string) =>
-                | { createEmbeddedDocuments: (type: string, data: object[]) => Promise<Array<{ id: string }>>; walls: { get: (id: string) => { ds: number } | undefined } }
+                | {
+                      createEmbeddedDocuments: (type: string, data: object[]) => Promise<Array<{ id: string }>>;
+                      walls: { get: (id: string) => { ds: number } | undefined };
+                  }
                 | undefined;
         };
     };
@@ -81,12 +84,12 @@ test('the guide’s macros make a console that opens a door', async ({ page }) =
 
         await page.evaluate(async (tokenId) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
-            const { canvas } = globalThis as unknown as ProbeWindow;
-            canvas.tokens.activate();
-            const token = canvas.tokens.get(tokenId);
+            const { canvas: board } = globalThis as unknown as ProbeWindow;
+            board.tokens.activate();
+            const token = board.tokens.get(tokenId);
             if (token === undefined) throw new Error('no tester token');
             token.control({ releaseOthers: true });
-            await canvas.hud.token.bind(token);
+            await board.hud.token.bind(token);
         }, scene.tokens['tester'] ?? '');
         await page.locator('#token-hud [data-action="useCogitator"]').click();
         const cogitator = page.locator('[id^="wh40k-cogitator-console-"]');

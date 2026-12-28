@@ -232,7 +232,12 @@ const HOMEBREW_LAMPS = [
     { uuid: 'Compendium.wh40k-rpg.hb-generic-items-gear.Item.Y7Su3hFdF3ZOISs9', type: 'dh2-npc', profile: 0, light: { dim: 6, bright: 3, angle: 360 } },
     { uuid: 'Compendium.wh40k-rpg.hb-generic-items-gear-gw-mild.Item.LMyXIe6I7QGhSppp', type: 'dh2-npc', profile: 0, light: { dim: 6, bright: 3, angle: 360 } },
     { uuid: 'Compendium.wh40k-rpg.hb-generic-items-gear-gw-mild.Item.gK5zMQpVv9AI4LdT', type: 'dh2-npc', profile: 0, light: { dim: 12, bright: 6, angle: 60 } },
-    { uuid: 'Compendium.wh40k-rpg.hb-generic-items-consumables.Item.7x22GAfMzAB4kcfa', type: 'dh2-npc', profile: 0, light: { dim: 3, bright: 1.5, angle: 360 } },
+    {
+        uuid: 'Compendium.wh40k-rpg.hb-generic-items-consumables.Item.7x22GAfMzAB4kcfa',
+        type: 'dh2-npc',
+        profile: 0,
+        light: { dim: 3, bright: 1.5, angle: 360 },
+    },
 ];
 
 /** Place a bearer for each lamp, lit, and check its token's light against the entry's. */

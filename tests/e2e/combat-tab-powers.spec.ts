@@ -285,10 +285,10 @@ test.describe.serial('Combat tab power panels (Tier B, #194)', () => {
                     delete: () => Promise<object>;
                 }
                 // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
-                const { Actor } = globalThis as unknown as { Actor: { create: (data: object) => Promise<Owner | null> } };
+                const { Actor: ActorClass } = globalThis as unknown as { Actor: { create: (data: object) => Promise<Owner | null> } };
                 const read = async (gameSystem: string, items: object[]): Promise<number | undefined> => {
                     const system = { gameSystem, psy: { rating: 3 } };
-                    const actor = await Actor.create({ name: 'e2e psy xp probe', type: `${gameSystem}-character`, system, items });
+                    const actor = await ActorClass.create({ name: 'e2e psy xp probe', type: `${gameSystem}-character`, system, items });
                     const xp = actor?.system.experience.spentPsychicPowers;
                     await actor?.delete();
                     return xp;
@@ -307,8 +307,8 @@ test.describe.serial('Combat tab power panels (Tier B, #194)', () => {
             await joinOrSkip(page);
             const career = await page.evaluate(async (id) => {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
-                const { fromUuid } = globalThis as unknown as { fromUuid: (u: string) => Promise<{ toObject: () => object } | null> };
-                return (await fromUuid(id))?.toObject() ?? null;
+                const g = globalThis as unknown as { fromUuid: (u: string) => Promise<{ toObject: () => object } | null> };
+                return (await g.fromUuid(id))?.toObject() ?? null;
             }, uuid);
             if (career === null) throw new Error(`${uuid} is missing from the compendium`);
             const sheetId = await openCombatTab(page, {}, [career], line);

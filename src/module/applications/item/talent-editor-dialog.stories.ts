@@ -132,8 +132,7 @@ export const RendersSectionTabs: Story = {
 export const ClicksModifiersSection: Story = {
     render: () => renderEditor('prerequisites'),
     play: async ({ canvasElement }) => {
-        const hidden = (section: string): boolean | undefined =>
-            canvasElement.querySelector(`div[data-section="${section}"]`)?.classList.contains('tw-hidden');
+        const hidden = (section: string): boolean | undefined => canvasElement.querySelector(`div[data-section="${section}"]`)?.classList.contains('tw-hidden');
         await expect([hidden('prerequisites'), hidden('modifiers')]).toEqual([false, true]);
         click(canvasElement, '[data-action="switchSection"][data-section="modifiers"]');
         await expect([hidden('prerequisites'), hidden('modifiers')]).toEqual([true, false]);
