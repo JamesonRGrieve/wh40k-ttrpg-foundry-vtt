@@ -40,6 +40,27 @@ interface PsyActor {
     createEmbeddedDocuments: (type: string, data: object[]) => Promise<object[]>;
 }
 
+const XP_PROBE_NAME = 'e2e psy xp probe';
+
+interface XpProbe {
+    id: string;
+    name: string;
+    items: { some: (test: (item: { system: { grantedByDefault?: boolean } }) => boolean) => boolean };
+}
+interface XpProbeWindow {
+    Actor: { deleteDocuments: (ids: string[]) => Promise<object[]> };
+    game: { actors: { filter: (test: (actor: XpProbe) => boolean) => XpProbe[] } };
+}
+
+/** How many of the XP probe characters have received their default items. */
+async function xpProbesWithDefaults(page: Page): Promise<number> {
+    return page.evaluate((name) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+        const { actors } = (globalThis as unknown as XpProbeWindow).game;
+        return actors.filter((actor) => actor.name === name && actor.items.some((item) => item.system.grantedByDefault === true)).length;
+    }, XP_PROBE_NAME);
+}
+
 /** Create the character and open its sheet on the Combat tab; returns the sheet's app id. */
 async function openCombatTab(page: Page, system: object, items: object[] = [], line = 'dh2'): Promise<string> {
     const sheetId = await page.evaluate(
@@ -280,25 +301,27 @@ test.describe.serial('Combat tab power panels (Tier B, #194)', () => {
         await joinOrSkip(page);
         const origin = { name: 'e2e Fixture Origin', type: 'originPath', system: { grantsPsychicPowers: true, grants: { psyRating: 1 } } };
         const spent = await page.evaluate(
-            async ({ lines, granting }) => {
-                interface Owner extends PsyActor {
-                    delete: () => Promise<object>;
-                }
+            async ({ lines, granting, name }) => {
                 // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
-                const { Actor: ActorClass } = globalThis as unknown as { Actor: { create: (data: object) => Promise<Owner | null> } };
+                const { Actor: ActorClass } = globalThis as unknown as { Actor: { create: (data: object) => Promise<PsyActor | null> } };
                 const read = async (gameSystem: string, items: object[]): Promise<number | undefined> => {
                     const system = { gameSystem, psy: { rating: 3 } };
-                    const actor = await ActorClass.create({ name: 'e2e psy xp probe', type: `${gameSystem}-character`, system, items });
-                    const xp = actor?.system.experience.spentPsychicPowers;
-                    await actor?.delete();
-                    return xp;
+                    const actor = await ActorClass.create({ name, type: `${gameSystem}-character`, system, items });
+                    return actor?.system.experience.spentPsychicPowers;
                 };
                 const rows: Array<{ line: string; bought: number | undefined; aboveGrant: number | undefined }> = [];
                 for (const line of lines) rows.push({ line, bought: await read(line, []), aboveGrant: await read(line, [granting]) });
                 return rows;
             },
-            { lines: [...GAME_SYSTEM_IDS], granting: origin },
+            { lines: [...GAME_SYSTEM_IDS], granting: origin, name: XP_PROBE_NAME },
         );
+        // A new character gets its default items in a second write; deleting it before that lands is a server error.
+        await expect.poll(async () => xpProbesWithDefaults(page)).toBe(GAME_SYSTEM_IDS.length * 2);
+        await page.evaluate(async (name) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+            const w = globalThis as unknown as XpProbeWindow;
+            await w.Actor.deleteDocuments(w.game.actors.filter((actor) => actor.name === name).map((actor) => actor.id));
+        }, XP_PROBE_NAME);
         expect(spent).toEqual(GAME_SYSTEM_IDS.map((line) => ({ line, bought: 1200, aboveGrant: 1000 })));
     });
 
