@@ -119,6 +119,27 @@ function click(root: HTMLElement, selector: string): void {
     el.click();
 }
 
+export const RendersSectionTabs: Story = {
+    render: () => renderEditor('prerequisites'),
+    play: async ({ canvasElement }) => {
+        for (const section of ['prerequisites', 'modifiers', 'situational', 'grants']) {
+            // eslint-disable-next-line no-await-in-loop -- one ordered assertion per tab
+            await expect(canvasElement.querySelector(`[data-action="switchSection"][data-section="${section}"]`), section).toBeTruthy();
+        }
+    },
+};
+
+export const ClicksModifiersSection: Story = {
+    render: () => renderEditor('prerequisites'),
+    play: async ({ canvasElement }) => {
+        const hidden = (section: string): boolean | undefined =>
+            canvasElement.querySelector(`div[data-section="${section}"]`)?.classList.contains('tw-hidden');
+        await expect([hidden('prerequisites'), hidden('modifiers')]).toEqual([false, true]);
+        click(canvasElement, '[data-action="switchSection"][data-section="modifiers"]');
+        await expect([hidden('prerequisites'), hidden('modifiers')]).toEqual([true, false]);
+    },
+};
+
 export const EveryAddButtonAddsARow: Story = {
     render: () => renderEditor('modifiers'),
     play: async ({ canvasElement }) => {

@@ -1,4 +1,3 @@
-import { SystemConfigRegistry } from '../../config/game-systems/index.ts';
 import type { WH40KItem } from '../../documents/item.ts';
 import { adjustPactDisposition, type PactRecord } from '../../rules/dark-pact.ts';
 import { divinationMaxim } from '../../rules/divination.ts';
@@ -1038,9 +1037,6 @@ export default class CharacterData extends CreatureTemplate {
      * @returns {number}  XP spent on rating above the granted floor.
      */
     #psyRatingSpend(purchases: XpPurchase[]): number {
-        // Only the aptitude lines sell Psy Rating as an advance. In a career line it is a
-        // talent, whose own cost is already counted with the talents.
-        if (SystemConfigRegistry.getOrNull(this.gameSystem)?.usesAptitudes !== true) return 0;
         const { rating } = this.psy;
         // Only ratings bought ABOVE the one an origin grants for free cost XP.
         const granted = grantedPsyRating(this._originPathItems() as PsyOrigin[]);

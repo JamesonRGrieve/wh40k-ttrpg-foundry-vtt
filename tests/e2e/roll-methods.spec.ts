@@ -27,9 +27,6 @@ import { expect, test } from './lib/test';
  * weapon dispatches through `DHTargetedActionManager.performWeaponAttack`
  * which is also a valid coverage path; we only need the method to
  * dispatch, not to resolve through any specific branch.
- *
- * The `im` system is currently broken at actor-create (see actor-types
- * spec); it's skipped here for the same reason.
  */
 
 /** Per-system actor type prefix — `dh2` runtime id maps to `dh2-character` actor type. */
@@ -278,11 +275,10 @@ async function probeRollMethods(
 test.describe.serial('actor roll methods × systems (Tier B)', () => {
     for (const gameSystem of GAME_SYSTEM_IDS) {
         test(`every Actor roll method dispatches in gameSystem='${gameSystem}'`, async ({ page }) => {
-            test.skip(gameSystem === 'im', 'im-character actor creation is currently broken (see actor-types spec)');
             await joinOrSkip(page);
 
             const probe = await probeRollMethods(page, gameSystem);
-            test.skip(!probe.created, `could not create ${SYSTEM_PREFIX[gameSystem]}-character actor: ${probe.createError ?? 'unknown'}`);
+            expect(probe.createError, `creating a ${SYSTEM_PREFIX[gameSystem]}-character actor`).toBeNull();
 
             const failures: string[] = [];
             for (const r of probe.results) {

@@ -141,7 +141,7 @@ game.wh40k.openCogitator({ folderId: game.folders.getName('Medicae Archive').id,
 
 ## Locked doors and cogitator consoles
 
-A door can be held by a lock that a character must beat with a test, and a terminal on the map can run a programmed menu that opens doors, switches lights and wakes regions. Both are set with flags on the scene's objects, written by a map importer or with a macro.
+A door can be held by a lock that a character must beat with a test, and a terminal on the map can run a programmed menu that opens doors, switches lights and wakes regions. Both are set with flags on the scene's objects. There is no settings window for them: a map importer writes them, or you do with a macro, as shown in *Set up a console, step by step*.
 
 ### Tags
 
@@ -175,7 +175,46 @@ Clicking the locked door offers its methods to the clicking user's selected toke
 
 ### Cogitator consoles
 
-Give a tile (the terminal) `flags.wh40k-rpg.cogitator`:
+A cogitator is a green text terminal with a menu. A player opens it from a token standing beside it.
+
+<img src="guide-images/cogitator-hud.png" alt="A token beside a terminal tile with its token HUD open. The Use Cogitator button, a command prompt icon, is at the bottom of the left column." width="300" />
+<img src="guide-images/cogitator-sealed.png" alt="A sealed console: Terminal locked, access denied, with a Try the Seal button." width="300" />
+<img src="guide-images/cogitator-menu.png" alt="The same console unsealed, listing Open crypt gate, Burial records and a Maintenance submenu." width="300" />
+
+#### Set up a console, step by step
+
+You need to be a GM, with the scene open.
+
+1. **Place the terminal.** With the Tiles tools, put any image on the map as a tile, then click the tile so it is selected.
+2. **Make a macro.** Click an empty slot on the macro bar, set **Type** to **Script**, paste this and save:
+
+    ```js
+    const tile = canvas.tiles.controlled[0];
+    if (!tile) return ui.notifications.warn('Select the terminal tile first.');
+    await tile.document.setFlag('wh40k-rpg', 'cogitator', {
+        title: 'Ossuary Cogitator',
+        reach: 1,
+        menu: [{ label: 'Open crypt gate', action: 'door', target: 'crypt-gate', state: 'open' }],
+    });
+    ui.notifications.info('Cogitator ready.');
+    ```
+
+3. **Run it** with the tile still selected.
+4. **Tag what the menu acts on.** Select the door with the Walls tools and run a second macro. For a light use `canvas.lighting`, for a region `canvas.regions`:
+
+    ```js
+    const wall = canvas.walls.controlled[0];
+    if (!wall) return ui.notifications.warn('Select the door first.');
+    await wall.document.setFlag('wh40k-rpg', 'tag', 'crypt-gate');
+    ```
+
+5. **Try it.** Put a token next to the tile, right-click the token and press **Use Cogitator**.
+
+To change a console, edit the macro and run it on the tile again. To turn the tile back into plain scenery, select it and run `await canvas.tiles.controlled[0].document.unsetFlag('wh40k-rpg', 'cogitator');`.
+
+#### Everything a console can do
+
+The full set of options, as the tile stores them in `flags.wh40k-rpg.cogitator`:
 
 ```json
 {

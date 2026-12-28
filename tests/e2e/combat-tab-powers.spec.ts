@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { showChatMessage } from './lib/chat-capture';
 import { recordCoverage } from './lib/coverage-tracker';
-import { joinOrSkip } from './lib/join';
+import { GAME_SYSTEM_IDS, joinOrSkip } from './lib/join';
+import { compendiumUuid } from './lib/pack-lookup';
 import { clearScreenOverlays, snap } from './lib/screenshot';
 import { expect, test } from './lib/test';
 
@@ -26,6 +27,13 @@ interface ProbeWindow {
     game: { actors: { getName: (name: string) => ProbeActor | undefined }; messages: { contents: Array<{ id: string; rolls: object[] }> } };
     ui: { sidebar?: { changeTab?: (tab: string, group: string) => void; expand?: () => void } };
 }
+
+/** The careers whose pack entry grants a starting rating. */
+const PSYKER_CAREERS = [
+    { line: 'dh1', uuid: compendiumUuid({ line: 'dh1', category: 'origins' }, '69a838ec9b4047c1'), rating: 1 },
+    { line: 'dw', uuid: compendiumUuid({ line: 'dw', category: 'origins' }, '9a3f87b164ce181d'), rating: 3 },
+    { line: 'rt', uuid: compendiumUuid({ line: 'rt', category: 'origins' }, 'anJnAinTc4LLkXgp'), rating: 2 },
+];
 
 interface PsyActor {
     system: { psy: { rating: number }; experience: { spentPsychicPowers: number } };
@@ -230,8 +238,8 @@ test.describe.serial('Combat tab power panels (Tier B, #194)', () => {
                 return { rating: actor.system.psy.rating, psychicXp: actor.system.experience.spentPsychicPowers };
             }, ACTOR_NAME);
         await expect.poll(async () => (await stored()).rating).toBe(3);
-        // In a career line the rating is bought as a talent, so typing it in charges nothing.
-        expect((await stored()).psychicXp).toBe(0);
+        // A typed rating costs what buying it does: 200 + 400 + 600.
+        expect((await stored()).psychicXp).toBe(1200);
         await clearScreenOverlays(page, sheetId);
         expect(await snap(page, 'combat-tab-rt-first-psy-rating', { selector: `#${sheetId}` })).not.toBeNull();
 
@@ -263,8 +271,57 @@ test.describe.serial('Combat tab power panels (Tier B, #194)', () => {
         }, ACTOR_NAME);
         expect(state).toEqual({ rating: 2, xp: 0 });
         await expect(page.locator(`#${sheetId} .wh40k-combat-psyker-controls`)).toBeVisible();
+        await clearScreenOverlays(page, sheetId);
+        expect(await snap(page, 'combat-tab-granted-psy-rating', { selector: `#${sheetId}` })).not.toBeNull();
         recordCoverage('panel.render', 'CombatTab.grantedPsyRating');
     });
+
+    test('Psy Rating above the granted one costs XP in every line', async ({ page }) => {
+        await joinOrSkip(page);
+        const origin = { name: 'e2e Fixture Origin', type: 'originPath', system: { grantsPsychicPowers: true, grants: { psyRating: 1 } } };
+        const spent = await page.evaluate(
+            async ({ lines, granting }) => {
+                interface Owner extends PsyActor {
+                    delete: () => Promise<object>;
+                }
+                // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+                const { Actor } = globalThis as unknown as { Actor: { create: (data: object) => Promise<Owner | null> } };
+                const read = async (gameSystem: string, items: object[]): Promise<number | undefined> => {
+                    const system = { gameSystem, psy: { rating: 3 } };
+                    const actor = await Actor.create({ name: 'e2e psy xp probe', type: `${gameSystem}-character`, system, items });
+                    const xp = actor?.system.experience.spentPsychicPowers;
+                    await actor?.delete();
+                    return xp;
+                };
+                const rows: Array<{ line: string; bought: number | undefined; aboveGrant: number | undefined }> = [];
+                for (const line of lines) rows.push({ line, bought: await read(line, []), aboveGrant: await read(line, [granting]) });
+                return rows;
+            },
+            { lines: [...GAME_SYSTEM_IDS], granting: origin },
+        );
+        expect(spent).toEqual(GAME_SYSTEM_IDS.map((line) => ({ line, bought: 1200, aboveGrant: 1000 })));
+    });
+
+    for (const { line, uuid, rating } of PSYKER_CAREERS) {
+        test(`the ${line} psyker career starts at Psy Rating ${rating}, free`, async ({ page }) => {
+            await joinOrSkip(page);
+            const career = await page.evaluate(async (id) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+                const { fromUuid } = globalThis as unknown as { fromUuid: (u: string) => Promise<{ toObject: () => object } | null> };
+                return (await fromUuid(id))?.toObject() ?? null;
+            }, uuid);
+            if (career === null) throw new Error(`${uuid} is missing from the compendium`);
+            const sheetId = await openCombatTab(page, {}, [career], line);
+            const state = await page.evaluate((name) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
+                const actor = (globalThis as unknown as { game: { actors: { getName: (n: string) => PsyActor | undefined } } }).game.actors.getName(name);
+                return { rating: actor?.system.psy.rating, xp: actor?.system.experience.spentPsychicPowers };
+            }, ACTOR_NAME);
+            expect(state).toEqual({ rating, xp: 0 });
+            await clearScreenOverlays(page, sheetId);
+            expect(await snap(page, `combat-tab-${line}-psyker-career`, { selector: `#${sheetId}` })).not.toBeNull();
+        });
+    }
 
     test('the Reactions row is Dodge and Parry only, however many items the character owns (#245)', async ({ page }) => {
         await joinOrSkip(page);

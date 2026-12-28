@@ -123,6 +123,23 @@ export const FirstRatingInEditMode: Story = {
     },
 };
 
+export const NpcPsykerInEditMode: Story = {
+    name: 'NPC in edit mode: sustained powers, psyker type and focus take input',
+    args: {
+        psychicPowers: POWERS,
+        psyRating: 3,
+        showPsychicPanel: true,
+        isGM: true,
+        canEditPsyRating: true,
+        system: { psy: { rating: 4, currentRating: 3, sustained: 1, class: 'unbound', hasFocus: true } },
+    },
+    play: async ({ canvasElement }) => {
+        const value = (name: string): string | undefined => canvasElement.querySelector<HTMLInputElement>(`[name="system.psy.${name}"]`)?.value;
+        await expect([value('rating'), value('sustained'), value('class')]).toEqual(['4', '1', 'unbound']);
+        await expect(canvasElement.querySelector<HTMLInputElement>('input[name="system.psy.hasFocus"]')?.checked).toBe(true);
+    },
+};
+
 export const UnidentifiedForPlayer: Story = {
     name: 'Unidentified power hides Focus/PR from players',
     args: {

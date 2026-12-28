@@ -17,6 +17,7 @@ import { expect, test } from './lib/test';
  */
 
 const ORIGIN_BUILDER_MODULE_URL = '/systems/wh40k-rpg/module/applications/character-creation/origin-path-builder.js';
+const BUILDER_SUPPORT_MODULE_URL = '/systems/wh40k-rpg/module/applications/character-creation/origin-path/builder-support.js';
 
 interface IconProbeResult {
     created: boolean;
@@ -29,7 +30,7 @@ interface IconProbeResult {
 
 async function probeConversionIcon(page: Page): Promise<IconProbeResult> {
     const result = await page.evaluate(
-        async ({ moduleUrl }) => {
+        async ({ moduleUrl, supportUrl }) => {
             interface ActorDoc {
                 delete?: () => Promise<void>;
             }
@@ -55,6 +56,8 @@ async function probeConversionIcon(page: Page): Promise<IconProbeResult> {
             type ProvFlags = { isPureHomebrew: boolean; isAdaptedHomebrew: boolean; adaptedFromLabel: string };
             interface BuilderModule {
                 default?: BuilderCtor;
+            }
+            interface SupportModule {
                 originProvenanceFlags?: (origin: OriginEntry, activeSystem: string) => ProvFlags;
             }
             interface FoundryGlobal {
@@ -83,14 +86,16 @@ async function probeConversionIcon(page: Page): Promise<IconProbeResult> {
             const seededActor = actor;
 
             let mod: BuilderModule;
+            let support: SupportModule;
             try {
                 mod = (await import(moduleUrl)) as BuilderModule;
+                support = (await import(supportUrl)) as SupportModule;
             } catch (err) {
                 await seededActor.delete?.().catch(() => undefined);
                 return fail(`import builder: ${String(err instanceof Error ? err.message : err)}`);
             }
             const OriginPathBuilder = mod.default;
-            const provFlags = mod.originProvenanceFlags;
+            const provFlags = support.originProvenanceFlags;
             if (typeof OriginPathBuilder !== 'function' || typeof provFlags !== 'function') {
                 await seededActor.delete?.().catch(() => undefined);
                 return fail('builder default export / originProvenanceFlags missing');
@@ -120,7 +125,7 @@ async function probeConversionIcon(page: Page): Promise<IconProbeResult> {
             const adaptedHomebrewOrigins = homeWorldOrigins.filter((o) => provFlags(o, 'dh2').isAdaptedHomebrew).map((o) => String(o.name ?? ''));
 
             const root = builder.element;
-            const shuffleIconCount = root?.querySelectorAll('i.fa-shuffle').length ?? 0;
+            const shuffleIconCount = root?.querySelectorAll('[data-tooltip] > i.fa-shuffle').length ?? 0;
             const conversionTooltipCount = root?.querySelectorAll('[data-tooltip^="Homebrew conversion"]').length ?? 0;
 
             await builder.close?.().catch(() => undefined);
@@ -135,7 +140,7 @@ async function probeConversionIcon(page: Page): Promise<IconProbeResult> {
                 conversionTooltipCount,
             };
         },
-        { moduleUrl: ORIGIN_BUILDER_MODULE_URL },
+        { moduleUrl: ORIGIN_BUILDER_MODULE_URL, supportUrl: BUILDER_SUPPORT_MODULE_URL },
     );
     return result;
 }
@@ -145,8 +150,8 @@ test.describe.serial('origin homebrew-conversion icon (Tier B)', () => {
         await joinOrSkip(page);
 
         const probe = await probeConversionIcon(page);
-        test.skip(!probe.created, `could not bootstrap builder: ${probe.createError ?? 'unknown'}`);
-        test.skip(probe.originCount === 0, 'no origins loaded (compendium packs unavailable in this world)');
+        expect(probe.createError, 'the builder starts').toBeNull();
+        expect(probe.originCount, 'origins the builder loaded').toBeGreaterThan(0);
 
         // The DH2 homeworld pool must include at least one homebrew conversion
         // (Fortress World, Imperial World, …), and the builder must render its
@@ -155,9 +160,8 @@ test.describe.serial('origin homebrew-conversion icon (Tier B)', () => {
             probe.adaptedHomebrewOrigins.length,
             `expected ≥1 adapted-homebrew homeworld, got: ${probe.adaptedHomebrewOrigins.join(', ') || 'none'}`,
         ).toBeGreaterThan(0);
-        expect(
-            probe.shuffleIconCount + probe.conversionTooltipCount,
-            'expected the adapted-homebrew badge (fa-shuffle / "Homebrew conversion" tooltip) to render',
-        ).toBeGreaterThan(0);
+        // The filter chip above the cards has the same icon, so only a card's own badge counts.
+        expect(probe.shuffleIconCount, 'card badges with the fa-shuffle icon').toBe(probe.adaptedHomebrewOrigins.length);
+        expect(probe.conversionTooltipCount, 'card badges with the "Homebrew conversion" tooltip').toBe(probe.adaptedHomebrewOrigins.length);
     });
 });

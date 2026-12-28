@@ -227,7 +227,16 @@ const PACK_LAMPS = [
     { uuid: compendiumUuid({ line: 'dw', category: 'gear' }, 'g1h2i3j4k5l6m7n8'), type: 'dw-npc', profile: 0, light: { dim: 6, bright: 3, angle: 360 } },
 ];
 
-test('the lamps in the packs light their bearers as far as their entries say (#784)', async ({ page }) => {
+/** The homebrew lamps, whose entries print no light: the values the operator chose. */
+const HOMEBREW_LAMPS = [
+    { uuid: 'Compendium.wh40k-rpg.hb-generic-items-gear.Item.Y7Su3hFdF3ZOISs9', type: 'dh2-npc', profile: 0, light: { dim: 6, bright: 3, angle: 360 } },
+    { uuid: 'Compendium.wh40k-rpg.hb-generic-items-gear-gw-mild.Item.LMyXIe6I7QGhSppp', type: 'dh2-npc', profile: 0, light: { dim: 6, bright: 3, angle: 360 } },
+    { uuid: 'Compendium.wh40k-rpg.hb-generic-items-gear-gw-mild.Item.gK5zMQpVv9AI4LdT', type: 'dh2-npc', profile: 0, light: { dim: 12, bright: 6, angle: 60 } },
+    { uuid: 'Compendium.wh40k-rpg.hb-generic-items-consumables.Item.7x22GAfMzAB4kcfa', type: 'dh2-npc', profile: 0, light: { dim: 3, bright: 1.5, angle: 360 } },
+];
+
+/** Place a bearer for each lamp, lit, and check its token's light against the entry's. */
+async function checkPackLamps(page: Page, packLamps: typeof PACK_LAMPS, label: string): Promise<void> {
     await joinOrSkip(page, 'no Gamemaster user available in this test world');
     const result = await page.evaluate(async (lamps): Promise<{ sceneId: string; actorIds: string[]; lights: ProbeLight[] }> => {
         interface LampData {
@@ -266,10 +275,10 @@ test('the lamps in the packs light their bearers as far as their entries say (#7
             lights.push({ dim: token.light.dim, bright: token.light.bright, angle: token.light.angle });
         }
         return { sceneId: scene.id, actorIds, lights };
-    }, PACK_LAMPS);
+    }, packLamps);
     try {
-        expect(result.lights).toEqual(PACK_LAMPS.map((lamp) => lamp.light));
-        await snap(page, 'item-light-pack-lamps', { selector: '#board', closeWindows: true });
+        expect(result.lights).toEqual(packLamps.map((lamp) => lamp.light));
+        await snap(page, label, { selector: '#board', closeWindows: true });
     } finally {
         await page.evaluate(async ({ sceneId, actorIds }) => {
             interface Deletable {
@@ -283,4 +292,12 @@ test('the lamps in the packs light their bearers as far as their entries say (#7
             for (const id of actorIds) await g.game.actors.get(id)?.delete();
         }, result);
     }
+}
+
+test('the lamps in the packs light their bearers as far as their entries say (#784)', async ({ page }) => {
+    await checkPackLamps(page, PACK_LAMPS, 'item-light-pack-lamps');
+});
+
+test('the homebrew lanterns, hand torch and snap-lights light their bearers', async ({ page }) => {
+    await checkPackLamps(page, HOMEBREW_LAMPS, 'item-light-homebrew-lamps');
 });

@@ -243,6 +243,14 @@ async function snapTabsInEditMode(page: Page, uuid: string, label: string): Prom
         await clearScreenOverlays(page, opened.appId);
         // eslint-disable-next-line no-await-in-loop -- one capture per tab
         await snap(page, `${label}-${tab}`, { selector: `#${opened.appId}`, keepWindow: opened.appId });
+        const psyker = page.locator(`#${opened.appId} .wh40k-combat-psyker-controls`);
+        // eslint-disable-next-line no-await-in-loop -- the psychic panel sits below the fold of the Combat tab
+        if (tab === 'combat' && (await psyker.count()) > 0) {
+            // eslint-disable-next-line no-await-in-loop -- scroll, then capture
+            await psyker.scrollIntoViewIfNeeded();
+            // eslint-disable-next-line no-await-in-loop -- scroll, then capture
+            await snap(page, `${label}-psyker`, { selector: `#${opened.appId}`, keepWindow: opened.appId });
+        }
     }
     await page.evaluate(async (id: string) => {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
