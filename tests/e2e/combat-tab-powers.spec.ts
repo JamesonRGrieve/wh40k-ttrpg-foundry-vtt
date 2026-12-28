@@ -91,6 +91,15 @@ async function showCombatTab(page: Page): Promise<void> {
     await expect(page.locator(`#${sheetId} section.tab[data-tab="combat"]`)).toHaveClass(/active/);
 }
 
+/** Capture the sheet with its psychic panel in view. */
+async function snapPsychicPanel(page: Page, sheetId: string, label: string): Promise<void> {
+    await clearScreenOverlays(page, sheetId);
+    const controls = page.locator(`#${sheetId} .wh40k-combat-psyker-controls`);
+    await controls.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+    await expect(controls).toBeInViewport();
+    expect(await snap(page, label, { selector: `#${sheetId}` })).not.toBeNull();
+}
+
 async function messageCount(page: Page): Promise<number> {
     // eslint-disable-next-line no-restricted-syntax -- boundary: browser-context Foundry globals have no repo types
     return page.evaluate(() => (globalThis as unknown as ProbeWindow).game.messages.contents.length);
@@ -292,8 +301,7 @@ test.describe.serial('Combat tab power panels (Tier B, #194)', () => {
         }, ACTOR_NAME);
         expect(state).toEqual({ rating: 2, xp: 0 });
         await expect(page.locator(`#${sheetId} .wh40k-combat-psyker-controls`)).toBeVisible();
-        await clearScreenOverlays(page, sheetId);
-        expect(await snap(page, 'combat-tab-granted-psy-rating', { selector: `#${sheetId}` })).not.toBeNull();
+        await snapPsychicPanel(page, sheetId, 'combat-tab-granted-psy-rating');
         recordCoverage('panel.render', 'CombatTab.grantedPsyRating');
     });
 
@@ -341,8 +349,7 @@ test.describe.serial('Combat tab power panels (Tier B, #194)', () => {
                 return { rating: actor?.system.psy.rating, xp: actor?.system.experience.spentPsychicPowers };
             }, ACTOR_NAME);
             expect(state).toEqual({ rating, xp: 0 });
-            await clearScreenOverlays(page, sheetId);
-            expect(await snap(page, `combat-tab-${line}-psyker-career`, { selector: `#${sheetId}` })).not.toBeNull();
+            await snapPsychicPanel(page, sheetId, `combat-tab-${line}-psyker-career`);
         });
     }
 

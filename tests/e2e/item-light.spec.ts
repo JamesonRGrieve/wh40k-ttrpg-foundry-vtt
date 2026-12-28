@@ -254,7 +254,7 @@ async function checkPackLamps(page: Page, packLamps: typeof PACK_LAMPS, label: s
                 create: (data: object) => Promise<ProbeScene & { createEmbeddedDocuments: (type: string, data: object[]) => Promise<ProbeToken[]> }>;
             };
             fromUuid: (uuid: string) => Promise<{ toObject: () => LampData } | null>;
-            canvas: { ready: boolean };
+            canvas: { ready: boolean; pan: (view: { x: number; y: number; scale: number }) => void };
         };
         const scene = await g.Scene.create({
             name: 'Pack Lamp Probe',
@@ -279,6 +279,8 @@ async function checkPackLamps(page: Page, packLamps: typeof PACK_LAMPS, label: s
             if (token === undefined) throw new Error('token placement failed');
             lights.push({ dim: token.light.dim, bright: token.light.bright, angle: token.light.angle });
         }
+        // Show all four bearers and their light in the capture.
+        g.canvas.pan({ x: 1125, y: 1000, scale: 0.5 });
         return { sceneId: scene.id, actorIds, lights };
     }, packLamps);
     try {
