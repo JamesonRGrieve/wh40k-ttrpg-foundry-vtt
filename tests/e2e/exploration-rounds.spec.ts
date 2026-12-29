@@ -26,7 +26,9 @@ import { scaledMs } from './lib/timing';
  * The window stays open on Escape and comes back from the toolbar once closed. Its speed
  * limit changes how far the player may move, counting what was moved this round. With its
  * timer set, the next round starts by itself. Last, a player on a client of their own makes
- * one long move, and only the GM's Next round takes the token to its end.
+ * one long move, and only the GM's Next round takes the token to its end, once the game is
+ * no longer paused. A character with a second token on the scene is listed once, by the
+ * token that has moved most.
  *
  * Each flow records under `exploration.flow`. Keys MUST match EXPLORATION_FLOWS in
  * scripts/e2e-coverage.mjs.
@@ -41,12 +43,14 @@ const EXPLORATION_FLOWS = [
     'queue-walks-on',
     'queue-dropped',
     'queue-player-client',
+    'queue-waits-while-paused',
     'tick-refills',
     'gm-move-exempt',
     'teleport-exempt',
     'combat-suspends',
     'switch-off-frees',
     'window-lists-characters',
+    'window-lists-once',
     'window-stays-on-escape',
     'window-next-round',
     'window-speed-limit',
@@ -98,6 +102,43 @@ async function prepare(page: Page, sceneId: string, tokenId: string): Promise<{ 
         },
         { scene: sceneId, token: tokenId, player: PLAYER },
     );
+}
+
+/** Place an unlinked copy of the walker's token that has moved a metre this round; returns its id. */
+async function placeCopy(page: Page, sceneId: string, tokenId: string, round: number): Promise<string> {
+    return page.evaluate(
+        async ({ scene, token, spentIn }) => {
+            interface SceneLike {
+                tokens: { get: (i: string) => { toObject: () => { y: number } } | undefined };
+                createEmbeddedDocuments: (t: string, d: object[]) => Promise<Array<{ id: string }>>;
+            }
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+            const g = globalThis as unknown as { game: { scenes: { get: (i: string) => SceneLike | undefined } } };
+            const doc = g.game.scenes.get(scene);
+            const original = doc?.tokens.get(token)?.toObject();
+            if (doc === undefined || original === undefined) throw new Error('no walker token');
+            const [copy] = await doc.createEmbeddedDocuments('Token', [
+                { ...original, _id: null, y: original.y + 200, actorLink: false, flags: { 'wh40k-rpg': { explorationSpent: { round: spentIn, metres: 1 } } } },
+            ]);
+            return copy?.id ?? '';
+        },
+        { scene: sceneId, token: tokenId, spentIn: round },
+    );
+}
+
+/** Pause or unpause the game for every client, as the GM's space bar does. */
+async function setPaused(page: Page, paused: boolean): Promise<void> {
+    await page.evaluate((value) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+        const g = globalThis as unknown as { game: { togglePause: (pause: boolean, options: { broadcast: boolean }) => boolean } };
+        g.game.togglePause(value, { broadcast: true });
+    }, paused);
+}
+
+/** Whether a client has the game paused. */
+async function isPaused(client: Page): Promise<boolean> {
+    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+    return client.evaluate(() => (globalThis as unknown as { game: { paused: boolean } }).game.paused);
 }
 
 /** Click a WH40K toolbar tool; returns whether the tool was there to click. */
@@ -332,6 +373,25 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             const rowText = (await panel.locator('[data-exploration-rows] li').allTextContents()).map((text) => text.replace(/\s+/gu, ' ').trim());
             pass('window-lists-characters', rowText.length === 1 && rowText[0] === `Walker ${full} / ${full} m left`, `rows ${JSON.stringify(rowText)}`);
             await snapWindow(page, 'exploration-window-fresh', WINDOW);
+
+            // --- A second token of the same character adds no second row ------------------------
+            const copyId = await placeCopy(page, scene.sceneId, tokenId, round);
+            const listed = panel.locator('[data-exploration-rows] li');
+            await expect(listed.first()).toContainText(`${full - 1} / ${full} m left`);
+            const listedRows = await listed.count();
+            await snapWindow(page, 'exploration-window-two-tokens', WINDOW);
+            await page.evaluate(
+                async ({ sceneId, id }) => {
+                    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                    const g = globalThis as unknown as {
+                        game: { scenes: { get: (i: string) => { deleteEmbeddedDocuments: (t: string, ids: string[]) => Promise<object[]> } | undefined } };
+                    };
+                    await g.game.scenes.get(sceneId)?.deleteEmbeddedDocuments('Token', [id]);
+                },
+                { sceneId: scene.sceneId, id: copyId },
+            );
+            await expect(listed.first()).toContainText(`${full} / ${full} m left`);
+            pass('window-lists-once', copyId !== '' && listedRows === 1, `copy ${copyId}; rows ${listedRows}`);
             await page.keyboard.press('Escape');
             await page.waitForTimeout(500);
             pass('window-stays-on-escape', await panel.isVisible(), 'Escape closed the window');
@@ -544,7 +604,15 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             await hudReadout(player, tokenId);
             const queueClip = await canvasClip(player, [{ x: (from + way * full) * GRID + GRID / 2, y: START.y + GRID / 2 }], 250);
             await snap(player, 'exploration-hud-queued-player', queueClip === null ? { selector: '#board' } : { clip: queueClip });
+            await setPaused(page, true);
+            await expect.poll(async () => isPaused(player)).toBe(true);
+            const pausedIn = (await flags(page, scene.sceneId, tokenId)).state?.round ?? 0;
             await panel.locator('[data-action="nextRound"]').click();
+            await waitForFlags(page, scene.sceneId, tokenId, (f) => f.state?.round === pausedIn + 1);
+            await page.waitForTimeout(2000);
+            const heldAt = await walkerAt(page, tokenId);
+            pass('queue-waits-while-paused', heldAt.square === from + way * full && heldAt.queued === 2, `paused at ${JSON.stringify(heldAt)}`);
+            await setPaused(page, false);
             const arrived = await waitForWalker(page, tokenId, from + way * (full + 2), null);
             const charged = await waitForFlags(page, scene.sceneId, tokenId, (f) => f.spent?.metres === 2);
             pass(
@@ -564,6 +632,7 @@ test.describe.serial('exploration rounds (Tier B)', () => {
                 `state ${JSON.stringify(off.state)}; moved ${free.moved}+${freeBack.moved}; warnings ${[...free.warnings, ...freeBack.warnings].join(' | ')}`,
             );
         } finally {
+            await setPaused(page, false);
             await page.evaluate(
                 async ({ user, combat }) => {
                     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
