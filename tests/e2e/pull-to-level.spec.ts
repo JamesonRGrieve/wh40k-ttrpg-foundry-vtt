@@ -87,6 +87,12 @@ test.describe.serial('pull one player to a level (Tier B)', () => {
 
             const entry = page.locator('.context-item', { hasText: ENTRY });
             const openMenu = async (): Promise<void> => {
+                // A right-click on the row whose menu is still up only closes it.
+                await page.evaluate(async () => {
+                    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `ui` global has no browser-side types
+                    await (globalThis as unknown as { ui: { context?: { close: (o: object) => Promise<void> } } }).ui.context?.close({ animate: false });
+                });
+                await expect(page.locator('#context-menu')).toHaveCount(0);
                 await page.locator(`#players [data-user-id="${oneId}"]`).first().click({ button: 'right' });
                 await expect(page.locator('.context-item', { hasText: 'User Configuration' })).toBeVisible();
             };
@@ -112,7 +118,9 @@ test.describe.serial('pull one player to a level (Tier B)', () => {
 
             /* ---- 3. Down again, on the same scene ---- */
             await viewLevel(page, stage.sceneId, levels.ground);
+            expect(await seenByGm(page, oneId), 'player one is still on the upper level').toBe(levels.upper);
             await openMenu();
+            await expect(entry).toBeVisible();
             await entry.click();
             await expect.poll(async () => levelOn(one, stage.sceneId)).toBe(levels.ground);
             recordCoverage('pull-to-level.flow', 'same-scene-down');

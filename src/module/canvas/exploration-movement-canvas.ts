@@ -546,20 +546,21 @@ export function onExplorationTokenHUD(app: ExplorationTokenHUDLike, html: HTMLEl
     const allowance = allowanceOf(token, state);
     const remaining = explorationRemaining(state, allowance, spendOf(token, state.round));
     if (remaining === null) return;
-    // The HUD sits outside any `.wh40k-rpg` root, so the wrapper carries the class the utilities are scoped to.
+    // The HUD sits outside any `.wh40k-rpg` root, and the utilities reach only what is INSIDE one: the
+    // wrapper carries the class and no box of its own, the element in it is placed above the HUD's top bar.
     const wrapper = document.createElement('div');
-    wrapper.classList.add('wh40k-rpg', 'tw-absolute', 'tw-left-1/2', 'tw--translate-x-1/2', 'tw--top-9', 'tw-pointer-events-none');
+    wrapper.classList.add('wh40k-rpg');
+    wrapper.style.display = 'contents';
     wrapper.setAttribute('data-wh40k-hook', 'exploration-remaining');
     const label = t('WH40K.Exploration.Remaining', {
         round: String(state.round),
         remaining: displayMetresLeft(remaining),
         allowance: displayMetresLeft(allowance),
     });
-    wrapper.innerHTML = `<span class="tw-inline-flex tw-items-center tw-gap-1 tw-whitespace-nowrap tw-rounded tw-border tw-border-solid tw-px-2 tw-py-1 tw-text-xs tw-font-bold ${
+    wrapper.innerHTML = `<div class="tw-absolute tw-left-1/2 -tw-translate-x-1/2 tw-bottom-full tw-mb-14 tw-pointer-events-none"><span class="tw-inline-flex tw-items-center tw-gap-1 tw-whitespace-nowrap tw-rounded tw-border tw-border-solid tw-px-2 tw-py-1 tw-text-xs tw-font-bold ${
         remaining > 0 ? 'tw-border-white/20 tw-bg-black/70 tw-text-gray-200' : 'tw-border-red-500/70 tw-bg-red-950/80 tw-text-red-200'
-    }"><i class="fa-solid fa-shoe-prints"></i></span>`;
+    }"><i class="fa-solid fa-shoe-prints"></i></span></div>`;
     wrapper.querySelector('span')?.append(label);
-    wrapper.title = label;
     const queue = queueOf(token);
     if (queue !== null) wrapper.querySelector('span')?.append(queueReadout(token, queue));
     root.append(wrapper);

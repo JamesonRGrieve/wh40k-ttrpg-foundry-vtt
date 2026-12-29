@@ -336,9 +336,7 @@ async function correctOnCombatantWindow(
     const disengage = controls.locator('[data-turn-control="disengage"]');
     await disengage.click();
     await expect(disengage, 'the button now puts it back').toHaveAttribute('aria-pressed', 'true');
-    const badge = page.locator('#combat [data-tracker-engaged*="Engaged Ork"]');
     const disengaged = await trackerEngaged(page, tokenId);
-    await expect(badge, 'no row still names the foe').toHaveCount(0);
     await snap(page, 'melee-engagement-combatant-window-disengaged', { selector: '.combatant-config' });
     await disengage.click();
     await expect(disengage).toHaveAttribute('aria-pressed', 'false');

@@ -117,10 +117,10 @@ async function placeCopy(page: Page, sceneId: string, tokenId: string, round: nu
             const doc = g.game.scenes.get(scene);
             const original = doc?.tokens.get(token)?.toObject();
             if (doc === undefined || original === undefined) throw new Error('no walker token');
-            const [copy] = await doc.createEmbeddedDocuments('Token', [
+            const copies = await doc.createEmbeddedDocuments('Token', [
                 { ...original, _id: null, y: original.y + 200, actorLink: false, flags: { 'wh40k-rpg': { explorationSpent: { round: spentIn, metres: 1 } } } },
             ]);
-            return copy?.id ?? '';
+            return copies.map((copy) => copy.id).join();
         },
         { scene: sceneId, token: tokenId, spentIn: round },
     );
@@ -280,17 +280,36 @@ async function hudReadout(page: Page, tokenId: string): Promise<string | null> {
         // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
         const g = globalThis as unknown as {
             canvas: {
-                tokens: { get: (i: string) => object | undefined };
-                hud: { render: (o: object) => Promise<object>; token: { bind: (t: object) => Promise<object> } };
+                pan: (view: { x: number; y: number }) => void;
+                tokens: { get: (i: string) => { center: { x: number; y: number } } | undefined };
+                hud: { render: (o: object) => Promise<object>; token: { bind: (t: object) => Promise<object>; close: () => Promise<object> } };
             };
         };
         const token = g.canvas.tokens.get(id);
         if (token === undefined) return null;
-        if (document.getElementById('hud') === null) await g.canvas.hud.render({ force: true });
+        // A window capture closes the HUD layer; the token HUD left in it would never be inserted again.
+        if (document.getElementById('hud') === null) {
+            await g.canvas.hud.token.close();
+            await g.canvas.hud.render({ force: true });
+        }
+        // Right of the middle, clear of the exploration window and the sidebar.
+        g.canvas.pan({ x: token.center.x - 200, y: token.center.y });
         await g.canvas.hud.token.bind(token);
         await globalThis.wh40kE2E.settle(300);
         return document.querySelector('#token-hud [data-wh40k-hook="exploration-remaining"]')?.textContent.trim() ?? null;
     }, tokenId);
+}
+
+/** Whether the HUD's readout stands clear above the token's own buttons and bars. */
+async function readoutIsClear(page: Page): Promise<boolean> {
+    return page.evaluate(() => {
+        const readout = document.querySelector('#token-hud [data-wh40k-hook="exploration-remaining"] span')?.getBoundingClientRect();
+        if (readout === undefined || readout.width === 0) return false;
+        const others = [...document.querySelectorAll('#token-hud .control-icon, #token-hud .attribute')].map((el) => el.getBoundingClientRect());
+        return (
+            others.length > 0 && others.every((box) => box.width === 0 || box.top >= readout.bottom || box.left >= readout.right || box.right <= readout.left)
+        );
+    });
 }
 
 /** Start a combat on the scene with the walker in it; returns the combat's id. */
@@ -402,7 +421,12 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             await closePanel();
 
             const fresh = await hudReadout(page, tokenId);
-            pass('hud-shows-remaining', fresh?.includes(`${full} / ${full} m`) === true, `readout ${JSON.stringify(fresh)}; full move ${full}`);
+            const clear = await readoutIsClear(page);
+            pass(
+                'hud-shows-remaining',
+                fresh?.includes(`${full} / ${full} m`) === true && clear,
+                `readout ${JSON.stringify(fresh)}; full move ${full}; clear of the HUD's buttons ${String(clear)}`,
+            );
             if (fresh !== null) {
                 const clip = await canvasClip(page, [{ x: START.x + GRID / 2, y: START.y + GRID / 2 }], 250);
                 await snap(page, 'exploration-hud-fresh', clip === null ? { selector: '#board' } : { clip });
@@ -479,6 +503,11 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             const spentRow = await moveWalker(page, tokenId, -1, { player: true });
             const reopened = await clickTool(page, 'explorationWindow');
             await panel.waitFor({ state: 'visible' });
+            await page.evaluate((id) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                const g = globalThis as unknown as { foundry: { applications: { instances: Map<string, { setPosition: (p: object) => object }> } } };
+                g.foundry.applications.instances.get(id)?.setPosition({ left: 130, top: 60 });
+            }, WINDOW);
             await snapWindow(page, 'exploration-window-part-spent', WINDOW);
             await panel.locator('[data-action="nextRound"]').click();
             const advanced = await waitForFlags(page, scene.sceneId, tokenId, (f) => f.state?.round === before + 1);

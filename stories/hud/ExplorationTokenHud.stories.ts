@@ -75,7 +75,7 @@ function render(args: Args): HTMLElement {
     Object.assign(globalThis, globals);
     writes.length = 0;
     const stage = document.createElement('div');
-    stage.style.cssText = 'padding: 60px 160px; background: #2b2b2b; display: inline-block;';
+    stage.style.cssText = 'padding: 110px 160px 40px; background: #2b2b2b; display: inline-block;';
     const hud = document.createElement('div');
     hud.style.cssText = 'position: relative; width: 100px; height: 100px; border: 2px solid #ff9829;';
     onExplorationTokenHUD({ object: { document: makeToken(args) } }, hud);
@@ -92,12 +92,22 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
+/** The readout sits centred above the token, clear of the attribute bar on the HUD's top edge. */
+async function expectAboveToken(canvasElement: HTMLElement): Promise<void> {
+    const box = canvasElement.querySelector('[data-wh40k-hook="exploration-remaining"] span')?.getBoundingClientRect();
+    const hud = canvasElement.querySelector('[data-wh40k-hook="exploration-remaining"]')?.parentElement?.getBoundingClientRect();
+    if (box === undefined || hud === undefined) throw new Error('no readout on the HUD');
+    await expect(box.bottom).toBeLessThan(hud.top - 50);
+    await expect(Math.abs((box.left + box.right) / 2 - (hud.left + hud.right) / 2)).toBeLessThan(2);
+}
+
 /** Part of the round spent, nothing queued: the metres left alone. */
 export const MetresLeft: Story = {
     play: async ({ canvasElement }) => {
         const readout = canvasElement.querySelector('[data-wh40k-hook="exploration-remaining"]');
         await expect(readout?.textContent).toBe('Round 4: 4 / 6 m left');
         await expect(canvasElement.querySelector('[data-exploration-queue]')).toBeNull();
+        await expectAboveToken(canvasElement);
     },
 };
 
@@ -108,6 +118,7 @@ export const Queued: Story = {
         await expect(canvasElement.querySelector('[data-wh40k-hook="exploration-remaining"]')?.textContent).toContain('0 / 6 m left');
         const button = canvasElement.querySelector<HTMLButtonElement>('[data-exploration-queue]');
         await expect(button?.textContent).toBe('8 m queued');
+        await expectAboveToken(canvasElement);
         await expect(button?.title).toBe('Stop here: drop the queued movement');
         button?.click();
         await expect(writes).toEqual([{ key: 'explorationQueue', value: null }]);
