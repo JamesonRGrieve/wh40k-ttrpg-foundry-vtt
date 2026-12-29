@@ -114,14 +114,19 @@ test.describe.serial('pull one player to a level (Tier B)', () => {
             await openMenu();
             await expect(entry).toHaveCount(0);
             await page.keyboard.press('Escape');
+            // The menu slides shut; reopened before that ends, the new one is taken away with it.
+            await expect(page.locator('#context-menu')).toHaveCount(0);
             recordCoverage('pull-to-level.flow', 'hidden-when-there');
 
             /* ---- 3. Down again, on the same scene ---- */
             await viewLevel(page, stage.sceneId, levels.ground);
             expect(await seenByGm(page, oneId), 'player one is still on the upper level').toBe(levels.upper);
-            await openMenu();
-            await expect(entry).toBeVisible();
-            await entry.click();
+            // A late redraw of the player list takes an open menu with it, so open it again if it went.
+            await expect(async () => {
+                await openMenu();
+                await expect(entry).toBeVisible({ timeout: 2000 });
+                await entry.click({ timeout: 2000 });
+            }).toPass({ timeout: 30_000 });
             await expect.poll(async () => levelOn(one, stage.sceneId)).toBe(levels.ground);
             recordCoverage('pull-to-level.flow', 'same-scene-down');
             expect(PULL_TO_LEVEL_FLOWS).toHaveLength(4);
