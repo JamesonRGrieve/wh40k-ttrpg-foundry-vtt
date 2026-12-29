@@ -281,12 +281,14 @@ async function hudReadout(page: Page, tokenId: string): Promise<string | null> {
         const g = globalThis as unknown as {
             canvas: {
                 pan: (view: { x: number; y: number }) => void;
-                tokens: { get: (i: string) => { center: { x: number; y: number } } | undefined };
+                tokens: { get: (i: string) => { center: { x: number; y: number }; movementAnimationPromise?: Promise<void> | null } | undefined };
                 hud: { render: (o: object) => Promise<object>; token: { bind: (t: object) => Promise<object>; close: () => Promise<object> } };
             };
         };
         const token = g.canvas.tokens.get(id);
         if (token === undefined) return null;
+        // A token still walking has its centre on the way, and Foundry moves a HUD that is not drawn yet.
+        await token.movementAnimationPromise;
         // A window capture closes the HUD layer; the token HUD left in it would never be inserted again.
         if (document.getElementById('hud') === null) {
             await g.canvas.hud.token.close();
@@ -500,7 +502,8 @@ test.describe.serial('exploration rounds (Tier B)', () => {
 
             // --- The window comes back from the toolbar, and starts the next round --------------
             const before = (await flags(page, scene.sceneId, tokenId)).state?.round ?? 0;
-            const spentRow = await moveWalker(page, tokenId, -1, { player: true });
+            // The walker stands on the map's west edge here, so this step goes east.
+            const spentRow = await moveWalker(page, tokenId, 1, { player: true });
             const reopened = await clickTool(page, 'explorationWindow');
             await panel.waitFor({ state: 'visible' });
             await page.evaluate((id) => {
@@ -633,7 +636,7 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             );
             const partWay = await waitForWalker(page, tokenId, from + way * full, 2);
             await expect(row).toContainText('2 m queued');
-            await hudReadout(player, tokenId);
+            const playerReadout = await hudReadout(player, tokenId);
             const queueClip = await canvasClip(player, [{ x: (from + way * full) * GRID + GRID / 2, y: START.y + GRID / 2 }], 250);
             await snap(player, 'exploration-hud-queued-player', queueClip === null ? { selector: '#board' } : { clip: queueClip });
             await setPaused(page, true);
@@ -649,8 +652,8 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             const charged = await waitForFlags(page, scene.sceneId, tokenId, (f) => f.spent?.metres === 2);
             pass(
                 'queue-player-client',
-                partWay.ok && arrived.ok && charged.spent?.metres === 2,
-                `first ${partWay.detail}; then ${arrived.detail}; spent ${JSON.stringify(charged.spent)}`,
+                partWay.ok && playerReadout?.includes('2 m queued') === true && arrived.ok && charged.spent?.metres === 2,
+                `first ${partWay.detail}; readout ${JSON.stringify(playerReadout)}; then ${arrived.detail}; spent ${JSON.stringify(charged.spent)}`,
             );
 
             // --- The GM switches rounds off ------------------------------------------------------
