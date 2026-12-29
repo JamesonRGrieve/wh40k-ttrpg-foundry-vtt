@@ -220,6 +220,8 @@ async function moveWalker(
             const placeable = g.canvas.tokens.get(token);
             if (placeable === undefined) return { moved: 0, warnings: ['no token'] };
             const doc = placeable.document;
+            // A token still walking reads as standing on the way.
+            await placeable.movementAnimationPromise;
             const from = doc.x;
             const warnings: string[] = [];
             const notifications = g.ui.notifications;
@@ -659,11 +661,12 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             // --- The GM switches rounds off ------------------------------------------------------
             await panel.locator('[data-action="toggleRounds"]').click();
             const off = await waitForFlags(page, scene.sceneId, tokenId, (f) => f.state?.active === false);
-            const free = await moveWalker(page, tokenId, full + 2, { player: true });
-            const freeBack = await moveWalker(page, tokenId, -(full + 2), { player: true });
+            // Back the way it came and out again: both ends are on the map.
+            const free = await moveWalker(page, tokenId, -way * (full + 2), { player: true });
+            const freeBack = await moveWalker(page, tokenId, way * (full + 2), { player: true });
             pass(
                 'switch-off-frees',
-                off.state?.active === false && free.moved + freeBack.moved > full + 2 && free.warnings.length + freeBack.warnings.length === 0,
+                off.state?.active === false && free.moved === full + 2 && freeBack.moved === full + 2 && free.warnings.length + freeBack.warnings.length === 0,
                 `state ${JSON.stringify(off.state)}; moved ${free.moved}+${freeBack.moved}; warnings ${[...free.warnings, ...freeBack.warnings].join(' | ')}`,
             );
         } finally {
