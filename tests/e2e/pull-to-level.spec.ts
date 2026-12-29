@@ -96,7 +96,7 @@ test.describe.serial('pull one player to a level (Tier B)', () => {
             await expect.poll(async () => seenByGm(page, oneId)).toBe(levels.ground);
             await openMenu();
             await expect(entry).toBeVisible();
-            await snap(page, 'players-pull-to-level');
+            await snap(page, 'players-pull-to-level', { selector: '#context-menu' });
             await entry.click();
             await expect.poll(async () => levelOn(one, stage.sceneId)).toBe(levels.upper);
             recordCoverage('pull-to-level.flow', 'one-player-up');

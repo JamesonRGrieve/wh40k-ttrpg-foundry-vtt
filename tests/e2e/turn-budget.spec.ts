@@ -49,6 +49,8 @@ const TOKENS = [
         x: 300,
         y: 500,
         disposition: 1,
+        // Without Agility a character has no Move at all.
+        system: { characteristics: { agility: { base: 30 } } },
         items: [leanWeapon('Laspistol', LASPISTOL, 30), { name: 'Desperado', type: 'originPath', _stats: { compendiumSource: DESPERADO } }],
     },
     { key: 'target', name: 'Budget Target', type: 'dh2-npc', x: 1000, y: 500, disposition: -1 },

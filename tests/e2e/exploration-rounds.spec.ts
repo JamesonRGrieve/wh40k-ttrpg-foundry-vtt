@@ -395,6 +395,9 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             await page.keyboard.press('Escape');
             await page.waitForTimeout(500);
             pass('window-stays-on-escape', await panel.isVisible(), 'Escape closed the window');
+            // With no window for it to close, Escape opened Foundry's main menu over the page.
+            if (await page.locator('#menu').isVisible()) await page.keyboard.press('Escape');
+            await expect(page.locator('#menu')).toBeHidden();
             // Out of the way of the canvas captures; the toolbar brings it back below.
             await closePanel();
 

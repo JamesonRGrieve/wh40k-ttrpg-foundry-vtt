@@ -289,6 +289,17 @@ async function chargeRows(page: Page, scene: HarnessScene): Promise<{ disabled: 
     );
 }
 
+/** Open the sidebar on one of its tabs. */
+async function showSidebarTab(page: Page, tab: 'combat' | 'chat'): Promise<void> {
+    await page.evaluate((name) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `ui` global has no browser-side types
+        const g = globalThis as unknown as { ui: { sidebar: { expand: () => void; changeTab: (tab: string, group: string) => void } } };
+        g.ui.sidebar.expand();
+        g.ui.sidebar.changeTab(name, 'primary');
+    }, tab);
+    await expect(page.locator(`#${tab}`)).toBeVisible();
+}
+
 /** Open Update Combatant for a token's combatant, reset its spent actions, disengage it and put it back. */
 async function correctOnCombatantWindow(
     page: Page,
@@ -356,7 +367,9 @@ test.describe.serial('melee engagement, leaving melee, declared moves and Charge
 
             // --- a hostile container beside the shooter engages no one ---------------------
             const besideLocker = await trackerEngaged(page, id('shooter'));
+            await showSidebarTab(page, 'combat');
             await snap(page, 'melee-engagement-container-tracker', { selector: '#combat' });
+            await showSidebarTab(page, 'chat');
 
             // --- the GM's turn corrections on the Update Combatant window -------------------
             const corrected = await correctOnCombatantWindow(page, id('acolyte'));
