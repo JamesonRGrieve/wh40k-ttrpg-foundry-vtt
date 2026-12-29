@@ -434,7 +434,7 @@ interface ExplorationRow {
 }
 
 /** What the GM's exploration window shows of a scene. */
-export interface ExplorationView {
+interface ExplorationView {
     readonly sceneName: string;
     readonly active: boolean;
     readonly round: number;

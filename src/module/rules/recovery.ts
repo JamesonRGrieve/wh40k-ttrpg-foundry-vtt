@@ -100,7 +100,7 @@ export interface RecoveryHealth {
 }
 
 /** Whether the creature is out of the fight: dead, unconscious, or a Horde with no Magnitude left. */
-export function isDowned(health: RecoveryHealth): boolean {
+function isDowned(health: RecoveryHealth): boolean {
     return health.down || (health.magnitude !== null && health.magnitude.current <= 0);
 }
 

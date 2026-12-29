@@ -23,10 +23,10 @@ export interface RecoveryCardEntry {
 }
 
 /** How a test came out. */
-export type RecoveryOutcome = 'recovers' | 'fails' | 'over';
+type RecoveryOutcome = 'recovers' | 'fails' | 'over';
 
 /** One test as the card renders it. */
-export interface RecoveryCardRow {
+interface RecoveryCardRow {
     index: number;
     creature: string;
     trait: string;
@@ -66,7 +66,7 @@ function effectLabel(entry: RecoveryCardEntry, outcome: RecoveryOutcome, labels:
 }
 
 /** How the test came out. */
-export function recoveryOutcome(result: RecoveryTestResult): RecoveryOutcome {
+function recoveryOutcome(result: RecoveryTestResult): RecoveryOutcome {
     if (result.passed) return 'recovers';
     return result.over ? 'over' : 'fails';
 }

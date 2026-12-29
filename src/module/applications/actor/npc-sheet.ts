@@ -101,6 +101,19 @@ type NPCHordeContext = {
 };
 /* eslint-enable no-restricted-syntax */
 
+/** One characteristic as NPCSheet reads it. */
+type NPCCharacteristicContext = {
+    label: string;
+    short: string;
+    base: number;
+    modifier: number;
+    unnatural: number;
+    unnaturalMultiplier?: number;
+    unnaturalAdded?: number;
+    total: number;
+    bonus: number;
+};
+
 /**
  * Typed projection of `context['system']` as set by `_prepareContext` /
  * CharacterSheet.  Only the fields NPCSheet actually reads are listed;
@@ -108,20 +121,7 @@ type NPCHordeContext = {
  */
 /* eslint-disable no-restricted-syntax -- boundary: render-context types interop with Foundry's untyped Handlebars context */
 type NPCSystemContext = {
-    characteristics: Record<
-        string,
-        {
-            label: string;
-            short: string;
-            base: number;
-            modifier: number;
-            unnatural: number;
-            unnaturalMultiplier?: number;
-            unnaturalAdded?: number;
-            total: number;
-            bonus: number;
-        }
-    >;
+    characteristics: Record<string, NPCCharacteristicContext>;
     trainedSkills: Record<
         string,
         | {

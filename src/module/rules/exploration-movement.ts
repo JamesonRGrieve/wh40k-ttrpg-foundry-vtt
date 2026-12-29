@@ -174,7 +174,7 @@ export interface ExplorationStep {
 }
 
 /** A path split at what is left of the round. */
-export interface ExplorationSplit<T> {
+interface ExplorationSplit<T> {
     readonly now: readonly T[];
     readonly later: readonly T[];
 }

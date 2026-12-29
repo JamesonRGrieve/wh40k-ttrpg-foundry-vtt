@@ -32,9 +32,9 @@ import {
 import { onClickOnce } from './click-once.ts';
 
 /** The card's template. */
-export const RECOVERY_CARD_TEMPLATE = 'systems/wh40k-rpg/templates/chat/recovery-chat.hbs';
+const RECOVERY_CARD_TEMPLATE = 'systems/wh40k-rpg/templates/chat/recovery-chat.hbs';
 /** The flag on a card that holds its tests, for the GM's rulings. */
-export const RECOVERY_CARD_FLAG = 'recovery';
+const RECOVERY_CARD_FLAG = 'recovery';
 /** The flag on a creature whose reanimation has failed for good: the round it happened in. */
 export const RECOVERY_OVER_FLAG = 'recoveryOver';
 
@@ -61,7 +61,7 @@ export interface RecoveringActor {
 }
 
 /** One test as its card stores it. */
-export interface StoredRecovery {
+interface StoredRecovery {
     actorUuid: string;
     creature: string;
     recovery: Recovery;
@@ -75,7 +75,7 @@ export interface StoredRecovery {
 }
 
 /** Turns a body that is down for good into its loot pile. */
-export type SettleBody = (actor: RecoveringActor) => Promise<void>;
+type SettleBody = (actor: RecoveringActor) => Promise<void>;
 
 const DOWN_STATUSES = [DEAD_STATUS_ID, UNCONSCIOUS_STATUS_ID];
 

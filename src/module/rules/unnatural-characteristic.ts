@@ -21,7 +21,7 @@ export type UnnaturalMode = (typeof UNNATURAL_MODES)[number];
 const UNRATED_MULTIPLIER = 2;
 
 /** A trait as the rule reads it (a prepared item's `system`). */
-export interface UnnaturalTraitSystem {
+interface UnnaturalTraitSystem {
     unnatural?: UnnaturalMode | undefined;
     specialization?: string | undefined;
     level?: number | undefined;
@@ -111,7 +111,7 @@ export function unnaturalBonusOf(tensDigit: number, effect: UnnaturalEffect): nu
 }
 
 /** A prepared Agility, as {@link movementAgilityBonus} reads it. */
-export interface MovementAgility {
+interface MovementAgility {
     effectiveBonus: number;
     bonusModifier?: number | undefined;
     unnaturalMultiplier?: number | undefined;
