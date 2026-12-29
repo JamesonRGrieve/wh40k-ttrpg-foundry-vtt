@@ -2,7 +2,8 @@
  * @file Exploration rounds: metered movement outside combat. The pure half.
  *
  * The GM switches a scene into exploration rounds. Each player-owned token may then
- * move up to its Full Move (the actor's `movement.full`, derived from Agility Bonus
+ * move up to the rate of the movement style picked on it (the actor's `movement.half`,
+ * `.full`, `.charge` or `.run`; Full Move when none is picked), derived from Agility Bonus
  * in every line), times the scene's speed limit, per exploration round, in any order and at any time, until it is
  * spent. The GM ticks the round to refill every allowance. GM moves, teleports and
  * level changes cost nothing, and an active combat on the scene suspends the whole
@@ -19,7 +20,7 @@
 
 import type { FlagValue } from './scene-mechanisms.ts';
 
-/** The speed limits the GM can set: how many Full Moves a character may make in a round. */
+/** The speed limits the GM can set: how many times its movement style's rate a character may move in a round. */
 export const EXPLORATION_SPEEDS = [0.5, 1, 2, 3, 4] as const;
 export type ExplorationSpeed = (typeof EXPLORATION_SPEEDS)[number];
 
@@ -32,7 +33,7 @@ export interface ExplorationState {
     readonly active: boolean;
     /** The exploration round in play; ticking it refills every allowance. */
     readonly round: number;
-    /** Full Moves allowed a round. */
+    /** Times its movement style's rate a character may move in a round. */
     readonly speed: ExplorationSpeed;
     /** Seconds a round lasts before the next starts by itself; 0 when the GM starts each. */
     readonly timer: ExplorationTimer;
@@ -55,7 +56,7 @@ function numberIn(source: object, key: string): number | null {
     return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-/** The speed limit a stored or clicked value names; one Full Move when it names none. */
+/** The speed limit a stored or clicked value names; one when it names none. */
 export function parseExplorationSpeed(raw: FlagValue): ExplorationSpeed {
     return EXPLORATION_SPEEDS.find((speed) => speed === raw) ?? 1;
 }
@@ -108,9 +109,9 @@ export function explorationTicked(state: ExplorationState): ExplorationState {
     return { ...state, round: state.round + 1 };
 }
 
-/** The metres a character may move in a round: its Full Move times the speed limit. */
-export function explorationAllowance(state: ExplorationState, fullMove: number): number {
-    return fullMove * state.speed;
+/** The metres a character may move in a round: its movement style's rate times the speed limit. */
+export function explorationAllowance(state: ExplorationState, rate: number): number {
+    return rate * state.speed;
 }
 
 /** Why a move is allowed without being metered. */

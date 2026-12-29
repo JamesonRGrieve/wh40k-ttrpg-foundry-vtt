@@ -31,6 +31,7 @@ import {
     spendAfterMove,
     spentInRound,
 } from '../rules/exploration-movement.ts';
+import { MOVE_MODE_FLAG, type MovementRates, parseMovementMode, turnMovementAllowance } from '../rules/movement-budget.ts';
 import type { FlagValue } from '../rules/scene-mechanisms.ts';
 import { hooksOn } from '../utils/hooks-on.ts';
 
@@ -72,7 +73,9 @@ export interface ExplorationToken extends FlaggedDoc {
     readonly id: string | null;
     readonly name: string;
     readonly parent: ExplorationScene | null;
-    readonly actor: { readonly hasPlayerOwner: boolean; readonly system: { readonly movement?: { readonly full?: number } } } | null;
+    readonly actor: { readonly hasPlayerOwner: boolean; readonly system: { readonly movement?: MovementRates } } | null;
+    /** The movement action picked in Foundry's own token controls. */
+    readonly movementAction?: string | null;
     readonly regions?: Iterable<StandingRegion>;
     testInsideRegion?: (region: StandingRegion, position: MovePosition) => boolean;
     setFlag: (scope: string, key: string, value: ExplorationSpend) => Promise<object | undefined>;
@@ -117,10 +120,23 @@ function spendOf(token: ExplorationToken, round: number): ExplorationSpend | nul
     return spentInRound(stored, round) >= local.metres ? stored : local;
 }
 
-/** Metres the token may move in a round: its Full Move times the scene's speed limit; 0 when unknown. */
-function allowanceOf(token: ExplorationToken, state: ExplorationState): number {
-    const full = token.actor?.system.movement?.full;
-    return typeof full === 'number' && Number.isFinite(full) ? explorationAllowance(state, full) : 0;
+/**
+ * Metres the token may move in a round: the rate of its movement style times the scene's
+ * speed limit; 0 when unknown. The style is the move's own action when that names one,
+ * else the one picked in Foundry's token controls, else the one picked on the token HUD
+ * or the sheet; with none picked it is the Full Move.
+ */
+function allowanceOf(token: ExplorationToken, state: ExplorationState, action?: string): number {
+    const mode = parseMovementMode(action) ?? parseMovementMode(token.movementAction) ?? parseMovementMode(systemFlag(token, MOVE_MODE_FLAG));
+    const rate = turnMovementAllowance(token.actor?.system.movement, mode);
+    return Number.isFinite(rate) ? explorationAllowance(state, rate) : 0;
+}
+
+/** Whether a token update picked another movement style, or cleared it. */
+export function movementStyleChanged(changed: { readonly flags?: object; readonly movementAction?: string | null }): boolean {
+    if (changed.movementAction !== undefined) return true;
+    if (changed.flags === undefined) return false;
+    return [MOVE_MODE_FLAG, `-=${MOVE_MODE_FLAG}`].some((key) => systemFlag({ flags: changed.flags ?? {} }, key) !== undefined);
 }
 
 /** Whether a started combat governs this scene (a combat with no scene governs every scene). */
@@ -170,7 +186,7 @@ function judgeExplorationMove(token: ExplorationToken, movement: ExplorationMove
         playerOwned: token.actor?.hasPlayerOwner === true,
         teleport: endsInTeleport(movement),
         levelChange: isLevelChange(token, movement),
-        allowance: allowanceOf(token, state),
+        allowance: allowanceOf(token, state, movement.passed.waypoints.at(-1)?.action),
         spent: spentInRound(spendOf(token, state.round), state.round),
         requested: movementMetres(movement),
     });
@@ -384,8 +400,9 @@ export function registerExplorationMovement(): void {
     hooksOn('preMoveToken', (token: ExplorationToken, movement: ExplorationMovement) => onPreMoveToken(token, movement));
     hooksOn('moveToken', (token: ExplorationToken, _movement: object, _operation: object, user: { isSelf: boolean }) => onMoveToken(token, user));
     hooksOn('renderTokenHUD', onExplorationTokenHUD);
-    hooksOn('updateToken', (token: ExplorationToken, changed: { flags?: object }) => {
-        if (changed.flags !== undefined && foundry.utils.hasProperty(changed.flags, `${SYSTEM_ID}.${SPENT_FLAG}`)) refreshHud(token.id);
+    hooksOn('updateToken', (token: ExplorationToken, changed: { flags?: object; movementAction?: string | null }) => {
+        const isSpend = changed.flags !== undefined && foundry.utils.hasProperty(changed.flags, `${SYSTEM_ID}.${SPENT_FLAG}`);
+        if (isSpend || movementStyleChanged(changed)) refreshHud(token.id);
     });
     hooksOn('updateScene', onExplorationSceneUpdate);
 }

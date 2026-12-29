@@ -8,6 +8,7 @@ type Registered = (...args: never[]) => void;
 const scene = { id: 'scene' };
 const rounds = vi.hoisted(() => ({ active: false }));
 const canvasApi = vi.hoisted(() => ({
+    movementStyleChanged: (changed: { movementAction?: string }): boolean => changed.movementAction !== undefined,
     explorationView: vi.fn(() => ({ active: rounds.active, round: 3, suspended: false, sceneName: 'Undertunnels', speeds: [], timers: [], rows: [] })),
     setExplorationActive: vi.fn(async () => Promise.resolve()),
     setExplorationOptions: vi.fn(async () => Promise.resolve()),
@@ -119,16 +120,17 @@ describe('exploration round window', () => {
         expect(FakeWindow.renders).toBe(0);
     });
 
-    it('follows the round, the spends, the tokens and the combats while it is open', async () => {
+    it('follows the round, the spends, the movement styles, the tokens and the combats while it is open', async () => {
         const ExplorationWindow = await load();
         fire('canvasReady');
         expect(FakeWindow.renders, 'a closed window stays closed').toBe(0);
         ExplorationWindow.show();
         fire('updateScene', scene, roundsFlag({ round: 2 }));
         fire('updateToken', {}, { flags: { 'wh40k-rpg': { explorationSpent: { metres: 2 } } } });
+        fire('updateToken', {}, { movementAction: 'run' });
         fire('updateToken', {}, { flags: {} });
         fire('deleteCombat');
-        expect(FakeWindow.renders).toBe(4);
+        expect(FakeWindow.renders).toBe(5);
     });
 
     it('stays open on the Escape key and closes on its own close button', async () => {

@@ -3,7 +3,15 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { clearTurnMoveMode, combatMovementView, evaluateCombatMovement, MOVE_MODE_FLAG, type MoveModeToken, turnMovementAllowance } from './movement-budget.ts';
+import {
+    clearTurnMoveMode,
+    combatMovementView,
+    evaluateCombatMovement,
+    MOVE_MODE_FLAG,
+    type MoveModeToken,
+    parseMovementMode,
+    turnMovementAllowance,
+} from './movement-budget.ts';
 
 const base = { enforced: true, isActorsTurn: true, movedThisTurnMetres: 0, requestedMetres: 5, allowanceMetres: 10 };
 
@@ -41,6 +49,13 @@ describe('evaluateCombatMovement', () => {
     it('tolerates tiny float/grid rounding at the allowance boundary', () => {
         expect(evaluateCombatMovement({ ...base, movedThisTurnMetres: 0, requestedMetres: 10.005, allowanceMetres: 10 }).allowed).toBe(true);
         expect(evaluateCombatMovement({ ...base, movedThisTurnMetres: 0, requestedMetres: 10.5, allowanceMetres: 10 }).allowed).toBe(false);
+    });
+});
+
+describe('parseMovementMode', () => {
+    it('names the four move modes and nothing else', () => {
+        expect(['half', 'full', 'charge', 'run'].map(parseMovementMode)).toEqual(['half', 'full', 'charge', 'run']);
+        expect(['walk', 'disengage', null, undefined, 3].map(parseMovementMode)).toEqual([undefined, undefined, undefined, undefined, undefined]);
     });
 });
 

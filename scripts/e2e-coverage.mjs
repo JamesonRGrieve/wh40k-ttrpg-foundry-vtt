@@ -1085,6 +1085,7 @@ const EXPLORATION_FLOWS = [
     'window-stays-on-escape',
     'window-next-round',
     'window-speed-limit',
+    'movement-style',
     'window-timer',
 ];
 recordDimension('exploration.flow', covered['exploration.flow'], EXPLORATION_FLOWS);

@@ -7464,8 +7464,8 @@
             "AttackTip": "Undo this attack: restore the weapon's ammunition, jam and recharge, and give back any Fate it spent and, while it is still that turn, its actions."
         },
         "Exploration": {
-            "RoundStarted": "Exploration round {round}: every character may move up to {speed}x its Full Move.",
-            "SpeedChanged": "Exploration speed limit: {speed}x Full Move each round.",
+            "RoundStarted": "Exploration round {round}: every character may move up to {speed}x the distance of its movement style.",
+            "SpeedChanged": "Exploration speed limit: {speed}x the distance of each character's movement style, each round.",
             "TimerOn": "Exploration timer: the next round starts by itself every {seconds} seconds.",
             "TimerOff": "Exploration timer off: the GM starts each round.",
             "Ended": "Exploration rounds are off: movement is free.",
@@ -7481,7 +7481,7 @@
                 "Stop": "Stop exploration rounds",
                 "Left": "{remaining} / {allowance} m left",
                 "Speed": "Speed limit per round",
-                "SpeedHint": "How far each character may move in a round, as a multiple of its Full Move",
+                "SpeedHint": "How far each character may move in a round, as a multiple of its movement style (Half Move, Full Move, Charge or Run)",
                 "SpeedOption": "{value}x",
                 "Timer": "Round timer",
                 "TimerHint": "Start the next round by itself after this many seconds",

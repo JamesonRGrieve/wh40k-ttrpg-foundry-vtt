@@ -6,6 +6,7 @@ import {
     type ExplorationScene,
     type ExplorationToken,
     explorationView,
+    movementStyleChanged,
     onExplorationSceneUpdate,
     onExplorationTokenHUD,
     onMoveToken,
@@ -56,7 +57,8 @@ function makeScene(state?: ExplorationState): FakeScene {
 
 /** A token on the scene with a 6 m Full Move, recording the spends written to it. */
 interface FakeToken extends ExplorationToken {
-    flags: { 'wh40k-rpg': { explorationSpent?: ExplorationSpend } };
+    flags: { 'wh40k-rpg': { explorationSpent?: ExplorationSpend; movementAction?: string } };
+    movementAction?: string | null;
     spends: ExplorationSpend[];
 }
 
@@ -228,6 +230,59 @@ describe('the GM controls', () => {
         const inactive = makeScene();
         await tickExplorationRound(inactive);
         expect(inactive.writes).toEqual([]);
+    });
+});
+
+describe('the movement style', () => {
+    /** A token with every rate, and the style picked on its HUD. */
+    const styled = (scene: FakeScene, style?: string): FakeToken => {
+        const token = makeToken(scene);
+        if (style !== undefined) token.flags['wh40k-rpg'].movementAction = style;
+        return { ...token, actor: { hasPlayerOwner: true, system: { movement: { half: 3, full: 6, charge: 9, run: 18 } } } };
+    };
+
+    it.each([
+        ['half', 3],
+        ['full', 6],
+        ['charge', 9],
+        ['run', 18],
+        [undefined, 6],
+        ['disengage', 6],
+    ] as const)('%s on the token allows %s m a round and no further', (style, metres) => {
+        const scene = makeScene({ active: true, round: 1, speed: 1, timer: 0 });
+        expect(onPreMoveToken(styled(scene, style), move(metres))).toBe(true);
+        expect(onPreMoveToken(styled(scene, style), move(metres + 1))).toBe(false);
+    });
+
+    it('is multiplied by the speed limit, and shown in the window', () => {
+        const scene = makeScene({ active: true, round: 1, speed: 2, timer: 0 });
+        scene.tokens.push(styled(scene, 'run'));
+        expect(explorationView(scene).rows[0]).toMatchObject({ remaining: '36', allowance: '36' });
+    });
+
+    it('follows the action of the move, then Foundry’s own picker, over the HUD’s', () => {
+        const scene = makeScene({ active: true, round: 1, speed: 1, timer: 0 });
+        expect(onPreMoveToken(styled(scene, 'half'), move(18, { action: 'run' }))).toBe(true);
+        expect(onPreMoveToken({ ...styled(scene, 'half'), movementAction: 'run' }, move(18))).toBe(true);
+        expect(onPreMoveToken({ ...styled(scene, 'half'), movementAction: 'walk' }, move(6))).toBe(false);
+    });
+
+    it('keeps what was moved when the style changes in the round', () => {
+        const scene = makeScene({ active: true, round: 1, speed: 1, timer: 0 });
+        const token = styled(scene, 'run');
+        expect(onPreMoveToken(token, move(10))).toBe(true);
+        token.flags['wh40k-rpg'].movementAction = 'half';
+        expect(onPreMoveToken(token, move(1))).toBe(false);
+        token.flags['wh40k-rpg'].movementAction = 'run';
+        expect(onPreMoveToken(token, move(8))).toBe(true);
+    });
+
+    it('is seen to change when a token update picks or clears it', () => {
+        expect(movementStyleChanged({ flags: { 'wh40k-rpg': { movementAction: 'run' } } })).toBe(true);
+        expect(movementStyleChanged({ flags: { 'wh40k-rpg': { '-=movementAction': null } } })).toBe(true);
+        expect(movementStyleChanged({ movementAction: 'half' })).toBe(true);
+        expect(movementStyleChanged({ flags: { 'wh40k-rpg': { explorationSpent: null } } })).toBe(false);
+        expect(movementStyleChanged({})).toBe(false);
     });
 });
 

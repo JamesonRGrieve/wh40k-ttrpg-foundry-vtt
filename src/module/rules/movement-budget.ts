@@ -12,6 +12,8 @@
  * measured move distance, the per-turn total so far, and the actor's allowance.
  */
 
+import type { FlagValue } from './scene-mechanisms.ts';
+
 export interface MovementEvaluation {
     allowed: boolean;
     reason: 'ok' | 'not-your-turn' | 'over-budget';
@@ -64,7 +66,13 @@ export function evaluateCombatMovement(input: MovementEvaluationInput): Movement
  * Disengage is NOT a move mode / speed — every line prints it as a Full Action (#416):
  * a Half Move that gives no free attacks, spent through the action economy, so it
  * lives with the combat actions, not in this movement-rate list. */
-export type MovementMode = 'half' | 'full' | 'charge' | 'run';
+const MOVEMENT_MODES = ['half', 'full', 'charge', 'run'] as const;
+export type MovementMode = (typeof MOVEMENT_MODES)[number];
+
+/** The move mode a stored flag or a move's action names; undefined when it names none (Foundry's `walk`). */
+export function parseMovementMode(raw: FlagValue): MovementMode | undefined {
+    return MOVEMENT_MODES.find((mode) => mode === raw);
+}
 
 /** Movement rates derived on the actor (metres). */
 export interface MovementRates {

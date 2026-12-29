@@ -45,6 +45,7 @@ const EXPLORATION_FLOWS = [
     'window-stays-on-escape',
     'window-next-round',
     'window-speed-limit',
+    'movement-style',
     'window-timer',
 ] as const;
 type FlowName = (typeof EXPLORATION_FLOWS)[number];
@@ -412,6 +413,40 @@ test.describe.serial('exploration rounds (Tier B)', () => {
                 fast.moved === full + 2 && fast.warnings.length === 0 && slow.moved === 0 && slow.warnings.length === 1,
                 `at 2x moved ${fast.moved} (${fast.warnings.join(' | ')}); at 0.5x moved ${slow.moved} (${slow.warnings.join(' | ')})`,
             );
+
+            // --- The movement style picked on the token sets the distance --------------------------
+            await setSpeed(1);
+            const pickStyle = async (style: string): Promise<number> => {
+                await hudReadout(page, tokenId);
+                await page.locator(`#token-hud [data-movement-type="${style}"]`).click();
+                return page.evaluate(
+                    ({ id, mode }) => {
+                        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                        const g = globalThis as unknown as {
+                            canvas: { tokens: { get: (i: string) => { actor: { system: { movement: Record<string, number> } } } | undefined } };
+                        };
+                        return g.canvas.tokens.get(id)?.actor.system.movement[mode] ?? 0;
+                    },
+                    { id: tokenId, mode: style },
+                );
+            };
+            await panel.locator('[data-action="nextRound"]').click();
+            const run = await pickStyle('run');
+            await expect(row).toContainText(`${run} / ${run} m left`);
+            await snapWindow(page, 'exploration-window-run', WINDOW);
+            const ran = await moveWalker(page, tokenId, -away * (full + 1), { player: true });
+            await expect(row).toContainText(`${run - full - 1} / ${run} m left`);
+            const half = await pickStyle('half');
+            await expect(row).toContainText(`0 / ${half} m left`);
+            const walked = await moveWalker(page, tokenId, away, { player: true });
+            pass(
+                'movement-style',
+                run > full && half < full && ran.moved === full + 1 && ran.warnings.length === 0 && walked.moved === 0 && walked.warnings.length === 1,
+                `run ${run}, half ${half}; running moved ${ran.moved} (${ran.warnings.join(' | ')}); half moved ${walked.moved} (${walked.warnings.join(
+                    ' | ',
+                )})`,
+            );
+            await pickStyle('full');
 
             // --- The timer starts rounds by itself, until it is switched off ----------------------
             const timedFrom = (await flags(page, scene.sceneId, tokenId)).state?.round ?? 0;
