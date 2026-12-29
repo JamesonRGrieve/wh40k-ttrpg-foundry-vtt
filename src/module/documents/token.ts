@@ -472,6 +472,9 @@ export class TokenDocumentWH40K extends TokenDocument {
                 color: '#ddd',
                 fontSize: '0.7rem',
                 cursor: 'pointer',
+                // Foundry's `#hud > *` takes no pointer events, and only its own control classes
+                // turn them back on: without this a click falls through to the canvas.
+                pointerEvents: 'auto',
             });
 
             btn.addEventListener('mouseenter', () => {

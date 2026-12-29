@@ -90,6 +90,8 @@ describe('TokenDocumentWH40K', () => {
         const added = [...form.querySelectorAll<HTMLButtonElement>('.wh40k-token-movement__btn')];
         expect(added).toHaveLength(2);
         expect(added.map((button) => button.type)).toEqual(['button', 'button']);
+        // The HUD layer takes no pointer events; each button must turn them back on to be clickable.
+        expect(added.map((button) => button.style.pointerEvents)).toEqual(['auto', 'auto']);
         // No submit button of ours stands between the Elevation field and the form's own submit.
         expect(form.querySelector('button:not([type="button"])')).toBeNull();
     });
