@@ -6,10 +6,12 @@ import {
     type ExplorationScene,
     type ExplorationToken,
     explorationView,
+    onExplorationSceneUpdate,
     onExplorationTokenHUD,
     onMoveToken,
     onPreMoveToken,
     setExplorationActive,
+    setExplorationOptions,
     tickExplorationRound,
 } from './exploration-movement-canvas.ts';
 
@@ -115,30 +117,30 @@ afterEach(() => {
 
 describe('onPreMoveToken', () => {
     it('allows a move within the allowance', () => {
-        const token = makeToken(makeScene({ active: true, round: 1 }));
+        const token = makeToken(makeScene({ active: true, round: 1, speed: 1, timer: 0 }));
         expect(onPreMoveToken(token, move(4))).toBe(true);
         expect(warned).toEqual([]);
     });
 
     it('refuses a move past what is left this round, with a notice', () => {
-        const token = makeToken(makeScene({ active: true, round: 1 }), { spent: { round: 1, metres: 4 } });
+        const token = makeToken(makeScene({ active: true, round: 1, speed: 1, timer: 0 }), { spent: { round: 1, metres: 4 } });
         expect(onPreMoveToken(token, move(3))).toBe(false);
         expect(warned).toEqual(['WH40K.Exploration.Refused']);
     });
 
     it('reads a spend from an earlier round as none', () => {
-        const token = makeToken(makeScene({ active: true, round: 2 }), { spent: { round: 1, metres: 6 } });
+        const token = makeToken(makeScene({ active: true, round: 2, speed: 1, timer: 0 }), { spent: { round: 1, metres: 6 } });
         expect(onPreMoveToken(token, move(6))).toBe(true);
     });
 
     it('lets every move through while rounds are off', () => {
-        const token = makeToken(makeScene({ active: false, round: 1 }), { spent: { round: 1, metres: 6 } });
+        const token = makeToken(makeScene({ active: false, round: 1, speed: 1, timer: 0 }), { spent: { round: 1, metres: 6 } });
         expect(onPreMoveToken(token, move(50))).toBe(true);
         expect(onPreMoveToken(makeToken(makeScene()), move(50))).toBe(true);
     });
 
     it('leaves the GM, teleports, level changes and unowned tokens unmetered', () => {
-        const scene = makeScene({ active: true, round: 1 });
+        const scene = makeScene({ active: true, round: 1, speed: 1, timer: 0 });
         const spent = { round: 1, metres: 6 };
         expect(onPreMoveToken(makeToken(scene, { spent }), move(3, { action: 'displace' }))).toBe(true);
         expect(onPreMoveToken(makeToken(scene, { spent }), move(3, { toLevel: 'L-1' }))).toBe(true);
@@ -148,7 +150,7 @@ describe('onPreMoveToken', () => {
     });
 
     it('steps aside for a started combat on the scene or a scene-less one', () => {
-        const scene = makeScene({ active: true, round: 1 });
+        const scene = makeScene({ active: true, round: 1, speed: 1, timer: 0 });
         const spent = { round: 1, metres: 6 };
         gameStub.combats = [{ started: false, scene: { id: 'scene' } }];
         expect(onPreMoveToken(makeToken(scene, { spent }), move(3))).toBe(false);
@@ -163,7 +165,7 @@ describe('onPreMoveToken', () => {
     it('treats the step a stair region takes inside itself as part of the level change', () => {
         const stair = { behaviors: [{ type: 'changeLevel', disabled: false }] };
         const token: FakeToken = {
-            ...makeToken(makeScene({ active: true, round: 1 }), { spent: { round: 1, metres: 6 } }),
+            ...makeToken(makeScene({ active: true, round: 1, speed: 1, timer: 0 }), { spent: { round: 1, metres: 6 } }),
             regions: [stair],
             testInsideRegion: () => true,
         };
@@ -173,7 +175,7 @@ describe('onPreMoveToken', () => {
     });
 
     it('allows on an error rather than freezing the token', () => {
-        const token = makeToken(makeScene({ active: true, round: 1 }));
+        const token = makeToken(makeScene({ active: true, round: 1, speed: 1, timer: 0 }));
         vi.stubGlobal('game', {});
         expect(onPreMoveToken(token, move(99))).toBe(true);
     });
@@ -181,7 +183,7 @@ describe('onPreMoveToken', () => {
 
 describe('onMoveToken', () => {
     it('records a metered move on the token once it lands', () => {
-        const token = makeToken(makeScene({ active: true, round: 3 }), { spent: { round: 3, metres: 1 } });
+        const token = makeToken(makeScene({ active: true, round: 3, speed: 1, timer: 0 }), { spent: { round: 3, metres: 1 } });
         expect(onPreMoveToken(token, move(2))).toBe(true);
         expect(token.spends).toEqual([]);
         onMoveToken(token, mover);
@@ -191,14 +193,14 @@ describe('onMoveToken', () => {
     });
 
     it('meters a second move made before the first lands', () => {
-        const token = makeToken(makeScene({ active: true, round: 1 }));
+        const token = makeToken(makeScene({ active: true, round: 1, speed: 1, timer: 0 }));
         expect(onPreMoveToken(token, move(4))).toBe(true);
         expect(onPreMoveToken(token, move(3))).toBe(false);
         expect(onPreMoveToken(token, move(2))).toBe(true);
     });
 
     it('records nothing for another user’s move or an unmetered one', () => {
-        const token = makeToken(makeScene({ active: true, round: 1 }));
+        const token = makeToken(makeScene({ active: true, round: 1, speed: 1, timer: 0 }));
         expect(onPreMoveToken(token, move(2, { action: 'blink' }))).toBe(true);
         onMoveToken(token, mover);
         expect(onPreMoveToken(token, move(2))).toBe(true);
@@ -209,29 +211,105 @@ describe('onMoveToken', () => {
 
 describe('the GM controls', () => {
     it('switching on starts a fresh round; switching off keeps it', async () => {
-        const scene = makeScene({ active: false, round: 2 });
+        const scene = makeScene({ active: false, round: 2, speed: 1, timer: 0 });
         await setExplorationActive(scene, true);
         await setExplorationActive(scene, true);
         await setExplorationActive(scene, false);
         expect(scene.writes).toEqual([
-            { active: true, round: 3 },
-            { active: false, round: 3 },
+            { active: true, round: 3, speed: 1, timer: 0 },
+            { active: false, round: 3, speed: 1, timer: 0 },
         ]);
     });
 
     it('a tick advances an active scene’s round and leaves an inactive one alone', async () => {
-        const active = makeScene({ active: true, round: 3 });
+        const active = makeScene({ active: true, round: 3, speed: 1, timer: 0 });
         await tickExplorationRound(active);
-        expect(active.writes).toEqual([{ active: true, round: 4 }]);
+        expect(active.writes).toEqual([{ active: true, round: 4, speed: 1, timer: 0 }]);
         const inactive = makeScene();
         await tickExplorationRound(inactive);
         expect(inactive.writes).toEqual([]);
     });
 });
 
+describe('the speed limit', () => {
+    it.each([
+        [0.5, 3],
+        [1, 6],
+        [2, 12],
+        [3, 18],
+        [4, 24],
+    ] as const)('at %sx a 6 m Full Move goes %s m a round and no further', (speed, metres) => {
+        const scene = makeScene({ active: true, round: 1, speed, timer: 0 });
+        expect(onPreMoveToken(makeToken(scene), move(metres))).toBe(true);
+        expect(onPreMoveToken(makeToken(scene), move(metres + 1))).toBe(false);
+    });
+
+    it('is written beside the round, on or off, and only when it changes', async () => {
+        const scene = makeScene({ active: true, round: 3, speed: 1, timer: 0 });
+        await setExplorationOptions(scene, { speed: 2 });
+        await setExplorationOptions(scene, { speed: 2 });
+        await tickExplorationRound(scene);
+        const off = makeScene();
+        await setExplorationOptions(off, { speed: 0.5 });
+        expect(scene.writes).toEqual([
+            { active: true, round: 3, speed: 2, timer: 0 },
+            { active: true, round: 4, speed: 2, timer: 0 },
+        ]);
+        expect(off.writes).toEqual([{ active: false, round: 0, speed: 0.5, timer: 0 }]);
+    });
+
+    it('counts what was already moved this round, a move still landing included; a new round forgets it', () => {
+        const scene = makeScene({ active: true, round: 1, speed: 1, timer: 0 });
+        const token = makeToken(scene);
+        expect(onPreMoveToken(token, move(4))).toBe(true);
+        onExplorationSceneUpdate(scene, { flags: { 'wh40k-rpg': { exploration: { speed: 1 } } } });
+        expect(onPreMoveToken(token, move(3))).toBe(false);
+        onExplorationSceneUpdate(scene, { flags: { 'wh40k-rpg': { exploration: { round: 2 } } } });
+        expect(onPreMoveToken(token, move(3))).toBe(true);
+    });
+
+    it('announces a new limit only while rounds are on', () => {
+        const told: string[] = [];
+        const scene = makeScene({ active: true, round: 1, speed: 3, timer: 0 });
+        const change = { flags: { 'wh40k-rpg': { exploration: { speed: 3 } } } };
+        vi.stubGlobal('canvas', { scene });
+        vi.stubGlobal('ui', { notifications: { info: (m: string) => told.push(m) } });
+        onExplorationSceneUpdate(scene, change);
+        onExplorationSceneUpdate(scene, { flags: {} });
+        scene.flags['wh40k-rpg'].exploration = { active: false, round: 1, speed: 3, timer: 0 };
+        onExplorationSceneUpdate(scene, change);
+        expect(told).toEqual(['WH40K.Exploration.SpeedChanged']);
+    });
+
+    it('announces the timer, but not each round it starts', () => {
+        const told: string[] = [];
+        const scene = makeScene({ active: true, round: 1, speed: 1, timer: 0 });
+        const change = (exploration: object): void => {
+            onExplorationSceneUpdate(scene, { flags: { 'wh40k-rpg': { exploration } } });
+        };
+        vi.stubGlobal('canvas', { scene });
+        vi.stubGlobal('ui', { notifications: { info: (m: string) => told.push(m) } });
+        change({ round: 1 });
+        change({ timer: 0 });
+        scene.flags['wh40k-rpg'].exploration = { active: true, round: 2, speed: 1, timer: 10 };
+        change({ timer: 10 });
+        change({ round: 2 });
+        change({ active: true, round: 2 });
+        scene.flags['wh40k-rpg'].exploration = { active: false, round: 2, speed: 1, timer: 10 };
+        change({ active: false });
+        expect(told).toEqual([
+            'WH40K.Exploration.RoundStarted',
+            'WH40K.Exploration.TimerOff',
+            'WH40K.Exploration.TimerOn',
+            'WH40K.Exploration.RoundStarted',
+            'WH40K.Exploration.Ended',
+        ]);
+    });
+});
+
 describe('explorationView', () => {
     it('lists the player characters with what each has left this round, in name order', () => {
-        const scene = makeScene({ active: true, round: 2 });
+        const scene = makeScene({ active: true, round: 2, speed: 1, timer: 0 });
         const spent = { ...makeToken(scene, { spent: { round: 2, metres: 6 } }), name: 'Magnus' };
         const fresh = { ...makeToken(scene, { full: 7.5, spent: { round: 1, metres: 4 } }), name: 'Gus' };
         scene.tokens.push(spent, fresh, makeToken(scene, { playerOwned: false }), makeToken(scene, { full: 0 }));
@@ -239,6 +317,8 @@ describe('explorationView', () => {
             sceneName: 'Undertunnels',
             active: true,
             round: 2,
+            speeds: [0.5, 1, 2, 3, 4].map((value) => ({ value, isActive: value === 1 })),
+            timers: [0, 5, 10, 15, 30, 60].map((value) => ({ value, isActive: value === 0 })),
             suspended: false,
             rows: [
                 { id: fresh.id, name: 'Gus', remaining: '7.5', allowance: '7.5', isSpent: false },
@@ -248,7 +328,7 @@ describe('explorationView', () => {
     });
 
     it('lists nobody while rounds are off, and says when a combat governs movement', () => {
-        const scene = makeScene({ active: false, round: 2 });
+        const scene = makeScene({ active: false, round: 2, speed: 1, timer: 0 });
         scene.tokens.push(makeToken(scene));
         expect(explorationView(scene)).toMatchObject({ active: false, rows: [], suspended: false });
         gameStub.combats = [{ started: true, scene: { id: 'scene' } }];
@@ -264,7 +344,7 @@ describe('onExplorationTokenHUD', () => {
     }
 
     it('shows the metres left this round', () => {
-        const root = hudFor(makeToken(makeScene({ active: true, round: 2 }), { spent: { round: 2, metres: 2 } }));
+        const root = hudFor(makeToken(makeScene({ active: true, round: 2, speed: 1, timer: 0 }), { spent: { round: 2, metres: 2 } }));
         const readout = root.querySelector<HTMLElement>('[data-wh40k-hook="exploration-remaining"]');
         expect(readout?.textContent).toBe('WH40K.Exploration.Remaining');
         expect(readout?.classList.contains('wh40k-rpg')).toBe(true);
@@ -272,13 +352,13 @@ describe('onExplorationTokenHUD', () => {
 
     it('shows nothing while rounds are off, in combat, or for an unowned token', () => {
         expect(hudFor(makeToken(makeScene())).childElementCount).toBe(0);
-        expect(hudFor(makeToken(makeScene({ active: true, round: 1 }), { playerOwned: false })).childElementCount).toBe(0);
+        expect(hudFor(makeToken(makeScene({ active: true, round: 1, speed: 1, timer: 0 }), { playerOwned: false })).childElementCount).toBe(0);
         gameStub.combats = [{ started: true, scene: null }];
-        expect(hudFor(makeToken(makeScene({ active: true, round: 1 }))).childElementCount).toBe(0);
+        expect(hudFor(makeToken(makeScene({ active: true, round: 1, speed: 1, timer: 0 }))).childElementCount).toBe(0);
     });
 
     it('replaces its readout on a re-render rather than stacking', () => {
-        const token = makeToken(makeScene({ active: true, round: 1 }));
+        const token = makeToken(makeScene({ active: true, round: 1, speed: 1, timer: 0 }));
         const root = hudFor(token);
         onExplorationTokenHUD({ object: { document: token } }, root);
         expect(root.querySelectorAll('[data-wh40k-hook="exploration-remaining"]')).toHaveLength(1);

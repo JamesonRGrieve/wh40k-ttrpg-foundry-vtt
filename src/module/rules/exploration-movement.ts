@@ -3,12 +3,12 @@
  *
  * The GM switches a scene into exploration rounds. Each player-owned token may then
  * move up to its Full Move (the actor's `movement.full`, derived from Agility Bonus
- * in every line) per exploration round, in any order and at any time, until it is
+ * in every line), times the scene's speed limit, per exploration round, in any order and at any time, until it is
  * spent. The GM ticks the round to refill every allowance. GM moves, teleports and
  * level changes cost nothing, and an active combat on the scene suspends the whole
  * thing: combat's own turn rules govern movement then.
  *
- * State lives in two flags. The scene holds `{ active, round }`; a token holds
+ * State lives in two flags. The scene holds `{ active, round, speed, timer }`; a token holds
  * `{ round, metres }`, the metres it has spent in that round. Ticking the round only
  * bumps the scene's counter, so a token's spend from an older round reads as zero
  * without any write to the token.
@@ -19,11 +19,23 @@
 
 import type { FlagValue } from './scene-mechanisms.ts';
 
+/** The speed limits the GM can set: how many Full Moves a character may make in a round. */
+export const EXPLORATION_SPEEDS = [0.5, 1, 2, 3, 4] as const;
+export type ExplorationSpeed = (typeof EXPLORATION_SPEEDS)[number];
+
+/** The timers the GM can set: real seconds until the next round starts by itself; 0 is no timer. */
+export const EXPLORATION_TIMERS = [0, 5, 10, 15, 30, 60] as const;
+export type ExplorationTimer = (typeof EXPLORATION_TIMERS)[number];
+
 /** A scene's exploration state, from `flags.wh40k-rpg.exploration`. */
 export interface ExplorationState {
     readonly active: boolean;
     /** The exploration round in play; ticking it refills every allowance. */
     readonly round: number;
+    /** Full Moves allowed a round. */
+    readonly speed: ExplorationSpeed;
+    /** Seconds a round lasts before the next starts by itself; 0 when the GM starts each. */
+    readonly timer: ExplorationTimer;
 }
 
 /** What a token has spent, from `flags.wh40k-rpg.explorationSpent`. */
@@ -33,9 +45,9 @@ export interface ExplorationSpend {
 }
 
 /** The state of a scene that has never used exploration rounds. */
-export const EXPLORATION_OFF: ExplorationState = { active: false, round: 0 };
+export const EXPLORATION_OFF: ExplorationState = { active: false, round: 0, speed: 1, timer: 0 };
 
-/** Slack for grid and float rounding, so an exact Full Move is never refused. */
+/** Slack for grid and float rounding, so a move of exactly the allowance is never refused. */
 const METRE_TOLERANCE = 0.01;
 
 function numberIn(source: object, key: string): number | null {
@@ -43,12 +55,27 @@ function numberIn(source: object, key: string): number | null {
     return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+/** The speed limit a stored or clicked value names; one Full Move when it names none. */
+export function parseExplorationSpeed(raw: FlagValue): ExplorationSpeed {
+    return EXPLORATION_SPEEDS.find((speed) => speed === raw) ?? 1;
+}
+
+/** The timer a stored or clicked value names; none when it names none. */
+export function parseExplorationTimer(raw: FlagValue): ExplorationTimer {
+    return EXPLORATION_TIMERS.find((seconds) => seconds === raw) ?? 0;
+}
+
 /** A scene's exploration state from its flag; off when the flag is absent or malformed. */
 export function parseExplorationState(raw: FlagValue): ExplorationState {
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return EXPLORATION_OFF;
     const active = 'active' in raw && (raw as { readonly active?: FlagValue }).active === true;
     const round = numberIn(raw, 'round');
-    return { active, round: round !== null && round >= 0 ? Math.floor(round) : 0 };
+    return {
+        active,
+        round: round !== null && round >= 0 ? Math.floor(round) : 0,
+        speed: parseExplorationSpeed(numberIn(raw, 'speed')),
+        timer: parseExplorationTimer(numberIn(raw, 'timer')),
+    };
 }
 
 /** A token's spend from its flag; null when the flag is absent or malformed. */
@@ -73,12 +100,17 @@ export function spendAfterMove(spend: ExplorationSpend | null, round: number, me
 /** The state after the GM switches exploration rounds on or off. Switching on starts a fresh round. */
 export function explorationToggled(state: ExplorationState, active: boolean): ExplorationState {
     if (active === state.active) return state;
-    return active ? { active: true, round: state.round + 1 } : { active: false, round: state.round };
+    return { ...state, active, round: active ? state.round + 1 : state.round };
 }
 
 /** The state after the GM ticks the round. */
 export function explorationTicked(state: ExplorationState): ExplorationState {
-    return { active: state.active, round: state.round + 1 };
+    return { ...state, round: state.round + 1 };
+}
+
+/** The metres a character may move in a round: its Full Move times the speed limit. */
+export function explorationAllowance(state: ExplorationState, fullMove: number): number {
+    return fullMove * state.speed;
 }
 
 /** Why a move is allowed without being metered. */
@@ -101,7 +133,7 @@ export interface ExplorationMoveInput {
     readonly teleport: boolean;
     /** The move changes the token's level (a changeLevel region, a stair). */
     readonly levelChange: boolean;
-    /** The token's Full Move in metres; 0 or less when unknown. */
+    /** Metres the token may move in a round, the speed limit applied; 0 or less when unknown. */
     readonly allowance: number;
     /** Metres already spent this round. */
     readonly spent: number;
@@ -133,6 +165,11 @@ export function decideExplorationMove(input: ExplorationMoveInput): ExplorationD
 export function explorationRemaining(state: ExplorationState, allowance: number, spend: ExplorationSpend | null): number | null {
     if (!state.active || !(allowance > 0)) return null;
     return Math.max(0, allowance - spentInRound(spend, state.round));
+}
+
+/** Metres left or allowed, for display: one decimal, never rounded up to more than can be moved. */
+export function displayMetresLeft(metres: number): string {
+    return String(Math.floor((metres + METRE_TOLERANCE) * 10) / 10);
 }
 
 /** Round a metre figure for display: one decimal, trailing zero dropped. */

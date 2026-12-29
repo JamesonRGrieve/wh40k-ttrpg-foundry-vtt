@@ -1,6 +1,6 @@
 /**
- * @file Exploration rounds on the canvas: the GM's toolbar switch and round tick,
- * the `preMoveToken` refusal of a move past a token's allowance, the spend recorded
+ * @file Exploration rounds on the canvas: the scene's round, speed limit and timer as
+ * the GM's window reads and sets them, the `preMoveToken` refusal of a move past a token's allowance, the spend recorded
  * after each metered move, and the "metres left" readout on the token HUD.
  *
  * The decisions are `rules/exploration-movement.ts`. A move is refused BEFORE it
@@ -14,9 +14,15 @@ import { t } from '../i18n/t.ts';
 import {
     decideExplorationMove,
     displayMetres,
+    displayMetresLeft,
     EXPLORATION_OFF,
+    EXPLORATION_SPEEDS,
+    EXPLORATION_TIMERS,
+    type ExplorationSpeed,
     type ExplorationSpend,
     type ExplorationState,
+    type ExplorationTimer,
+    explorationAllowance,
     explorationRemaining,
     explorationTicked,
     explorationToggled,
@@ -28,7 +34,7 @@ import {
 import type { FlagValue } from '../rules/scene-mechanisms.ts';
 import { hooksOn } from '../utils/hooks-on.ts';
 
-/** The scene flag holding `{ active, round }`. */
+/** The scene flag holding `{ active, round, speed, timer }`. */
 export const EXPLORATION_FLAG = 'exploration';
 /** The token flag holding `{ round, metres }`. */
 export const SPENT_FLAG = 'explorationSpent';
@@ -96,7 +102,7 @@ function systemFlag(doc: FlaggedDoc, key: string): FlagValue {
 }
 
 /** A scene's exploration state. */
-function explorationStateOf(scene: FlaggedDoc | null | undefined): ExplorationState {
+export function explorationStateOf(scene: FlaggedDoc | null | undefined): ExplorationState {
     return scene == null ? EXPLORATION_OFF : parseExplorationState(systemFlag(scene, EXPLORATION_FLAG));
 }
 
@@ -111,14 +117,14 @@ function spendOf(token: ExplorationToken, round: number): ExplorationSpend | nul
     return spentInRound(stored, round) >= local.metres ? stored : local;
 }
 
-/** The token's Full Move in metres; 0 when unknown. */
-function allowanceOf(token: ExplorationToken): number {
+/** Metres the token may move in a round: its Full Move times the scene's speed limit; 0 when unknown. */
+function allowanceOf(token: ExplorationToken, state: ExplorationState): number {
     const full = token.actor?.system.movement?.full;
-    return typeof full === 'number' && Number.isFinite(full) ? full : 0;
+    return typeof full === 'number' && Number.isFinite(full) ? explorationAllowance(state, full) : 0;
 }
 
 /** Whether a started combat governs this scene (a combat with no scene governs every scene). */
-function combatOnScene(sceneId: string | null): boolean {
+export function combatOnScene(sceneId: string | null): boolean {
     // eslint-disable-next-line no-restricted-syntax -- boundary: game.combats is Foundry's CombatEncounters collection; the meter reads each combat's started flag and scene
     const combats = game.combats as unknown as Iterable<ExplorationCombat>;
     for (const combat of combats) if (combat.started && (combat.scene === null || combat.scene.id === sceneId)) return true;
@@ -164,7 +170,7 @@ function judgeExplorationMove(token: ExplorationToken, movement: ExplorationMove
         playerOwned: token.actor?.hasPlayerOwner === true,
         teleport: endsInTeleport(movement),
         levelChange: isLevelChange(token, movement),
-        allowance: allowanceOf(token),
+        allowance: allowanceOf(token, state),
         spent: spentInRound(spendOf(token, state.round), state.round),
         requested: movementMetres(movement),
     });
@@ -194,7 +200,7 @@ export function onPreMoveToken(token: ExplorationToken, movement: ExplorationMov
             return true;
         }
         ui.notifications.warn(
-            t('WH40K.Exploration.Refused', { name: token.name, requested: displayMetres(requested), remaining: displayMetres(decision.remaining) }),
+            t('WH40K.Exploration.Refused', { name: token.name, requested: displayMetres(requested), remaining: displayMetresLeft(decision.remaining) }),
         );
         return false;
     } catch (err) {
@@ -239,6 +245,10 @@ export interface ExplorationView {
     readonly sceneName: string;
     readonly active: boolean;
     readonly round: number;
+    /** The speed limits to choose from, the one in force marked. */
+    readonly speeds: ReadonlyArray<{ readonly value: ExplorationSpeed; readonly isActive: boolean }>;
+    /** The round timers to choose from, in seconds (0 is off), the one in force marked. */
+    readonly timers: ReadonlyArray<{ readonly value: ExplorationTimer; readonly isActive: boolean }>;
     /** A started combat governs movement on the scene. */
     readonly suspended: boolean;
     /** The player characters rounds meter, in name order; none while rounds are off. */
@@ -249,15 +259,17 @@ export interface ExplorationView {
 export function explorationView(scene: ExplorationScene): ExplorationView {
     const state = explorationStateOf(scene);
     const rows = [...scene.tokens].flatMap((token): ExplorationRow[] => {
-        const allowance = allowanceOf(token);
+        const allowance = allowanceOf(token, state);
         const remaining = explorationRemaining(state, allowance, spendOf(token, state.round));
         if (token.actor?.hasPlayerOwner !== true || remaining === null) return [];
-        return [{ id: token.id, name: token.name, remaining: displayMetres(remaining), allowance: displayMetres(allowance), isSpent: remaining <= 0 }];
+        return [{ id: token.id, name: token.name, remaining: displayMetresLeft(remaining), allowance: displayMetresLeft(allowance), isSpent: remaining <= 0 }];
     });
     return {
         sceneName: scene.name,
         active: state.active,
         round: state.round,
+        speeds: EXPLORATION_SPEEDS.map((value) => ({ value, isActive: value === state.speed })),
+        timers: EXPLORATION_TIMERS.map((value) => ({ value, isActive: value === state.timer })),
         suspended: combatOnScene(scene.id),
         rows: rows.sort((a, b) => a.name.localeCompare(b.name)),
     };
@@ -270,42 +282,17 @@ export async function setExplorationActive(scene: ExplorationScene, active: bool
     if (next !== state) await scene.setFlag(SYSTEM_ID, EXPLORATION_FLAG, next);
 }
 
+/** Set the scene's speed limit or round timer. What a token has already moved this round still counts. */
+export async function setExplorationOptions(scene: ExplorationScene, options: Partial<Pick<ExplorationState, 'speed' | 'timer'>>): Promise<void> {
+    const state = explorationStateOf(scene);
+    const next = { ...state, ...options };
+    if (next.speed !== state.speed || next.timer !== state.timer) await scene.setFlag(SYSTEM_ID, EXPLORATION_FLAG, next);
+}
+
 /** Tick the scene's exploration round, refilling every allowance. */
 export async function tickExplorationRound(scene: ExplorationScene): Promise<void> {
     const state = explorationStateOf(scene);
     if (state.active) await scene.setFlag(SYSTEM_ID, EXPLORATION_FLAG, explorationTicked(state));
-}
-
-/** The toolbar tools: the switch, and the tick while the viewed scene has rounds on. */
-function addExplorationTools(controls: Record<string, foundry.applications.ui.SceneControls.Control>): void {
-    if (!game.user.isGM || !('wh40k' in controls)) return;
-    const group = controls['wh40k'];
-    const state = explorationStateOf(viewedExplorationScene());
-    group.tools['explorationRounds'] = {
-        name: 'explorationRounds',
-        title: 'WH40K.Exploration.Toggle',
-        icon: 'fa-solid fa-shoe-prints',
-        visible: true,
-        toggle: true,
-        active: state.active,
-        onChange: (_event: Event, active: boolean) => {
-            const scene = viewedExplorationScene();
-            if (scene !== null) void setExplorationActive(scene, active);
-        },
-        order: Object.keys(group.tools).length,
-    };
-    group.tools['explorationTick'] = {
-        name: 'explorationTick',
-        title: 'WH40K.Exploration.Tick',
-        icon: 'fa-solid fa-forward-step',
-        visible: state.active,
-        button: true,
-        onChange: () => {
-            const scene = viewedExplorationScene();
-            if (scene !== null) void tickExplorationRound(scene);
-        },
-        order: Object.keys(group.tools).length,
-    };
 }
 
 /* -------------------------------------------- */
@@ -332,14 +319,18 @@ export function onExplorationTokenHUD(app: ExplorationTokenHUDLike, html: HTMLEl
     root.querySelector('[data-wh40k-hook="exploration-remaining"]')?.remove();
     const state = explorationStateOf(token.parent);
     if (token.actor?.hasPlayerOwner !== true || combatOnScene(token.parent?.id ?? null)) return;
-    const allowance = allowanceOf(token);
+    const allowance = allowanceOf(token, state);
     const remaining = explorationRemaining(state, allowance, spendOf(token, state.round));
     if (remaining === null) return;
     // The HUD sits outside any `.wh40k-rpg` root, so the wrapper carries the class the utilities are scoped to.
     const wrapper = document.createElement('div');
     wrapper.classList.add('wh40k-rpg', 'tw-absolute', 'tw-left-1/2', 'tw--translate-x-1/2', 'tw--top-9', 'tw-pointer-events-none');
     wrapper.setAttribute('data-wh40k-hook', 'exploration-remaining');
-    const label = t('WH40K.Exploration.Remaining', { round: String(state.round), remaining: displayMetres(remaining), allowance: displayMetres(allowance) });
+    const label = t('WH40K.Exploration.Remaining', {
+        round: String(state.round),
+        remaining: displayMetresLeft(remaining),
+        allowance: displayMetresLeft(allowance),
+    });
     wrapper.innerHTML = `<span class="tw-inline-flex tw-items-center tw-gap-1 tw-whitespace-nowrap tw-rounded tw-border tw-border-solid tw-px-2 tw-py-1 tw-text-xs tw-font-bold ${
         remaining > 0 ? 'tw-border-white/20 tw-bg-black/70 tw-text-gray-200' : 'tw-border-red-500/70 tw-bg-red-950/80 tw-text-red-200'
     }"><i class="fa-solid fa-shoe-prints"></i></span>`;
@@ -357,45 +348,44 @@ function refreshHud(tokenId: string | null): void {
     if (tokenId === null || hud.object?.id === tokenId) hud.render();
 }
 
-/** Render options that re-prepare the scene controls, so the exploration tools follow the scene's state. */
-const RESET_CONTROLS = { reset: true };
-
-/** The scene controls, as the exploration tools re-render them. */
-interface ResettableControls {
-    render: (options: typeof RESET_CONTROLS) => Promise<object>;
-}
-
-/** Re-prepare the scene controls so the exploration tools follow the scene's state. */
-function resetControls(): void {
-    const controls: ResettableControls = ui.controls;
-    void controls.render(RESET_CONTROLS);
+/** updateScene: tell every client of the new round, switch or speed limit, and forget a finished round's tallies. */
+export function onExplorationSceneUpdate(scene: ExplorationScene, changed: { flags?: object }): void {
+    const change = changed.flags === undefined ? undefined : systemFlag({ flags: changed.flags }, EXPLORATION_FLAG);
+    if (change === undefined) return;
+    const changes = (key: keyof ExplorationState): boolean => typeof change === 'object' && change !== null && key in change;
+    // A new speed limit or timer alone starts no round, so what a token has moved still counts.
+    const isNewRound = changes('active') || changes('round');
+    if (isNewRound) {
+        localSpend.clear();
+        unrecorded.clear();
+    }
+    if (scene.id !== viewedExplorationScene()?.id) return;
+    const state = explorationStateOf(scene);
+    const speed = String(state.speed);
+    const seconds = String(state.timer);
+    if (!state.active) {
+        if (changes('active')) ui.notifications.info(t('WH40K.Exploration.Ended'));
+    } else if (changes('active') || (changes('round') && state.timer === 0)) {
+        // Rounds a timer starts are not announced one by one.
+        ui.notifications.info(t('WH40K.Exploration.RoundStarted', { round: String(state.round), speed }));
+    } else {
+        if (changes('speed')) ui.notifications.info(t('WH40K.Exploration.SpeedChanged', { speed }));
+        if (changes('timer')) ui.notifications.info(state.timer > 0 ? t('WH40K.Exploration.TimerOn', { seconds }) : t('WH40K.Exploration.TimerOff'));
+    }
+    refreshHud(null);
 }
 
 /* -------------------------------------------- */
 /*  Registration                                */
 /* -------------------------------------------- */
 
-/** Register the exploration-round hooks and toolbar tools. */
+/** Register the exploration-round hooks. */
 export function registerExplorationMovement(): void {
     hooksOn('preMoveToken', (token: ExplorationToken, movement: ExplorationMovement) => onPreMoveToken(token, movement));
     hooksOn('moveToken', (token: ExplorationToken, _movement: object, _operation: object, user: { isSelf: boolean }) => onMoveToken(token, user));
-    hooksOn('getSceneControlButtons', addExplorationTools);
     hooksOn('renderTokenHUD', onExplorationTokenHUD);
     hooksOn('updateToken', (token: ExplorationToken, changed: { flags?: object }) => {
         if (changed.flags !== undefined && foundry.utils.hasProperty(changed.flags, `${SYSTEM_ID}.${SPENT_FLAG}`)) refreshHud(token.id);
     });
-    hooksOn('updateScene', (scene: ExplorationScene, changed: { flags?: object }) => {
-        if (changed.flags === undefined || !foundry.utils.hasProperty(changed.flags, `${SYSTEM_ID}.${EXPLORATION_FLAG}`)) return;
-        localSpend.clear();
-        unrecorded.clear();
-        if (scene.id === viewedExplorationScene()?.id) {
-            const state = explorationStateOf(scene);
-            ui.notifications.info(state.active ? t('WH40K.Exploration.RoundStarted', { round: String(state.round) }) : t('WH40K.Exploration.Ended'));
-            resetControls();
-            refreshHud(null);
-        }
-    });
-    hooksOn('canvasReady', () => {
-        resetControls();
-    });
+    hooksOn('updateScene', onExplorationSceneUpdate);
 }

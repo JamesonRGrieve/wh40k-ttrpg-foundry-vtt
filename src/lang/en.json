@@ -7464,21 +7464,29 @@
             "AttackTip": "Undo this attack: restore the weapon's ammunition, jam and recharge, and give back any Fate it spent and, while it is still that turn, its actions."
         },
         "Exploration": {
-            "Toggle": "Exploration rounds",
-            "Tick": "Tick exploration round",
-            "RoundStarted": "Exploration round {round}: every character may move up to its Full Move.",
+            "RoundStarted": "Exploration round {round}: every character may move up to {speed}x its Full Move.",
+            "SpeedChanged": "Exploration speed limit: {speed}x Full Move each round.",
+            "TimerOn": "Exploration timer: the next round starts by itself every {seconds} seconds.",
+            "TimerOff": "Exploration timer off: the GM starts each round.",
             "Ended": "Exploration rounds are off: movement is free.",
             "Refused": "{name} has {remaining} m left this exploration round; that move needs {requested} m. Wait for the next round.",
             "Remaining": "Round {round}: {remaining} / {allowance} m left",
             "Window": {
                 "Title": "Exploration Rounds",
-                "Open": "Exploration rounds window",
+                "Open": "Exploration rounds",
                 "Round": "Round {round}",
                 "Off": "Off",
                 "Next": "Next round",
                 "Start": "Start exploration rounds",
                 "Stop": "Stop exploration rounds",
                 "Left": "{remaining} / {allowance} m left",
+                "Speed": "Speed limit per round",
+                "SpeedHint": "How far each character may move in a round, as a multiple of its Full Move",
+                "SpeedOption": "{value}x",
+                "Timer": "Round timer",
+                "TimerHint": "Start the next round by itself after this many seconds",
+                "TimerOption": "{value}s",
+                "Countdown": "Next round in {seconds} s",
                 "Suspended": "A combat is running on this scene: movement follows its turns.",
                 "NoCharacters": "No player character is on this scene.",
                 "NoScene": "No scene is open."
@@ -9657,6 +9665,9 @@
                 "Realm": "Realm",
                 "Other": "Other"
             }
+        },
+        "Players": {
+            "PullToLevel": "Pull to This Level"
         },
         "Scene": {
             "WarpWeakness": {

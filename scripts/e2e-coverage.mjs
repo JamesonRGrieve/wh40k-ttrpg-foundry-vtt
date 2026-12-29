@@ -564,6 +564,9 @@ const PARTY_ROLL_FLOWS = [
     'hidden-survives-reload',
 ];
 recordDimension('party-roll.flow', covered['party-roll.flow'], PARTY_ROLL_FLOWS);
+// tests/e2e/pull-to-level.spec.ts — PULL_TO_LEVEL_FLOWS (the Players list sends one player to the GM's scene level).
+const PULL_TO_LEVEL_FLOWS = ['one-player-up', 'other-player-stays', 'same-scene-down', 'hidden-when-there'];
+recordDimension('pull-to-level.flow', covered['pull-to-level.flow'], PULL_TO_LEVEL_FLOWS);
 // tests/e2e/reload-ammunition.spec.ts — RELOAD_FLOWS (#786: tracked ammunition fits its own weapon type; a bearer without any is told so).
 const RELOAD_AMMUNITION_FLOWS = ['wrong-type-refused', 'lean-wrong-type-refused', 'own-type-reloads', 'none-carried'];
 recordDimension('reload-ammunition.flow', covered['reload-ammunition.flow'], RELOAD_AMMUNITION_FLOWS);
@@ -1067,8 +1070,8 @@ recordDimension('mechanism.flow', covered['mechanism.flow'], MECHANISM_FLOWS);
 // Exploration rounds (metered movement outside combat), tests/e2e/exploration-rounds.spec.ts.
 // Keep in sync with EXPLORATION_FLOWS there.
 const EXPLORATION_FLOWS = [
-    'toolbar-switch-on',
-    'tick-tool-shown',
+    'toolbar-opens-window',
+    'window-starts-rounds',
     'hud-shows-remaining',
     'move-within-allowance',
     'spend-recorded',
@@ -1078,9 +1081,11 @@ const EXPLORATION_FLOWS = [
     'teleport-exempt',
     'combat-suspends',
     'switch-off-frees',
-    'window-opens-with-rounds',
+    'window-lists-characters',
     'window-stays-on-escape',
     'window-next-round',
+    'window-speed-limit',
+    'window-timer',
 ];
 recordDimension('exploration.flow', covered['exploration.flow'], EXPLORATION_FLOWS);
 

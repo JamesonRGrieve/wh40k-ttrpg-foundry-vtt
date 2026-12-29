@@ -24,8 +24,22 @@ interface Args {
     active: boolean;
     round: number;
     suspended: boolean;
+    countdown: string | null;
+    choices: { action: string; label: string; hint: string; option: string; values: { value: number; isActive: boolean }[] }[];
     rows: Row[];
     gameSystem?: string;
+}
+
+/** The speed limits and round timers, with one of each in force. */
+function choicesAt(speed: number, timer: number): Args['choices'] {
+    const row = (action: string, key: string, values: number[], active: number): Args['choices'][number] => ({
+        action,
+        label: `WH40K.Exploration.Window.${key}`,
+        hint: `WH40K.Exploration.Window.${key}Hint`,
+        option: `WH40K.Exploration.Window.${key}Option`,
+        values: values.map((value) => ({ value, isActive: value === active })),
+    });
+    return [row('setSpeed', 'Speed', [0.5, 1, 2, 3, 4], speed), row('setTimer', 'Timer', [0, 5, 10, 15, 30, 60], timer)];
 }
 
 const ROWS: Row[] = [
@@ -47,7 +61,16 @@ function render(args: Args): HTMLElement {
 const meta = {
     title: 'HUD/ExplorationWindow',
     render,
-    args: { hasScene: true, sceneName: 'Hab District 4 Undertunnels', active: true, round: 4, suspended: false, rows: ROWS },
+    args: {
+        hasScene: true,
+        sceneName: 'Hab District 4 Undertunnels',
+        active: true,
+        round: 4,
+        suspended: false,
+        countdown: null,
+        choices: choicesAt(1, 0),
+        rows: ROWS,
+    },
 } satisfies Meta<Args>;
 export default meta;
 
@@ -66,7 +89,35 @@ export const Running: Story = {
     },
 };
 
-/** Rounds off: only the button that starts them. */
+/** A double speed limit: its button is pressed, and each of the five dispatches its own speed. */
+export const DoubleSpeed: Story = {
+    args: { choices: choicesAt(2, 0), rows: ROWS.slice(0, 1).map((row) => ({ ...row, remaining: '12', allowance: '12' })) },
+    play: async ({ canvasElement }) => {
+        const buttons = [...canvasElement.querySelectorAll<HTMLElement>('[data-action="setSpeed"]')];
+        await expect(buttons.map((button) => button.textContent.trim())).toEqual(['0.5x', '1x', '2x', '3x', '4x']);
+        await expect(buttons.map((button) => button.dataset['value'])).toEqual(['0.5', '1', '2', '3', '4']);
+        await expect(buttons.filter((button) => button.getAttribute('aria-pressed') === 'true').map((button) => button.dataset['value'])).toEqual(['2']);
+        const clicks = captureActionClicks(canvasElement);
+        for (const button of buttons) button.click();
+        await expect(clicks.map((c) => c.action)).toEqual(buttons.map(() => 'setSpeed'));
+    },
+};
+
+/** A ten-second timer: the seconds to the next round, and the six timer buttons. */
+export const Timed: Story = {
+    args: { countdown: 'Next round in 7 s', choices: choicesAt(1, 10) },
+    play: async ({ canvasElement }) => {
+        await expect(canvasElement.querySelector('[data-exploration-countdown]')?.textContent).toBe('Next round in 7 s');
+        const buttons = [...canvasElement.querySelectorAll<HTMLElement>('[data-action="setTimer"]')];
+        await expect(buttons.map((button) => button.textContent.trim())).toEqual(['Off', '5s', '10s', '15s', '30s', '60s']);
+        await expect(buttons.filter((button) => button.getAttribute('aria-pressed') === 'true').map((button) => button.dataset['value'])).toEqual(['10']);
+        const clicks = captureActionClicks(canvasElement);
+        clickAction(canvasElement, 'setTimer');
+        await expect(clicks.map((c) => c.action)).toEqual(['setTimer']);
+    },
+};
+
+/** Rounds off: the speed limit to start with, and the button that starts them. */
 export const Off: Story = {
     args: { active: false, rows: [] },
     play: async ({ canvasElement }) => {

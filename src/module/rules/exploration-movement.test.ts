@@ -2,19 +2,25 @@ import { describe, expect, it } from 'vitest';
 import {
     decideExplorationMove,
     displayMetres,
+    displayMetresLeft,
     EXPLORATION_OFF,
+    EXPLORATION_SPEEDS,
+    EXPLORATION_TIMERS,
+    explorationAllowance,
     type ExplorationMoveInput,
     explorationRemaining,
     explorationTicked,
     explorationToggled,
+    parseExplorationSpeed,
     parseExplorationSpend,
     parseExplorationState,
+    parseExplorationTimer,
     spendAfterMove,
     spentInRound,
 } from './exploration-movement.ts';
 
 const metered: ExplorationMoveInput = {
-    state: { active: true, round: 3 },
+    state: { active: true, round: 3, speed: 1, timer: 0 },
     combatActive: false,
     moverIsGM: false,
     playerOwned: true,
@@ -27,14 +33,14 @@ const metered: ExplorationMoveInput = {
 
 describe('parseExplorationState', () => {
     it('reads an active state and its round', () => {
-        expect(parseExplorationState({ active: true, round: 4 })).toEqual({ active: true, round: 4 });
+        expect(parseExplorationState({ active: true, round: 4, speed: 1, timer: 0 })).toEqual({ active: true, round: 4, speed: 1, timer: 0 });
     });
 
     it('is off for an absent, malformed or non-object flag', () => {
         expect(parseExplorationState(undefined)).toEqual(EXPLORATION_OFF);
         expect(parseExplorationState('on')).toEqual(EXPLORATION_OFF);
         expect(parseExplorationState([true])).toEqual(EXPLORATION_OFF);
-        expect(parseExplorationState({ active: 'yes', round: 2 })).toEqual({ active: false, round: 2 });
+        expect(parseExplorationState({ active: 'yes', round: 2 })).toEqual({ active: false, round: 2, speed: 1, timer: 0 });
     });
 
     it('floors the round and rejects a negative or non-numeric one', () => {
@@ -76,17 +82,17 @@ describe('spend per round', () => {
 
 describe('the GM controls', () => {
     it('starts a fresh round when switched on, and keeps the round when switched off', () => {
-        expect(explorationToggled({ active: false, round: 4 }, true)).toEqual({ active: true, round: 5 });
-        expect(explorationToggled({ active: true, round: 5 }, false)).toEqual({ active: false, round: 5 });
+        expect(explorationToggled({ active: false, round: 4, speed: 1, timer: 0 }, true)).toEqual({ active: true, round: 5, speed: 1, timer: 0 });
+        expect(explorationToggled({ active: true, round: 5, speed: 1, timer: 0 }, false)).toEqual({ active: false, round: 5, speed: 1, timer: 0 });
     });
 
     it('changes nothing when switched to the state it is already in', () => {
-        const state = { active: true, round: 2 };
+        const state = { active: true, round: 2, speed: 1, timer: 0 } as const;
         expect(explorationToggled(state, true)).toBe(state);
     });
 
     it('ticks the round', () => {
-        expect(explorationTicked({ active: true, round: 2 })).toEqual({ active: true, round: 3 });
+        expect(explorationTicked({ active: true, round: 2, speed: 1, timer: 0 })).toEqual({ active: true, round: 3, speed: 1, timer: 0 });
     });
 });
 
@@ -108,7 +114,7 @@ describe('decideExplorationMove', () => {
     });
 
     it.each([
-        ['inactive', { state: { active: false, round: 3 } }],
+        ['inactive', { state: { active: false, round: 3, speed: 1, timer: 0 } }],
         ['combat', { combatActive: true }],
         ['gm', { moverIsGM: true }],
         ['not-player-owned', { playerOwned: false }],
@@ -126,14 +132,53 @@ describe('decideExplorationMove', () => {
 
 describe('explorationRemaining', () => {
     it('is the allowance less this round’s spend', () => {
-        expect(explorationRemaining({ active: true, round: 2 }, 6, { round: 2, metres: 2.5 })).toBe(3.5);
-        expect(explorationRemaining({ active: true, round: 2 }, 6, { round: 1, metres: 6 })).toBe(6);
-        expect(explorationRemaining({ active: true, round: 2 }, 6, { round: 2, metres: 9 })).toBe(0);
+        expect(explorationRemaining({ active: true, round: 2, speed: 1, timer: 0 }, 6, { round: 2, metres: 2.5 })).toBe(3.5);
+        expect(explorationRemaining({ active: true, round: 2, speed: 1, timer: 0 }, 6, { round: 1, metres: 6 })).toBe(6);
+        expect(explorationRemaining({ active: true, round: 2, speed: 1, timer: 0 }, 6, { round: 2, metres: 9 })).toBe(0);
     });
 
     it('is null while rounds are off or the allowance is unknown', () => {
-        expect(explorationRemaining({ active: false, round: 2 }, 6, null)).toBeNull();
-        expect(explorationRemaining({ active: true, round: 2 }, 0, null)).toBeNull();
+        expect(explorationRemaining({ active: false, round: 2, speed: 1, timer: 0 }, 6, null)).toBeNull();
+        expect(explorationRemaining({ active: true, round: 2, speed: 1, timer: 0 }, 0, null)).toBeNull();
+    });
+});
+
+describe('the speed limit', () => {
+    it('is one of the five the GM can set, and one Full Move for anything else', () => {
+        expect(EXPLORATION_SPEEDS.map(parseExplorationSpeed)).toEqual([0.5, 1, 2, 3, 4]);
+        expect([undefined, null, 0, -1, 5, '2'].map(parseExplorationSpeed)).toEqual([1, 1, 1, 1, 1, 1]);
+        expect(parseExplorationState({ active: true, round: 4, speed: 3, timer: 0 })).toEqual({ active: true, round: 4, speed: 3, timer: 0 });
+    });
+
+    it('multiplies the Full Move', () => {
+        expect(EXPLORATION_SPEEDS.map((speed) => explorationAllowance({ active: true, round: 1, speed, timer: 0 }, 6))).toEqual([3, 6, 12, 18, 24]);
+    });
+
+    it('holds across a tick and the switch', () => {
+        const state = { active: true, round: 2, speed: 2, timer: 0 } as const;
+        expect(explorationTicked(state)).toEqual({ active: true, round: 3, speed: 2, timer: 0 });
+        expect(explorationToggled(state, false)).toEqual({ active: false, round: 2, speed: 2, timer: 0 });
+        expect(explorationToggled({ ...state, active: false }, true)).toEqual({ active: true, round: 3, speed: 2, timer: 0 });
+    });
+});
+
+describe('the round timer', () => {
+    it('is one of the seconds the GM can set, and off for anything else', () => {
+        expect(EXPLORATION_TIMERS.map(parseExplorationTimer)).toEqual([0, 5, 10, 15, 30, 60]);
+        expect([undefined, null, -5, 7, '10'].map(parseExplorationTimer)).toEqual([0, 0, 0, 0, 0]);
+        expect(parseExplorationState({ active: true, round: 4, timer: 30 }).timer).toBe(30);
+    });
+
+    it('holds across a tick', () => {
+        expect(explorationTicked({ active: true, round: 2, speed: 1, timer: 10 })).toEqual({ active: true, round: 3, speed: 1, timer: 10 });
+    });
+});
+
+describe('displayMetresLeft', () => {
+    it('never shows more than can be moved, and shows a whole figure whole', () => {
+        expect(displayMetresLeft(3.75)).toBe('3.7');
+        expect(displayMetresLeft(2.9999999)).toBe('3');
+        expect(displayMetresLeft(0)).toBe('0');
     });
 });
 

@@ -11,25 +11,27 @@ import { scaledMs } from './lib/timing';
 /**
  * Tier B: exploration rounds on a live canvas.
  *
- * A DH2 character owned by a player account stands on a 1 m grid. The GM switches the
- * scene into exploration rounds from the WH40K toolbar, and the token HUD then shows the
+ * A DH2 character owned by a player account stands on a 1 m grid. The GM opens the
+ * Exploration Rounds window from its one WH40K toolbar button and starts rounds there; the
+ * token HUD then shows the
  * metres the character has left this round. Moving as the player (this client's user
  * reads as a player for the moves; the server still takes the GM's writes):
  * - a move within the Full Move goes through and is recorded on the token;
  * - a move past what is left is refused before the token moves, with a notice;
- * - the GM's tick refills the allowance and the same move then goes through;
+ * - the window's Next round refills the allowance and the same move then goes through;
  * - the GM's own moves and a displacement are not metered;
  * - a started combat on the scene suspends the meter, and its HUD readout;
  * - switching rounds off frees movement again.
- * The GM's exploration round window opens with the rounds, stays open on Escape, comes
- * back from the toolbar once closed, and its Next round starts the next round.
+ * The window stays open on Escape and comes back from the toolbar once closed. Its speed
+ * limit changes how far the player may move, counting what was moved this round. With its
+ * timer set, the next round starts by itself.
  *
  * Each flow records under `exploration.flow`. Keys MUST match EXPLORATION_FLOWS in
  * scripts/e2e-coverage.mjs.
  */
 const EXPLORATION_FLOWS = [
-    'toolbar-switch-on',
-    'tick-tool-shown',
+    'toolbar-opens-window',
+    'window-starts-rounds',
     'hud-shows-remaining',
     'move-within-allowance',
     'spend-recorded',
@@ -39,9 +41,11 @@ const EXPLORATION_FLOWS = [
     'teleport-exempt',
     'combat-suspends',
     'switch-off-frees',
-    'window-opens-with-rounds',
+    'window-lists-characters',
     'window-stays-on-escape',
     'window-next-round',
+    'window-speed-limit',
+    'window-timer',
 ] as const;
 type FlowName = (typeof EXPLORATION_FLOWS)[number];
 
@@ -96,17 +100,12 @@ async function clickTool(page: Page, tool: string): Promise<boolean> {
     return true;
 }
 
-async function toolShown(page: Page, tool: string): Promise<boolean> {
-    await page.locator('#scene-controls [data-control="wh40k"]').first().click();
-    return (await page.locator(`#scene-controls [data-tool="${tool}"]`).count()) > 0;
-}
-
 /** The scene's exploration flag and the walker's spend flag. */
 async function flags(
     page: Page,
     sceneId: string,
     tokenId: string,
-): Promise<{ state: { active?: boolean; round?: number } | null; spent: { round?: number; metres?: number } | null }> {
+): Promise<{ state: { active?: boolean; round?: number; speed?: number } | null; spent: { round?: number; metres?: number } | null }> {
     return page.evaluate(
         ({ scene, token }) => {
             interface Flagged {
@@ -118,7 +117,7 @@ async function flags(
             };
             const doc = g.game.scenes.get(scene);
             return {
-                state: (doc?.getFlag('wh40k-rpg', 'exploration') ?? null) as { active?: boolean; round?: number } | null,
+                state: (doc?.getFlag('wh40k-rpg', 'exploration') ?? null) as { active?: boolean; round?: number; speed?: number } | null,
                 spent: (doc?.tokens.get(token)?.getFlag('wh40k-rpg', 'explorationSpent') ?? null) as { round?: number; metres?: number } | null,
             };
         },
@@ -253,17 +252,28 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             const full = prepared.fullMove;
             const within = Math.max(1, full - 2);
 
-            // --- The GM switches rounds on ----------------------------------------------------
-            const clicked = await clickTool(page, 'explorationRounds');
-            const on = await waitForFlags(page, scene.sceneId, tokenId, (f) => f.state?.active === true);
+            const panel = page.locator(`#${WINDOW}`);
+            const closePanel = async (): Promise<void> => {
+                await panel.locator('[data-action="close"]').first().click();
+                await panel.waitFor({ state: 'detached' });
+            };
+
+            // --- The toolbar's one button opens the window, which starts the rounds ----------------------------------------------------
+            const clicked = await clickTool(page, 'explorationWindow');
+            await panel.waitFor({ state: 'visible' });
+            const tools = await page
+                .locator('#scene-controls [data-tool^="exploration"]')
+                .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('data-tool')));
+            const opened = await flags(page, scene.sceneId, tokenId);
             pass(
-                'toolbar-switch-on',
-                clicked && on.state?.active === true && (on.state.round ?? 0) >= 1,
-                `clicked ${String(clicked)}; state ${JSON.stringify(on.state)}`,
+                'toolbar-opens-window',
+                clicked && tools.length === 1 && opened.state?.active !== true,
+                `clicked ${String(clicked)}; tools ${tools.join(', ')}; state ${JSON.stringify(opened.state)}`,
             );
+            await panel.locator('[data-action="toggleRounds"]').click();
+            const on = await waitForFlags(page, scene.sceneId, tokenId, (f) => f.state?.active === true);
+            pass('window-starts-rounds', on.state?.active === true && (on.state.round ?? 0) >= 1, `state ${JSON.stringify(on.state)}`);
             const round = on.state?.round ?? 0;
-            const tick = await toolShown(page, 'explorationTick');
-            pass('tick-tool-shown', tick, 'no tick tool in the WH40K group');
             if (clicked) {
                 const menus = await page.evaluate(() => {
                     const boxes = ['#scene-controls-layers', '#scene-controls-tools']
@@ -277,18 +287,16 @@ test.describe.serial('exploration rounds (Tier B)', () => {
                 if (menus !== null) await snap(page, 'exploration-toolbar', { clip: menus });
             }
 
-            // --- The window opened with the rounds, and Escape leaves it open -------------------
-            const panel = page.locator(`#${WINDOW}`);
-            await panel.waitFor({ state: 'visible' });
+            // --- The window lists the characters, and Escape leaves it open ---------------------
+            await expect(panel.locator('[data-exploration-rows] li')).toHaveCount(1);
             const rowText = (await panel.locator('[data-exploration-rows] li').allTextContents()).map((text) => text.replace(/\s+/gu, ' ').trim());
-            pass('window-opens-with-rounds', rowText.length === 1 && rowText[0] === `Walker ${full} / ${full} m left`, `rows ${JSON.stringify(rowText)}`);
+            pass('window-lists-characters', rowText.length === 1 && rowText[0] === `Walker ${full} / ${full} m left`, `rows ${JSON.stringify(rowText)}`);
             await snapWindow(page, 'exploration-window-fresh', WINDOW);
             await page.keyboard.press('Escape');
             await page.waitForTimeout(500);
             pass('window-stays-on-escape', await panel.isVisible(), 'Escape closed the window');
             // Out of the way of the canvas captures; the toolbar brings it back below.
-            await panel.locator('[data-action="close"]').first().click();
-            await panel.waitFor({ state: 'detached' });
+            await closePanel();
 
             const fresh = await hudReadout(page, tokenId);
             pass('hud-shows-remaining', fresh?.includes(`${full} / ${full} m`) === true, `readout ${JSON.stringify(fresh)}; full move ${full}`);
@@ -319,9 +327,11 @@ test.describe.serial('exploration rounds (Tier B)', () => {
                 await snap(page, 'exploration-hud-spent', clip === null ? { selector: '#board' } : { clip });
             }
 
-            // --- The GM ticks the round ----------------------------------------------------------
-            const ticked = await clickTool(page, 'explorationTick');
+            // --- The GM starts the next round ----------------------------------------------------------
+            const ticked = await clickTool(page, 'explorationWindow');
+            await panel.locator('[data-action="nextRound"]').click();
             const next = await waitForFlags(page, scene.sceneId, tokenId, (f) => f.state?.round === round + 1);
+            await closePanel();
             const third = await moveWalker(page, tokenId, -3, { player: true });
             pass(
                 'tick-refills',
@@ -377,14 +387,54 @@ test.describe.serial('exploration rounds (Tier B)', () => {
                 `reopened ${String(reopened)}; moved ${spentRow.moved}; state ${JSON.stringify(advanced.state)}; row ${String(refilled)}`,
             );
 
+            // --- The speed limit: double, then half, in the same round --------------------------
+            const row = panel.locator('[data-exploration-rows] li').first();
+            const setSpeed = async (speed: number): Promise<void> => {
+                await panel.locator(`[data-action="setSpeed"][data-value="${speed}"]`).click();
+                await waitForFlags(page, scene.sceneId, tokenId, (f) => f.state?.speed === speed);
+                await expect(panel.locator('[data-action="setSpeed"][aria-pressed="true"]')).toHaveText(`${speed}x`);
+            };
+            await setSpeed(2);
+            await expect(row).toContainText(`${full * 2} / ${full * 2} m left`);
+            await snapWindow(page, 'exploration-window-double-speed', WINDOW);
+            const away = await page.evaluate((id) => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                const g = globalThis as unknown as { canvas: { tokens: { get: (i: string) => { document: { x: number } } | undefined } } };
+                return (g.canvas.tokens.get(id)?.document.x ?? 0) >= 800 ? -1 : 1;
+            }, tokenId);
+            const fast = await moveWalker(page, tokenId, away * (full + 2), { player: true });
+            await expect(row).toContainText(`${full - 2} / ${full * 2} m left`);
+            await setSpeed(0.5);
+            await expect(row).toContainText(`0 / ${full / 2} m left`);
+            const slow = await moveWalker(page, tokenId, -away, { player: true });
+            pass(
+                'window-speed-limit',
+                fast.moved === full + 2 && fast.warnings.length === 0 && slow.moved === 0 && slow.warnings.length === 1,
+                `at 2x moved ${fast.moved} (${fast.warnings.join(' | ')}); at 0.5x moved ${slow.moved} (${slow.warnings.join(' | ')})`,
+            );
+
+            // --- The timer starts rounds by itself, until it is switched off ----------------------
+            const timedFrom = (await flags(page, scene.sceneId, tokenId)).state?.round ?? 0;
+            await panel.locator('[data-action="setTimer"][data-value="5"]').click();
+            await expect(panel.locator('[data-exploration-countdown]')).toHaveText(/^Next round in [1-5] s$/u);
+            await snapWindow(page, 'exploration-window-timer', WINDOW);
+            await expect(panel.locator('[data-exploration-round]')).toHaveText(`Round ${timedFrom + 1}`, { timeout: scaledMs(15_000) });
+            await expect(row).toContainText(`${full / 2} / ${full / 2} m left`);
+            await panel.locator('[data-action="setTimer"][data-value="0"]').click();
+            await expect(panel.locator('[data-exploration-countdown]')).toHaveCount(0);
+            const stoppedAt = (await flags(page, scene.sceneId, tokenId)).state?.round ?? 0;
+            await page.waitForTimeout(6500);
+            const still = (await flags(page, scene.sceneId, tokenId)).state?.round ?? 0;
+            pass('window-timer', stoppedAt > timedFrom && still === stoppedAt, `from round ${timedFrom}; switched off at ${stoppedAt}; then ${still}`);
+
             // --- The GM switches rounds off ------------------------------------------------------
-            const offClicked = await clickTool(page, 'explorationRounds');
+            await panel.locator('[data-action="toggleRounds"]').click();
             const off = await waitForFlags(page, scene.sceneId, tokenId, (f) => f.state?.active === false);
             const free = await moveWalker(page, tokenId, full + 2, { player: true });
             const freeBack = await moveWalker(page, tokenId, -(full + 2), { player: true });
             pass(
                 'switch-off-frees',
-                offClicked && off.state?.active === false && free.moved + freeBack.moved > full + 2 && free.warnings.length + freeBack.warnings.length === 0,
+                off.state?.active === false && free.moved + freeBack.moved > full + 2 && free.warnings.length + freeBack.warnings.length === 0,
                 `state ${JSON.stringify(off.state)}; moved ${free.moved}+${freeBack.moved}; warnings ${[...free.warnings, ...freeBack.warnings].join(' | ')}`,
             );
         } finally {

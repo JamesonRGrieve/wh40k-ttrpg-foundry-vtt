@@ -27,6 +27,7 @@ import { RTCompendiumBrowser } from './applications/compendium-browser.ts';
 import { TooltipsWH40K } from './applications/components/_module.ts';
 import { ConvertActorSystemDialog } from './applications/dialogs/convert-actor-system-dialog.ts';
 import { registerExplorationWindow } from './applications/hud/exploration-window-hooks.ts';
+import { registerPullToLevel } from './applications/hud/pull-to-level.ts';
 import { registerSceneEnvironment } from './applications/hud/scene-environment-hooks.ts';
 import WorldTimeWidget from './applications/hud/world-time-widget.ts';
 import { ITEM_SHEETS } from './applications/item/item-sheet-registry.ts';
@@ -443,6 +444,9 @@ export class HooksManager {
         // After the WH40K control group is registered, so its tools join it.
         registerExplorationMovement();
         registerExplorationWindow();
+
+        // Players list: the GM sends one player to the scene and level on view.
+        registerPullToLevel();
 
         // GM notes (zephyr-cartography): a tool that shows only the GM's hidden map notes, when the module is active.
         registerGmNotesMode();
