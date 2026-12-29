@@ -10,6 +10,7 @@
  */
 
 import { SYSTEM_ID } from '../constants.ts';
+import { isCharacterActorType } from '../documents/actor-types.ts';
 import { t } from '../i18n/t.ts';
 import {
     decideExplorationMove,
@@ -73,7 +74,14 @@ export interface ExplorationToken extends FlaggedDoc {
     readonly id: string | null;
     readonly name: string;
     readonly parent: ExplorationScene | null;
-    readonly actor: { readonly hasPlayerOwner: boolean; readonly system: { readonly movement?: MovementRates } } | null;
+    /** Whether every token of the actor is the same character, not a copy with a sheet of its own. */
+    readonly actorLink?: boolean;
+    readonly actor: {
+        readonly id?: string | null;
+        readonly type?: string;
+        readonly hasPlayerOwner: boolean;
+        readonly system: { readonly movement?: MovementRates };
+    } | null;
     /** The movement action picked in Foundry's own token controls. */
     readonly movementAction?: string | null;
     readonly regions?: Iterable<StandingRegion>;
@@ -271,15 +279,36 @@ export interface ExplorationView {
     readonly rows: readonly ExplorationRow[];
 }
 
-/** The scene's round, and what each player character on it has left to move. */
+/**
+ * Who a token stands for: its actor when that is one person (a player character,
+ * linked or not, or any linked actor), else the token itself, as one unlinked NPC
+ * can stand for many creatures.
+ */
+function characterKey(token: ExplorationToken): string | null {
+    const isOnePerson = token.actorLink === true || isCharacterActorType(token.actor?.type ?? '');
+    return isOnePerson ? token.actor?.id ?? token.id : token.id;
+}
+
+/**
+ * The scene's round, and what each player character on it has left to move. A
+ * character with several tokens on the scene (one per level, say) is listed once,
+ * by the token that has moved most this round.
+ */
 export function explorationView(scene: ExplorationScene): ExplorationView {
     const state = explorationStateOf(scene);
-    const rows = [...scene.tokens].flatMap((token): ExplorationRow[] => {
+    const listed = new Map<string | null, { readonly left: number; readonly row: ExplorationRow }>();
+    for (const token of scene.tokens) {
         const allowance = allowanceOf(token, state);
         const remaining = explorationRemaining(state, allowance, spendOf(token, state.round));
-        if (token.actor?.hasPlayerOwner !== true || remaining === null) return [];
-        return [{ id: token.id, name: token.name, remaining: displayMetresLeft(remaining), allowance: displayMetresLeft(allowance), isSpent: remaining <= 0 }];
-    });
+        if (token.actor?.hasPlayerOwner !== true || remaining === null) continue;
+        const key = characterKey(token);
+        const other = listed.get(key);
+        if (other !== undefined && other.left <= remaining) continue;
+        listed.set(key, {
+            left: remaining,
+            row: { id: token.id, name: token.name, remaining: displayMetresLeft(remaining), allowance: displayMetresLeft(allowance), isSpent: remaining <= 0 },
+        });
+    }
     return {
         sceneName: scene.name,
         active: state.active,
@@ -287,7 +316,7 @@ export function explorationView(scene: ExplorationScene): ExplorationView {
         speeds: EXPLORATION_SPEEDS.map((value) => ({ value, isActive: value === state.speed })),
         timers: EXPLORATION_TIMERS.map((value) => ({ value, isActive: value === state.timer })),
         suspended: combatOnScene(scene.id),
-        rows: rows.sort((a, b) => a.name.localeCompare(b.name)),
+        rows: [...listed.values()].map(({ row }) => row).sort((a, b) => a.name.localeCompare(b.name)),
     };
 }
 

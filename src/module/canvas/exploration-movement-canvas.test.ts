@@ -382,6 +382,24 @@ describe('explorationView', () => {
         });
     });
 
+    it('lists a character with several tokens once, by the token that has moved most', () => {
+        const scene = makeScene({ active: true, round: 1, speed: 1, timer: 0 });
+        const copy = (id: string, type: string, metres: number, actorLink: boolean): ExplorationToken => ({
+            ...makeToken(scene, { spent: { round: 1, metres } }),
+            actorLink,
+            actor: { id, type, hasPlayerOwner: true, system: { movement: { full: 6 } } },
+        });
+        // The copy in play is unlinked, the ones left on other levels are linked.
+        scene.tokens.push(copy('ibnad', 'dh2-character', 0, true), copy('ibnad', 'dh2-character', 4, false), copy('ibnad', 'dh2-character', 1, true));
+        expect(explorationView(scene).rows).toEqual([{ id: scene.tokens[1]?.id, name: 'Ibnad', remaining: '2', allowance: '6', isSpent: false }]);
+
+        // Unlinked tokens of one NPC are separate creatures; linked ones are the same one.
+        scene.tokens.splice(0, 3, copy('servitor', 'dh2-npc', 0, false), copy('servitor', 'dh2-npc', 0, false));
+        expect(explorationView(scene).rows).toHaveLength(2);
+        scene.tokens.splice(0, 2, copy('servitor', 'dh2-npc', 0, true), copy('servitor', 'dh2-npc', 0, true));
+        expect(explorationView(scene).rows).toHaveLength(1);
+    });
+
     it('lists nobody while rounds are off, and says when a combat governs movement', () => {
         const scene = makeScene({ active: false, round: 2, speed: 1, timer: 0 });
         scene.tokens.push(makeToken(scene));
