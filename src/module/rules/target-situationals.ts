@@ -70,6 +70,15 @@ export interface RosterCombatant {
     seen?: boolean;
 }
 
+/**
+ * An encounter's combatants, then the scene's tokens that are not in it, for a test that
+ * may be made against anyone present (an opposed test, a skill use on a target). Pure.
+ */
+export function withTokensOutsideCombat(combatants: readonly RosterCombatant[], sceneTokens: readonly RosterCombatant[]): RosterCombatant[] {
+    const fighting = new Set(combatants.map((c) => c.tokenId));
+    return [...combatants, ...sceneTokens.filter((token) => !fighting.has(token.tokenId))];
+}
+
 /** One target-dropdown row. */
 export interface RosterRow {
     id: string;

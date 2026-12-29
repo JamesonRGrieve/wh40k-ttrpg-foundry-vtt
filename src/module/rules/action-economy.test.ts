@@ -11,6 +11,7 @@ import {
     recordAttackForActor,
     refundActionForActor,
     refundActionsForActor,
+    refundAttack,
     registerActionEconomy,
     resetActionsForActor,
     spendActionForActor,
@@ -20,6 +21,7 @@ import {
     turnBudgetForActor,
 } from './action-economy.ts';
 import type { AttackPlan } from './attack-cost.ts';
+import type { AttackSpend } from './card-undo.ts';
 import { clearTurnSubscribers, registerCombatTurnHooks, type TurnCombat } from './combat-turn-hooks.ts';
 
 interface FakeCombatant {
@@ -138,6 +140,29 @@ describe('action-economy combat glue (#264)', () => {
         expect(readActionsSpent(viewed)).toMatchObject({ reaction: 1 });
         expect(readActionsSpent(elsewhere)).toEqual(EMPTY_ACTIONS_SPENT);
         expect(spendActionForActor('a2', 'reaction'), 'an unstarted combat holds no budget').toBeNull();
+    });
+
+    it('reads the entry whose turn it is, not a used-up one in an old fight or listed first', () => {
+        const spent: ActionsSpent = { ...EMPTY_ACTIONS_SPENT, half: 2 };
+        const old = makeCombatant('a1', spent);
+        const twin = makeCombatant('a1', spent);
+        const acting = makeCombatant('a1');
+        const foe = makeCombatant('foe');
+        vi.stubGlobal('game', {
+            combat: { started: true, combatant: foe, combatants: [foe, old] },
+            combats: [{ started: true, combatant: acting, combatants: [twin, acting] }],
+        });
+        expect(actionBudgetForActor('a1')).toMatchObject({ fullAvailable: true, halfRemaining: 2 });
+        spendActionForActor('a1', 'half');
+        expect(readActionsSpent(acting)).toMatchObject({ half: 1 });
+        expect(readActionsSpent(old)).toMatchObject({ half: 2 });
+    });
+
+    it('has no budget in an encounter still being set up, even the one on screen', () => {
+        const c = makeCombatant('a1', { ...EMPTY_ACTIONS_SPENT, half: 2 });
+        vi.stubGlobal('game', { combat: { started: false, combatant: null, combatants: [c] } });
+        expect(actionBudgetForActor('a1')).toBeNull();
+        expect(spendActionForActor('a1', 'half')).toBeNull();
     });
 
     it('returns null for an actor with no combatant', () => {
@@ -300,6 +325,7 @@ describe('aiming and attacking spend the budget (#768)', () => {
     /** A combatant that keeps every flag it is given. */
     interface FlagCombatant {
         readonly id: string;
+        readonly uuid: string;
         readonly actorId: string;
         readonly tokenId: string;
         readonly flags: Map<string, object | boolean | null>;
@@ -310,6 +336,7 @@ describe('aiming and attacking spend the budget (#768)', () => {
         const flags = new Map<string, object | boolean | null>();
         return {
             id: `combatant-${name}`,
+            uuid: `Combat.fight.Combatant.${name}`,
             actorId: name,
             tokenId: `token-${name}`,
             flags,
@@ -324,7 +351,7 @@ describe('aiming and attacking spend the budget (#768)', () => {
     function fight(): { acting: FlagCombatant; waiting: FlagCombatant } {
         const acting = flagCombatant('acting');
         const waiting = flagCombatant('waiting');
-        vi.stubGlobal('game', { combat: { started: true, combatant: acting, combatants: [acting, waiting] } });
+        vi.stubGlobal('game', { combat: { started: true, round: 1, combatant: acting, combatants: [acting, waiting] } });
         vi.stubGlobal('console', { ...console, error: vi.fn() });
         return { acting, waiting };
     }
@@ -378,6 +405,58 @@ describe('aiming and attacking spend the budget (#768)', () => {
         await takeAimForActor('waiting', 'full');
         spendEvasionForActor('waiting');
         expect(carriedAimForActor('waiting')).toBeNull();
+    });
+
+    /** Record the acting combatant's attack and answer what it spent. */
+    async function recordSpend(plan: AttackPlan): Promise<AttackSpend> {
+        const spent = await recordAttackForActor('acting', 'token-acting', plan);
+        if (spent === null) throw new Error('the attack recorded no spend');
+        return spent;
+    }
+
+    /** Record an attack in round `round` of a fresh fight and answer what it spent. */
+    async function attackInRound(round: number, plan: AttackPlan = PLAN): Promise<{ spent: AttackSpend; combat: { round: number } }> {
+        const { acting, waiting } = fight();
+        const combat = { started: true, round, combatant: acting, combatants: [acting, waiting] };
+        vi.stubGlobal('game', { combat });
+        return { spent: await recordSpend(plan), combat };
+    }
+
+    it('an undone attack gives its actions back and is forgotten, once', async () => {
+        const { spent } = await attackInRound(3, { ...PLAN, spend: ['half', 'half'] });
+        expect(actionBudgetForActor('acting')?.halfRemaining).toBe(0);
+        await refundAttack(spent);
+        expect(actionBudgetForActor('acting')?.halfRemaining).toBe(2);
+        expect(turnAttacksForActor('acting')).toEqual([]);
+        spendActionForActor('acting', 'half');
+        await refundAttack(spent);
+        expect(actionBudgetForActor('acting')?.halfRemaining).toBe(1);
+    });
+
+    it('an undone attack gives back the Aim it used', async () => {
+        fight();
+        await takeAimForActor('acting', 'half');
+        const spent = await recordSpend(PLAN);
+        expect(carriedAimForActor('acting')).toBeNull();
+        await refundAttack(spent);
+        expect(carriedAimForActor('acting')).toEqual({ kind: 'half', fromLastTurn: false });
+        // The Aim action itself stays spent; only the attack's Half Action comes back.
+        expect(actionBudgetForActor('acting')?.halfRemaining).toBe(1);
+    });
+
+    it('an attack undone in a later round gives nothing back', async () => {
+        const { spent, combat } = await attackInRound(3);
+        combat.round = 4;
+        await refundAttack(spent);
+        expect(actionBudgetForActor('acting')?.halfRemaining).toBe(1);
+    });
+
+    it("a GM's attack past the budget gives back only what it took", async () => {
+        const { acting } = fight();
+        spendActionForActor('acting', 'half');
+        const spent = await recordAttackForActor('acting', 'token-acting', { ...PLAN, spend: ['half', 'half'] });
+        expect(acting.flags.size).toBeGreaterThan(0);
+        expect(spent?.kinds).toEqual(['half']);
     });
 
     it('gives back several actions at once, as an undone move does', () => {

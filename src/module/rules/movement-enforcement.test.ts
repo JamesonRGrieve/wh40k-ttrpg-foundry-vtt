@@ -180,6 +180,65 @@ describe("recording and undoing this turn's moves (#768)", () => {
         expect(ui.notifications.warn).toHaveBeenCalledWith('WH40K.Combat.NoActionsForMove');
     });
 
+    /** The mover's token at (0, 0): Half 3 m, Full 6 m, Run 18 m. */
+    const MOVER = { id: 'token-mover', x: 0, y: 0, actor: { id: 'mover', system: { movement: { half: 3, full: 6, run: 18 } } } };
+    /** A drag as V14 measures it on the update's options: two squares diagonally, `metres` by the scene's grid rule. */
+    function dragged(metres: number): object {
+        const waypoints = [
+            { x: 100, y: 100 },
+            { x: 150, y: 150, intermediate: true },
+            { x: 200, y: 200 },
+        ];
+        return { _movement: { 'token-mover': { method: 'dragging', passed: { distance: metres, cost: metres, waypoints } } } };
+    }
+
+    it('charges what the ruler shows: a diagonal by the grid rule, not its straight line', () => {
+        boot();
+        flags.set('moveDeclared', 'half');
+        flags.set('movesThisTurn', [{ x: 0, y: 0, metres: 1, before: 'none' }]);
+        // Two metres are left. In a straight line this drag is 2.83 m; by the scene's rule it is 2.
+        expect(hooks.get('preUpdateToken')?.(MOVER, { x: 200, y: 200 }, dragged(2), 'me')).toBe(true);
+        const doc = { ...MOVER, x: 200, y: 200, movement: { origin: { x: 0, y: 0 }, method: 'dragging', passed: { distance: 2, cost: 2 } } };
+        hooks.get('updateToken')?.(doc, { x: 200, y: 200 }, {}, 'me');
+        expect(flags.get('movedThisTurnMetres')).toBe(2);
+    });
+
+    it('names the metres left without rounding them up', () => {
+        boot();
+        const format = vi.fn((key: string, data: object) => `${key} ${JSON.stringify(data)}`);
+        vi.stubGlobal('game', { ...game, i18n: { localize: (key: string) => key, format } });
+        flags.set('moveDeclared', 'full');
+        flags.set('movesThisTurn', [{ x: 0, y: 0, metres: 5.42, before: 'none' }]);
+        expect(hooks.get('preUpdateToken')?.(MOVER, { x: 100 }, {}, 'me')).toBe(false);
+        expect(ui.notifications.warn).toHaveBeenCalledWith('WH40K.Combat.OverMovementBudget {"remaining":"0.5"}');
+    });
+
+    it('asks a GM instead of refusing, part-way through a declared move, and repeats the path dragged', async () => {
+        boot();
+        vi.stubGlobal('game', { ...game, user: { id: 'me', isGM: true } });
+        const wait = vi.fn<(config: { buttons: Array<{ action: string }>; content: string }) => Promise<string>>().mockResolvedValue('free');
+        vi.stubGlobal('foundry', { applications: { api: { DialogV2: { wait } } }, utils: { deepClone: structuredClone } });
+        flags.set('moveDeclared', 'full');
+        flags.set('movesThisTurn', [{ x: 0, y: 0, metres: 5, before: 'none' }]);
+        const update = vi.fn<(data: object, options: object) => Promise<object>>().mockResolvedValue({});
+        expect(hooks.get('preUpdateToken')?.({ ...MOVER, update }, { x: 200, y: 200 }, dragged(2), 'me')).toBe(false);
+        await vi.waitFor(() => {
+            expect(update).toHaveBeenCalled();
+        });
+        expect(wait.mock.calls[0]?.[0].buttons.map((button) => button.action)).toEqual(['free']);
+        expect(wait.mock.calls[0]?.[0].content).toContain('WH40K.Combat.OverMovementBudget');
+        expect(ui.notifications.warn).not.toHaveBeenCalled();
+        const options = update.mock.calls[0]?.[1];
+        expect(options).toMatchObject({ wh40kMoveDeclared: true, wh40kFreeMove: true });
+        expect(options).toHaveProperty(
+            ['movement', 'token-mover', 'waypoints'],
+            [
+                { x: 100, y: 100 },
+                { x: 200, y: 200 },
+            ],
+        );
+    });
+
     it("a GM's free move is not a Move action, and a declared one is", () => {
         boot('none');
         moved(0, 3, { wh40kFreeMove: true });

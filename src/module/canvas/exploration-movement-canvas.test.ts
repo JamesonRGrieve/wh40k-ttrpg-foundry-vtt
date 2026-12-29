@@ -5,6 +5,7 @@ import {
     type ExplorationMovement,
     type ExplorationScene,
     type ExplorationToken,
+    explorationView,
     onExplorationTokenHUD,
     onMoveToken,
     onPreMoveToken,
@@ -31,12 +32,15 @@ function readPath(source: object, path: string): FlagValue {
 /** A scene whose exploration flag a test sets, recording what the GM controls write. */
 interface FakeScene extends ExplorationScene {
     flags: { 'wh40k-rpg': { exploration?: ExplorationState } };
+    tokens: ExplorationToken[];
     writes: ExplorationState[];
 }
 
 function makeScene(state?: ExplorationState): FakeScene {
     const scene: FakeScene = {
         id: 'scene',
+        name: 'Undertunnels',
+        tokens: [],
         flags: { 'wh40k-rpg': state === undefined ? {} : { exploration: state } },
         writes: [],
         setFlag: async (_scope: string, _key: string, value: ExplorationState) => {
@@ -222,6 +226,33 @@ describe('the GM controls', () => {
         const inactive = makeScene();
         await tickExplorationRound(inactive);
         expect(inactive.writes).toEqual([]);
+    });
+});
+
+describe('explorationView', () => {
+    it('lists the player characters with what each has left this round, in name order', () => {
+        const scene = makeScene({ active: true, round: 2 });
+        const spent = { ...makeToken(scene, { spent: { round: 2, metres: 6 } }), name: 'Magnus' };
+        const fresh = { ...makeToken(scene, { full: 7.5, spent: { round: 1, metres: 4 } }), name: 'Gus' };
+        scene.tokens.push(spent, fresh, makeToken(scene, { playerOwned: false }), makeToken(scene, { full: 0 }));
+        expect(explorationView(scene)).toEqual({
+            sceneName: 'Undertunnels',
+            active: true,
+            round: 2,
+            suspended: false,
+            rows: [
+                { id: fresh.id, name: 'Gus', remaining: '7.5', allowance: '7.5', isSpent: false },
+                { id: spent.id, name: 'Magnus', remaining: '0', allowance: '6', isSpent: true },
+            ],
+        });
+    });
+
+    it('lists nobody while rounds are off, and says when a combat governs movement', () => {
+        const scene = makeScene({ active: false, round: 2 });
+        scene.tokens.push(makeToken(scene));
+        expect(explorationView(scene)).toMatchObject({ active: false, rows: [], suspended: false });
+        gameStub.combats = [{ started: true, scene: { id: 'scene' } }];
+        expect(explorationView(scene).suspended).toBe(true);
     });
 });
 

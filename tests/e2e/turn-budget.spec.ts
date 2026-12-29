@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { installAttackHarness, leanWeapon } from './lib/attack-harness';
+import { popOutChatMessage } from './lib/chat-capture';
 import { recordCoverage } from './lib/coverage-tracker';
 import { joinOrSkip } from './lib/join';
 import { compendiumUuid } from './lib/pack-lookup';
@@ -13,7 +14,9 @@ import { scaledMs } from './lib/timing';
  * - An attack spends its Half Action; a Half Aim taken first is selected in the dialog and used up.
  * - A player with one Half Action left finds a Full Action attack mode closed.
  * - A Desperado who has moved gets a Standard Attack with a pistol as a Free Action, once.
- * - Undoing a declared move gives its action back.
+ * - Undoing a declared move gives its action back; so does Undo on an attack's card.
+ * - A first step of one square offers a Full Move; diagonal squares cost what the ruler shows, so the whole
+ *   Full Move can be walked; past it the GM is asked, and may move freely.
  * - The Combat tab greys an action the turn can't pay for.
  *
  * Each flow records under `turn-budget.flow`. Keys MUST match TURN_BUDGET_FLOWS in
@@ -28,6 +31,10 @@ const TURN_BUDGET_FLOWS = [
     'free-attack-spends-nothing',
     'free-attack-once',
     'undo-refunds-move',
+    'undo-refunds-attack',
+    'full-move-on-first-step',
+    'diagonals-cost-what-the-ruler-shows',
+    'gm-moves-past-limit',
 ] as const;
 type FlowName = (typeof TURN_BUDGET_FLOWS)[number];
 
@@ -201,6 +208,66 @@ async function act(page: Page, step: Step): Promise<number> {
     }, step);
 }
 
+/** Undo an attack from its card, as the player does: the button, then Confirm. */
+async function undoAttack(page: Page, messageId: string): Promise<void> {
+    await page.evaluate(async (id) => {
+        const { pollUntil, settle } = globalThis.wh40kE2E;
+        document.querySelector<HTMLButtonElement>(`#sidebar .chat-log .message[data-message-id="${id}"] .roll-control__undo`)?.click();
+        const confirm = '.confirmation-dialog [data-action="confirm"]';
+        await pollUntil(() => document.querySelector(confirm) !== null, 8000);
+        document.querySelector<HTMLButtonElement>(confirm)?.click();
+        await settle(1500);
+    }, messageId);
+}
+
+/** Where a token stands, after moving it by `by` squares, or straight to `to` as a placement. */
+async function moveToken(
+    page: Page,
+    tokenId: string,
+    move: { by: { x: number; y: number } } | { to: { x: number; y: number } },
+): Promise<{ x: number; y: number }> {
+    return page.evaluate(
+        async ({ id, step }) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+            const g = globalThis as unknown as {
+                canvas: {
+                    tokens: { get: (i: string) => { document: { x: number; y: number; update: (d: object, o?: object) => Promise<object> } } | undefined };
+                };
+            };
+            const doc = g.canvas.tokens.get(id)?.document;
+            if (doc === undefined) throw new Error('no token');
+            if ('to' in step) await doc.update(step.to, { teleport: true });
+            else await doc.update({ x: doc.x + step.by.x * 100, y: doc.y + step.by.y * 100 });
+            await globalThis.wh40kE2E.settle(1000);
+            return { x: doc.x, y: doc.y };
+        },
+        { id: tokenId, step: move },
+    );
+}
+
+/** The move prompt: what it says and offers, captured, then answered with `pick`. */
+async function answerMovePrompt(page: Page, shot: string, pick: string): Promise<{ text: string; offered: string[] }> {
+    const dialog = page.locator('.application.dialog', { has: page.locator('footer [data-action="free"]') }).last();
+    await dialog.waitFor({ timeout: scaledMs(10_000) });
+    const offered = await dialog.locator('footer [data-action]').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('data-action') ?? ''));
+    const text = (await dialog.innerText()).replace(/\s+/g, ' ');
+    await snap(page, shot, { selector: '.application.dialog' });
+    await dialog.locator(`footer [data-action="${pick}"]`).click();
+    await page.waitForTimeout(scaledMs(1500));
+    return { text, offered };
+}
+
+/** A token's Full Move in metres. */
+async function fullMoveOf(page: Page, tokenId: string): Promise<number> {
+    return page.evaluate((id) => {
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+        const g = globalThis as unknown as {
+            canvas: { tokens: { get: (i: string) => { document: { actor: { system: { movement: { full: number } } } | null } } | undefined } };
+        };
+        return g.canvas.tokens.get(id)?.document.actor?.system.movement.full ?? 0;
+    }, tokenId);
+}
+
 /** The Combat tab's state for one action button, with the sheet captured. */
 async function sheetAction(page: Page, actorId: string, key: string, shot: string): Promise<string | null> {
     const sheetId = await page.evaluate(async (id) => {
@@ -236,7 +303,7 @@ async function sheetAction(page: Page, actorId: string, key: string, shot: strin
 }
 
 test.describe.serial("a turn's action budget (Tier B, #768)", () => {
-    test.setTimeout(scaledMs(300_000));
+    test.setTimeout(scaledMs(420_000));
     test('attacks, aims and moves spend the turn, and an undone move gives it back', async ({ page }) => {
         await joinOrSkip(page);
         await installAttackHarness(page);
@@ -249,8 +316,8 @@ test.describe.serial("a turn's action budget (Tier B, #768)", () => {
             const tokenId = scene.tokens['shooter'] ?? '';
             const actorId = scene.actors['shooter'] ?? '';
             const target = scene.tokens['target'] ?? '';
-            const shoot = async (): Promise<void> => {
-                await page.evaluate(
+            const shoot = async (): Promise<string> => {
+                const shot = await page.evaluate(
                     async ({ firer, aimedAt }) =>
                         globalThis.wh40kAttack.attack({
                             firer,
@@ -263,6 +330,7 @@ test.describe.serial("a turn's action budget (Tier B, #768)", () => {
                         }),
                     { firer: tokenId, aimedAt: target },
                 );
+                return shot.messageIds.at(0) ?? '';
             };
             await act(page, { kind: 'startCombat', sceneId: scene.sceneId, tokenIds: [tokenId, target], tokenId, actorId });
 
@@ -299,6 +367,43 @@ test.describe.serial("a turn's action budget (Tier B, #768)", () => {
             const moved = await act(page, { kind: 'declaredMove', tokenId, actorId });
             const undone = await act(page, { kind: 'undoMove', tokenId, actorId });
             pass('undo-refunds-move', fresh === 2 && moved === 1 && undone === 2, `fresh ${fresh}, moved ${moved}, undone ${undone}`);
+
+            // --- Undo an attack from its card ---------------------------------------------------
+            const cardId = await shoot();
+            const afterAttack = await act(page, { kind: 'left', tokenId, actorId });
+            await undoAttack(page, cardId);
+            const afterUndo = await act(page, { kind: 'left', tokenId, actorId });
+            await snap(page, 'turn-budget-attack-undone', { selector: await popOutChatMessage(page, cardId) });
+            pass('undo-refunds-attack', afterAttack === 1 && afterUndo === 2, `card ${cardId}, after ${afterAttack}, undone ${afterUndo}`);
+
+            // --- Walk a Full Move square by square, diagonally, then past it ----------------------
+            await moveToken(page, tokenId, { to: { x: 100, y: 100 } });
+            await act(page, { kind: 'freshTurn', tokenId, actorId });
+            const full = await fullMoveOf(page, tokenId);
+            await moveToken(page, tokenId, { by: { x: 1, y: 1 } });
+            const first = await answerMovePrompt(page, 'turn-budget-first-step-prompt', 'full');
+            const paid = await act(page, { kind: 'left', tokenId, actorId });
+            pass(
+                'full-move-on-first-step',
+                full > 2 && ['half', 'full', 'run'].every((choice) => first.offered.includes(choice)) && paid === 0,
+                `full ${full}, left ${paid}, ${JSON.stringify(first)}`,
+            );
+            // Zigzag, so the walk stays clear of the target.
+            let at = { x: 0, y: 0 };
+            for (let step = 1; step < full; step += 1) {
+                // eslint-disable-next-line no-await-in-loop -- sequential: each step starts where the last one ended
+                at = await moveToken(page, tokenId, { by: { x: 1, y: step % 2 === 0 ? 1 : -1 } });
+            }
+            await snap(page, 'turn-budget-full-move-walked', { selector: '#board' });
+            pass('diagonals-cost-what-the-ruler-shows', at.x === 100 + full * 100, `full ${full}, stands at ${JSON.stringify(at)}`);
+            const held = await moveToken(page, tokenId, { by: { x: 1, y: 0 } });
+            const past = await answerMovePrompt(page, 'turn-budget-gm-past-limit', 'free');
+            const freed = await moveToken(page, tokenId, { by: { x: 0, y: 0 } });
+            pass(
+                'gm-moves-past-limit',
+                held.x === at.x && past.offered.length === 1 && past.text.includes('0m left') && freed.x === at.x + 100,
+                `held ${JSON.stringify(held)}, freed ${JSON.stringify(freed)}, ${JSON.stringify(past)}`,
+            );
         } finally {
             await act(page, { kind: 'endCombat' }).catch(() => 0);
             await page.evaluate(async () => globalThis.wh40kAttack.teardown());

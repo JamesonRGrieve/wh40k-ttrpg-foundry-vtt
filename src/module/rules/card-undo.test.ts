@@ -47,6 +47,23 @@ describe('the card flag', () => {
         expect(record?.kind).toBe('damage');
         expect(record?.undone).toBe(false);
         expect(record?.targets[0]?.createdItems).toEqual(['crit']);
+        expect(record?.spent).toBeNull();
+    });
+
+    it("carries what the attack spent, and drops an action kind it doesn't know", () => {
+        const spent = {
+            combatantUuid: 'Combat.c.Combatant.a',
+            round: 2,
+            kinds: ['half', 'half'],
+            weaponId: 'w',
+            action: 'Standard Attack',
+            aim: null,
+        } as const;
+        const target = undoTargetAfter(snapshotForUndo(doc({}), []), doc({}));
+        expect(parseCardUndo(undoFlags('attack', [target], spent)['cardUndo'])?.spent).toEqual(spent);
+        const odd = { kind: 'attack', targets: [target], spent: { ...spent, kinds: ['half', 'nap'], aim: { kind: 'full', fromLastTurn: true } } };
+        expect(parseCardUndo(odd)?.spent).toEqual({ ...spent, kinds: ['half'], aim: { kind: 'full', fromLastTurn: true } });
+        expect(parseCardUndo({ ...odd, spent: { round: 2 } })?.spent).toBeNull();
     });
 
     it('is null for a malformed or empty record', () => {

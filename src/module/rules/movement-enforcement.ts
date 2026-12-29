@@ -53,12 +53,27 @@ export function decideTokenMove(input: TokenMoveDecisionInput): MovementEvaluati
     });
 }
 
+/** A stretch of a token's move as V14 measures it: by the scene's own grid rule, as its ruler shows it. */
+interface MeasuredPath {
+    readonly distance: number;
+    readonly cost: number;
+    readonly waypoints?: ReadonlyArray<{ readonly intermediate?: boolean }>;
+}
+/** The move about to be made, as V14 keeps it on the update's options. */
+interface PlannedMove {
+    readonly method?: string;
+    readonly passed: MeasuredPath;
+    readonly pending?: MeasuredPath;
+    readonly terrainOptions?: object;
+    readonly constrainOptions?: object;
+    readonly measureOptions?: object;
+}
 type LooseToken = {
     id?: string | null;
     x?: number;
     y?: number;
-    /** The move just made, as V14 records it: where it started, and whether it was an undo. */
-    movement?: { origin?: { x: number; y: number }; method?: string };
+    /** The move just made, as V14 records it: where it started, what it measured, and whether it was an undo. */
+    movement?: { origin?: { x: number; y: number }; method?: string; passed?: MeasuredPath };
     actor?: { id?: string | null; system?: { movement?: { half?: number; full?: number; charge?: number; run?: number } } } | null;
 };
 /** A token document as the declared move repeats it. */
@@ -125,14 +140,21 @@ function moveRates(token: LooseToken): MoveRates {
     return { half: movement?.half ?? 0, full: movement?.full ?? 0, run: movement?.run ?? 0 };
 }
 
+/** What the move prompt asks: which action it is, the second Half Move, or (a GM only) whether to go past a refusal. */
+type MoveQuestion =
+    | { readonly kind: 'declare'; readonly choices: readonly MoveChoice[] }
+    | { readonly kind: 'secondHalf' }
+    | { readonly kind: 'override'; readonly reason: string };
+
 /** Ask, spend the action, record the declaration, then repeat the held move. */
 async function declareAndMove(
     tokenDoc: LooseToken,
     combatant: LooseCombatant | null | undefined,
-    prompt: { kind: 'declare'; choices: readonly MoveChoice[] } | { kind: 'secondHalf' },
+    prompt: MoveQuestion,
     rates: MoveRates,
     requested: number,
     changes: { x?: number | null | undefined; y?: number | null | undefined },
+    planned: PlannedMove | null,
 ): Promise<void> {
     const choice = await askMoveAction(prompt, rates, requested);
     if (choice === null) return;
@@ -147,11 +169,31 @@ async function declareAndMove(
     }
     await movable(tokenDoc).update(
         { x: changes.x ?? tokenDoc.x, y: changes.y ?? tokenDoc.y },
-        { [DECLARED_MOVE_OPTION]: true, [DECLARED_BEFORE_OPTION]: before, [FREE_MOVE_OPTION]: choice === 'free' },
+        { [DECLARED_MOVE_OPTION]: true, [DECLARED_BEFORE_OPTION]: before, [FREE_MOVE_OPTION]: choice === 'free', ...repeatPath(tokenDoc, planned) },
     );
 }
 
-/** Metres a token move covers, from where it started to where it ends, on the scene grid. */
+/** The move V14 is about to make with this update, or null when it carries none. */
+function plannedMove(token: LooseToken, options: MoveOptions): PlannedMove | null {
+    const moves = options['_movement'] as Readonly<Record<string, PlannedMove | undefined>> | undefined;
+    return moves?.[token.id ?? ''] ?? null;
+}
+
+/** The update option that repeats a held move along the path it was dragged, not in a straight line to its end. */
+function repeatPath(token: LooseToken, planned: PlannedMove | null): object {
+    if (planned === null || typeof token.id !== 'string' || (planned.method !== 'dragging' && planned.method !== 'keyboard')) return {};
+    const waypoints = [...(planned.passed.waypoints ?? []), ...(planned.pending?.waypoints ?? [])].filter((waypoint) => waypoint.intermediate !== true);
+    if (waypoints.length === 0) return {};
+    const { method, terrainOptions, constrainOptions, measureOptions } = planned;
+    return { movement: { [token.id]: { waypoints: foundry.utils.deepClone(waypoints), method, terrainOptions, constrainOptions, measureOptions } } };
+}
+
+/** Metres of a measured stretch: its cost (terrain counts), or its distance when the cost is not finite. */
+function pathMetres(path: MeasuredPath): number {
+    return Number.isFinite(path.cost) ? path.cost : path.distance;
+}
+
+/** Metres a token move covers in a straight line, for a move V14 did not measure itself. */
 function measureMoveMetres(token: { x?: number; y?: number }, changes: { x?: number | null | undefined; y?: number | null | undefined }): number {
     const grid = (globalThis as { canvas?: { grid?: { size?: number; distance?: number } } }).canvas?.grid;
     const size = typeof grid?.size === 'number' && grid.size > 0 ? grid.size : 0;
@@ -187,7 +229,12 @@ function onPreUpdateToken(tokenDoc: LooseToken, changes: { x?: number | null | u
         const combatant = combat.combatant;
         const declared = isActorsTurn ? readDeclared(combatant) : 'none';
         const moved = movedMetres(readTurnMoves(combatant));
-        const requested = measureMoveMetres(tokenDoc, changes);
+        // V14's own measure, so a move costs what the ruler shows: a diagonal by the scene's grid rule, a bent path by its length.
+        const planned = plannedMove(tokenDoc, options);
+        const requested =
+            planned === null
+                ? measureMoveMetres(tokenDoc, changes)
+                : pathMetres(planned.passed) + (planned.pending === undefined ? 0 : pathMetres(planned.pending));
         const rates = moveRates(tokenDoc);
         // The turn gate only: the budget itself is the declaration's (an allowance of 0,
         // nothing declared yet, reads as "unknown" to the budget check and would pass).
@@ -207,20 +254,17 @@ function onPreUpdateToken(tokenDoc: LooseToken, changes: { x?: number | null | u
         const pointsLeft = actorId === null ? null : actionBudgetForActor(actorId, tokenDoc.id ?? null)?.halfRemaining ?? null;
         const prompt = movePrompt(declared, moved, requested, rates, pointsLeft);
         if (prompt.kind === 'allow') return true;
-        if (prompt.kind === 'refuse') {
-            ui.notifications.warn(t('WH40K.Combat.OverMovementBudget', { remaining: Math.round(prompt.remaining) }));
-            return false;
-        }
-        if (prompt.kind === 'noActions') {
-            if (!game.user.isGM) {
-                ui.notifications.warn(t('WH40K.Combat.NoActionsForMove'));
-                return false;
-            }
+        if (prompt.kind === 'refuse' || prompt.kind === 'noActions') {
+            const reason =
+                prompt.kind === 'noActions'
+                    ? t('WH40K.Combat.NoActionsForMove')
+                    : t('WH40K.Combat.OverMovementBudget', { remaining: distanceLeft(prompt.remaining) });
             // The GM may still move the token freely.
-            void declareAndMove(tokenDoc, combatant, { kind: 'declare', choices: [] }, rates, requested, changes);
+            if (game.user.isGM) void declareAndMove(tokenDoc, combatant, { kind: 'override', reason }, rates, requested, changes, planned);
+            else ui.notifications.warn(reason);
             return false;
         }
-        void declareAndMove(tokenDoc, combatant, prompt, rates, requested, changes);
+        void declareAndMove(tokenDoc, combatant, prompt, rates, requested, changes, planned);
         return false;
     } catch (err) {
         console.error('WH40K | movement enforcement (preUpdateToken) — allowing on error', err);
@@ -256,7 +300,8 @@ function onUpdateToken(
         }
         // Checked after the undo, which Foundry also marks as a teleport.
         if (options['teleport'] === true) return;
-        const metres = measureMoveMetres(from, to);
+        const passed = tokenDoc.movement?.passed;
+        const metres = passed === undefined ? measureMoveMetres(from, to) : pathMetres(passed);
         writeMovedMetres(combatant, readMovedMetres(combatant) + metres);
         if (options[FREE_MOVE_OPTION] === true) return;
         const declaredBefore = options[DECLARED_BEFORE_OPTION];
@@ -294,6 +339,17 @@ function resetMovementOnTurnStart(combatant: TurnCombatant | null): void {
         console.error('WH40K | movement enforcement (turn reset) — ignoring', err);
     }
 }
+
+/** What a combatant has declared and moved this turn. */
+export function turnMovement(combatant: object | null | undefined): { declared: DeclaredMove; moved: number } {
+    return { declared: readDeclared(combatant), moved: movedMetres(readTurnMoves(combatant)) };
+}
+
+/** The metres left as the player is told them: rounded down to a tenth, so it never promises more than there is. */
+export function distanceLeft(metres: number): number {
+    return Math.floor(metres * 10 + 1e-6) / 10;
+}
+
 /** Whether a token's combatant in the viewed combat Ran since its last turn (#805). */
 export function ranSinceLastTurn(tokenId: string): boolean {
     const combatants = (game.combat as { combatants?: Iterable<LooseCombatant & FlagAccessor> } | null)?.combatants ?? [];
@@ -314,23 +370,24 @@ export async function moveDeclared(token: object, to: { x: number; y: number }):
 }
 
 /** Ask which move action this is (#805); null when the player cancels. A GM may also move freely. */
-async function askMoveAction(
-    prompt: { kind: 'declare'; choices: readonly MoveChoice[] } | { kind: 'secondHalf' },
-    rates: MoveRates,
-    requested: number,
-): Promise<MoveChoice | 'secondHalf' | 'free' | null> {
+async function askMoveAction(prompt: MoveQuestion, rates: MoveRates, requested: number): Promise<MoveChoice | 'secondHalf' | 'free' | null> {
     const distances: Record<MoveChoice | 'secondHalf', number> = { half: rates.half, full: rates.full, run: rates.run, secondHalf: rates.half * 2 };
-    const options = prompt.kind === 'declare' ? [...prompt.choices] : (['secondHalf'] as const);
+    const options: Array<MoveChoice | 'secondHalf'> = [];
+    if (prompt.kind === 'declare') options.push(...prompt.choices);
+    if (prompt.kind === 'secondHalf') options.push('secondHalf');
     const buttons: Array<{ action: string; label: string; default: boolean }> = options.map((choice, index) => ({
         action: choice,
         label: t(`WH40K.Combat.MoveDeclare.Choice.${choice}`, { metres: String(distances[choice]) }),
         default: index === 0,
     }));
     if (game.user.isGM) buttons.push({ action: 'free', label: t('WH40K.Combat.MoveDeclare.Free'), default: false });
-    const content = `<p>${t(prompt.kind === 'declare' ? 'WH40K.Combat.MoveDeclare.Body' : 'WH40K.Combat.MoveDeclare.SecondHalfBody', {
-        metres: String(Math.round(requested * 10) / 10),
-        half: String(rates.half),
-    })}</p><p>${t('WH40K.Combat.MoveDeclare.RunNote')}</p>`;
+    const distance = { metres: String(Math.round(requested * 10) / 10), half: String(rates.half) };
+    const body =
+        prompt.kind === 'override'
+            ? prompt.reason
+            : t(prompt.kind === 'declare' ? 'WH40K.Combat.MoveDeclare.Body' : 'WH40K.Combat.MoveDeclare.SecondHalfBody', distance);
+    const runNote = options.includes('run') ? `<p>${t('WH40K.Combat.MoveDeclare.RunNote')}</p>` : '';
+    const content = `<p>${body}</p>${runNote}`;
     const result = await foundry.applications.api.DialogV2.wait({
         window: { title: t('WH40K.Combat.MoveDeclare.Title') },
         content,

@@ -541,7 +541,15 @@ recordDimension('evasion.flow', covered['evasion.flow'], EVASION_FLOWS);
 const EVASION_TWO_CLIENT_FLOWS = ['owner-prompted', 'bystander-not-prompted', 'partial-dodge', 'reaction-spent', 'full-evade'];
 recordDimension('evasion.two-client.flow', covered['evasion.two-client.flow'], EVASION_TWO_CLIENT_FLOWS);
 // tests/e2e/opposed-test-two-client.spec.ts — OPPOSED_FLOWS (#787: a player and the GM each answering the other).
-const OPPOSED_TEST_FLOWS = ['player-initiates', 'gm-prompted', 'gm-changes-test', 'player-card-resolved', 'gm-initiates', 'player-answers'];
+const OPPOSED_TEST_FLOWS = [
+    'player-initiates',
+    'gm-prompted',
+    'gm-changes-test',
+    'player-card-resolved',
+    'gm-initiates',
+    'player-answers',
+    'opponent-outside-encounter',
+];
 recordDimension('opposed-test.flow', covered['opposed-test.flow'], OPPOSED_TEST_FLOWS);
 // tests/e2e/party-roll-two-client.spec.ts — PARTY_ROLL_FLOWS (#785: two players and the GM fill one party roll card, open and hidden).
 const PARTY_ROLL_FLOWS = [
@@ -1070,6 +1078,9 @@ const EXPLORATION_FLOWS = [
     'teleport-exempt',
     'combat-suspends',
     'switch-off-frees',
+    'window-opens-with-rounds',
+    'window-stays-on-escape',
+    'window-next-round',
 ];
 recordDimension('exploration.flow', covered['exploration.flow'], EXPLORATION_FLOWS);
 
@@ -1136,6 +1147,10 @@ const TURN_BUDGET_FLOWS = [
     'free-attack-spends-nothing',
     'free-attack-once',
     'undo-refunds-move',
+    'undo-refunds-attack',
+    'full-move-on-first-step',
+    'diagonals-cost-what-the-ruler-shows',
+    'gm-moves-past-limit',
 ];
 recordDimension('turn-budget.flow', covered['turn-budget.flow'], TURN_BUDGET_FLOWS);
 
@@ -1181,6 +1196,8 @@ recordDimension('session-26.flow', covered['session-26.flow'], SESSION_26_FLOWS)
 // tests/e2e/melee-engagement.spec.ts. Keep in sync with MELEE_ENGAGEMENT_FLOWS there.
 const MELEE_ENGAGEMENT_FLOWS = [
     'tracker-shows-engaged',
+    'container-engages-no-one',
+    'gm-resets-and-disengages',
     'gang-up-ratio-on-card',
     'shooting-into-melee-auto',
     'ranged-refused-while-engaged',

@@ -5,6 +5,7 @@ import {
     cardControl,
     cardHtml,
     clickInCard,
+    closeWindow,
     createActor,
     createPlayer,
     deleteDocuments,
@@ -16,6 +17,7 @@ import {
     snapCard,
     snapWindow,
     stageScene,
+    startCombat,
     submitRoll,
     targetActor,
     viewScene,
@@ -41,12 +43,22 @@ import { expect, test } from './lib/test';
  *   5. The GM rolls Deceive for the Sentry against Vex; Scrutiny is preset.
  *   6. The player is prompted (without the GM's picker), rolls Scrutiny and passes:
  *      the GM's card names Vex the winner.
+ *   7. With an encounter running that only Vex is in, the dialog's Target list still
+ *      offers the Sentry, and picking it there makes it the opponent.
  *
  * Each step records an `opposed-test.flow` coverage key; keep OPPOSED_FLOWS in sync
  * with the denominator in scripts/e2e-coverage.mjs.
  */
 
-const OPPOSED_FLOWS = ['player-initiates', 'gm-prompted', 'gm-changes-test', 'player-card-resolved', 'gm-initiates', 'player-answers'] as const;
+const OPPOSED_FLOWS = [
+    'player-initiates',
+    'gm-prompted',
+    'gm-changes-test',
+    'player-card-resolved',
+    'gm-initiates',
+    'player-answers',
+    'opponent-outside-encounter',
+] as const;
 
 const PLAYER = 'E2E Opposed Player';
 
@@ -130,6 +142,7 @@ test.describe.serial('Opposed tests across clients (Tier B, DH2)', () => {
             { actorId: vex.id, x: 400, y: 300 },
             { actorId: sentry.id, x: 700, y: 300 },
         ]);
+        let combatId: string | null = null;
         try {
             await activateScene(page, stage.sceneId);
             const player = await openClient();
@@ -201,11 +214,33 @@ test.describe.serial('Opposed tests across clients (Tier B, DH2)', () => {
             expect(await cardHtml(page, deceiveCard.id)).toMatch(/Vex Arlo beats Hab Sentry by \d+ degrees?\./u);
             expect(await snapCard(page, 'opposed-test-gm-resolved', deceiveCard.id)).not.toBeNull();
             recordCoverage('opposed-test.flow', 'player-answers');
-            expect(OPPOSED_FLOWS).toHaveLength(6);
+
+            /* ---- 7. The opponent stands outside the encounter ---- */
+            await page.evaluate(() => {
+                // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `canvas` global has no browser-side types
+                const g = globalThis as unknown as { canvas: { tokens: { setTargets: (ids: string[]) => void } } };
+                g.canvas.tokens.setTargets([]);
+            });
+            combatId = await startCombat(page, stage.sceneId, [{ actorId: vex.id, initiative: 10 }]);
+            const outsideDialog = await openSkill(page, vex.id, 'stealth');
+            await makeOpposed(page, outsideDialog);
+            const targets = page.locator(`#${outsideDialog} select[name="targetCombatantId"]`);
+            await targets.selectOption({ label: 'Hab Sentry' });
+            await expect(page.locator(`#${outsideDialog} [data-wh40k-hook="target-selection"]`)).toContainText('Hab Sentry');
+            await expect(targets.locator('option', { hasText: 'Vex Arlo' }), 'the combatant is listed once').toHaveCount(1);
+            expect(await snapWindow(page, 'opposed-test-outside-encounter', outsideDialog)).not.toBeNull();
+            await closeWindow(page, outsideDialog);
+            recordCoverage('opposed-test.flow', 'opponent-outside-encounter');
+            expect(OPPOSED_FLOWS).toHaveLength(7);
         } finally {
             await restoreSettings(page, settings);
             await viewScene(page, stage.previousSceneId);
-            await deleteDocuments(page, { scenes: [stage.sceneId], actors: [vex.id, sentry.id], users: [playerId] });
+            await deleteDocuments(page, {
+                combats: combatId === null ? [] : [combatId],
+                scenes: [stage.sceneId],
+                actors: [vex.id, sentry.id],
+                users: [playerId],
+            });
         }
     });
 });

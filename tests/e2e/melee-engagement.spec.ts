@@ -12,6 +12,8 @@ import { scaledMs } from './lib/timing';
  * Tier B for melee engagement, leaving melee, declaring moves and Charge (0.3.0),
  * on a live DH2 world with 1 m squares:
  * - the combat tracker names who a combatant is engaged with (#804);
+ * - a hostile container beside a combatant engages no one, so its lasgun still fires;
+ * - the Update Combatant window resets a combatant's actions and disengages it;
  * - two on one, the attack card itemises Ganging Up as "2 against 1" at +10 (#804);
  * - shooting at a foe engaged with an ally selects Engaged in Melee (−20) (#804);
  * - an engaged character's Lasgun is refused and its Laspistol fires (#804);
@@ -25,6 +27,8 @@ import { scaledMs } from './lib/timing';
  */
 const MELEE_ENGAGEMENT_FLOWS = [
     'tracker-shows-engaged',
+    'container-engages-no-one',
+    'gm-resets-and-disengages',
     'gang-up-ratio-on-card',
     'shooting-into-melee-auto',
     'ranged-refused-while-engaged',
@@ -56,6 +60,8 @@ const TOKENS: HarnessTokenSpec[] = [
     acolyte('ally', 'Flanking Ally', 500, 300),
     acolyte('shooter', 'Rear Shooter', 300, 700),
     acolyte('charger', 'Charging Acolyte', 300, 1000),
+    // A container beside the rear shooter, hostile as Foundry makes a new token.
+    { key: 'locker', name: 'Equipment Locker', type: 'loot', x: 400, y: 700, disposition: -1 },
     { key: 'ork', name: 'Engaged Ork', type: 'dh2-npc', x: 400, y: 300 },
     { key: 'close', name: 'Close Ork', type: 'dh2-npc', x: 500, y: 1000 },
     { key: 'far', name: 'Far Ork', type: 'dh2-npc', x: 1000, y: 1000 },
@@ -283,6 +289,53 @@ async function chargeRows(page: Page, scene: HarnessScene): Promise<{ disabled: 
     );
 }
 
+/** Open Update Combatant for a token's combatant, reset its spent actions, disengage it and put it back. */
+async function correctOnCombatantWindow(
+    page: Page,
+    tokenId: string,
+): Promise<{ spentBefore: number; spentAfter: number; disengaged: string; rejoined: string }> {
+    const halfSpent = async (): Promise<number> =>
+        page.evaluate((token) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
+            const g = globalThis as unknown as {
+                game: { combat: { combatants: Array<{ tokenId: string; getFlag: (s: string, k: string) => { half?: number } | undefined }> } };
+            };
+            return g.game.combat.combatants.find((c) => c.tokenId === token)?.getFlag('wh40k-rpg', 'actionsSpentThisTurn')?.half ?? 0;
+        }, tokenId);
+    await page.evaluate(async (token) => {
+        interface CombatantLike {
+            tokenId: string;
+            setFlag: (s: string, k: string, v: object) => Promise<object>;
+            sheet: { render: (options: object) => Promise<object> };
+        }
+        // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime `game` global has no browser-side types
+        const g = globalThis as unknown as { game: { combat: { combatants: CombatantLike[] } } };
+        const combatant = g.game.combat.combatants.find((c) => c.tokenId === token);
+        if (combatant === undefined) throw new Error('no combatant for the token');
+        await combatant.setFlag('wh40k-rpg', 'actionsSpentThisTurn', { full: 0, half: 2, free: 0, reaction: 0, evasion: 0 });
+        await combatant.sheet.render({ force: true });
+    }, tokenId);
+    const controls = page.locator('.combatant-config [data-combatant-turn-controls]');
+    await expect(controls.locator('[data-turn-engaged]')).toContainText('Engaged Ork');
+    await snap(page, 'melee-engagement-combatant-window', { selector: '.combatant-config' });
+    const spentBefore = await halfSpent();
+    await controls.locator('[data-turn-control="reset"]').click();
+    await expect.poll(halfSpent, { message: 'Reset Actions clears the spent actions' }).toBe(0);
+    const spentAfter = await halfSpent();
+    const disengage = controls.locator('[data-turn-control="disengage"]');
+    await disengage.click();
+    await expect(disengage, 'the button now puts it back').toHaveAttribute('aria-pressed', 'true');
+    const badge = page.locator('#combat [data-tracker-engaged*="Engaged Ork"]');
+    const disengaged = await trackerEngaged(page, tokenId);
+    await expect(badge, 'no row still names the foe').toHaveCount(0);
+    await snap(page, 'melee-engagement-combatant-window-disengaged', { selector: '.combatant-config' });
+    await disengage.click();
+    await expect(disengage).toHaveAttribute('aria-pressed', 'false');
+    const rejoined = await trackerEngaged(page, tokenId);
+    await page.locator('.combatant-config [data-action="close"]').first().click();
+    return { spentBefore, spentAfter, disengaged, rejoined };
+}
+
 test.describe.serial('melee engagement, leaving melee, declared moves and Charge (Tier B, #804 #770 #805 #806)', () => {
     test.setTimeout(scaledMs(420_000));
     test('engagement shapes attacks and movement as the rules print', async ({ page }) => {
@@ -301,6 +354,18 @@ test.describe.serial('melee engagement, leaving melee, declared moves and Charge
             const engagedWith = await trackerEngaged(page, id('acolyte'));
             pass('tracker-shows-engaged', engagedWith.includes('Engaged Ork'), engagedWith);
 
+            // --- a hostile container beside the shooter engages no one ---------------------
+            const besideLocker = await trackerEngaged(page, id('shooter'));
+            await snap(page, 'melee-engagement-container-tracker', { selector: '#combat' });
+
+            // --- the GM's turn corrections on the Update Combatant window -------------------
+            const corrected = await correctOnCombatantWindow(page, id('acolyte'));
+            pass(
+                'gm-resets-and-disengages',
+                corrected.spentBefore === 2 && corrected.spentAfter === 0 && corrected.disengaged === '' && corrected.rejoined.includes('Engaged Ork'),
+                JSON.stringify(corrected),
+            );
+
             // --- #804: two on one, Ganging Up +10 on the card ----------------------------
             const gang = await page.evaluate(
                 async (a) => globalThis.wh40kAttack.attack({ firer: a.firer, target: a.target, weaponName: 'Chainsword', faces: [[10, 100]] }),
@@ -316,6 +381,7 @@ test.describe.serial('melee engagement, leaving melee, declared moves and Charge
             );
             const shotText = await messageText(page, shot.messageIds);
             pass('shooting-into-melee-auto', shotText.includes('Engaged in Melee'), shotText.slice(0, 600));
+            pass('container-engages-no-one', besideLocker === '' && shot.messageIds.length > 0, JSON.stringify({ besideLocker, notices: shot.notices }));
 
             // --- #804: engaged, the lasgun is refused; the laspistol fires ---------------
             const lasgun = await page.evaluate(
@@ -365,7 +431,7 @@ test.describe.serial('melee engagement, leaving melee, declared moves and Charge
             const shooterAfter = await positionOf(page, scene.sceneId, id('shooter'));
             pass(
                 'move-declared-as-half',
-                offered.includes('half') && offered.includes('run') && !offered.includes('full') && declared.declared === 'half' && shooterAfter.y === 900,
+                offered.includes('half') && offered.includes('run') && offered.includes('full') && declared.declared === 'half' && shooterAfter.y === 900,
                 JSON.stringify({ shooterStart, offered, declared, shooterAfter }),
             );
 

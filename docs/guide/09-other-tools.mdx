@@ -14,7 +14,7 @@ The system adds a **WH40K RPG** group (skull icon) to Foundry's scene controls:
 -   **Environmental Hazards** (GM): resolves falling, suffocation and vacuum for the selected tokens, each by its own line's rules. See below.
 -   **Quick Template** (everyone): drops an area on the map. See below.
 -   **Environment** (everyone): reopens the scene environment widget.
--   **Exploration rounds** and **Tick exploration round** (GM): meter movement outside combat. See below.
+-   **Exploration rounds**, **Tick exploration round** and **Exploration rounds window** (GM): meter movement outside combat. See below.
 -   **Clear blood from the ground** (GM): deletes every blood stain on the viewed scene (see **Blood on the ground** in Settings).
 -   **GM notes** (GM, with the zephyr-cartography module): show only your hidden map notes, so you can click them without notes covering tokens. See below.
 
@@ -255,7 +255,9 @@ Exploration rounds stop characters from running across the map outside combat, w
 
 The GM switches them on for the viewed scene with **Exploration rounds** in the WH40K RPG group. While they are on, each player's token may move up to its Full Move per round, in any order and at any time. A move that would take a token past what it has left is refused before the token moves, and the player is told how far it can still go. The token HUD shows the metres left this round.
 
-**Tick exploration round** starts the next round and gives every token its full allowance back. Switching exploration rounds off frees movement again; switching them back on starts a fresh round.
+Switching them on opens the **Exploration Rounds** window. It shows the round and the metres each player character has left, starts the next round with **Next round**, and stops the rounds. Drag it out of the way and leave it open while you work in other windows: Escape does not close it. If you close it, **Exploration rounds window** in the WH40K RPG group opens it again. It always shows the scene you are viewing.
+
+**Tick exploration round** in the toolbar does the same as **Next round**: it starts the next round and gives every token its full allowance back. Switching exploration rounds off frees movement again; switching them back on starts a fresh round.
 
 Some moves are never counted: the GM's own moves, teleports and displacements, and changing level through a stair or lift region. Tokens no player owns are not metered. While a combat is running on the scene, combat's own turn and movement rules apply instead.
 

@@ -7,17 +7,22 @@
  * Fate), with the items and effects each document holds. Once it has run, the
  * snapshot becomes the card's undo record: the values to put back and the items and
  * effects it created. The record rides on the card's flags, so Undo still works
- * after a reload. Undo writes the values back, deletes what was created, and marks
+ * after a reload. An attack's record also names the actions it spent (`spent`), given
+ * back while it is still the same turn. Undo writes the values back, deletes what was created, and marks
  * the card undone; it is offered once, to the GM or to the card's author when that
  * user owns every document it changed.
  */
 
 import { SYSTEM_ID } from '../constants.ts';
+import type { ActionKind } from './action-budget.ts';
+import { type CarriedAim, parseCarriedAim } from './carried-aim.ts';
 import { ARMED_TEST_HOOKS_FLAG } from './dynamic-modifiers.ts';
 import type { FlagValue } from './scene-mechanisms.ts';
 
 /** The actor flag a hit sets for good armour's once-a-round AP (assign-damage-data). */
 const HIT_THIS_ROUND_FLAG = 'hitThisRound';
+
+const ACTION_KINDS: readonly ActionKind[] = ['full', 'half', 'free', 'reaction'];
 
 /** The card flag holding the undo record. */
 export const CARD_UNDO_FLAG = 'cardUndo';
@@ -31,11 +36,25 @@ export interface UndoTarget {
     readonly createdEffects: readonly string[];
 }
 
+/** The turn an attack was made in and what it spent there. */
+export interface AttackSpend {
+    readonly combatantUuid: string;
+    readonly round: number;
+    readonly kinds: readonly ActionKind[];
+    /** The attack as the turn recorded it, dropped again by an undo. */
+    readonly weaponId: string;
+    readonly action: string;
+    /** The Aim taken beforehand that the attack used up. */
+    readonly aim: CarriedAim | null;
+}
+
 /** A card's undo record. */
 export interface CardUndo {
     readonly kind: 'damage' | 'attack';
     readonly targets: readonly UndoTarget[];
     readonly undone: boolean;
+    /** What the attack spent from its turn; null when it spent none (out of combat, out of turn, or a damage card). */
+    readonly spent: AttackSpend | null;
 }
 
 /** The paths a damage application may change on its target. */
@@ -121,8 +140,20 @@ export function undoTargetAfter(before: UndoSnapshot, after: UndoDoc): UndoTarge
  * The card flags that carry an undo record, unscoped: the chat helpers store a card's
  * flags under the system's scope themselves (`flags['wh40k-rpg']`).
  */
-export function undoFlags(kind: CardUndo['kind'], targets: readonly UndoTarget[]): Record<string, CardUndo> {
-    return { [CARD_UNDO_FLAG]: { kind, targets, undone: false } };
+export function undoFlags(kind: CardUndo['kind'], targets: readonly UndoTarget[], spent: AttackSpend | null = null): Record<string, CardUndo> {
+    return { [CARD_UNDO_FLAG]: { kind, targets, undone: false, spent } };
+}
+
+/** The attack's spend from its stored record, or null when it has none or it is malformed. */
+function parseAttackSpend(raw: FlagValue): AttackSpend | null {
+    if (!isFlagObject(raw)) return null;
+    const combatantUuid = readSourcePath(raw, 'combatantUuid');
+    const round = readSourcePath(raw, 'round');
+    const weaponId = readSourcePath(raw, 'weaponId');
+    const action = readSourcePath(raw, 'action');
+    if (typeof combatantUuid !== 'string' || typeof round !== 'number' || typeof weaponId !== 'string' || typeof action !== 'string') return null;
+    const kinds = stringList(readSourcePath(raw, 'kinds')).flatMap((kind) => ACTION_KINDS.filter((known) => known === kind));
+    return { combatantUuid, round, kinds, weaponId, action, aim: parseCarriedAim(readSourcePath(raw, 'aim')) };
 }
 
 function isFlagObject(value: FlagValue): value is object {
@@ -154,5 +185,5 @@ export function parseCardUndo(raw: FlagValue): CardUndo | null {
         ];
     });
     if (targets.length === 0) return null;
-    return { kind, targets, undone: readSourcePath(raw, 'undone') === true };
+    return { kind, targets, undone: readSourcePath(raw, 'undone') === true, spent: parseAttackSpend(readSourcePath(raw, 'spent')) };
 }

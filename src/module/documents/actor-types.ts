@@ -39,6 +39,15 @@ export function npcActorTypeFor(line: string): string {
     return `${line}-npc`;
 }
 
+/**
+ * True for the `loot` actor type: a container or a pile of items on the map (a
+ * locker, a crate, dropped gear). It is furniture, not a creature, whatever
+ * disposition its token carries.
+ */
+export function isLootActorType(type: string): boolean {
+    return type === 'loot';
+}
+
 /** The registered actor roles that are vehicles: ground/air/water craft, voidships and the legacy vehicle/starship types. */
 const VEHICLE_ACTOR_ROLES: ReadonlySet<string> = new Set(['vehicle', 'starship', 'terracraft', 'aircraft', 'watercraft', 'voidcraft']);
 

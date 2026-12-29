@@ -8,6 +8,8 @@
  */
 import { meleeEngagementRulesFor } from '../config/game-systems/index.ts';
 import { DEAD_STATUS_ID } from '../constants.ts';
+import { isLootActorType } from '../documents/actor-types.ts';
+import { isOutOfMelee } from '../rules/action-economy.ts';
 import {
     type EngagementToken,
     engagedFoes,
@@ -30,6 +32,7 @@ export interface EngagementTokenDoc {
     readonly hidden?: boolean;
     readonly level?: string | null;
     readonly actor?: {
+        readonly type?: string;
         readonly statuses?: Iterable<string>;
         readonly items?: Iterable<OutnumberingItemLike>;
         readonly system?: { readonly gameSystem?: string };
@@ -53,11 +56,18 @@ function engagementToken(doc: EngagementTokenDoc, at: { x?: number; y?: number }
     };
 }
 
-/** The viewed scene's token documents still in the fight: hidden tokens aren't in it, and a dead one has left it. */
+/** Whether a token can fight: hidden tokens aren't in the fight, a dead one or one the GM disengaged has left it, and a container was never in it. */
+function isInFight(doc: EngagementTokenDoc): boolean {
+    if (doc.hidden === true || isLootActorType(doc.actor?.type ?? '')) return false;
+    if (doc.id !== null && isOutOfMelee(doc.id)) return false;
+    return !isOutOfFight(doc.actor?.statuses ?? [], DEAD_STATUS_ID);
+}
+
+/** The viewed scene's token documents still in the fight. */
 function sceneTokenDocs(): EngagementTokenDoc[] {
     // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry's canvas.scene.tokens collection; TokenDocument is read through the structural EngagementTokenDoc
     const docs = (canvas.scene?.tokens.contents ?? []) as unknown as EngagementTokenDoc[];
-    return docs.filter((doc) => doc.hidden !== true && !isOutOfFight(doc.actor?.statuses ?? [], DEAD_STATUS_ID));
+    return docs.filter(isInFight);
 }
 
 /** Every visible token on the viewed scene as engagement reads it. */

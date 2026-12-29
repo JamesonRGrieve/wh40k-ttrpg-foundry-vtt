@@ -6,6 +6,7 @@ import {
     TARGET_GROUP_ORDER,
     targetDispositionGroup,
     targetNameKnown,
+    withTokensOutsideCombat,
 } from './target-situationals';
 
 /**
@@ -124,6 +125,31 @@ describe('buildTargetRoster: tokens the roller cannot see', () => {
     it('lists every combatant when nothing says it is unseen', () => {
         const unmarked = roster.map(({ seen: _seen, ...rest }) => rest);
         expect(ids(buildTargetRoster(unmarked, { actorId: null, tokenId: null }, 'pc'))).toHaveLength(4);
+    });
+});
+
+describe('withTokensOutsideCombat: an opposed test or skill use may pick anyone present', () => {
+    const fighters = [
+        { id: 'c1', name: 'Cultist', actorId: 'cultist', tokenId: 't1', disposition: -1, seen: true },
+        { id: 'c2', name: 'Hidden Ambull', actorId: 'ambull', tokenId: 't2', disposition: -1, seen: false },
+    ];
+    const present = [
+        { id: 'token:t1', name: 'Cultist', actorId: 'cultist', tokenId: 't1', disposition: -1, seen: true },
+        { id: 'token:t2', name: 'Hidden Ambull', actorId: 'ambull', tokenId: 't2', disposition: -1, seen: true },
+        { id: 'token:t3', name: 'Clerk', actorId: 'clerk', tokenId: 't3', disposition: 0, seen: true },
+    ];
+
+    it('adds the tokens outside the encounter, each combatant listed once', () => {
+        expect(withTokensOutsideCombat(fighters, present).map((c) => c.id)).toEqual(['c1', 'c2', 'token:t3']);
+    });
+
+    it('fills the list of an encounter with nobody in it', () => {
+        expect(withTokensOutsideCombat([], present)).toEqual(present);
+    });
+
+    it('never brings back a combatant the roller cannot see', () => {
+        const rows = buildTargetRoster(withTokensOutsideCombat(fighters, present), { actorId: null, tokenId: null }, 'pc');
+        expect(rows.map((row) => row.id)).toEqual(['c1', 'token:t3']);
     });
 });
 

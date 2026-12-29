@@ -1,0 +1,35 @@
+{{!-- Exploration rounds window (GM): the round in play, the next-round button, the switch, and what each player character has left to move.
+     Context: hasScene, sceneName, active, round, suspended, rows[] { id, name, remaining, allowance, isSpent }. --}}
+<div class="tw-flex tw-flex-col tw-gap-2 tw-p-3 tw-text-[color:var(--wh40k-bone,#e8dcc8)]" data-exploration-window>
+    {{#if hasScene}}
+        <div class="tw-flex tw-items-baseline tw-justify-between tw-gap-2">
+            <span class="tw-min-w-0 tw-break-words tw-text-[0.75rem] tw-opacity-70">{{sceneName}}</span>
+            <span data-exploration-round class="tw-shrink-0 tw-text-[1rem] tw-font-bold tw-text-[color:var(--wh40k-gold,var(--wh40k-color-gold))]" aria-live="polite">
+                {{#if active}}{{localize "WH40K.Exploration.Window.Round" round=round}}{{else}}{{localize "WH40K.Exploration.Window.Off"}}{{/if}}
+            </span>
+        </div>
+
+        {{#if active}}
+            {{#if suspended}}
+                <p data-exploration-suspended class="tw-m-0 tw-text-[0.75rem] tw-italic tw-text-yellow-300">{{localize "WH40K.Exploration.Window.Suspended"}}</p>
+            {{/if}}
+            <button type="button" data-action="nextRound" class="tw-flex tw-items-center tw-justify-center tw-gap-2 tw-w-full tw-h-auto tw-px-2 tw-py-1.5 tw-text-[0.85rem] tw-leading-tight tw-font-semibold tw-bg-[var(--wh40k-iron,#3e3e3e)] tw-border tw-border-[var(--wh40k-bronze,#cd7f32)] tw-text-[color:var(--wh40k-bone,#e8dcc8)] tw-cursor-pointer hover:tw-bg-[var(--wh40k-bronze,#cd7f32)]"><i class="fa-solid fa-forward-step tw-shrink-0 tw-m-0" aria-hidden="true"></i><span>{{localize "WH40K.Exploration.Window.Next"}}</span></button>
+            {{#if rows.length}}
+                <ul data-exploration-rows class="tw-m-0 tw-p-0 tw-list-none tw-flex tw-flex-col tw-gap-1 tw-max-h-60 tw-overflow-y-auto">
+                    {{#each rows}}
+                        <li data-token-id="{{id}}" class="tw-m-0 tw-flex tw-items-baseline tw-justify-between tw-gap-2 tw-rounded tw-bg-black/30 tw-px-2 tw-py-1 tw-text-[0.8rem]">
+                            <span class="tw-min-w-0 tw-break-words">{{name}}</span>
+                            <span class="tw-shrink-0 tw-font-semibold {{#if isSpent}}tw-text-red-300{{else}}tw-text-[color:var(--wh40k-gold,var(--wh40k-color-gold))]{{/if}}">{{localize "WH40K.Exploration.Window.Left" remaining=remaining allowance=allowance}}</span>
+                        </li>
+                    {{/each}}
+                </ul>
+            {{else}}
+                <p data-exploration-empty class="tw-m-0 tw-text-[0.75rem] tw-italic tw-opacity-70">{{localize "WH40K.Exploration.Window.NoCharacters"}}</p>
+            {{/if}}
+        {{/if}}
+
+        <button type="button" data-action="toggleRounds" aria-pressed="{{#if active}}true{{else}}false{{/if}}" class="tw-flex tw-items-center tw-justify-center tw-gap-2 tw-w-full tw-h-auto tw-px-2 tw-py-1 tw-text-[0.8rem] tw-leading-tight tw-bg-[var(--wh40k-iron,#3e3e3e)] tw-border tw-border-[var(--wh40k-bronze,#cd7f32)] tw-text-[color:var(--wh40k-bone,#e8dcc8)] tw-cursor-pointer hover:tw-bg-[var(--wh40k-bronze,#cd7f32)]"><i class="fa-solid {{#if active}}fa-stop{{else}}fa-play{{/if}} tw-shrink-0 tw-m-0" aria-hidden="true"></i><span>{{#if active}}{{localize "WH40K.Exploration.Window.Stop"}}{{else}}{{localize "WH40K.Exploration.Window.Start"}}{{/if}}</span></button>
+    {{else}}
+        <p data-exploration-no-scene class="tw-m-0 tw-text-[0.75rem] tw-italic tw-opacity-70">{{localize "WH40K.Exploration.Window.NoScene"}}</p>
+    {{/if}}
+</div>

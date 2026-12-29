@@ -1,0 +1,25 @@
+{{! The GM's turn corrections on Foundry's Update Combatant window. Receives `budget` (the
+    ActionBudgetView), `outOfMelee`, and `engagedWith` (the names of the foes it is engaged with). }}
+<div class="wh40k-rpg" data-combatant-turn-controls>
+    <div class="tw-flex tw-flex-col tw-gap-2">
+        <span class="tw-font-bold">{{localize "WH40K.Combat.TurnControls.Label"}}</span>
+        <span data-turn-budget>{{localize "WH40K.Combat.TurnControls.Budget" half=budget.halfRemaining reaction=budget.reactionRemaining}}</span>
+        {{#if engagedWith.length}}
+        <span data-turn-engaged>{{localize "WH40K.Combat.EngagedWith" names=(join engagedWith ", ")}}</span>
+        {{/if}}
+        <div class="tw-flex tw-gap-2">
+            <button type="button" class="tw-flex-1" data-turn-control="reset" data-tooltip="{{localize 'WH40K.Combat.ResetActions'}}">
+                <i class="fas fa-rotate-left"></i> {{localize "WH40K.Combat.TurnControls.Reset"}}
+            </button>
+            {{#if outOfMelee}}
+            <button type="button" class="tw-flex-1" data-turn-control="disengage" aria-pressed="true" data-tooltip="{{localize 'WH40K.Combat.TurnControls.RejoinHint'}}">
+                <i class="fas fa-people-arrows"></i> {{localize "WH40K.Combat.TurnControls.Rejoin"}}
+            </button>
+            {{else}}
+            <button type="button" class="tw-flex-1" data-turn-control="disengage" aria-pressed="false" data-tooltip="{{localize 'WH40K.Combat.TurnControls.DisengageHint'}}">
+                <i class="fas fa-person-running"></i> {{localize "WH40K.Combat.TurnControls.Disengage"}}
+            </button>
+            {{/if}}
+        </div>
+    </div>
+</div>

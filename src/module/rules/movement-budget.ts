@@ -96,7 +96,7 @@ export interface CombatMovementView {
     disabled: boolean;
     /** The currently-selected move mode (highlighted toggle), if any. */
     selectedMode: MovementMode | undefined;
-    /** Metres still available this turn for the selected mode (clamped at 0). */
+    /** Metres still available this turn: what the declared move leaves, or the selected mode's before one is declared. */
     remaining: number;
 }
 
@@ -112,10 +112,15 @@ export function combatMovementView(input: {
     selectedMode: MovementMode | undefined;
     rates: MovementRates | undefined;
     movedThisTurnMetres: number;
+    /** Metres it can still move this turn by what it has declared and can pay for (`metresLeft`). */
+    metresLeft: number;
+    /** Whether it has declared its move: the selected mode then no longer limits what is left. */
+    declared: boolean;
 }): CombatMovementView {
     const disabled = input.inCombat && !input.isActorsTurn && !input.isGM;
-    const allowance = turnMovementAllowance(input.rates, input.selectedMode);
-    const remaining = allowance > 0 ? Math.max(0, allowance - Math.max(0, input.movedThisTurnMetres)) : 0;
+    const remaining = input.declared
+        ? input.metresLeft
+        : Math.min(input.metresLeft, Math.max(0, turnMovementAllowance(input.rates, input.selectedMode) - input.movedThisTurnMetres));
     return { inCombat: input.inCombat, disabled, selectedMode: input.selectedMode, remaining };
 }
 

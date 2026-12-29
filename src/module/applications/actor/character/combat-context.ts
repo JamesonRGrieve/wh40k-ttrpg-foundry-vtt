@@ -10,13 +10,15 @@ import { SYSTEM_ID } from '../../../constants.ts';
 import type { WH40KActiveEffect } from '../../../documents/active-effect.ts';
 import type { WH40KItem } from '../../../documents/item.ts';
 import { buildEffectView, type EffectChangeRaw, type EffectView } from '../../../helpers/effects.ts';
-import { actionBudgetForActor } from '../../../rules/action-economy.ts';
+import { actionBudgetForActor, turnBudgetForActor } from '../../../rules/action-economy.ts';
 import { armourNotice } from '../../../rules/armour-notice.ts';
 import { activeBodyPlan, bodyPlanLabel, bodyPlanLacks } from '../../../rules/body-plan.ts';
 import { isGrenadeWeapon } from '../../../rules/grenade-weapon.ts';
 import { computeHandBudget, handsForWeapon, resolveAvailableHands } from '../../../rules/hand-budget.ts';
 import { HIT_LOCATION_IDS, hitLocationLabel, hitLocationRollRange, hitLocationShortLabel } from '../../../rules/hit-locations.ts';
+import { metresLeft } from '../../../rules/move-declaration.ts';
 import { combatMovementView, MOVE_MODE_FLAG } from '../../../rules/movement-budget.ts';
+import { distanceLeft, turnMovement } from '../../../rules/movement-enforcement.ts';
 import { canEditPsyRating, type PsyOrigin, showsPsychicPanel } from '../../../rules/psy-rating.ts';
 import type { WH40KActorSystemData, WH40KItemSystemData } from '../../../types/global.d.ts';
 import { getArmourAPForLocation } from '../../../utils/armour-calculator.ts';
@@ -65,14 +67,19 @@ function computeCombatMovement(this: CharacterSheet): { inCombat: boolean; disab
     // Disengage is a Full Action, not a move mode (#416) — no longer a valid selection here.
     const selectedMode = rawMode === 'half' || rawMode === 'full' || rawMode === 'charge' || rawMode === 'run' ? rawMode : undefined;
     const combatant = combat?.combatant;
-    const moved = Number(combatant?.getFlag?.('wh40k-rpg', 'movedThisTurnMetres') ?? 0);
+    const isActorsTurn = combatant?.actorId === this.actor.id;
+    const { declared, moved } = turnMovement(isActorsTurn ? combatant : null);
+    const { half = 0, full = 0, run = 0 } = this.actor.system.movement;
+    const pointsLeft = isActorsTurn ? turnBudgetForActor(this.actor.id ?? '', this.actor.token?.id ?? null)?.halfRemaining ?? null : null;
     return combatMovementView({
         inCombat,
-        isActorsTurn: combatant?.actorId === this.actor.id,
+        isActorsTurn,
         isGM: game.user.isGM,
         selectedMode,
         rates: this.actor.system.movement,
-        movedThisTurnMetres: Number.isFinite(moved) ? moved : 0,
+        movedThisTurnMetres: moved,
+        metresLeft: distanceLeft(metresLeft(declared, moved, { half, full, run }, pointsLeft)),
+        declared: declared !== 'none',
     });
 }
 

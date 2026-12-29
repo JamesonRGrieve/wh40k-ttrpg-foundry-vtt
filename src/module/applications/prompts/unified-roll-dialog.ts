@@ -95,6 +95,7 @@ import {
     shouldSkipSelfTargetDefenderMods,
     targetDispositionGroup,
     targetNameKnown,
+    withTokensOutsideCombat,
 } from '../../rules/target-situationals.ts';
 import { testedSkillBaseLabel, testedSkillLabel } from '../../rules/tested-skill-label.ts';
 import { getTryAgainAdvice, type RetryAdvice } from '../../rules/trying-again.ts';
@@ -1750,7 +1751,8 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         const ids = this.#attackerIds();
         if (ids === null) return;
         if (!affordable) ui.notifications.info(t('WH40K.Combat.AttackOverBudget', { actor: this.rollData.sourceActor?.name ?? '' }));
-        await recordAttackForActor(ids.actorId, ids.tokenId, plan);
+        const spent = await recordAttackForActor(ids.actorId, ids.tokenId, plan);
+        if (this.rollData instanceof WeaponRollData) this.rollData.attackSpent = spent;
     }
 
     /** Whether the chosen target's combatant Ran since its last turn (#805). */
@@ -2679,7 +2681,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             UnifiedRollDialog.#clearCanvasTargets();
             return;
         }
-        // A row is a combatant, or (no combat running) a scene token.
+        // A row is a combatant, or a scene token outside the encounter.
         const combatant = game.combat?.combatants.get(combatantId);
         const picked = combatantId.startsWith(UnifiedRollDialog.#TOKEN_ROW)
             ? canvas.tokens?.get(combatantId.slice(UnifiedRollDialog.#TOKEN_ROW.length)) ?? null
@@ -2916,7 +2918,9 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
 
     /** Resolve the active Combat's combatants into #250 target-dropdown rows,
      *  disposition-ordered and colour-tagged, marking the currently-targeted
-     *  actor selected. Empty when no combat. */
+     *  actor selected. An opposed test or a skill use may be made against anyone present,
+     *  so its list also holds the scene's tokens outside the encounter; an attack's does
+     *  only when the encounter has nobody in it. */
     #getCombatantTargets(): RosterRow[] {
         const targetActorId = (this.rollData.targetActor as { id?: string } | null | undefined)?.id ?? null;
         const sourceActorId = (this.rollData.sourceActor as { id?: string } | null | undefined)?.id ?? null;
@@ -2938,7 +2942,9 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             disposition: (c as { token?: { disposition?: number | null } | null }).token?.disposition ?? null,
             seen: seenBy(c),
         }));
-        const rows = UnifiedRollDialog.buildCombatantTargets(combatants, targetActorId, sourceActorId, this._targetTokenId);
+        const anyonePresent = combatants.length === 0 || this.#skillUseHost() !== null || this.#offersOpposedTest();
+        const offered = anyonePresent ? withTokensOutsideCombat(combatants, this.#sceneTokenRoster()) : combatants;
+        const rows = UnifiedRollDialog.buildCombatantTargets(offered, targetActorId, sourceActorId, this._targetTokenId);
         return this.#markChargeReach(rows, combatants);
     }
 
@@ -2954,7 +2960,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
         return game.i18n.localize('WH40K.Combat.UnknownTarget.Neutral');
     }
 
-    /** Prefix of a dropdown row that names a scene token rather than a combatant (no combat running). */
+    /** Prefix of a dropdown row that names a scene token rather than a combatant. */
     static readonly #TOKEN_ROW = 'token:';
 
     /** The viewed scene's tokens with an actor that this user can see, as target rows. */

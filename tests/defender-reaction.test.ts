@@ -46,9 +46,9 @@ async function loadEconomy(): Promise<typeof ActionEconomy> {
     return import('../src/module/rules/action-economy.ts');
 }
 
-/** Install a combat containing `combatants`, or no combat at all. */
+/** Install a started combat containing `combatants`, or no combat at all. */
 function installCombat(combatants: StubCombatant[] | null): void {
-    vi.stubGlobal('game', combatants === null ? {} : { combat: { combatants } });
+    vi.stubGlobal('game', combatants === null ? {} : { combat: { started: true, combatants } });
 }
 
 describe('defender reaction economy (#414)', () => {

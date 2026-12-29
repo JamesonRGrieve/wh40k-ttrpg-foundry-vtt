@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { snapWindow } from './combat-resolution-flow';
 import { type HarnessScene, installAttackHarness } from './lib/attack-harness';
 import { canvasClip } from './lib/canvas-capture';
 import { recordCoverage } from './lib/coverage-tracker';
@@ -20,6 +21,8 @@ import { scaledMs } from './lib/timing';
  * - the GM's own moves and a displacement are not metered;
  * - a started combat on the scene suspends the meter, and its HUD readout;
  * - switching rounds off frees movement again.
+ * The GM's exploration round window opens with the rounds, stays open on Escape, comes
+ * back from the toolbar once closed, and its Next round starts the next round.
  *
  * Each flow records under `exploration.flow`. Keys MUST match EXPLORATION_FLOWS in
  * scripts/e2e-coverage.mjs.
@@ -36,8 +39,14 @@ const EXPLORATION_FLOWS = [
     'teleport-exempt',
     'combat-suspends',
     'switch-off-frees',
+    'window-opens-with-rounds',
+    'window-stays-on-escape',
+    'window-next-round',
 ] as const;
 type FlowName = (typeof EXPLORATION_FLOWS)[number];
+
+/** The GM's exploration round window. */
+const WINDOW = 'wh40k-exploration-window';
 
 const GRID = 100;
 const START = { x: 200, y: 500 };
@@ -268,6 +277,19 @@ test.describe.serial('exploration rounds (Tier B)', () => {
                 if (menus !== null) await snap(page, 'exploration-toolbar', { clip: menus });
             }
 
+            // --- The window opened with the rounds, and Escape leaves it open -------------------
+            const panel = page.locator(`#${WINDOW}`);
+            await panel.waitFor({ state: 'visible' });
+            const rowText = (await panel.locator('[data-exploration-rows] li').allTextContents()).map((text) => text.replace(/\s+/gu, ' ').trim());
+            pass('window-opens-with-rounds', rowText.length === 1 && rowText[0] === `Walker ${full} / ${full} m left`, `rows ${JSON.stringify(rowText)}`);
+            await snapWindow(page, 'exploration-window-fresh', WINDOW);
+            await page.keyboard.press('Escape');
+            await page.waitForTimeout(500);
+            pass('window-stays-on-escape', await panel.isVisible(), 'Escape closed the window');
+            // Out of the way of the canvas captures; the toolbar brings it back below.
+            await panel.locator('[data-action="close"]').first().click();
+            await panel.waitFor({ state: 'detached' });
+
             const fresh = await hudReadout(page, tokenId);
             pass('hud-shows-remaining', fresh?.includes(`${full} / ${full} m`) === true, `readout ${JSON.stringify(fresh)}; full move ${full}`);
             if (fresh !== null) {
@@ -338,6 +360,22 @@ test.describe.serial('exploration rounds (Tier B)', () => {
                 await g.game.combats.get(id)?.delete();
             }, combatId);
             combatId = null;
+
+            // --- The window comes back from the toolbar, and starts the next round --------------
+            const before = (await flags(page, scene.sceneId, tokenId)).state?.round ?? 0;
+            const spentRow = await moveWalker(page, tokenId, -1, { player: true });
+            const reopened = await clickTool(page, 'explorationWindow');
+            await panel.waitFor({ state: 'visible' });
+            await snapWindow(page, 'exploration-window-part-spent', WINDOW);
+            await panel.locator('[data-action="nextRound"]').click();
+            const advanced = await waitForFlags(page, scene.sceneId, tokenId, (f) => f.state?.round === before + 1);
+            await expect(panel.locator('[data-exploration-round]')).toHaveText(`Round ${before + 1}`);
+            const refilled = (await panel.locator('[data-exploration-rows] li').first().textContent())?.replace(/\s+/gu, ' ').trim();
+            pass(
+                'window-next-round',
+                reopened && spentRow.moved === 1 && advanced.state?.round === before + 1 && refilled === `Walker ${full} / ${full} m left`,
+                `reopened ${String(reopened)}; moved ${spentRow.moved}; state ${JSON.stringify(advanced.state)}; row ${String(refilled)}`,
+            );
 
             // --- The GM switches rounds off ------------------------------------------------------
             const offClicked = await clickTool(page, 'explorationRounds');

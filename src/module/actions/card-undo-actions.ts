@@ -6,6 +6,7 @@
 import ConfirmationDialog from '../applications/dialogs/confirmation-dialog.ts';
 import { SYSTEM_ID } from '../constants.ts';
 import { t } from '../i18n/t.ts';
+import { refundAttack } from '../rules/action-economy.ts';
 import { CARD_UNDO_FLAG, type CardUndo, parseCardUndo, type UndoTarget } from '../rules/card-undo.ts';
 import type { FlagValue } from '../rules/scene-mechanisms.ts';
 import { onClickOnce } from './click-once.ts';
@@ -71,6 +72,7 @@ async function undoCard(message: UndoMessage): Promise<void> {
         // eslint-disable-next-line no-await-in-loop -- sequential: each document's write completes before the next
         await undoTarget(target);
     }
+    if (record.spent !== null) await refundAttack(record.spent);
     await message.setFlag(SYSTEM_ID, CARD_UNDO_FLAG, { ...record, undone: true });
 }
 

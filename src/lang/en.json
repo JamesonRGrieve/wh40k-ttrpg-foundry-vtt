@@ -2458,6 +2458,15 @@
             "EvasionReactions": "Evasion",
             "EvasionReactionsTooltip": "Reactions left for Evasion (Dodge or Parry): the general ones plus any that only Evasion may use.",
             "ResetActions": "Reset action budget for a fresh turn",
+            "TurnControls": {
+                "Label": "This Turn",
+                "Budget": "Half Actions left: {half}. Reactions left: {reaction}.",
+                "Reset": "Reset Actions",
+                "Disengage": "Disengage",
+                "DisengageHint": "Take this combatant out of its melee until its next turn, at no action cost",
+                "Rejoin": "Rejoin Melee",
+                "RejoinHint": "Count this combatant as engaged with adjacent foes again"
+            },
             "AttemptDodge": "Dodge",
             "AttemptDodgeTooltip": "Attempt a Dodge — roll the target's Dodge and spend their Reaction for the round.",
             "AttemptParry": "Parry",
@@ -7448,11 +7457,11 @@
             "Button": "Undo",
             "Title": "Undo this card",
             "DamageContent": "Put the target's wounds, fatigue and critical damage back as they were before this hit, and remove the injuries and conditions it added?",
-            "AttackContent": "Put the weapon's ammunition, jam and recharge back as they were before this attack, and refund any Fate it spent? Damage already applied from it is undone on its own damage card.",
+            "AttackContent": "Put the weapon's ammunition, jam and recharge back as they were before this attack, and give back any Fate it spent and, while it is still that turn, its actions? Damage already applied from it is undone on its own damage card.",
             "Confirm": "Undo",
             "Undone": "Undone",
             "DamageTip": "Undo this damage: restore the target's wounds, fatigue and critical damage, and remove what the hit added.",
-            "AttackTip": "Undo this attack: restore the weapon's ammunition, jam and recharge, and refund any Fate it spent."
+            "AttackTip": "Undo this attack: restore the weapon's ammunition, jam and recharge, and give back any Fate it spent and, while it is still that turn, its actions."
         },
         "Exploration": {
             "Toggle": "Exploration rounds",
@@ -7460,7 +7469,20 @@
             "RoundStarted": "Exploration round {round}: every character may move up to its Full Move.",
             "Ended": "Exploration rounds are off: movement is free.",
             "Refused": "{name} has {remaining} m left this exploration round; that move needs {requested} m. Wait for the next round.",
-            "Remaining": "Round {round}: {remaining} / {allowance} m left"
+            "Remaining": "Round {round}: {remaining} / {allowance} m left",
+            "Window": {
+                "Title": "Exploration Rounds",
+                "Open": "Exploration rounds window",
+                "Round": "Round {round}",
+                "Off": "Off",
+                "Next": "Next round",
+                "Start": "Start exploration rounds",
+                "Stop": "Stop exploration rounds",
+                "Left": "{remaining} / {allowance} m left",
+                "Suspended": "A combat is running on this scene: movement follows its turns.",
+                "NoCharacters": "No player character is on this scene.",
+                "NoScene": "No scene is open."
+            }
         },
         "Mechanism": {
             "Door": "Door",

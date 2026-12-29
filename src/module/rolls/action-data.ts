@@ -1392,7 +1392,10 @@ export class ActionData {
             if (undoBefore.length > 0) {
                 const targets = undoBefore.map((entry) => undoTargetAfter(entry.before, entry.doc));
                 // The card's flags are system-scoped by the chat helper; the record joins them unscoped.
-                this.chatFlags = { ...this.chatFlags, ...undoFlags('attack', targets) };
+                this.chatFlags = {
+                    ...this.chatFlags,
+                    ...undoFlags('attack', targets, this.rollData instanceof WeaponRollData ? this.rollData.attackSpent : null),
+                };
             }
 
             await this.prepareAreaAttack();

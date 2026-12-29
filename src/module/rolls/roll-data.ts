@@ -14,6 +14,7 @@ import {
 } from '../rules/area-template.ts';
 import { bridgeWeaponQualities, calculateAttackSpecialAttackBonuses, updateAttackSpecials } from '../rules/attack-specials.ts';
 import type { BurstCapComponent } from '../rules/auto-fire.ts';
+import type { AttackSpend } from '../rules/card-undo.ts';
 import { CALLED_SHOT_ACTION, calculateCombatActionModifier, updateAvailableCombatActions } from '../rules/combat-actions.ts';
 import { activeConditionMechanics, type ConditionBearer } from '../rules/condition-registry.ts';
 import { WH40K } from '../rules/config.ts';
@@ -757,6 +758,8 @@ export class WeaponRollData extends RollData {
     weapons: WH40KItem[] = [];
     declare weapon: WH40KItem;
     weaponSelect: boolean = false;
+    /** What this attack spent from the attacker's turn, for its card's Undo; null out of combat or out of turn. */
+    attackSpent: AttackSpend | null = null;
 
     weaponModifications: { name: string }[] = [];
     isCalledShot: boolean = false;

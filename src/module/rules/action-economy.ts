@@ -25,6 +25,7 @@ import {
     spendEvasion,
 } from './action-budget.ts';
 import type { AttackPlan } from './attack-cost.ts';
+import type { AttackSpend } from './card-undo.ts';
 import { agedAim, type AimKind, type CarriedAim, parseCarriedAim } from './carried-aim.ts';
 import { type CombatStance, NO_STANCE, parseStance } from './combat-stance.ts';
 import { onTurnEnd, onTurnStart, type TurnCombatant } from './combat-turn-hooks.ts';
@@ -44,6 +45,8 @@ const STANCE_FLAG = 'stance';
 const REACTED_FLAG = 'reactedSinceLastTurn';
 /** Set when the combatant takes Disengage; cleared at its next turn (#770). */
 const DISENGAGED_FLAG = 'disengagedThisTurn';
+/** Set when the GM takes the combatant out of its melee; cleared at its next turn. */
+const OUT_OF_MELEE_FLAG = 'outOfMelee';
 /** The Aim the combatant has paid for and not used (carried-aim.ts, #768). */
 const AIM_FLAG = 'carriedAim';
 /** The attacks the combatant made this turn (free-attacks.ts, #768). */
@@ -52,9 +55,10 @@ const ATTACKS_FLAG = 'attacksThisTurn';
 // Kept minimal (no getFlag/setFlag) so Foundry's Combat/Combatant are structurally
 // assignable to it; the flag accessor is reached via the cast below (its getFlag
 // scope type is too narrow to put on the contravariant hook handler param).
-type LooseCombatant = { id?: string | null; actorId?: string | null; tokenId?: string | null; actor?: ConditionBearer | null | undefined };
+type LooseCombatant = { id?: string | null; uuid?: string; actorId?: string | null; tokenId?: string | null; actor?: ConditionBearer | null | undefined };
 type LooseCombat = {
     started?: boolean;
+    round?: number | null;
     combatant?: LooseCombatant | null | undefined;
     combatants?: Iterable<LooseCombatant> | null | undefined;
 };
@@ -78,8 +82,11 @@ function writeActionsSpent(combatant: LooseCombatant | null | undefined, spent: 
 }
 
 /**
- * Locate the combatant for an actor: in the combat this client views, else in any
- * started combat. With `tokenId` (an unlinked token's actor) it matches that token's
+ * Locate the combatant for an actor among the started combats: the one whose turn it is,
+ * else the first in the combat this client views, else in any other. An actor can stand in
+ * several (an old fight never ended, a second entry in one tracker), and an entry whose turn
+ * is over must not answer for the one now acting. A combat still being set up has no turns,
+ * so it has no budget either. With `tokenId` (an unlinked token's actor) it matches that token's
  * combatant, since copies of one creature share an actor id (#777); without one (a
  * linked actor) it matches by actor id.
  */
@@ -91,13 +98,14 @@ function findCombatant(actorId: string, tokenId: string | null = null): LooseCom
     // any other started one that holds the actor.
     const g = (globalThis as { game?: { combat?: LooseCombat | null; combats?: Iterable<LooseCombat> | null } }).game;
     const viewed = g?.combat ?? null;
-    const started = [...(g?.combats ?? [])].filter((combat) => combat !== viewed && combat.started === true);
-    for (const combat of viewed === null ? started : [viewed, ...started]) {
-        for (const c of combat.combatants ?? []) {
-            if (tokenId !== null ? c.tokenId === tokenId : c.actorId === actorId) return c;
-        }
-    }
-    return null;
+    const others = [...(g?.combats ?? [])].filter((combat) => combat !== viewed);
+    const started = (viewed === null ? others : [viewed, ...others]).filter((combat) => combat.started === true);
+    const own = started.flatMap((combat) =>
+        [...(combat.combatants ?? [])]
+            .filter((c) => (tokenId !== null ? c.tokenId === tokenId : c.actorId === actorId))
+            .map((combatant) => ({ combatant, acting: combat.combatant === combatant })),
+    );
+    return (own.find((entry) => entry.acting) ?? own.at(0))?.combatant ?? null;
 }
 
 /**
@@ -141,11 +149,15 @@ export function actionBudgetForActor(actorId: string, tokenId: string | null = n
     }
 }
 
+/** The started combats, the one this client views first. */
+function startedCombats(): LooseCombat[] {
+    const g = (globalThis as { game?: { combat?: LooseCombat | null; combats?: Iterable<LooseCombat> | null } }).game;
+    return [g?.combat ?? null, ...(g?.combats ?? [])].filter((combat): combat is LooseCombat => combat?.started === true);
+}
+
 /** Whether a combatant is the one whose turn it is, in any started combat. */
 function isActing(combatant: LooseCombatant | null): boolean {
-    if (combatant === null) return false;
-    const g = (globalThis as { game?: { combat?: LooseCombat | null; combats?: Iterable<LooseCombat> | null } }).game;
-    return [g?.combat ?? null, ...(g?.combats ?? [])].some((combat) => combat?.started === true && combat.combatant === combatant);
+    return combatant !== null && startedCombats().some((combat) => combat.combatant === combatant);
 }
 
 /**
@@ -257,6 +269,16 @@ export function disengagedThisTurn(actorId: string, tokenId: string | null = nul
     }
 }
 
+/** Take an actor's combatant (by token when given) out of its melee until its next turn, or put it back. Costs no action. */
+export async function setOutOfMelee(actorId: string, tokenId: string | null, out: boolean): Promise<void> {
+    await (findCombatant(actorId, tokenId) as DisengageFlagAccessor | null)?.setFlag?.(SYSTEM_ID, OUT_OF_MELEE_FLAG, out);
+}
+
+/** Whether the GM took a token's combatant out of its melee this round. */
+export function isOutOfMelee(tokenId: string): boolean {
+    return (findCombatant('', tokenId) as DisengageFlagAccessor | null)?.getFlag?.(SYSTEM_ID, OUT_OF_MELEE_FLAG) === true;
+}
+
 /** A combatant's stance and reaction flags. */
 type StanceFlagAccessor = {
     getFlag?: (scope: string, key: string) => FlagValue;
@@ -315,20 +337,51 @@ export function turnAttacksForActor(actorId: string, tokenId: string | null = nu
     }
 }
 
-/** Record an attack as it is rolled: spend its actions, use up a carried Aim, and remember it for the turn (#768). */
-export async function recordAttackForActor(actorId: string, tokenId: string | null, plan: AttackPlan): Promise<void> {
+/**
+ * Record an attack as it is rolled: spend its actions, use up a carried Aim, and remember it for the turn (#768).
+ * Returns what it spent, for its card's Undo; null when it was made out of combat or out of turn.
+ */
+export async function recordAttackForActor(actorId: string, tokenId: string | null, plan: AttackPlan): Promise<AttackSpend | null> {
     const combatant = findCombatant(actorId, tokenId);
-    if (combatant === null) return;
+    if (combatant === null) return null;
+    const aim = readAim(combatant);
     dropAim(combatant);
-    if (!isActing(combatant)) return;
+    const combat = startedCombats().find((entry) => entry.combatant === combatant);
+    if (combat === undefined) return null;
     const limit = combatantActionLimit(combatant);
     const grants = combatantReactionGrants(combatant);
-    writeActionsSpent(
-        combatant,
-        plan.spend.reduce((spent, kind) => spendAction(spent, kind, limit, grants), readActionsSpent(combatant)),
-    );
+    let spent = readActionsSpent(combatant);
+    const kinds: ActionKind[] = [];
+    for (const kind of plan.spend) {
+        const next = spendAction(spent, kind, limit, grants);
+        // A GM may attack past the budget: what was not there to spend is not given back either.
+        if (next !== spent) kinds.push(kind);
+        spent = next;
+    }
+    writeActionsSpent(combatant, spent);
     const made: TurnAttack = { weaponId: plan.weaponId, action: plan.action, isMelee: plan.isMelee, freeKey: plan.freeKey };
     await (combatant as StanceFlagAccessor).setFlag?.(SYSTEM_ID, ATTACKS_FLAG, [...turnAttacksForActor(actorId, tokenId), made]);
+    return { combatantUuid: combatant.uuid ?? '', round: combat.round ?? 0, kinds, weaponId: plan.weaponId, action: plan.action, aim };
+}
+
+/**
+ * Give an undone attack's actions back, and forget the attack, while it is still the turn it
+ * was made in. A turn that has passed, or one the GM has reset since, has nothing to give back.
+ */
+export async function refundAttack(spent: AttackSpend): Promise<void> {
+    const combat = startedCombats().find((entry) => entry.combatant?.uuid === spent.combatantUuid && entry.round === spent.round);
+    const combatant = combat?.combatant ?? null;
+    if (combatant === null) return;
+    const target = combatant as StanceFlagAccessor;
+    const attacks = parseTurnAttacks(target.getFlag?.(SYSTEM_ID, ATTACKS_FLAG));
+    const index = attacks.findLastIndex((made) => made.weaponId === spent.weaponId && made.action === spent.action);
+    if (index < 0) return;
+    writeActionsSpent(
+        combatant,
+        spent.kinds.reduce((left, kind) => refundAction(left, kind), readActionsSpent(combatant)),
+    );
+    await target.setFlag?.(SYSTEM_ID, ATTACKS_FLAG, attacks.toSpliced(index, 1));
+    if (spent.aim !== null) await target.setFlag?.(SYSTEM_ID, AIM_FLAG, spent.aim);
 }
 
 /** Whether an actor's combatant took a Reaction since its own last turn ended (a carried Aim is lost). */
@@ -349,6 +402,7 @@ function resetOnTurnStart(combatant: TurnCombatant | null): void {
         const target = combatant as DisengageFlagAccessor;
         if (target.getFlag?.(SYSTEM_ID, DISENGAGED_FLAG) === true && typeof target.setFlag === 'function')
             void target.setFlag(SYSTEM_ID, DISENGAGED_FLAG, false);
+        if (target.getFlag?.(SYSTEM_ID, OUT_OF_MELEE_FLAG) === true) void target.setFlag?.(SYSTEM_ID, OUT_OF_MELEE_FLAG, false);
         const stanceTarget = combatant as StanceFlagAccessor;
         if (stanceTarget.getFlag?.(SYSTEM_ID, STANCE_FLAG) != null) void stanceTarget.setFlag?.(SYSTEM_ID, STANCE_FLAG, NO_STANCE);
         // An Aim taken last turn carries in for this turn's attack; an older one is gone (#768).

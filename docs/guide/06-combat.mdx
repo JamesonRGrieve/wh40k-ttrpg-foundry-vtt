@@ -17,7 +17,7 @@ Add tokens to Foundry's combat tracker and start the encounter.
 With **Movement Automation** at **Full Automation** (default), during an encounter:
 
 - Players move their own token only on its turn.
-- The first move of a turn asks which action it is. A move within the Half Move (Agility Bonus metres) is a **Half Move** (Half Action); a longer one goes straight to a **Full Move** (Full Action). **Run** (Full Action) is offered whenever it reaches, since it must be declared when you move: until your next turn, ranged attacks against you take −20 and melee attacks +20. After a Half Move, moving again offers your other Half Action for a second Half Move. The action is spent from the turn's budget, and a move you have no action left for is refused.
+- The first move of a turn asks which action it is. A move within the Half Move (Agility Bonus metres) can be a **Half Move** (Half Action); **Full Move** and **Run** (Full Actions) are offered on any first move they reach, however short, so you can declare one and then walk it square by square. Run must be declared when you move: until your next turn, ranged attacks against you take −20 and melee attacks +20. After a Half Move, moving again offers your other Half Action for a second Half Move. The action is spent from the turn's budget. A move costs the distance the ruler shows, and one that goes further than your actions allow is refused with the metres you have left. The GM is asked instead, and can **Move freely** past any limit.
 - **Undoing** a move (Ctrl+Z) gives back the action it spent.
 - A move cannot go past what was declared. The Combat tab shows what is left.
 - The GM moves tokens freely, except the active combatant on its turn, where the GM gets the same prompt with **Move freely**.
@@ -31,15 +31,16 @@ In an encounter, drawing or stowing a weapon is a **Half Action** and dropping o
 - **Draw** / **Stow**: the hand button on a weapon row in the Combat tab (or **Equip** in the item's right-click menu). It is refused when the hands are full, and for a player when no Half Action is left. The GM can still draw or stow then; nothing is spent and a notice says so.
 - **Drop held**: in the arsenal header, on each held weapon's row, and on the token HUD. The held weapons go into a pile at the token's feet, still loaded (a jam and the loaded ammunition stay with them), and are picked up from the pile like any loot. There is no confirmation: the chat card has **Undo**, for the GM and the actor's owners, which puts the weapons back in hand as the same items (a hotbar macro or effect that points at one still finds it), refunds the Free Action and clears the pile if it is now empty.
 
-Out of combat nothing is spent.
+Out of combat, or before the encounter is started, nothing is spent.
 
 ## Melee engagement
 
-A token next to a foe (diagonals count) is **engaged in melee** with it. Foes are a friendly token and a hostile one; neutral and secret tokens are bystanders. New characters' tokens are friendly and new NPCs' hostile. If an older character is never engaged, set its token's **Disposition** to Friendly, on the scene and in its prototype token. The combat tracker shows **Engaged** on each combatant that is, with the foes' names on hover. A dead token is out of the fight and engages no one, and tokens on different levels of a map never count as touching, however they line up on the grid.
+A token next to a foe (diagonals count) is **engaged in melee** with it. Foes are a friendly token and a hostile one; neutral and secret tokens are bystanders. New characters' tokens are friendly and new NPCs' hostile. If an older character is never engaged, set its token's **Disposition** to Friendly, on the scene and in its prototype token. The combat tracker shows **Engaged** on each combatant that is, with the foes' names on hover. A dead token is out of the fight and engages no one, containers and loot piles (a locker, a crate) never do whatever their disposition, and tokens on different levels of a map never count as touching, however they line up on the grid.
 
 - **Ganging Up**: a side that outnumbers its foe two to one gains +10 to Weapon Skill tests against it, three to one or more +20. Both sides count: the target's allies engaged with the attackers count with the target. The card shows the two sides. **Combat Master** denies the bonus against its bearer; **Double Team** adds +10 while ganging up (+20 if a partner has it too).
 - **Shooting into melee**: a ranged attack at a target engaged with someone else selects **Engaged in Melee** (−20) automatically. It is waived when anyone in that melee is Stunned, Helpless or Unconscious, except in Dark Heresy 1e, whose rule has no waiver.
 - **Firing while engaged**: an engaged character can only fire a Pistol-class weapon; in Deathwatch, only melee attacks. Point Blank's +30 doesn't apply when you shoot the foe you're engaged with.
+- **Correcting a combatant (GM)**: right-click it in the combat tracker and choose **Update Combatant**. **Reset Actions** gives it a fresh turn's actions. **Disengage** takes it out of its melee until its next turn, at no action cost; **Rejoin Melee** undoes it.
 - **Leaving melee**: moving away from foes you're engaged with pauses the move. A chat card gives each foe left behind a **Free Attack** (a Standard Attack, through the normal attack dialog) or **Decline**, and the GM can **Let them go**. When every foe has answered, the move goes on. Take **Disengage** (a Full Action in every line) first to leave without free attacks; it allows a Half Move.
 
 ## Make an attack
@@ -186,7 +187,7 @@ The GM sees **Re-roll**, **Passed** and **Failed** on each rolled row. Re-roll t
 Damage and attack cards carry an **Undo** button.
 
 - **Undo** on a damage card puts the target's wounds, critical damage, fatigue and Magnitude or structure back as they were before the hit, and removes the injuries and conditions the hit added.
-- **Undo** on an attack card puts the weapon's ammunition, jam, break and recharge back, and refunds any Fate the attack spent. Damage already applied from it is undone on its own damage card.
+- **Undo** on an attack card puts the weapon's ammunition, jam, break and recharge back, and refunds any Fate the attack spent. While it is still the turn the attack was made in, it also gives back the attack's actions and any Aim it used. Damage already applied from it is undone on its own damage card.
 
 It asks first, then strikes the card through as **Undone**. The GM can undo any card; a player can undo their own card when they own everything it changed. It still works after a page reload.
 

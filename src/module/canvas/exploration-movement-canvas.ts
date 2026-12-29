@@ -29,9 +29,9 @@ import type { FlagValue } from '../rules/scene-mechanisms.ts';
 import { hooksOn } from '../utils/hooks-on.ts';
 
 /** The scene flag holding `{ active, round }`. */
-const EXPLORATION_FLAG = 'exploration';
+export const EXPLORATION_FLAG = 'exploration';
 /** The token flag holding `{ round, metres }`. */
-const SPENT_FLAG = 'explorationSpent';
+export const SPENT_FLAG = 'explorationSpent';
 
 /* -------------------------------------------- */
 /*  Surfaces                                    */
@@ -56,6 +56,8 @@ interface StandingRegion {
 /** The slice of a Scene exploration rounds read and write. */
 export interface ExplorationScene extends FlaggedDoc {
     readonly id: string | null;
+    readonly name: string;
+    readonly tokens: Iterable<ExplorationToken>;
     setFlag: (scope: string, key: string, value: ExplorationState) => Promise<object | undefined>;
 }
 
@@ -217,9 +219,48 @@ export function onMoveToken(token: ExplorationToken, user: { readonly isSelf: bo
 /*  GM controls                                 */
 /* -------------------------------------------- */
 
-function viewedScene(): ExplorationScene | null {
+/** The scene this client views, as exploration rounds read and write it. */
+export function viewedExplorationScene(): ExplorationScene | null {
     // eslint-disable-next-line no-restricted-syntax -- boundary: canvas.scene is Foundry's Scene; the toolbar reads and writes its exploration flag
     return ((globalThis as { canvas?: { scene?: object | null } }).canvas?.scene ?? null) as ExplorationScene | null;
+}
+
+/** One player character on the scene, as the GM's window lists it. */
+interface ExplorationRow {
+    readonly id: string | null;
+    readonly name: string;
+    readonly remaining: string;
+    readonly allowance: string;
+    readonly isSpent: boolean;
+}
+
+/** What the GM's exploration window shows of a scene. */
+export interface ExplorationView {
+    readonly sceneName: string;
+    readonly active: boolean;
+    readonly round: number;
+    /** A started combat governs movement on the scene. */
+    readonly suspended: boolean;
+    /** The player characters rounds meter, in name order; none while rounds are off. */
+    readonly rows: readonly ExplorationRow[];
+}
+
+/** The scene's round, and what each player character on it has left to move. */
+export function explorationView(scene: ExplorationScene): ExplorationView {
+    const state = explorationStateOf(scene);
+    const rows = [...scene.tokens].flatMap((token): ExplorationRow[] => {
+        const allowance = allowanceOf(token);
+        const remaining = explorationRemaining(state, allowance, spendOf(token, state.round));
+        if (token.actor?.hasPlayerOwner !== true || remaining === null) return [];
+        return [{ id: token.id, name: token.name, remaining: displayMetres(remaining), allowance: displayMetres(allowance), isSpent: remaining <= 0 }];
+    });
+    return {
+        sceneName: scene.name,
+        active: state.active,
+        round: state.round,
+        suspended: combatOnScene(scene.id),
+        rows: rows.sort((a, b) => a.name.localeCompare(b.name)),
+    };
 }
 
 /** Switch the viewed scene's exploration rounds on or off. */
@@ -239,7 +280,7 @@ export async function tickExplorationRound(scene: ExplorationScene): Promise<voi
 function addExplorationTools(controls: Record<string, foundry.applications.ui.SceneControls.Control>): void {
     if (!game.user.isGM || !('wh40k' in controls)) return;
     const group = controls['wh40k'];
-    const state = explorationStateOf(viewedScene());
+    const state = explorationStateOf(viewedExplorationScene());
     group.tools['explorationRounds'] = {
         name: 'explorationRounds',
         title: 'WH40K.Exploration.Toggle',
@@ -248,7 +289,7 @@ function addExplorationTools(controls: Record<string, foundry.applications.ui.Sc
         toggle: true,
         active: state.active,
         onChange: (_event: Event, active: boolean) => {
-            const scene = viewedScene();
+            const scene = viewedExplorationScene();
             if (scene !== null) void setExplorationActive(scene, active);
         },
         order: Object.keys(group.tools).length,
@@ -260,7 +301,7 @@ function addExplorationTools(controls: Record<string, foundry.applications.ui.Sc
         visible: state.active,
         button: true,
         onChange: () => {
-            const scene = viewedScene();
+            const scene = viewedExplorationScene();
             if (scene !== null) void tickExplorationRound(scene);
         },
         order: Object.keys(group.tools).length,
@@ -347,7 +388,7 @@ export function registerExplorationMovement(): void {
         if (changed.flags === undefined || !foundry.utils.hasProperty(changed.flags, `${SYSTEM_ID}.${EXPLORATION_FLAG}`)) return;
         localSpend.clear();
         unrecorded.clear();
-        if (scene.id === viewedScene()?.id) {
+        if (scene.id === viewedExplorationScene()?.id) {
             const state = explorationStateOf(scene);
             ui.notifications.info(state.active ? t('WH40K.Exploration.RoundStarted', { round: String(state.round) }) : t('WH40K.Exploration.Ended'));
             resetControls();

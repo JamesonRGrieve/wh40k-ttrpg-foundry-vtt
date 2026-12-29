@@ -22,9 +22,11 @@ import * as characterCreation from './applications/character-creation/_module.ts
 import { CogitatorConsole } from './applications/cogitator/cogitator-console.ts';
 import { CogitatorTerminal, type CogitatorTerminalOptions } from './applications/cogitator/cogitator-terminal.ts';
 import { registerCombatTrackerEconomy } from './applications/combat/combat-tracker-economy.ts';
+import { registerCombatantTurnControls } from './applications/combat/combatant-turn-controls.ts';
 import { RTCompendiumBrowser } from './applications/compendium-browser.ts';
 import { TooltipsWH40K } from './applications/components/_module.ts';
 import { ConvertActorSystemDialog } from './applications/dialogs/convert-actor-system-dialog.ts';
+import { registerExplorationWindow } from './applications/hud/exploration-window-hooks.ts';
 import { registerSceneEnvironment } from './applications/hud/scene-environment-hooks.ts';
 import WorldTimeWidget from './applications/hud/world-time-widget.ts';
 import { ITEM_SHEETS } from './applications/item/item-sheet-registry.ts';
@@ -440,6 +442,7 @@ export class HooksManager {
         // Exploration rounds: metered movement outside combat, with the GM's switch and round tick.
         // After the WH40K control group is registered, so its tools join it.
         registerExplorationMovement();
+        registerExplorationWindow();
 
         // GM notes (zephyr-cartography): a tool that shows only the GM's hidden map notes, when the module is active.
         registerGmNotesMode();
@@ -468,6 +471,7 @@ export class HooksManager {
         // Surface each combatant's action budget on the combat-tracker sidebar
         // and keep open combat tabs live (#264).
         registerCombatTrackerEconomy();
+        registerCombatantTurnControls();
         // #785: the GM's Request Party Roll among the tracker's encounter controls.
         hooksOn('renderCombatTracker', (_app: object, html: HTMLElement) => {
             if (game.user.isGM) addPartyRollTrackerButton(html);

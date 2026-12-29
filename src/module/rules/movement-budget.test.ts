@@ -76,31 +76,98 @@ describe('combatMovementView', () => {
     const rates = { half: 4, full: 8, charge: 12, run: 24 };
 
     it('is enabled and shows remaining allowance on the actor’s turn', () => {
-        const view = combatMovementView({ inCombat: true, isActorsTurn: true, isGM: false, selectedMode: 'charge', rates, movedThisTurnMetres: 4 });
+        const view = combatMovementView({
+            inCombat: true,
+            isActorsTurn: true,
+            isGM: false,
+            selectedMode: 'charge',
+            rates,
+            movedThisTurnMetres: 4,
+            metresLeft: 24,
+            declared: false,
+        });
         expect(view.disabled).toBe(false);
         expect(view.selectedMode).toBe('charge');
         expect(view.remaining).toBe(8); // 12 charge − 4 moved
     });
 
     it('disables (turn-gates) a player when it is not their turn', () => {
-        const view = combatMovementView({ inCombat: true, isActorsTurn: false, isGM: false, selectedMode: 'full', rates, movedThisTurnMetres: 0 });
+        const view = combatMovementView({
+            inCombat: true,
+            isActorsTurn: false,
+            isGM: false,
+            selectedMode: 'full',
+            rates,
+            movedThisTurnMetres: 0,
+            metresLeft: 24,
+            declared: false,
+        });
         expect(view.disabled).toBe(true);
     });
 
     it('never disables a GM — GMs move freely', () => {
-        const view = combatMovementView({ inCombat: true, isActorsTurn: false, isGM: true, selectedMode: 'full', rates, movedThisTurnMetres: 0 });
+        const view = combatMovementView({
+            inCombat: true,
+            isActorsTurn: false,
+            isGM: true,
+            selectedMode: 'full',
+            rates,
+            movedThisTurnMetres: 0,
+            metresLeft: 24,
+            declared: false,
+        });
         expect(view.disabled).toBe(false);
     });
 
     it('is never disabled out of combat', () => {
-        const view = combatMovementView({ inCombat: false, isActorsTurn: false, isGM: false, selectedMode: undefined, rates, movedThisTurnMetres: 0 });
+        const view = combatMovementView({
+            inCombat: false,
+            isActorsTurn: false,
+            isGM: false,
+            selectedMode: undefined,
+            rates,
+            movedThisTurnMetres: 0,
+            metresLeft: 24,
+            declared: false,
+        });
         expect(view.disabled).toBe(false);
         expect(view.inCombat).toBe(false);
     });
 
     it('clamps remaining at 0 once the budget is spent', () => {
-        const view = combatMovementView({ inCombat: true, isActorsTurn: true, isGM: false, selectedMode: 'full', rates, movedThisTurnMetres: 10 });
+        const view = combatMovementView({
+            inCombat: true,
+            isActorsTurn: true,
+            isGM: false,
+            selectedMode: 'full',
+            rates,
+            movedThisTurnMetres: 10,
+            metresLeft: 24,
+            declared: false,
+        });
         expect(view.remaining).toBe(0); // 8 full − 10 moved → clamped
+    });
+
+    it('shows what the declared move leaves, whatever move button is lit', () => {
+        const turn = { inCombat: true, isActorsTurn: true, isGM: false, rates, movedThisTurnMetres: 3 };
+        // A Half Move of 4 declared, 3 walked, no action left: 1 m, though Full (8) is lit.
+        expect(combatMovementView({ ...turn, selectedMode: 'full', metresLeft: 1, declared: true }).remaining).toBe(1);
+        // Two Half Moves paid for, though Half (4) is lit.
+        expect(combatMovementView({ ...turn, selectedMode: 'half', metresLeft: 5, declared: true }).remaining).toBe(5);
+    });
+
+    it('never shows more than the actions left can buy', () => {
+        const view = combatMovementView({
+            inCombat: true,
+            isActorsTurn: true,
+            isGM: false,
+            selectedMode: 'full',
+            rates,
+            movedThisTurnMetres: 0,
+            metresLeft: 4,
+            declared: false,
+        });
+        expect(view.remaining).toBe(4);
     });
 });
 
