@@ -3285,7 +3285,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
             this.rollData.success = isD100Success(manualTotal, target);
             if (this.rollData.success) {
                 this.rollData.dof = 0;
-                this.rollData.dos = 1 + getDegreeForMode(method, target, manualTotal);
+                this.rollData.dos = 1 + getDegreeForMode(method, target, manualTotal) + this.rollData.unnaturalDegrees();
             } else {
                 this.rollData.dos = 0;
                 this.rollData.dof = 1 + getDegreeForMode(method, manualTotal, target);
@@ -3299,6 +3299,7 @@ export default class UnifiedRollDialog extends ApplicationV2Mixin(ApplicationV2)
                     count: this.rollData.success ? this.rollData.dos : this.rollData.dof,
                     roll: manualTotal,
                     target,
+                    unnatural: this.rollData.success ? this.rollData.unnaturalDegrees() : 0,
                 },
                 (key, data) => game.i18n.format(key, data),
             );

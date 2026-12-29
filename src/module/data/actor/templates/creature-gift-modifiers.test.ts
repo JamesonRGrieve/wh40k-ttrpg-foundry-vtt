@@ -89,7 +89,7 @@ function prepare(chaosAlignment: ChaosAlignment | undefined, items: FakeMutation
         initiative: { characteristic: 'agility', base: 0, bonus: 0 },
         fatigue: { value: 0, max: 0 },
     });
-    Object.defineProperty(creature, 'parent', { value: { items: { filter: (fn: (i: FakeMutation) => boolean) => items.filter(fn) } } });
+    Object.defineProperty(creature, 'parent', { value: { items } });
     creature._initializeModifierTracking();
     creature._computeItemModifiers();
     creature._applyModifiersToCharacteristics();

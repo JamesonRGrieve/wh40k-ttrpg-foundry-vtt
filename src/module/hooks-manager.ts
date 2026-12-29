@@ -14,6 +14,7 @@ import { registerFatigueIconSync } from './actions/fatigue-icon-actions.ts';
 import { type HitTestActor, resolvePendingHitTests, wireHitTestCard } from './actions/hit-test-actions.ts';
 import { registerItemLightSync } from './actions/item-light-actions.ts';
 import { clearComradeFearAtCombatEnd } from './actions/ow-comrade-actions.ts';
+import { awaitsReanimation, type RecoveringActor, registerRecovery, wireRecoveryCard } from './actions/recovery-actions.ts';
 import { registerStructuredTimeRefresh } from './actions/structured-time-refresh.ts';
 import { DHTargetedActionManager } from './actions/targeted-action-manager.ts';
 import { wireHeldDropCard } from './actions/weapon-readiness-actions.ts';
@@ -240,6 +241,10 @@ export class HooksManager {
             if (!isFlaggedMessage(message)) return;
             wireHitTestCard(message, html, hitTestIo(), async (card) => foundry.applications.handlebars.renderTemplate(HIT_TEST_RESULTS_TEMPLATE, { ...card }));
         });
+        // A Regeneration or Reanimation card offers the GM the same rulings.
+        hooksOn('renderChatMessageHTML', (message: ChatMessage, html: HTMLElement) => {
+            if (isFlaggedMessage(message)) wireRecoveryCard(message, html);
+        });
         // Loot piles are dropped in place — non-GM players can't drag them around.
         hooksOn('preUpdateToken', (doc: LootMoveTokenLike, change: { x?: number; y?: number }) => HooksManager.onPreUpdateToken(doc, change));
         // Runtime token art: a non-square token in rounded-rect ring mode (#587)
@@ -432,6 +437,12 @@ export class HooksManager {
         // Single system-level turn-start / turn-end boundary derivation (#413);
         // downstream features subscribe through it (must register before them).
         registerCombatTurnHooks();
+        // Regeneration and Reanimation, off the same turn boundaries.
+        registerRecovery(async (body) => {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: the combatant's actor is the real Foundry Actor document, read through its LootableActor surface
+            const lootable = body as unknown as Parameters<typeof convertDeadActorToPile>[0];
+            await convertDeadActorToPile(lootable, lootPileToken(lootable, canvas.tokens?.placeables ?? []), WH40KSettings.isDeathLootPilesEnabled());
+        });
 
         // Turn-gate + rate-limit token movement during combat (#235).
         registerMovementEnforcement();
@@ -546,8 +557,11 @@ export class HooksManager {
             // The dying token itself for an unlinked NPC (its synthetic actor knows it), never another copy's body.
             const token = lootPileToken(lootable, canvas.tokens?.placeables ?? []);
             const enabled = WH40KSettings.isDeathLootPilesEnabled();
+            // A creature that can still reanimate keeps its body; the encounter settles it later.
+            // eslint-disable-next-line no-restricted-syntax -- boundary: ActiveEffect#parent is a Document union; narrowed structurally above to an actor
+            const waits = awaitsReanimation(actor as unknown as RecoveringActor);
             // Death first ends what needs a living subject (#771), then the body becomes a pile.
-            void endEffectsOnDeathFromHook(effect).then(async () => convertDeadActorToPile(lootable, token, enabled));
+            void endEffectsOnDeathFromHook(effect).then(async () => (waits ? false : convertDeadActorToPile(lootable, token, enabled)));
         };
         // eslint-disable-next-line no-restricted-syntax -- boundary: ActiveEffect hook payloads are framework-typed; narrowed inside the handler
         hooksOn('createActiveEffect', (effect: Parameters<typeof onDeadStatusChange>[0]) => onDeadStatusChange(effect));

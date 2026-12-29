@@ -747,6 +747,8 @@ export class ActionData {
         // actor's game system (Gen 1 margin/10 vs Gen 2 tens-digit).
         const degreesMethod = resolveDegreesMethod(this.rollData.gameSystemId);
 
+        const unnaturalDegrees = this.rollData.success && !this.#noAttackRoll() ? this.rollData.unnaturalDegrees() : 0;
+
         if (this.rollData.success) {
             this.rollData.dof = 0;
             // Floored at 1: a FORCED success (a helpless target) can have a roll
@@ -754,7 +756,7 @@ export class ActionData {
             // attack roll at all there are no degrees to count: one.
             this.rollData.dos = this.#noAttackRoll()
                 ? 1
-                : Math.max(1, 1 + getDegreeForMode(degreesMethod, this.rollData.modifiedTarget, this.rollData.roll?.total ?? 0));
+                : Math.max(1, 1 + getDegreeForMode(degreesMethod, this.rollData.modifiedTarget, this.rollData.roll?.total ?? 0)) + unnaturalDegrees;
 
             const damageData = this.damageData;
             if (actionItem !== undefined && damageData !== undefined) {
@@ -837,6 +839,7 @@ export class ActionData {
                     count: this.rollData.success ? this.rollData.dos : this.rollData.dof,
                     roll: this.rollData.roll?.total ?? 0,
                     target: this.rollData.modifiedTarget,
+                    unnatural: unnaturalDegrees,
                 },
                 (key, data) => game.i18n.format(key, data),
             );

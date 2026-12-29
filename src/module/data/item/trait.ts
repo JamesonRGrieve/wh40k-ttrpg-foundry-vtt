@@ -1,4 +1,6 @@
 import type { HostingSpec } from '../../rules/hosted-profile.ts';
+import { RECOVERY_KINDS, type RecoveryField } from '../../rules/recovery.ts';
+import { UNNATURAL_MODES, type UnnaturalMode } from '../../rules/unnatural-characteristic.ts';
 import { firstSystemId } from '../../utils/chat-system-id.ts';
 import { composeSpecializationName } from '../../utils/specialization-name.ts';
 import ItemDataModel from '../abstract/item-data-model.ts';
@@ -55,6 +57,10 @@ export default class TraitData extends ItemDataModel.mixin(DescriptionTemplate, 
     declare criticalChart: string;
     /** Lets its bearer enter a body and fight as it (#763); see `rules/hosted-profile.ts`. */
     declare hosting: HostingSpec;
+    /** Raises the bonus of the characteristic its specialization names; see `rules/unnatural-characteristic.ts`. */
+    declare unnatural: UnnaturalMode;
+    /** Repairs its bearer in combat, by a test each round; see `rules/recovery.ts`. */
+    declare recovery: RecoveryField;
 
     /** @inheritdoc */
     static override defineSchema(): Record<string, foundry.data.fields.DataField.Any> {
@@ -107,6 +113,19 @@ export default class TraitData extends ItemDataModel.mixin(DescriptionTemplate, 
                 enabled: new fields.BooleanField({ required: true, initial: false }),
                 tier: new fields.StringField({ required: true, blank: true, initial: '', choices: ['', 'troop', 'elite', 'master'] }),
                 keptItems: new fields.ArrayField(new fields.StringField({ required: true, blank: false })),
+            }),
+
+            // Unnatural Characteristic: multiply the bonus (DH1/RT/DW) or add the rating (DH2/BC/OW).
+            unnatural: new fields.StringField({ required: true, blank: true, initial: '', choices: [...UNNATURAL_MODES] }),
+
+            // Regeneration (a living creature's turn-start test) or Reanimation (a downed one's each round).
+            recovery: new fields.SchemaField({
+                kind: new fields.StringField({ required: true, blank: true, initial: '', choices: [...RECOVERY_KINDS] }),
+                characteristic: new fields.StringField({ required: true, blank: false, initial: 'toughness' }),
+                modifier: new fields.NumberField({ required: true, initial: 0, integer: true }),
+                amount: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
+                hordeDivisor: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
+                giveUpDegrees: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
             }),
         };
     }

@@ -1,0 +1,29 @@
+{{!-- Self-repair tests (Regeneration, Reanimation): each creature's test printed as its
+      formula, and what it did. The GM re-rolls a test or rules it from its row. --}}
+{{#> systems/wh40k-rpg/templates/chat/partial/roll-card-shell.hbs
+    overline=(localize "WH40K.Recovery.Overline")
+    title=title}}
+    <div class="tw-mb-2 tw-p-3 tw-border-l-[3px] tw-border-l-gold tw-bg-[var(--wh40k-panel-bg-translucent)] tw-rounded-md" data-recovery-card>
+        <ul class="tw-flex tw-flex-col tw-gap-1 tw-list-none tw-p-0 tw-m-0" aria-label="{{title}}">
+            {{#each rows as |row|}}
+                <li class="tw-flex tw-flex-col tw-gap-0.5 tw-py-1 tw-border-t tw-border-[var(--wh40k-border-color)] first:tw-border-t-0" data-recovery-row="{{row.index}}" data-recovery-outcome="{{row.outcome}}">
+                    <div class="tw-flex tw-flex-wrap tw-justify-between tw-items-center tw-gap-x-2 tw-text-[0.85rem]">
+                        <span class="tw-min-w-0 tw-font-semibold tw-text-[var(--wh40k-card-text)] tw-break-words" data-recovery-creature>{{row.creature}}</span>
+                        <span class="tw-shrink-0 tw-font-bold tw-uppercase tw-tracking-[0.05em] tw-text-[0.75rem] {{#if (eq row.outcome "recovers")}}tw-text-[var(--wh40k-success-secondary)]{{else if (eq row.outcome "over")}}tw-text-[var(--wh40k-danger-secondary)]{{else}}tw-text-[var(--wh40k-card-muted)]{{/if}}">{{row.outcomeLabel}}{{#if row.overridden}} · {{localize "WH40K.HitTest.Overridden"}}{{/if}}</span>
+                    </div>
+                    {{#if row.test}}
+                        {{> systems/wh40k-rpg/templates/chat/partial/test-formula-rows.hbs test=row.test hook="recovery"}}
+                    {{/if}}
+                    {{#if row.effectLabel}}
+                        <div class="tw-text-[0.8rem] tw-text-[var(--wh40k-card-text)]" data-recovery-effect>{{row.effectLabel}}</div>
+                    {{/if}}
+                    <div class="tw-flex tw-justify-end tw-gap-1 tw-mt-0.5">
+                        <button type="button" class="tw-text-[0.7rem] tw-px-1.5 tw-py-0.5 tw-w-auto tw-leading-tight" data-recovery-ruling="reroll" data-recovery-index="{{row.index}}" data-tooltip="{{localize "WH40K.HitTest.RerollTooltip"}}"><i class="fas fa-dice-d20" aria-hidden="true"></i> {{localize "WH40K.HitTest.Reroll"}}</button>
+                        <button type="button" class="tw-text-[0.7rem] tw-px-1.5 tw-py-0.5 tw-w-auto tw-leading-tight" data-recovery-ruling="pass" data-recovery-index="{{row.index}}" data-tooltip="{{localize "WH40K.Recovery.RulePassTooltip"}}">{{localize "WH40K.HitTest.RulePass"}}</button>
+                        <button type="button" class="tw-text-[0.7rem] tw-px-1.5 tw-py-0.5 tw-w-auto tw-leading-tight" data-recovery-ruling="fail" data-recovery-index="{{row.index}}" data-tooltip="{{localize "WH40K.Recovery.RuleFailTooltip"}}">{{localize "WH40K.HitTest.RuleFail"}}</button>
+                    </div>
+                </li>
+            {{/each}}
+        </ul>
+    </div>
+{{/systems/wh40k-rpg/templates/chat/partial/roll-card-shell.hbs}}

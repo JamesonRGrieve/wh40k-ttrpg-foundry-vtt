@@ -127,7 +127,8 @@ type DegreesFormatter = (
         | 'WH40K.Roll.ResultFormula.Success'
         | 'WH40K.Roll.ResultFormula.Failure'
         | 'WH40K.Roll.ResultFormula.SuccessGen1'
-        | 'WH40K.Roll.ResultFormula.FailureGen1',
+        | 'WH40K.Roll.ResultFormula.FailureGen1'
+        | 'WH40K.Roll.ResultFormula.Unnatural',
     data: Record<string, string>,
 ) => string;
 
@@ -139,6 +140,8 @@ export interface ResolvedDegrees {
     readonly count: number;
     readonly roll: number;
     readonly target: number;
+    /** Further degrees an Unnatural Characteristic granted; `count` includes them. */
+    readonly unnatural?: number | undefined;
 }
 
 /**
@@ -156,9 +159,11 @@ export function degreesResultFormula(resolved: ResolvedDegrees, format: DegreesF
             ? format('WH40K.Roll.ResultFormula.SuccessGen1', { ...common, dos: shown, margin })
             : format('WH40K.Roll.ResultFormula.FailureGen1', { ...common, dof: shown, margin });
     }
-    const degree = String(count - 1);
+    const unnatural = success ? resolved.unnatural ?? 0 : 0;
+    const degree = String(count - 1 - unnatural);
+    const extra = unnatural > 0 ? format('WH40K.Roll.ResultFormula.Unnatural', { degrees: String(unnatural) }) : '';
     return success
-        ? format('WH40K.Roll.ResultFormula.Success', { ...common, dos: shown, degree })
+        ? `${format('WH40K.Roll.ResultFormula.Success', { ...common, dos: shown, degree })}${extra}`
         : format('WH40K.Roll.ResultFormula.Failure', { ...common, dof: shown, degree });
 }
 

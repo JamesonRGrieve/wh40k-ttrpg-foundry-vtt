@@ -950,6 +950,24 @@ system.removedQualities = ["primitive"]
 
 ---
 
+### Unnatural Characteristics and self-repair
+
+Two trait fields the actor's calculations read; both may be per line (`{ "dh2": …, "dw": … }`).
+
+-   `system.unnatural`: `multiply` (the trait multiplies the characteristic's bonus) or `add`
+    (it adds its rating to the bonus). The owned copy names the characteristic and rating in
+    `specialization`: `Strength (×2)`, `Strength (+4)`, or `Strength` with the rating in
+    `level`. A printed `×` or `+` wins over the field. An adding trait with no rating does nothing.
+-   `system.recovery`: `{kind, characteristic, modifier, amount, hordeDivisor, giveUpDegrees}`.
+    `regeneration` tests a living, wounded creature at the start of its turn; `reanimation` tests
+    a downed one when the round ends. `amount` 0 restores the trait's own rating (Reanimation:
+    the creature's Regeneration rating). `hordeDivisor` 10 adds a tenth of a Horde's current
+    Magnitude. `giveUpDegrees` 3 ends a downed creature on three degrees of failure.
+
+A creature's stat block prints an attack's whole damage. Set `damage.includesStrength: true` on
+such an inline melee or thrown weapon, so the Strength Bonus isn't added to it again. A weapon
+linked to the compendium doesn't need it.
+
 ### Hit Tests (weapon qualities and Critical Damage rows)
 
 A test a hit demands of its target is data: a weapon quality authors it as

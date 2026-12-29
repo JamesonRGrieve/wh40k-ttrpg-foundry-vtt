@@ -24,6 +24,7 @@
 import type { FatigueModel, FatigueModelDef } from '../config/game-systems/types.ts';
 import { nonNegInt } from './_num.ts';
 import { isStructuredTime } from './structured-time.ts';
+import { NO_UNNATURAL, type UnnaturalEffect, unnaturalBonusOf } from './unnatural-characteristic.ts';
 
 /** The world "fatigue mode" setting: force one model, or `auto` = each line's RAW default. */
 export type FatigueMode = 'auto' | FatigueModel;
@@ -137,22 +138,23 @@ export interface HalvedCharacteristic {
  * @param effectiveValue post-modifier effective value (`char.effectiveValue`)
  * @param naturalBonus   the characteristic's own bonus (`char.bonus`) — the RAW
  *                       "characteristic bonus" compared against the fatigue level
- * @param unnatural      unnatural multiplier (≥ 2 multiplies the tens-digit bonus)
+ * @param unnatural      unnatural multiplier (≥ 2 multiplies the tens-digit bonus), or the
+ *                       whole effect of the actor's Unnatural traits
  * @param bonusModifier  the "+X Bonus" channel added on top of the natural bonus
  * @param fatigueLevel   current fatigue level
  */
 export function getFatigueHalvedCharacteristic(
     effectiveValue: number,
     naturalBonus: number,
-    unnatural: number,
+    unnatural: number | UnnaturalEffect,
     bonusModifier: number,
     fatigueLevel: number,
 ): HalvedCharacteristic | null {
     if (!isCharacteristicHalvedByFatigue(naturalBonus, fatigueLevel)) return null;
     const halvedValue = Math.ceil(nonNegInt(effectiveValue) / 2);
     const tensBonus = Math.floor(halvedValue / 10);
-    const un = nonNegInt(unnatural);
-    const nat = un >= 2 ? tensBonus * un : tensBonus;
+    const effect = typeof unnatural === 'number' ? { ...NO_UNNATURAL, multiplier: nonNegInt(unnatural) } : unnatural;
+    const nat = unnaturalBonusOf(tensBonus, effect);
     return { effectiveValue: halvedValue, effectiveBonus: nat + Math.trunc(bonusModifier) };
 }
 
@@ -164,6 +166,9 @@ interface HalvableCharacteristic {
     total: number;
     bonus: number;
     unnatural: number;
+    /** What the actor's Unnatural traits do, when the prepare pass read them. */
+    unnaturalMultiplier?: number | undefined;
+    unnaturalAdded?: number | undefined;
     bonusModifier: number;
     effectiveValue: number;
     effectiveBonus: number;
@@ -194,7 +199,8 @@ export function halveFatiguedCharacteristic(
     localize: (key: 'WH40K.Fatigue.Halved') => string,
 ): FatigueSource | null {
     if (fatigueTimeEffect(def, char.bonus, fatigueLevel, isStructuredTime()) !== 'halved') return null;
-    const halved = getFatigueHalvedCharacteristic(char.total, char.bonus, char.unnatural, char.bonusModifier, fatigueLevel);
+    const unnatural = { multiplier: char.unnaturalMultiplier ?? char.unnatural, added: char.unnaturalAdded ?? 0 };
+    const halved = getFatigueHalvedCharacteristic(char.total, char.bonus, unnatural, char.bonusModifier, fatigueLevel);
     if (halved === null) return null;
     const lost = halved.effectiveValue - char.total;
     char.total = halved.effectiveValue;

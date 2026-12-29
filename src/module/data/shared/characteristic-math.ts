@@ -4,6 +4,8 @@
  * with the same formulas; only the PC-only `advance*5 - damage` term differed.
  */
 
+import { NO_UNNATURAL, type UnnaturalEffect, unnaturalBonusOf } from '../../rules/unnatural-characteristic.ts';
+
 /** A characteristic's roll-relevant projection. */
 export interface CharacteristicLike {
     short: string;
@@ -65,19 +67,21 @@ export function applyEffectiveCharacteristicFields(char: EffectiveCharacteristic
  * post-item recompute additionally folds in its item/origin-path modifier here.
  * When `clampTotalToZero` is set, the total floors at 0 before the bonus is
  * derived (a characteristic cannot drop below 0 once item modifiers land).
- * Bonus is the tens digit, multiplied by the Unnatural level when ≥ 2.
+ * Bonus is the tens digit, multiplied by the Unnatural level when ≥ 2, or changed by the
+ * actor's Unnatural traits when the caller passes their `UnnaturalEffect`.
  */
 export function computeCharacteristicTotals(
     base: number,
     modifier: number,
-    unnatural: number,
+    unnatural: number | UnnaturalEffect,
     extra = 0,
     clampTotalToZero = false,
 ): { total: number; bonus: number } {
     const rawTotal = base + modifier + extra;
     const total = clampTotalToZero ? Math.max(0, rawTotal) : rawTotal;
     const baseBonus = Math.floor(total / 10);
-    const bonus = unnatural >= 2 ? baseBonus * unnatural : baseBonus;
+    const effect = typeof unnatural === 'number' ? { ...NO_UNNATURAL, multiplier: unnatural } : unnatural;
+    const bonus = unnaturalBonusOf(baseBonus, effect);
     return { total, bonus };
 }
 

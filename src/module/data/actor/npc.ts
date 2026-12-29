@@ -19,6 +19,7 @@ import {
     splitCharacteristic,
 } from '../../rules/npc-advancement.ts';
 import { actorEnvironmentContext, environmentAgilityBonus, environmentNpcMovementRates } from '../../rules/scene-environment.ts';
+import { movementAgilityBonus, type UnnaturalItem, unnaturalEffects, withSheetMultiplier } from '../../rules/unnatural-characteristic.ts';
 import { untrainedSkillBase } from '../../rules/untrained-skill.ts';
 import { tierBandFor } from '../../utils/threat-bands.ts';
 import { WH40KSettings } from '../../wh40k-rpg-settings.ts';
@@ -70,6 +71,10 @@ interface NPCCharacteristicData {
     base: number;
     modifier: number;
     unnatural: number;
+    /** The bonus multiplier in force: the sheet's own or the traits', whichever is higher (1 = none). Derived. */
+    unnaturalMultiplier?: number;
+    /** What the actor's Unnatural traits add to the bonus. Derived. */
+    unnaturalAdded?: number;
     /** Purchased +5 advances (#503). 0 on an unsplit legacy stat block. */
     advance: number;
     /** XP paid for {@link advance}; derived by the NPC-advancement pass. */
@@ -1646,7 +1651,11 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
     _prepareCharacteristics(): void {
         const fatigueDef = fatigueModelForLine((this.constructor as { gameSystem?: string }).gameSystem);
         this.modifierSources = { characteristics: {} };
+        const unnatural = unnaturalEffects((this.parent as { items?: Iterable<UnnaturalItem> } | null)?.items ?? []);
         for (const [key, char] of Object.entries(this.characteristics)) {
+            const effect = withSheetMultiplier(unnatural[key], char.unnatural);
+            char.unnaturalMultiplier = effect.multiplier;
+            char.unnaturalAdded = effect.added;
             // total = base + modifier + (advance × 5 − damage); bonus = unnatural-adjusted
             // tens digit. The advance term (#503) lets a printed stat block be stored split
             // as `base + advance × 5`; it is 0 on an unsplit legacy NPC, so totals are
@@ -1658,9 +1667,7 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
             // so movement, initiative and every roll read the override.
             const custom = this.#customOverride(this.customStats.characteristics[key]);
             const { total, bonus } =
-                custom === null
-                    ? computeCharacteristicTotals(char.base, char.modifier, char.unnatural, extra)
-                    : computeCharacteristicTotals(custom, 0, char.unnatural, 0);
+                custom === null ? computeCharacteristicTotals(char.base, char.modifier, effect, extra) : computeCharacteristicTotals(custom, 0, effect, 0);
             char.total = total;
             char.bonus = bonus;
             // Base-vs-effective split (#415): NPCs have no bonus-only channel, so
@@ -1693,7 +1700,7 @@ export default class NPCData extends HordeTemplate(ActorDataModel) {
                 ? this.movement
                 : null;
         const { half, full, charge, run } = environmentNpcMovementRates(
-            { agilityBonus: this.characteristics.agility.effectiveBonus, size: this.size, printed },
+            { agilityBonus: movementAgilityBonus(this.characteristics.agility), size: this.size, printed },
             env,
             line,
         );

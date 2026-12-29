@@ -40,6 +40,9 @@ export interface WH40KCharacteristic {
     advances?: number;
     modifier: number;
     unnatural: number;
+    /** Derived from the actor's Unnatural traits (`rules/unnatural-characteristic.ts`). */
+    unnaturalMultiplier?: number;
+    unnaturalAdded?: number;
     total: number;
     bonus: number;
     /** Effective (post-modifier) characteristic value — alias of `total` (#415). */

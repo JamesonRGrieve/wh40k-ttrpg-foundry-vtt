@@ -1120,6 +1120,20 @@ const HIT_TEST_FLOWS = [
 ];
 recordDimension('hit-tests.flow', covered['hit-tests.flow'], HIT_TEST_FLOWS);
 
+// Creatures that repair themselves in combat, tests/e2e/self-repair.spec.ts. Keep in sync with
+// SELF_REPAIR_FLOWS there.
+const SELF_REPAIR_FLOWS = [
+    'necron-carries-printed-traits',
+    'unnatural-strength-counts',
+    'regeneration-heals-at-turn-start',
+    'dead-necron-keeps-its-body',
+    'reanimation-stands-it-up',
+    'gm-ruling-puts-it-down-and-up',
+    'bad-failure-ends-it',
+    'body-settles-a-round-later',
+];
+recordDimension('self-repair.flow', covered['self-repair.flow'], SELF_REPAIR_FLOWS);
+
 // Critical Effects that throw the target: rolled, stated on the card and moved by the GM (#767),
 // tests/e2e/crit-movement.spec.ts. Keep in sync with CRIT_MOVEMENT_FLOWS there.
 const CRIT_MOVEMENT_FLOWS = [

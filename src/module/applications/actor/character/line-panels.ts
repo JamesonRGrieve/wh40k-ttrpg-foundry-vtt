@@ -178,8 +178,9 @@ function prepareDwAstartesPanel(this: CharacterSheet): DwAstartesPanelContext {
                 has: implantSet.has(id),
             };
         }),
-        strengthBonus: astartesStrengthBonus(sb),
-        toughnessBonus: astartesToughnessBonus(tb),
+        // The prepared bonus already holds an Unnatural trait the character owns.
+        strengthBonus: (sys.characteristics.strength.unnaturalMultiplier ?? 1) > 1 ? sb : astartesStrengthBonus(sb),
+        toughnessBonus: (sys.characteristics.toughness.unnaturalMultiplier ?? 1) > 1 ? tb : astartesToughnessBonus(tb),
         hasBlackCarapace: hasBlackCarapace(implants),
     };
 }

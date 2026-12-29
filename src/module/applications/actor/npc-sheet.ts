@@ -116,6 +116,8 @@ type NPCSystemContext = {
             base: number;
             modifier: number;
             unnatural: number;
+            unnaturalMultiplier?: number;
+            unnaturalAdded?: number;
             total: number;
             bonus: number;
         }
@@ -576,7 +578,7 @@ export default class NPCSheet extends CharacterSheet {
                 unnatural: char.unnatural,
                 total: char.total,
                 bonus: char.bonus,
-                hasUnnatural: char.unnatural >= 2,
+                hasUnnatural: (char.unnaturalMultiplier ?? char.unnatural) >= 2 || (char.unnaturalAdded ?? 0) > 0,
             });
         }
 

@@ -19,6 +19,8 @@ export interface DamageProfileData {
     bonus: number;
     penetration: number;
     none: boolean;
+    /** The printed damage already holds the wielder's Strength Bonus (a creature's own attack line). */
+    includesStrength: boolean;
     /** Ordered range bands; the attack distance picks one (#608). */
     bands: DamageBand[];
     /** UUID of a RollTable whose results carry the damage (#608); '' = none. */
@@ -63,6 +65,9 @@ export default class DamageTemplate extends SystemDataModel {
                 // roll is made and only the qualities apply (#601). Distinct from an
                 // empty `formula`, which means no dice were authored.
                 none: new fields.BooleanField({ required: false, initial: false }),
+                // A creature's stat block prints its melee damage with the Strength Bonus
+                // already in it, so the attack must not add the bonus again.
+                includesStrength: new fields.BooleanField({ required: false, initial: false }),
                 // Damage that depends on the attack (#608). Each is an alternative to
                 // `formula`, resolved at attack time by `rules/damage-profile.ts`:
                 // range bands picked by the measured distance (in authored order, the
@@ -120,6 +125,7 @@ export default class DamageTemplate extends SystemDataModel {
             bonus: 0,
             penetration: 0,
             none: false,
+            includesStrength: false,
             bands: [],
             table: '',
             from: '',

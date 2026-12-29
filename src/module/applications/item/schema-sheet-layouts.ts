@@ -485,6 +485,12 @@ export const TRAIT_EXTRA_LAYOUT: SchemaSheetLayout = {
     sections: [
         REROLL,
         { key: 'critical', icon: 'fa-skull-crossbones', paths: ['criticalChart'] },
+        { key: 'unnatural', icon: 'fa-dna', paths: ['unnatural'] },
+        {
+            key: 'recovery',
+            icon: 'fa-heart-pulse',
+            paths: ['recovery.kind', 'recovery.characteristic', 'recovery.modifier', 'recovery.amount', 'recovery.hordeDivisor', 'recovery.giveUpDegrees'],
+        },
         { key: 'hosting', icon: 'fa-person-rays', paths: ['hosting.enabled', 'hosting.tier', 'hosting.keptItems[]'] },
     ],
 };
@@ -679,6 +685,7 @@ const COMMON_CONCEPT_SECTIONS: readonly SchemaSheetSection[] = [
             'damage.penetration',
             'damage.penetrationFormula',
             'damage.none',
+            'damage.includesStrength',
             'damage.table',
             'damage.from',
             ...columns('damage.bands[]', ['maxRange', 'formula', 'type', 'penetration', 'bonus', 'qualities[]']),

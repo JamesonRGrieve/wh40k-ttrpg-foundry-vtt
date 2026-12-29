@@ -46,6 +46,7 @@ import {
     type TargetedConditionComponent,
 } from '../rules/targeted-conditions.ts';
 import { resolveCalledShotSubstitution, type SubstitutionItemLike, type SubstitutionSkills } from '../rules/test-substitution.ts';
+import { unnaturalDegrees } from '../rules/unnatural-characteristic.ts';
 import { incomingVehicleModifiers, VEHICLE_TRAIT_BUCKET } from '../rules/vehicle-damage.ts';
 import { calculateWeaponModifiersAttackBonuses, updateWeaponModifiers } from '../rules/weapon-modifiers.ts';
 import { checkWeaponTraining, getWeaponTrainingModifier } from '../rules/weapon-training.ts';
@@ -563,6 +564,13 @@ export class RollData {
         if (this.type === 'Characteristic') return this.rollKey;
         if (this.type !== 'Skill' || this.sourceActor === null) return '';
         return this.sourceActor.skillCharacteristicKey(this.rollKey);
+    }
+
+    /** The further degrees a successful test gains from an Unnatural Characteristic rated by addition (DH2 / BC / OW). */
+    unnaturalDegrees(): number {
+        const key = this.testedCharacteristicKey();
+        const characteristics = this.sourceActor?.characteristics as Record<string, { unnaturalAdded?: number | undefined } | undefined> | undefined;
+        return key === '' ? 0 : unnaturalDegrees(characteristics?.[key]?.unnaturalAdded);
     }
 
     /**

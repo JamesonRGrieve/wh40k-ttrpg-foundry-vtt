@@ -130,7 +130,7 @@ function prepare(gameSystem: string, items: FakeItem[], bases: Record<string, nu
         initiative: { characteristic: 'agility', base: 0, bonus: 0 },
         fatigue: { value: fatigue, max: 0 },
     });
-    Object.defineProperty(creature, 'parent', { value: { items: { filter: (fn: (i: FakeItem) => boolean) => items.filter(fn) } } });
+    Object.defineProperty(creature, 'parent', { value: { items } });
     creature._initializeModifierTracking();
     creature._computeItemModifiers();
     creature._applyModifiersToCharacteristics();

@@ -30,6 +30,12 @@ describe('weaponAddsStrengthBonus (#744)', () => {
         ).toBe(false);
     });
 
+    it("leaves a creature's printed attack line alone: it already holds the bonus", () => {
+        const printed = { isMeleeWeapon: true, effectiveClass: 'melee', class: 'melee', type: 'primitive', special: new Set<string>() };
+        expect(weaponAddsStrengthBonus({ ...printed, damage: { includesStrength: true } })).toBe(false);
+        expect(weaponAddsStrengthBonus({ ...printed, damage: { includesStrength: false } })).toBe(true);
+    });
+
     it('leaves a firearm without SB', () => {
         expect(weaponAddsStrengthBonus({ isMeleeWeapon: false, effectiveClass: 'basic', class: 'basic', type: 'las', special: new Set() })).toBe(false);
         expect(weaponAddsStrengthBonus({ isMeleeWeapon: false, effectiveClass: 'pistol', class: 'pistol', type: 'solid-projectile', special: new Set() })).toBe(

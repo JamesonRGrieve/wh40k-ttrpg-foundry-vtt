@@ -874,7 +874,8 @@
                 "Failure": "{dof} DoF = 1 + {degree} (roll {roll} vs target {target})",
                 "SuccessGen1": "{dos} DoS = ⌊{margin} ÷ 10⌋ (roll {roll} vs target {target})",
                 "FailureGen1": "{dof} DoF = ⌊{margin} ÷ 10⌋ (roll {roll} vs target {target})",
-                "Tooltip": "Gen 2 (DH2, BC, OW): 1 + the difference between the tens digits of the roll and the target. Gen 1 (DH1, DW, RT): one degree for each full 10 points of margin, with no base degree."
+                "Tooltip": "Gen 2 (DH2, BC, OW): 1 + the difference between the tens digits of the roll and the target. Gen 1 (DH1, DW, RT): one degree for each full 10 points of margin, with no base degree.",
+                "Unnatural": " + {degrees} (Unnatural)"
             },
             "HitCeiling": {
                 "Label": "Max hits",
@@ -10151,6 +10152,9 @@
                                 "Toxic": "Toxic"
                             },
                             "label": "Type"
+                        },
+                        "includesStrength": {
+                            "label": "Strength Bonus Already Included"
                         }
                     },
                     "description": {
@@ -13301,7 +13305,9 @@
             "Trait": {
                 "Sections": {
                     "critical": "Critical Damage",
-                    "hosting": "Entering a Host"
+                    "hosting": "Entering a Host",
+                    "unnatural": "Unnatural Characteristic",
+                    "recovery": "Self-Repair"
                 },
                 "FIELDS": {
                     "criticalChart": {
@@ -13321,6 +13327,37 @@
                         },
                         "keptItems": {
                             "label": "Own Weapons Still Usable"
+                        }
+                    },
+                    "unnatural": {
+                        "label": "Characteristic Bonus",
+                        "choices": {
+                            "Multiply": "Multiply by the Rating",
+                            "Add": "Add the Rating"
+                        }
+                    },
+                    "recovery": {
+                        "kind": {
+                            "label": "Works On",
+                            "choices": {
+                                "Regeneration": "The living, at the start of their turn",
+                                "Reanimation": "The downed, at the end of each round"
+                            }
+                        },
+                        "characteristic": {
+                            "label": "Characteristic Tested"
+                        },
+                        "modifier": {
+                            "label": "Test Modifier"
+                        },
+                        "amount": {
+                            "label": "Amount Restored (0 = Rating)"
+                        },
+                        "hordeDivisor": {
+                            "label": "Horde: Also Regain Magnitude ÷"
+                        },
+                        "giveUpDegrees": {
+                            "label": "Down for Good at Degrees of Failure (0 = Never)"
                         }
                     }
                 }
@@ -14109,6 +14146,27 @@
             "RulePassTooltip": "Rule that the target passed this test: any condition, Fatigue or characteristic damage it gave is taken back",
             "RuleFail": "Failed",
             "RuleFailTooltip": "Rule that the target failed this test: its consequence is applied"
+        },
+        "Recovery": {
+            "Overline": "Self-Repair",
+            "Title": {
+                "Regeneration": "Regeneration",
+                "Reanimation": "Reanimation Protocols"
+            },
+            "Outcome": {
+                "Recovers": "Recovers",
+                "Fails": "Fails",
+                "Over": "Down for good"
+            },
+            "Effect": {
+                "Heals": "Heals {amount} damage",
+                "StandsUp": "Stands up with {amount} Wounds",
+                "Magnitude": "Regains {amount} Magnitude",
+                "StaysDown": "Stays down; tests again next round",
+                "Over": "Its self-repair is overcome: it will not rise again"
+            },
+            "RulePassTooltip": "Rule that the creature passed: it heals or stands up",
+            "RuleFailTooltip": "Rule that the creature failed: anything this test healed is taken back"
         }
     }
 }

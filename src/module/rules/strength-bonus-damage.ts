@@ -16,10 +16,13 @@ export interface StrengthBonusWeaponSystem extends GrenadeWeaponSystem {
     isMeleeWeapon: boolean;
     /** The weapon class for the active firing mode (WeaponData's `effectiveClass`). */
     effectiveClass: string;
+    /** The damage profile; its `includesStrength` marks a printed line that already holds the bonus. */
+    damage?: { includesStrength?: boolean | undefined } | undefined;
 }
 
 /** Whether the weapon's damage adds the wielder's Strength Bonus: melee, or thrown but not a grenade. */
 export function weaponAddsStrengthBonus(system: StrengthBonusWeaponSystem): boolean {
+    if (system.damage?.includesStrength === true) return false;
     if (system.isMeleeWeapon) return true;
     return isThrownClass(system.effectiveClass) && !isGrenadeWeapon(system);
 }

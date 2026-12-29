@@ -572,8 +572,9 @@ export class WH40KNPC extends WH40KBaseActor {
         // Characteristics
         block += `--- Characteristics ---\n`;
         for (const [, char] of Object.entries(s.characteristics)) {
-            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- char.unnatural may be undefined per noUncheckedIndexedAccess; ?? 0 guard is intentional
-            const unnat = (char.unnatural ?? 0) >= 2 ? ` (×${char.unnatural})` : '';
+            const multiplier = char.unnaturalMultiplier ?? char.unnatural;
+            const added = char.unnaturalAdded ?? 0;
+            const unnat = `${multiplier >= 2 ? ` (×${multiplier})` : ''}${added > 0 ? ` (+${added})` : ''}`;
             block += `${char.short}: ${char.total}${unnat}\n`;
         }
         block += `\n`;

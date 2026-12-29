@@ -17,6 +17,7 @@ import {
     environmentMovementRates,
     type SceneEnvironment,
 } from '../../../rules/scene-environment.ts';
+import { movementAgilityBonus, type UnnaturalItem, unnaturalEffects, withSheetMultiplier } from '../../../rules/unnatural-characteristic.ts';
 import { computeArmour } from '../../../utils/armour-calculator.ts';
 import { computeEncumbrance } from '../../../utils/encumbrance-calculator.ts';
 import { coerceInt } from '../../fields/coerce.ts';
@@ -56,6 +57,10 @@ interface CharacteristicData {
     advance: number;
     modifier: number;
     unnatural: number;
+    /** The bonus multiplier in force: the sheet's own or the traits', whichever is higher (1 = none). Derived. */
+    unnaturalMultiplier?: number;
+    /** What the actor's Unnatural traits add to the bonus. Derived. */
+    unnaturalAdded?: number;
     cost: number;
     /** Recoverable characteristic damage (subtracted from effective value/bonus during data prep). */
     damage: number;
@@ -1167,8 +1172,12 @@ export default class CreatureTemplate extends CommonTemplate {
         // time only (#772). In narrative time it keeps its value and the roll card
         // notes that the task takes twice as long.
         const fatigueDef = this._resolveFatigueModel();
+        const unnatural = unnaturalEffects((this.parent as { items?: Iterable<UnnaturalItem> } | null)?.items ?? []);
 
         for (const [name, char] of Object.entries(this.characteristics)) {
+            const effect = withSheetMultiplier(unnatural[name], char.unnatural || 0);
+            char.unnaturalMultiplier = effect.multiplier;
+            char.unnaturalAdded = effect.added;
             const originPathMod = this._getOriginPathCharacteristicModifier(name);
             const itemMod = this._getTotalCharacteristicModifier(name);
             const totalMod = originPathMod + itemMod;
@@ -1183,13 +1192,7 @@ export default class CreatureTemplate extends CommonTemplate {
             // the pre-item `_prepareCharacteristics` pass. The `extra` term folds in
             // `advance*5 - damage` ("Characteristic Damage") plus the item /
             // origin-path modifier; `clampTotalToZero` floors the total at 0.
-            const { total, bonus } = computeCharacteristicTotals(
-                char.base,
-                char.modifier,
-                char.unnatural || 0,
-                char.advance * 5 - char.damage + totalMod,
-                true,
-            );
+            const { total, bonus } = computeCharacteristicTotals(char.base, char.modifier, effect, char.advance * 5 - char.damage + totalMod, true);
             char.total = total;
             char.bonus = bonus;
 
@@ -1618,7 +1621,7 @@ export default class CreatureTemplate extends CommonTemplate {
 
         // Read the effective bonus so bonus-only modifiers ("+X Agility/Strength
         // Bonus", #415) scale movement, leap, and carry alongside the base bonus.
-        const ab = agility.effectiveBonus;
+        const ab = movementAgilityBonus(agility);
         const sb = strength.effectiveBonus;
 
         // #409: fold collected movement modifiers (e.g. a stim/drug granting +N

@@ -23,6 +23,7 @@ import { hostingSpecOf } from '../../rules/hosted-profile.ts';
 import { effectivePoolSize, type PortraitActorLike } from '../../rules/portrait-spawn.ts';
 import { nextTokenArtMode } from '../../rules/token-art.ts';
 import { generateActorImageOnDemand, type TokenImageActor } from '../../rules/token-image-gen-runtime.ts';
+import { unnaturalBonusOf } from '../../rules/unnatural-characteristic.ts';
 import type {
     WH40KBaseActorDocument,
     WH40KArmourLocation,
@@ -670,11 +671,7 @@ export default class BaseActorSheet extends BaseActorSheetBase {
             char.isMaxed = char.advance >= 5;
 
             // Calculate unnatural bonus if applicable
-            const unnaturalMult = char.unnatural || 1;
-            if (unnaturalMult > 1) {
-                const baseBonus = Math.floor(char.total / 10);
-                char.unnaturalBonus = baseBonus * unnaturalMult;
-            }
+            if ((char.unnaturalMultiplier ?? char.unnatural) > 1 || (char.unnaturalAdded ?? 0) > 0) char.unnaturalBonus = char.bonus;
         }
     }
 
@@ -2900,7 +2897,8 @@ export default class BaseActorSheet extends BaseActorSheetBase {
 
         // Calculate new values
         const newTotal = char.base + newAdvance * 5 + char.modifier;
-        const newBonus = Math.floor(newTotal / 10) * (char.unnatural || 1);
+        const effect = { multiplier: char.unnaturalMultiplier ?? (char.unnatural || 1), added: char.unnaturalAdded ?? 0 };
+        const newBonus = unnaturalBonusOf(Math.floor(newTotal / 10), effect);
 
         // Success notification
         ui.notifications.info(
