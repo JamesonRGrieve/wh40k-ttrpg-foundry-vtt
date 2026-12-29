@@ -175,7 +175,8 @@ describe('onPreMoveToken', () => {
         const token = makeToken(makeScene({ active: true, round: 1, speed: 1, timer: 0 }), { spent: { round: 1, metres: 4 } });
         expect(onPreMoveToken(token, move(3))).toBe(false);
         await settle();
-        expect(token.moves).toEqual([{ to: [200], id: expect.any(String) }]);
+        expect(token.moves.map((made) => made.to)).toEqual([[200]]);
+        expect(token.moves[0]?.id).toBeTypeOf('string');
         expect(told).toEqual(['WH40K.Exploration.Queued']);
         expect(warned).toEqual([]);
     });
