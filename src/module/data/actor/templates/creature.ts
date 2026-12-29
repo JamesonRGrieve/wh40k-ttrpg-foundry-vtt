@@ -17,7 +17,7 @@ import {
     environmentMovementRates,
     type SceneEnvironment,
 } from '../../../rules/scene-environment.ts';
-import { movementAgilityBonus, type UnnaturalItem, unnaturalEffects, withSheetMultiplier } from '../../../rules/unnatural-characteristic.ts';
+import { movementAgilityBonus, unnaturalEffects, withSheetMultiplier } from '../../../rules/unnatural-characteristic.ts';
 import { computeArmour } from '../../../utils/armour-calculator.ts';
 import { computeEncumbrance } from '../../../utils/encumbrance-calculator.ts';
 import { coerceInt } from '../../fields/coerce.ts';
@@ -1172,7 +1172,7 @@ export default class CreatureTemplate extends CommonTemplate {
         // time only (#772). In narrative time it keeps its value and the roll card
         // notes that the task takes twice as long.
         const fatigueDef = this._resolveFatigueModel();
-        const unnatural = unnaturalEffects((this.parent as { items?: Iterable<UnnaturalItem> } | null)?.items ?? []);
+        const unnatural = unnaturalEffects(this._ownedItems());
 
         for (const [name, char] of Object.entries(this.characteristics)) {
             const effect = withSheetMultiplier(unnatural[name], char.unnatural || 0);
