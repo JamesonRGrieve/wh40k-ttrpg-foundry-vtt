@@ -16,6 +16,7 @@ interface Row {
     remaining: string;
     allowance: string;
     isSpent: boolean;
+    queued: string | null;
 }
 
 interface Args {
@@ -43,9 +44,9 @@ function choicesAt(speed: number, timer: number): Args['choices'] {
 }
 
 const ROWS: Row[] = [
-    { id: 't1', name: 'Ibnad', remaining: '6', allowance: '6', isSpent: false },
-    { id: 't2', name: 'Magnus, Bearer of the Seventh Censer', remaining: '2.5', allowance: '8', isSpent: false },
-    { id: 't3', name: 'Gus', remaining: '0', allowance: '6', isSpent: true },
+    { id: 't1', name: 'Ibnad', remaining: '6', allowance: '6', isSpent: false, queued: null },
+    { id: 't2', name: 'Magnus, Bearer of the Seventh Censer', remaining: '2.5', allowance: '8', isSpent: false, queued: null },
+    { id: 't3', name: 'Gus', remaining: '0', allowance: '6', isSpent: true, queued: null },
 ];
 
 function render(args: Args): HTMLElement {
@@ -114,6 +115,16 @@ export const Timed: Story = {
         const clicks = captureActionClicks(canvasElement);
         clickAction(canvasElement, 'setTimer');
         await expect(clicks.map((c) => c.action)).toEqual(['setTimer']);
+    },
+};
+
+/** A character with more to walk than the round allows: the metres queued for the next rounds, under what is left. */
+export const Queued: Story = {
+    args: { rows: ROWS.map((row) => (row.isSpent ? { ...row, queued: '4.5' } : row)) },
+    play: async ({ canvasElement }) => {
+        const queued = [...canvasElement.querySelectorAll('[data-exploration-queued]')];
+        await expect(queued.map((line) => line.textContent.trim())).toEqual(['4.5 m queued']);
+        await expect(queued[0]?.closest('li')?.dataset['tokenId']).toBe('t3');
     },
 };
 

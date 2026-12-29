@@ -7469,7 +7469,10 @@
             "TimerOn": "Exploration timer: the next round starts by itself every {seconds} seconds.",
             "TimerOff": "Exploration timer off: the GM starts each round.",
             "Ended": "Exploration rounds are off: movement is free.",
-            "Refused": "{name} has {remaining} m left this exploration round; that move needs {requested} m. Wait for the next round.",
+            "Refused": "{name} cannot go that way: the next step takes {requested} m, and an exploration round allows {allowance} m.",
+            "Queued": "{name} moves {moved} m this exploration round. The other {queued} m follow in the next rounds.",
+            "QueuedLeft": "{queued} m queued",
+            "QueueCancel": "Stop here: drop the queued movement",
             "Remaining": "Round {round}: {remaining} / {allowance} m left",
             "Window": {
                 "Title": "Exploration Rounds",

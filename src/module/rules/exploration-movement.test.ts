@@ -11,12 +11,14 @@ import {
     explorationRemaining,
     explorationTicked,
     explorationToggled,
+    parseExplorationQueue,
     parseExplorationSpeed,
     parseExplorationSpend,
     parseExplorationState,
     parseExplorationTimer,
     spendAfterMove,
     spentInRound,
+    splitExplorationPath,
 } from './exploration-movement.ts';
 
 const metered: ExplorationMoveInput = {
@@ -171,6 +173,62 @@ describe('the round timer', () => {
 
     it('holds across a tick', () => {
         expect(explorationTicked({ active: true, round: 2, speed: 1, timer: 10 })).toEqual({ active: true, round: 3, speed: 1, timer: 10 });
+    });
+});
+
+describe('splitExplorationPath', () => {
+    const origin = { x: 0, y: 0, elevation: 0 };
+    const spaces = [100, 200, 300, 400].map((x) => ({ x, y: 0, elevation: 0, cost: 1 }));
+
+    it('walks whole spaces up to what is left, and queues the rest', () => {
+        expect(splitExplorationPath(origin, spaces, 3, false)).toEqual({ now: spaces.slice(0, 3), later: spaces.slice(3) });
+        expect(splitExplorationPath(origin, spaces, 2.5, false)).toEqual({ now: spaces.slice(0, 2), later: spaces.slice(2) });
+        expect(splitExplorationPath(origin, spaces, 0, false)).toEqual({ now: [], later: spaces });
+        expect(splitExplorationPath(origin, spaces, 4, false)).toEqual({ now: spaces, later: [] });
+    });
+
+    it('counts what each space costs, not how many there are', () => {
+        const rough = spaces.map((space, index) => ({ ...space, cost: index === 1 ? 2 : 1 }));
+        expect(splitExplorationPath(origin, rough, 3, false).now).toHaveLength(2);
+        expect(splitExplorationPath(origin, [{ ...origin, x: 100, cost: Infinity }], 6, true).now).toEqual([]);
+    });
+
+    it('cuts a step at the metres left where there is no grid, never past them', () => {
+        const [near, far] = [
+            { x: 100, y: 0, elevation: 0, cost: 1 },
+            { x: 100, y: 1000, elevation: 5, cost: 10 },
+        ];
+        const { now, later } = splitExplorationPath(origin, [near, far], 4, true);
+        expect(now).toEqual([near, { x: 100, y: 300, elevation: 1.5, cost: 3 }]);
+        expect(later).toEqual([{ ...far, cost: 7 }]);
+        // Too little left to reach the next pixel is nothing left.
+        expect(splitExplorationPath(origin, [{ x: 10, y: 0, elevation: 0, cost: 10 }], 0.5, true).now).toEqual([]);
+    });
+});
+
+describe('parseExplorationQueue', () => {
+    const queue = {
+        user: 'player',
+        from: { x: 100, y: 0, level: null },
+        metres: 2,
+        waypoints: [{ x: 300, y: 0, elevation: 0, action: 'walk', snapped: true, explicit: true, checkpoint: false }],
+        autoRotate: false,
+        showRuler: true,
+    };
+
+    it('reads a queued path', () => {
+        expect(parseExplorationQueue(queue)).toEqual(queue);
+    });
+
+    it.each([
+        ['absent', undefined],
+        ['cleared', null],
+        ['without a path', { ...queue, waypoints: [] }],
+        ['without a start', { ...queue, from: { x: 100 } }],
+        ['with a broken point', { ...queue, waypoints: [{ x: 'far', y: 0 }] }],
+        ['without its user', { ...queue, user: undefined }],
+    ])('is none when %s', (_what, raw) => {
+        expect(parseExplorationQueue(raw)).toBeNull();
     });
 });
 

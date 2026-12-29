@@ -9,8 +9,11 @@
  * level changes cost nothing, and an active combat on the scene suspends the whole
  * thing: combat's own turn rules govern movement then.
  *
- * State lives in two flags. The scene holds `{ active, round, speed, timer }`; a token holds
- * `{ round, metres }`, the metres it has spent in that round. Ticking the round only
+ * A move longer than what is left is split: the token goes as far as the round allows, and
+ * the rest of its path is queued on it for the rounds that follow.
+ *
+ * State lives in three flags. The scene holds `{ active, round, speed, timer }`; a token holds
+ * `{ round, metres }`, the metres it has spent in that round, and its queued path. Ticking the round only
  * bumps the scene's counter, so a token's spend from an older round reads as zero
  * without any write to the token.
  *
@@ -49,7 +52,7 @@ export interface ExplorationSpend {
 export const EXPLORATION_OFF: ExplorationState = { active: false, round: 0, speed: 1, timer: 0 };
 
 /** Slack for grid and float rounding, so a move of exactly the allowance is never refused. */
-const METRE_TOLERANCE = 0.01;
+export const METRE_TOLERANCE = 0.01;
 
 function numberIn(source: object, key: string): number | null {
     const value = key in source ? (source as { readonly [field: string]: FlagValue })[key] : undefined;
@@ -160,6 +163,92 @@ export function decideExplorationMove(input: ExplorationMoveInput): ExplorationD
     const left = Math.max(0, input.allowance - spent);
     if (spent + requested > input.allowance + METRE_TOLERANCE) return { kind: 'refuse', remaining: left };
     return { kind: 'allow', remaining: Math.max(0, left - requested) };
+}
+
+/** One step of a measured path: where it ends and what it costs in metres. */
+export interface ExplorationStep {
+    readonly x: number;
+    readonly y: number;
+    readonly elevation: number;
+    readonly cost: number;
+}
+
+/** A path split at what is left of the round. */
+export interface ExplorationSplit<T> {
+    readonly now: readonly T[];
+    readonly later: readonly T[];
+}
+
+/** The point `metres` along a step, kept short of it so that it never costs more; null when that is no distance. */
+function cutStep<T extends ExplorationStep>(from: Omit<ExplorationStep, 'cost'>, step: T, metres: number): T | null {
+    const part = metres / step.cost;
+    const x = from.x + Math.trunc((step.x - from.x) * part);
+    const y = from.y + Math.trunc((step.y - from.y) * part);
+    const elevation = from.elevation + (step.elevation - from.elevation) * part;
+    return x === from.x && y === from.y && elevation === from.elevation ? null : { ...step, x, y, elevation, cost: metres };
+}
+
+/**
+ * Split a path at the last step that fits in `left` metres. On a grid each step is one
+ * space and is walked whole or not at all; without one (`divisible`) the step that does
+ * not fit is itself cut at the metres left.
+ */
+export function splitExplorationPath<T extends ExplorationStep>(
+    origin: Omit<ExplorationStep, 'cost'>,
+    steps: readonly T[],
+    left: number,
+    divisible: boolean,
+): ExplorationSplit<T> {
+    let used = 0;
+    let from = origin;
+    for (const [index, step] of steps.entries()) {
+        if (used + step.cost > left + METRE_TOLERANCE) {
+            const now = steps.slice(0, index);
+            const later = steps.slice(index);
+            const cut = divisible && left > used ? cutStep(from, step, left - used) : null;
+            if (cut === null) return { now, later };
+            return { now: [...now, cut], later: [{ ...step, cost: step.cost - cut.cost }, ...later.slice(1)] };
+        }
+        used += step.cost;
+        from = step;
+    }
+    return { now: steps, later: [] };
+}
+
+/** A waypoint of a queued path, as Foundry's `TokenDocument#move` takes it. */
+export interface QueuedWaypoint {
+    readonly x: number;
+    readonly y: number;
+    readonly elevation: number;
+    readonly level?: string | null | undefined;
+    readonly action: string;
+    readonly snapped: boolean;
+    readonly explicit: boolean;
+    readonly checkpoint: boolean;
+}
+
+/** The path a token walks on in the rounds that follow, from `flags.wh40k-rpg.explorationQueue`. */
+export interface ExplorationQueue {
+    /** The user whose client walks it on. */
+    readonly user: string;
+    /** Where the token must still stand for the path to go on. */
+    readonly from: { readonly x: number; readonly y: number; readonly level: string | null };
+    readonly metres: number;
+    readonly waypoints: readonly QueuedWaypoint[];
+    readonly autoRotate: boolean;
+    readonly showRuler: boolean;
+}
+
+/** A token's queued path from its flag; null when there is none or it is malformed. */
+export function parseExplorationQueue(raw: FlagValue): ExplorationQueue | null {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+    const { user, from, waypoints } = raw as { readonly user?: FlagValue; readonly from?: FlagValue; readonly waypoints?: FlagValue };
+    if (typeof user !== 'string' || typeof from !== 'object' || from === null || !Array.isArray(waypoints) || waypoints.length === 0) return null;
+    if (numberIn(raw, 'metres') === null || numberIn(from, 'x') === null || numberIn(from, 'y') === null) return null;
+    const isPath = (waypoints as readonly FlagValue[]).every(
+        (point) => typeof point === 'object' && point !== null && numberIn(point, 'x') !== null && numberIn(point, 'y') !== null,
+    );
+    return isPath ? (raw as ExplorationQueue) : null;
 }
 
 /** Metres left this round, for the HUD; null when exploration rounds do not meter this token. */

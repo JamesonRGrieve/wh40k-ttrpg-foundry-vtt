@@ -1,5 +1,5 @@
 {{!-- Exploration rounds window (GM): the round in play, the next-round button, the speed limit and round timer, the switch, and what each player character has left to move.
-     Context: hasScene, sceneName, active, round, suspended, countdown, choices[] { action, label, hint, option, values[] { value, isActive } }, rows[] { id, name, remaining, allowance, isSpent }. --}}
+     Context: hasScene, sceneName, active, round, suspended, countdown, choices[] { action, label, hint, option, values[] { value, isActive } }, rows[] { id, name, remaining, allowance, isSpent, queued }. --}}
 <div class="tw-flex tw-flex-col tw-gap-2 tw-p-3 tw-text-[color:var(--wh40k-bone,#e8dcc8)]" data-exploration-window>
     {{#if hasScene}}
         <div class="tw-flex tw-items-baseline tw-justify-between tw-gap-2">
@@ -22,7 +22,7 @@
                     {{#each rows}}
                         <li data-token-id="{{id}}" class="tw-m-0 tw-flex tw-items-baseline tw-justify-between tw-gap-2 tw-rounded tw-bg-black/30 tw-px-2 tw-py-1 tw-text-[0.8rem]">
                             <span class="tw-min-w-0 tw-break-words">{{name}}</span>
-                            <span class="tw-shrink-0 tw-font-semibold {{#if isSpent}}tw-text-red-300{{else}}tw-text-[color:var(--wh40k-gold,var(--wh40k-color-gold))]{{/if}}">{{localize "WH40K.Exploration.Window.Left" remaining=remaining allowance=allowance}}</span>
+                            <span class="tw-shrink-0 tw-font-semibold {{#if isSpent}}tw-text-red-300{{else}}tw-text-[color:var(--wh40k-gold,var(--wh40k-color-gold))]{{/if}}">{{localize "WH40K.Exploration.Window.Left" remaining=remaining allowance=allowance}}{{#if queued}} <span data-exploration-queued class="tw-block tw-text-right tw-text-[0.7rem] tw-font-normal tw-text-amber-200">{{localize "WH40K.Exploration.QueuedLeft" queued=queued}}</span>{{/if}}</span>
                         </li>
                     {{/each}}
                 </ul>

@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
-import { snapWindow } from './combat-resolution-flow';
+import { prepareStage, snapWindow, viewScene } from './combat-resolution-flow';
 import { type HarnessScene, installAttackHarness } from './lib/attack-harness';
 import { canvasClip } from './lib/canvas-capture';
 import { recordCoverage } from './lib/coverage-tracker';
-import { joinOrSkip } from './lib/join';
+import { joinAsUser, joinOrSkip } from './lib/join';
 import { snap } from './lib/screenshot';
 import { expect, test } from './lib/test';
 import { scaledMs } from './lib/timing';
@@ -17,14 +17,16 @@ import { scaledMs } from './lib/timing';
  * metres the character has left this round. Moving as the player (this client's user
  * reads as a player for the moves; the server still takes the GM's writes):
  * - a move within the Full Move goes through and is recorded on the token;
- * - a move past what is left is refused before the token moves, with a notice;
+ * - a move past what is left goes as far as it can, and the rest is queued on the token;
+ * - the next round walks the queued part on by itself, and the HUD's button drops it;
  * - the window's Next round refills the allowance and the same move then goes through;
  * - the GM's own moves and a displacement are not metered;
  * - a started combat on the scene suspends the meter, and its HUD readout;
  * - switching rounds off frees movement again.
  * The window stays open on Escape and comes back from the toolbar once closed. Its speed
  * limit changes how far the player may move, counting what was moved this round. With its
- * timer set, the next round starts by itself.
+ * timer set, the next round starts by itself. Last, a player on a client of their own makes
+ * one long move, and only the GM's Next round takes the token to its end.
  *
  * Each flow records under `exploration.flow`. Keys MUST match EXPLORATION_FLOWS in
  * scripts/e2e-coverage.mjs.
@@ -35,7 +37,10 @@ const EXPLORATION_FLOWS = [
     'hud-shows-remaining',
     'move-within-allowance',
     'spend-recorded',
-    'move-past-refused',
+    'move-past-queued',
+    'queue-walks-on',
+    'queue-dropped',
+    'queue-player-client',
     'tick-refills',
     'gm-move-exempt',
     'teleport-exempt',
@@ -52,6 +57,9 @@ type FlowName = (typeof EXPLORATION_FLOWS)[number];
 
 /** The GM's exploration round window. */
 const WINDOW = 'wh40k-exploration-window';
+
+/** The player account that owns the walker. */
+const PLAYER = 'Exploration Player';
 
 const GRID = 100;
 const START = { x: 200, y: 500 };
@@ -70,7 +78,7 @@ const TOKENS = [
 /** Make the walker player-owned and the grid 1 m a square; returns the player account's id and the Full Move. */
 async function prepare(page: Page, sceneId: string, tokenId: string): Promise<{ userId: string; fullMove: number }> {
     return page.evaluate(
-        async ({ scene, token }) => {
+        async ({ scene, token, player }) => {
             // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
             const g = globalThis as unknown as {
                 game: { scenes: { get: (i: string) => { update: (d: object) => Promise<object> } | undefined } };
@@ -82,13 +90,13 @@ async function prepare(page: Page, sceneId: string, tokenId: string): Promise<{ 
                 User: { create: (d: object) => Promise<{ id: string }> };
             };
             await g.game.scenes.get(scene)?.update({ grid: { distance: 1, units: 'm' } });
-            const user = await g.User.create({ name: 'Exploration Player', role: 1 });
+            const user = await g.User.create({ name: player, role: 1 });
             const actor = g.canvas.tokens.get(token)?.actor ?? null;
             if (actor === null) throw new Error('no walker actor');
             await actor.update({ ownership: { [user.id]: 3 } });
             return { userId: user.id, fullMove: actor.system.movement.full };
         },
-        { scene: sceneId, token: tokenId },
+        { scene: sceneId, token: tokenId, player: PLAYER },
     );
 }
 
@@ -106,7 +114,7 @@ async function flags(
     page: Page,
     sceneId: string,
     tokenId: string,
-): Promise<{ state: { active?: boolean; round?: number; speed?: number } | null; spent: { round?: number; metres?: number } | null }> {
+): Promise<{ state: { active?: boolean; round?: number; speed?: number } | null; spent: { round?: number; metres?: number } | null; queued: number | null }> {
     return page.evaluate(
         ({ scene, token }) => {
             interface Flagged {
@@ -120,6 +128,7 @@ async function flags(
             return {
                 state: (doc?.getFlag('wh40k-rpg', 'exploration') ?? null) as { active?: boolean; round?: number; speed?: number } | null,
                 spent: (doc?.tokens.get(token)?.getFlag('wh40k-rpg', 'explorationSpent') ?? null) as { round?: number; metres?: number } | null,
+                queued: ((doc?.tokens.get(token)?.getFlag('wh40k-rpg', 'explorationQueue') ?? null) as { metres: number } | null)?.metres ?? null,
             };
         },
         { scene: sceneId, token: tokenId },
@@ -194,6 +203,36 @@ async function moveWalker(
     );
 }
 
+/** Where the walker stands (its stored x, in squares) and the metres queued on it, as a client sees them. */
+async function walkerAt(client: Page, tokenId: string): Promise<{ square: number; queued: number | null }> {
+    return client.evaluate(
+        ({ id, grid }) => {
+            interface Walker {
+                _source: { x: number };
+                getFlag: (s: string, k: string) => { metres: number } | null | undefined;
+            }
+            // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+            const g = globalThis as unknown as { canvas: { tokens: { get: (i: string) => { document: Walker } | undefined } } };
+            const doc = g.canvas.tokens.get(id)?.document;
+            return { square: (doc?._source.x ?? -1) / grid, queued: doc?.getFlag('wh40k-rpg', 'explorationQueue')?.metres ?? null };
+        },
+        { id: tokenId, grid: GRID },
+    );
+}
+
+/** Wait for the walker to stand on a square with that much queued; returns what it came to. */
+async function waitForWalker(client: Page, tokenId: string, square: number, queued: number | null): Promise<{ ok: boolean; detail: string }> {
+    const deadline = Date.now() + scaledMs(12_000);
+    let at = await walkerAt(client, tokenId);
+    while ((at.square !== square || at.queued !== queued) && Date.now() < deadline) {
+        // eslint-disable-next-line no-await-in-loop -- polling: the walk and its writes land in their own time
+        await client.waitForTimeout(150);
+        // eslint-disable-next-line no-await-in-loop -- polling
+        at = await walkerAt(client, tokenId);
+    }
+    return { ok: at.square === square && at.queued === queued, detail: `at ${JSON.stringify(at)}, expected square ${square} with ${String(queued)} queued` };
+}
+
 /** Open the walker's token HUD; returns its exploration readout's text, or null when it has none. */
 async function hudReadout(page: Page, tokenId: string): Promise<string | null> {
     return page.evaluate(async (id) => {
@@ -236,7 +275,7 @@ async function startCombat(page: Page, sceneId: string, tokenId: string): Promis
 
 test.describe.serial('exploration rounds (Tier B)', () => {
     test.setTimeout(scaledMs(240_000));
-    test('exploration rounds meter player movement outside combat', async ({ page }) => {
+    test('exploration rounds meter player movement outside combat', async ({ page, openClient }) => {
         await joinOrSkip(page);
         await installAttackHarness(page);
         const passed = new Map<FlowName, string | null>();
@@ -316,15 +355,13 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             const spent = await waitForFlags(page, scene.sceneId, tokenId, (f) => f.spent?.metres === within);
             pass('spend-recorded', spent.spent?.round === round && spent.spent.metres === within, `spent ${JSON.stringify(spent.spent)}; round ${round}`);
 
+            const reached = START.x / GRID + within;
             const second = await moveWalker(page, tokenId, -3, { player: true });
-            pass(
-                'move-past-refused',
-                second.moved === 0 && second.warnings.some((w) => w.includes('left this exploration round')),
-                `moved ${second.moved}; warnings ${second.warnings.join(' | ')}`,
-            );
+            const split = await waitForWalker(page, tokenId, reached - 2, 1);
+            pass('move-past-queued', split.ok && second.warnings.length === 0, `${split.detail}; warnings ${second.warnings.join(' | ')}`);
             const low = await hudReadout(page, tokenId);
             if (low !== null) {
-                const clip = await canvasClip(page, [{ x: START.x + within * GRID + GRID / 2, y: START.y + GRID / 2 }], 250);
+                const clip = await canvasClip(page, [{ x: (reached - 2) * GRID + GRID / 2, y: START.y + GRID / 2 }], 250);
                 await snap(page, 'exploration-hud-spent', clip === null ? { selector: '#board' } : { clip });
             }
 
@@ -332,6 +369,8 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             const ticked = await clickTool(page, 'explorationWindow');
             await panel.locator('[data-action="nextRound"]').click();
             const next = await waitForFlags(page, scene.sceneId, tokenId, (f) => f.state?.round === round + 1);
+            const walkedOn = await waitForWalker(page, tokenId, reached - 3, null);
+            pass('queue-walks-on', walkedOn.ok, walkedOn.detail);
             await closePanel();
             const third = await moveWalker(page, tokenId, -3, { player: true });
             pass(
@@ -408,11 +447,25 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             await setSpeed(0.5);
             await expect(row).toContainText(`0 / ${full / 2} m left`);
             const slow = await moveWalker(page, tokenId, -away, { player: true });
+            const waiting = await waitForFlags(page, scene.sceneId, tokenId, (f) => f.queued === 1);
+            await expect(row).toContainText('1 m queued');
+            await snapWindow(page, 'exploration-window-queued', WINDOW);
             pass(
                 'window-speed-limit',
-                fast.moved === full + 2 && fast.warnings.length === 0 && slow.moved === 0 && slow.warnings.length === 1,
+                fast.moved === full + 2 && fast.warnings.length === 0 && slow.moved === 0 && waiting.queued === 1,
                 `at 2x moved ${fast.moved} (${fast.warnings.join(' | ')}); at 0.5x moved ${slow.moved} (${slow.warnings.join(' | ')})`,
             );
+
+            // --- The HUD's queue button drops what is queued ---------------------------------------
+            const dropQueue = async (): Promise<string | null> => {
+                const readout = await hudReadout(page, tokenId);
+                await page.locator('#token-hud [data-exploration-queue]').click();
+                await expect.poll(async () => (await flags(page, scene.sceneId, tokenId)).queued).toBeNull();
+                return readout;
+            };
+            const dropped = await dropQueue();
+            await expect(panel.locator('[data-exploration-queued]')).toHaveCount(0);
+            pass('queue-dropped', dropped?.includes('1 m queued') === true, `readout ${JSON.stringify(dropped)}`);
 
             // --- The movement style picked on the token sets the distance --------------------------
             await setSpeed(1);
@@ -441,11 +494,12 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             const walked = await moveWalker(page, tokenId, away, { player: true });
             pass(
                 'movement-style',
-                run > full && half < full && ran.moved === full + 1 && ran.warnings.length === 0 && walked.moved === 0 && walked.warnings.length === 1,
+                run > full && half < full && ran.moved === full + 1 && ran.warnings.length === 0 && walked.moved === 0 && walked.warnings.length === 0,
                 `run ${run}, half ${half}; running moved ${ran.moved} (${ran.warnings.join(' | ')}); half moved ${walked.moved} (${walked.warnings.join(
                     ' | ',
                 )})`,
             );
+            await dropQueue();
             await pickStyle('full');
 
             // --- The timer starts rounds by itself, until it is switched off ----------------------
@@ -454,13 +508,50 @@ test.describe.serial('exploration rounds (Tier B)', () => {
             await expect(panel.locator('[data-exploration-countdown]')).toHaveText(/^Next round in [1-5] s$/u);
             await snapWindow(page, 'exploration-window-timer', WINDOW);
             await expect(panel.locator('[data-exploration-round]')).toHaveText(`Round ${timedFrom + 1}`, { timeout: scaledMs(15_000) });
-            await expect(row).toContainText(`${full / 2} / ${full / 2} m left`);
+            await expect(row).toContainText(`${full} / ${full} m left`);
             await panel.locator('[data-action="setTimer"][data-value="0"]').click();
             await expect(panel.locator('[data-exploration-countdown]')).toHaveCount(0);
             const stoppedAt = (await flags(page, scene.sceneId, tokenId)).state?.round ?? 0;
             await page.waitForTimeout(6500);
             const still = (await flags(page, scene.sceneId, tokenId)).state?.round ?? 0;
             pass('window-timer', stoppedAt > timedFrom && still === stoppedAt, `from round ${timedFrom}; switched off at ${stoppedAt}; then ${still}`);
+
+            // --- A player on their own client: one long move, walked to its end by the GM's rounds ---
+            const player = await openClient();
+            expect(await joinAsUser(player, PLAYER), 'the player joins on their own client').toBe(true);
+            await prepareStage(player);
+            await viewScene(player, scene.sceneId);
+            await expect.poll(async () => (await walkerAt(player, tokenId)).square).toBeGreaterThanOrEqual(0);
+            await panel.locator('[data-action="nextRound"]').click();
+            const from = (await walkerAt(page, tokenId)).square;
+            const way = from >= 8 ? -1 : 1;
+            await player.evaluate(
+                ({ id, dx }) => {
+                    interface Doc {
+                        x: number;
+                        y: number;
+                        move: (waypoint: object) => Promise<boolean>;
+                    }
+                    // eslint-disable-next-line no-restricted-syntax -- boundary: Foundry runtime globals are injected by the licensed app; no shipped types
+                    const g = globalThis as unknown as { canvas: { tokens: { get: (i: string) => { document: Doc } | undefined } } };
+                    const doc = g.canvas.tokens.get(id)?.document;
+                    void doc?.move({ x: doc.x + dx, y: doc.y, action: 'walk' });
+                },
+                { id: tokenId, dx: way * (full + 2) * GRID },
+            );
+            const partWay = await waitForWalker(page, tokenId, from + way * full, 2);
+            await expect(row).toContainText('2 m queued');
+            await hudReadout(player, tokenId);
+            const queueClip = await canvasClip(player, [{ x: (from + way * full) * GRID + GRID / 2, y: START.y + GRID / 2 }], 250);
+            await snap(player, 'exploration-hud-queued-player', queueClip === null ? { selector: '#board' } : { clip: queueClip });
+            await panel.locator('[data-action="nextRound"]').click();
+            const arrived = await waitForWalker(page, tokenId, from + way * (full + 2), null);
+            const charged = await waitForFlags(page, scene.sceneId, tokenId, (f) => f.spent?.metres === 2);
+            pass(
+                'queue-player-client',
+                partWay.ok && arrived.ok && charged.spent?.metres === 2,
+                `first ${partWay.detail}; then ${arrived.detail}; spent ${JSON.stringify(charged.spent)}`,
+            );
 
             // --- The GM switches rounds off ------------------------------------------------------
             await panel.locator('[data-action="toggleRounds"]').click();

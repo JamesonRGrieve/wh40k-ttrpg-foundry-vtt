@@ -17,7 +17,12 @@ const canvasApi = vi.hoisted(() => ({
 }));
 const timerApi = vi.hoisted(() => ({ explorationSecondsLeft: vi.fn((): number | null => null), startExplorationTimers: vi.fn() }));
 vi.mock('../../canvas/exploration-timer.ts', () => timerApi);
-vi.mock('../../canvas/exploration-movement-canvas.ts', () => ({ ...canvasApi, EXPLORATION_FLAG: 'exploration', SPENT_FLAG: 'explorationSpent' }));
+vi.mock('../../canvas/exploration-movement-canvas.ts', () => ({
+    ...canvasApi,
+    EXPLORATION_FLAG: 'exploration',
+    QUEUE_FLAG: 'explorationQueue',
+    SPENT_FLAG: 'explorationSpent',
+}));
 
 /** A window that records its renders and closes. */
 class FakeWindow {
@@ -127,10 +132,11 @@ describe('exploration round window', () => {
         ExplorationWindow.show();
         fire('updateScene', scene, roundsFlag({ round: 2 }));
         fire('updateToken', {}, { flags: { 'wh40k-rpg': { explorationSpent: { metres: 2 } } } });
+        fire('updateToken', {}, { flags: { 'wh40k-rpg': { explorationQueue: null } } });
         fire('updateToken', {}, { movementAction: 'run' });
         fire('updateToken', {}, { flags: {} });
         fire('deleteCombat');
-        expect(FakeWindow.renders).toBe(5);
+        expect(FakeWindow.renders).toBe(6);
     });
 
     it('stays open on the Escape key and closes on its own close button', async () => {

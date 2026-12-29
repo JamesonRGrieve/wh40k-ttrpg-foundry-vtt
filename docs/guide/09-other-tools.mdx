@@ -259,11 +259,18 @@ Players cannot change walls, lights or regions, so their passes and commands are
 
 Exploration rounds stop characters from running across the map outside combat, without making players wait their turn.
 
-The GM presses **Exploration rounds** in the WH40K RPG group to open the **Exploration Rounds** window, then **Start exploration rounds** in the window to switch them on for the viewed scene. While they are on, each player's token may move as far as its movement style allows per round (or more or less, if you change the speed limit), in any order and at any time. A move that would take a token past what it has left is refused before the token moves, and the player is told how far it can still go. The token HUD shows the metres left this round.
+The GM presses **Exploration rounds** in the WH40K RPG group to open the **Exploration Rounds** window, then **Start exploration rounds** in the window to switch them on for the viewed scene. While they are on, each player's token may move as far as its movement style allows per round (or more or less, if you change the speed limit), in any order and at any time. The token HUD shows the metres left this round.
+
+A move longer than what is left is split. The token goes as far as the round allows, and the rest of its path is queued: when the next round starts it walks on by itself, round after round, until it arrives. The player is told how far it goes now and how much follows, and the HUD shows the metres queued.
+
+- To stop early, press the queued metres on the token HUD, or move the token somewhere else. A new move replaces the queue.
+- The queue is also dropped if someone else moves the token, or if the GM switches the rounds off.
+- It waits while the game is paused or a combat is running on the scene, and while the player who made the move is disconnected or looking at another scene.
+- If a single step costs more than a whole round allows, the move is refused and the player is told why.
 
 The movement style is the one picked on the token: **Half Move**, **Full Move**, **Charge** or **Run**, from the buttons under the token HUD or on the character sheet's Combat tab. With none picked, it is the Full Move. A player can change style during a round; metres already moved still count.
 
-The window shows the round and the metres each player character has left (a character with several tokens on the scene is listed once, by the token that has moved most), starts the next round with **Next round**, which gives every token its full allowance back, and stops the rounds. Drag it out of the way and leave it open while you work in other windows: Escape does not close it. If you close it, **Exploration rounds** opens it again, and the rounds carry on meanwhile. It always shows the scene you are viewing.
+The window shows the round, the metres each player character has left and any it has queued (a character with several tokens on the scene is listed once, by the token that has moved most), starts the next round with **Next round**, which gives every token its full allowance back, and stops the rounds. Drag it out of the way and leave it open while you work in other windows: Escape does not close it. If you close it, **Exploration rounds** opens it again, and the rounds carry on meanwhile. It always shows the scene you are viewing.
 
 **Speed limit per round** in the window sets how far each character may move: 0.5x, 1x, 2x, 3x or 4x the distance of its movement style. It starts at 1x. You can change it at any time, also before you start the rounds, and it stays set for that scene. Metres already moved this round still count against the new limit.
 
